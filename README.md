@@ -1,9 +1,27 @@
 # scim-rs
 
-`scim-rs` is an experimental Rust crate for SCIM 2.0 types and helpers.
+Framework-agnostic SCIM 2.0 protocol engine for Rust.
 
-The public API is intentionally small while the project structure, release
-automation, and security posture are being established.
+`scim-rs` is not a SCIM server. It does not mount routes, store users,
+authenticate requests, or require a web framework.
+
+It provides the protocol pieces needed to build SCIM integrations:
+
+- SCIM User, Group, EnterpriseUser, Schema, ResourceType, and ServiceProviderConfig models
+- serde JSON support
+- schema-driven validation
+- SCIM filter parser, evaluator, and query compiler
+- PATCH parser and JSON/typed PATCH applier
+- `attributes` / `excludedAttributes` projection and `sortBy` / `sortOrder` sorting
+- ListResponse, SearchRequest, and ErrorResponse builders
+- Bulk request planning
+- meta/version/ETag helpers
+- custom extension registry
+- optional compatibility profiles
+
+Use it inside your own SCIM server, RustAuth plugin, Axum handler, Actix
+service, test suite, or provisioning integration. The core crate does not
+depend on a web framework, database, tenant model, or auth system.
 
 ## Install
 
@@ -15,11 +33,53 @@ scim-rs = "0.1"
 ## Example
 
 ```rust
-use scim_rs::{ResourceKind, CORE_USER_SCHEMA};
+use scim_rs::v2::{Filter, PatchApplier, PatchRequest, User};
 
-assert_eq!(ResourceKind::User.schema_urn(), CORE_USER_SCHEMA);
-assert_eq!(ResourceKind::Group.endpoint(), "/Groups");
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let mut user = User::builder()
+        .id("usr_123")
+        .user_name("old@example.com")
+        .active(true)
+        .email("old@example.com")
+        .build()?;
+
+    let filter = Filter::parse(r#"active eq true and userName co "@example.com""#)?;
+    assert!(filter.evaluate_user(&user)?);
+
+    let patch: PatchRequest = serde_json::from_value(serde_json::json!({
+        "Operations": [
+            {"op": "replace", "path": "userName", "value": "new@example.com"}
+        ]
+    }))?;
+    PatchApplier::new().apply_to_user(&mut user, patch)?;
+
+    assert_eq!(user.user_name(), Some("new@example.com"));
+    Ok(())
+}
 ```
+
+## Scope
+
+| Crate | Scope |
+|---|---|
+| `scim-rs` | Protocol engine: PATCH, filters, projection, sorting, validation, errors, bulk, extensions |
+| `scim_v2` | SCIM models/utilities |
+| `scim-server` | Full SCIM server library with storage/server abstractions |
+| `rustauth-scim` | RustAuth SCIM plugin/adapter |
+
+## Features
+
+- `http`: enables HTTP-neutral response/content-type helpers using the `http` crate.
+- `compat`: reserved for vendor compatibility profile behavior.
+- `testkit`, `json-schema`, `strict`: reserved for future expansion.
+
+## Acknowledgements
+
+This project may include design references from existing SCIM projects such as
+`scim_v2`, `scim-server`, and RustAuth's SCIM implementation.
+
+Any third-party code copied into this repository is documented in
+`THIRD_PARTY_NOTICES.md`.
 
 ## Status
 

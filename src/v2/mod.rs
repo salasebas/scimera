@@ -1,0 +1,83 @@
+//! SCIM 2.0 protocol engine.
+
+pub mod bulk;
+pub mod compat;
+pub mod constants;
+pub mod enterprise_user;
+pub mod error;
+pub mod etag;
+pub mod extension;
+pub mod filter;
+pub mod group;
+#[cfg(feature = "http")]
+pub mod http;
+pub mod patch;
+pub mod projection;
+pub mod resource;
+pub mod schema;
+pub mod search;
+pub mod serde_ext;
+pub mod user;
+
+pub use bulk::{
+    BulkDependency, BulkMethod, BulkOperation, BulkOperationResponse, BulkPlan, BulkPlanner,
+    BulkRequest, BulkResponse,
+};
+pub use compat::{normalize_resource_for_profile, CompatibilityProfile, ScimConfig};
+pub use constants::*;
+pub use error::{ErrorResponse, ScimError, ScimStatus, ScimType};
+pub use etag::ETag;
+pub use extension::{DynamicExtension, ExtensionRegistry};
+pub use filter::{
+    CompareOp, Filter, InvalidFilter, MappedQueryFilter, MaybeFilter, QueryExpr, QueryFieldMapping,
+    QueryOperator, QueryValueTransform, ScimPath, ScimValue,
+};
+pub use group::Group;
+pub use patch::{PatchApplier, PatchOp, PatchOperation, PatchPath, PatchRequest};
+pub use projection::Projection;
+pub use resource::{
+    AnyResource, ExternalId, Meta, ResourceKind, ResourceTypeName, SchemaUrn, ScimDateTime, ScimId,
+};
+pub use schema::{
+    AttributeType, AuthenticationScheme, BulkConfig, FilterConfig, ResourceType,
+    ResourceTypeExtension, Schema, SchemaAttribute, SchemaRegistry, ServiceProviderConfig,
+    ServiceProviderConfigBuilder, Supported, ValidationMode,
+};
+pub use search::{
+    sort_json_values, sort_json_values_with_registry, ListQuery, ListResponse, Pagination,
+    SearchRequest, SortOrder, SortSpec, TolerantListQuery, TolerantSearchRequest,
+};
+pub use user::{
+    canonical_email_identity, is_usable_email_address, validate_email_identity,
+    validate_email_values, EnterpriseUser, User,
+};
+
+/// Limits used to keep untrusted SCIM inputs bounded.
+#[derive(Debug, Clone, Copy, Eq, PartialEq)]
+pub struct ScimLimits {
+    /// Maximum nested filter expression depth.
+    pub max_filter_depth: usize,
+    /// Maximum filter input length in bytes.
+    pub max_filter_length: usize,
+    /// Maximum operations allowed in one PATCH request.
+    pub max_patch_operations: usize,
+    /// Maximum operations allowed in one Bulk request.
+    pub max_bulk_operations: usize,
+    /// Maximum Bulk request payload size in bytes.
+    pub max_bulk_payload_size: usize,
+    /// Maximum comma-separated projection paths.
+    pub max_projection_paths: usize,
+}
+
+impl Default for ScimLimits {
+    fn default() -> Self {
+        Self {
+            max_filter_depth: 32,
+            max_filter_length: 8 * 1024,
+            max_patch_operations: 100,
+            max_bulk_operations: 1_000,
+            max_bulk_payload_size: 1_048_576,
+            max_projection_paths: 256,
+        }
+    }
+}

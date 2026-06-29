@@ -1,0 +1,552 @@
+//! Schema-driven validation entrypoints.
+
+use crate::v2::{
+    group,
+    schema::{AttributeType, Schema, SchemaAttribute},
+    user, Group, SchemaRegistry, ScimError, User,
+};
+
+/// Validation mode.
+#[derive(Debug, Clone, Eq, PartialEq)]
+pub enum ValidationMode {
+    /// Accept common real-world payloads.
+    Lax,
+    /// Enforce standard required fields and registered schemas.
+    Strict,
+    /// Use a compatibility profile.
+    Compatibility(crate::v2::CompatibilityProfile),
+}
+
+/// Validator bound to a [`SchemaRegistry`].
+#[derive(Debug, Clone)]
+pub struct Validator<'a> {
+    registry: &'a SchemaRegistry,
+    mode: ValidationMode,
+}
+
+impl<'a> Validator<'a> {
+    /// Creates a validator.
+    #[must_use]
+    pub fn new(registry: &'a SchemaRegistry) -> Self {
+        Self {
+            registry,
+            mode: ValidationMode::Lax,
+        }
+    }
+
+    /// Sets validation mode.
+    #[must_use]
+    pub fn mode(mut self, mode: ValidationMode) -> Self {
+        self.mode = mode;
+        self
+    }
+
+    /// Validates a user resource.
+    pub fn validate_user(&self, value: &User) -> Result<(), ScimError> {
+        self.validate_schemas(&value.schemas)?;
+        if matches!(self.mode, ValidationMode::Strict)
+            && !value
+                .schemas
+                .iter()
+                .any(|schema| schema == crate::v2::CORE_USER_SCHEMA)
+        {
+            return Err(ScimError::invalid_value(
+                "User.schemas must include the core User schema",
+            ));
+        }
+        user::validation::validate_user(value, matches!(self.mode, ValidationMode::Strict))?;
+        for urn in value.extensions.keys() {
+            if urn.starts_with("urn:") && !self.registry.contains(urn) {
+                return Err(ScimError::invalid_value(format!(
+                    "unknown extension schema: {urn}"
+                )));
+            }
+            if urn.starts_with("urn:") && !value.schemas.iter().any(|schema| schema == urn) {
+                return Err(ScimError::invalid_value(format!(
+                    "extension data requires schema URN in schemas: {urn}"
+                )));
+            }
+        }
+        let value = serde_json::to_value(value)
+            .map_err(|error| ScimError::internal(format!("failed to serialize user: {error}")))?;
+        self.validate_resource(&value)
+    }
+
+    /// Validates a group resource.
+    pub fn validate_group(&self, value: &Group) -> Result<(), ScimError> {
+        self.validate_schemas(&value.schemas)?;
+        if matches!(self.mode, ValidationMode::Strict)
+            && !value
+                .schemas
+                .iter()
+                .any(|schema| schema == crate::v2::CORE_GROUP_SCHEMA)
+        {
+            return Err(ScimError::invalid_value(
+                "Group.schemas must include the core Group schema",
+            ));
+        }
+        group::validation::validate_group(value, matches!(self.mode, ValidationMode::Strict))?;
+        let value = serde_json::to_value(value)
+            .map_err(|error| ScimError::internal(format!("failed to serialize group: {error}")))?;
+        self.validate_resource(&value)
+    }
+
+    /// Validates a generic JSON resource by inspecting its schemas array.
+    pub fn validate_resource(&self, value: &serde_json::Value) -> Result<(), ScimError> {
+        let resource = value
+            .as_object()
+            .ok_or_else(|| ScimError::invalid_value("resource must be a JSON object"))?;
+        let schemas = value
+            .get("schemas")
+            .and_then(serde_json::Value::as_array)
+            .ok_or_else(|| ScimError::invalid_value("resource schemas array is required"))?;
+        let mut schema_ids = Vec::with_capacity(schemas.len());
+        for schema in schemas {
+            let schema = schema
+                .as_str()
+                .ok_or_else(|| ScimError::invalid_value("schemas entries must be strings"))?;
+            if !self.registry.contains(schema) {
+                return Err(ScimError::invalid_value(format!(
+                    "unknown schema: {schema}"
+                )));
+            }
+            schema_ids.push(schema);
+        }
+        if matches!(self.mode, ValidationMode::Strict) {
+            validate_schema_set(self.registry, &schema_ids)?;
+            validate_declared_extensions(self.registry, &schema_ids, resource)?;
+        }
+
+        for key in resource.keys().filter(|key| key.starts_with("urn:")) {
+            if !schema_ids.iter().any(|schema| schema == key) {
+                return Err(ScimError::invalid_value(format!(
+                    "extension data requires schema URN in schemas: {key}"
+                )));
+            }
+        }
+
+        let mut allowed_top_level = std::collections::BTreeSet::new();
+        for schema_id in &schema_ids {
+            let schema = self
+                .registry
+                .get(schema_id)
+                .ok_or_else(|| ScimError::invalid_value(format!("unknown schema: {schema_id}")))?;
+            if is_top_level_resource_schema(self.registry, schema_id) {
+                validate_schema_object(
+                    schema,
+                    value,
+                    schema_id,
+                    matches!(self.mode, ValidationMode::Strict),
+                    false,
+                )?;
+                allowed_top_level.extend(
+                    schema
+                        .attributes
+                        .iter()
+                        .map(|attribute| attribute.name.clone()),
+                );
+            } else if let Some(extension_value) = value.get(*schema_id) {
+                validate_schema_object(
+                    schema,
+                    extension_value,
+                    schema_id,
+                    matches!(self.mode, ValidationMode::Strict),
+                    matches!(self.mode, ValidationMode::Strict),
+                )?;
+                allowed_top_level.insert((*schema_id).to_owned());
+            }
+        }
+
+        if matches!(self.mode, ValidationMode::Strict) {
+            for key in resource.keys() {
+                if key.starts_with("urn:") {
+                    continue;
+                }
+                if !allowed_top_level.contains(key) {
+                    return Err(ScimError::invalid_value(format!(
+                        "unknown attribute for registered schemas: {key}"
+                    )));
+                }
+            }
+        }
+        Ok(())
+    }
+
+    fn validate_schemas(&self, schemas: &[String]) -> Result<(), ScimError> {
+        if matches!(self.mode, ValidationMode::Strict) && schemas.is_empty() {
+            return Err(ScimError::invalid_value("schemas array is required"));
+        }
+        let mut seen = std::collections::BTreeSet::new();
+        for schema in schemas {
+            if schema.starts_with("urn:") && !self.registry.contains(schema) {
+                return Err(ScimError::invalid_value(format!(
+                    "unknown schema: {schema}"
+                )));
+            }
+            if matches!(self.mode, ValidationMode::Strict) && !seen.insert(schema.as_str()) {
+                return Err(ScimError::invalid_value(format!(
+                    "schemas array contains duplicate schema URI: {schema}"
+                )));
+            }
+        }
+        Ok(())
+    }
+}
+
+fn validate_schema_set(registry: &SchemaRegistry, schema_ids: &[&str]) -> Result<(), ScimError> {
+    let mut seen = std::collections::BTreeSet::new();
+    for schema_id in schema_ids {
+        if !seen.insert(*schema_id) {
+            return Err(ScimError::invalid_value(format!(
+                "schemas array contains duplicate schema URI: {schema_id}"
+            )));
+        }
+    }
+
+    let top_level_schemas = schema_ids
+        .iter()
+        .copied()
+        .filter(|schema_id| is_top_level_resource_schema(registry, schema_id))
+        .collect::<Vec<_>>();
+
+    if top_level_schemas.is_empty() {
+        return Err(ScimError::invalid_value(
+            "schemas array must include a top-level resource schema",
+        ));
+    }
+    if top_level_schemas.len() > 1 {
+        return Err(ScimError::invalid_value(format!(
+            "schemas array must not include multiple top-level resource schemas: {}",
+            top_level_schemas.join(", ")
+        )));
+    }
+    if schema_ids.contains(&crate::v2::ENTERPRISE_USER_SCHEMA)
+        && !schema_ids.contains(&crate::v2::CORE_USER_SCHEMA)
+    {
+        return Err(ScimError::invalid_value(
+            "EnterpriseUser extension requires the core User schema",
+        ));
+    }
+    Ok(())
+}
+
+fn validate_declared_extensions(
+    registry: &SchemaRegistry,
+    schema_ids: &[&str],
+    resource: &serde_json::Map<String, serde_json::Value>,
+) -> Result<(), ScimError> {
+    let top_level_schema = schema_ids
+        .iter()
+        .copied()
+        .find(|schema_id| is_top_level_resource_schema(registry, schema_id));
+
+    for schema_id in schema_ids {
+        if !is_top_level_resource_schema(registry, schema_id) && !resource.contains_key(*schema_id)
+        {
+            return Err(ScimError::invalid_value(format!(
+                "schemas declares extension but extension object is missing: {schema_id}"
+            )));
+        }
+    }
+
+    let Some(resource_type) =
+        top_level_schema.and_then(|schema_id| registry.resource_type_for_schema(schema_id))
+    else {
+        return Ok(());
+    };
+
+    for extension in resource_type
+        .schema_extensions
+        .iter()
+        .filter(|extension| extension.required)
+    {
+        if !schema_ids.contains(&extension.schema.as_str()) {
+            return Err(ScimError::invalid_value(format!(
+                "resource type {} requires schema extension: {}",
+                resource_type.name, extension.schema
+            )));
+        }
+        if !resource.contains_key(&extension.schema) {
+            return Err(ScimError::invalid_value(format!(
+                "resource type {} requires extension object: {}",
+                resource_type.name, extension.schema
+            )));
+        }
+    }
+
+    Ok(())
+}
+
+fn is_top_level_resource_schema(registry: &SchemaRegistry, schema_id: &str) -> bool {
+    matches!(
+        schema_id,
+        crate::v2::CORE_USER_SCHEMA
+            | crate::v2::CORE_GROUP_SCHEMA
+            | crate::v2::SCHEMA_SCHEMA
+            | crate::v2::RESOURCE_TYPE_SCHEMA
+            | crate::v2::SERVICE_PROVIDER_CONFIG_SCHEMA
+    ) || registry.resource_type_for_schema(schema_id).is_some()
+}
+
+fn validate_schema_object(
+    schema: &Schema,
+    value: &serde_json::Value,
+    schema_id: &str,
+    enforce_required: bool,
+    reject_unknown: bool,
+) -> Result<(), ScimError> {
+    let object = value.as_object().ok_or_else(|| {
+        ScimError::invalid_value(format!("schema {schema_id} must validate a JSON object"))
+    })?;
+
+    for attribute in &schema.attributes {
+        match object.get(&attribute.name) {
+            Some(value) if !value.is_null() => validate_attribute(attribute, value, schema_id)?,
+            Some(_) | None if enforce_required && attribute.required => {
+                return Err(ScimError::invalid_value(format!(
+                    "{schema_id}.{} is required",
+                    attribute.name
+                )));
+            }
+            Some(_) | None => {}
+        }
+    }
+
+    if reject_unknown {
+        for key in object.keys() {
+            if !schema
+                .attributes
+                .iter()
+                .any(|attribute| attribute.name == *key)
+            {
+                return Err(ScimError::invalid_value(format!(
+                    "{schema_id} contains unknown attribute: {key}"
+                )));
+            }
+        }
+    }
+
+    Ok(())
+}
+
+fn validate_attribute(
+    attribute: &SchemaAttribute,
+    value: &serde_json::Value,
+    schema_id: &str,
+) -> Result<(), ScimError> {
+    if attribute.multi_valued {
+        let values = value.as_array().ok_or_else(|| {
+            ScimError::invalid_value(format!("{schema_id}.{} must be an array", attribute.name))
+        })?;
+        let mut primary_count = 0usize;
+        for item in values {
+            validate_single_attribute(attribute, item, schema_id)?;
+            if item
+                .get("primary")
+                .and_then(serde_json::Value::as_bool)
+                .unwrap_or(false)
+            {
+                primary_count += 1;
+            }
+        }
+        if primary_count > 1 {
+            return Err(ScimError::invalid_value(format!(
+                "{schema_id}.{} may contain at most one primary value",
+                attribute.name
+            )));
+        }
+    } else {
+        validate_single_attribute(attribute, value, schema_id)?;
+    }
+    Ok(())
+}
+
+fn validate_single_attribute(
+    attribute: &SchemaAttribute,
+    value: &serde_json::Value,
+    schema_id: &str,
+) -> Result<(), ScimError> {
+    match attribute.attribute_type {
+        AttributeType::String | AttributeType::Reference => {
+            let value = value.as_str().ok_or_else(|| {
+                ScimError::invalid_value(format!("{schema_id}.{} must be a string", attribute.name))
+            })?;
+            validate_canonical(attribute, value, schema_id)?;
+        }
+        AttributeType::Binary => {
+            let value = value.as_str().ok_or_else(|| {
+                ScimError::invalid_value(format!(
+                    "{schema_id}.{} must be a base64 string",
+                    attribute.name
+                ))
+            })?;
+            validate_base64(value, attribute, schema_id)?;
+            validate_canonical(attribute, value, schema_id)?;
+        }
+        AttributeType::Boolean => {
+            if !value.is_boolean() {
+                return Err(ScimError::invalid_value(format!(
+                    "{schema_id}.{} must be a boolean",
+                    attribute.name
+                )));
+            }
+        }
+        AttributeType::Decimal => {
+            if !value.is_number() {
+                return Err(ScimError::invalid_value(format!(
+                    "{schema_id}.{} must be a number",
+                    attribute.name
+                )));
+            }
+        }
+        AttributeType::Integer => {
+            if value.as_i64().is_none() && value.as_u64().is_none() {
+                return Err(ScimError::invalid_value(format!(
+                    "{schema_id}.{} must be an integer",
+                    attribute.name
+                )));
+            }
+        }
+        AttributeType::DateTime => {
+            let value = value.as_str().ok_or_else(|| {
+                ScimError::invalid_value(format!(
+                    "{schema_id}.{} must be an RFC3339 date-time string",
+                    attribute.name
+                ))
+            })?;
+            time::OffsetDateTime::parse(value, &time::format_description::well_known::Rfc3339)
+                .map_err(|_| {
+                    ScimError::invalid_value(format!(
+                        "{schema_id}.{} must be an RFC3339 date-time string",
+                        attribute.name
+                    ))
+                })?;
+        }
+        AttributeType::Complex => validate_complex_attribute(attribute, value, schema_id)?,
+    }
+    Ok(())
+}
+
+fn validate_complex_attribute(
+    attribute: &SchemaAttribute,
+    value: &serde_json::Value,
+    schema_id: &str,
+) -> Result<(), ScimError> {
+    let object = value.as_object().ok_or_else(|| {
+        ScimError::invalid_value(format!("{schema_id}.{} must be an object", attribute.name))
+    })?;
+
+    for sub_attribute in &attribute.sub_attributes {
+        match object.get(&sub_attribute.name) {
+            Some(value) if !value.is_null() => {
+                validate_attribute(sub_attribute, value, schema_id)?;
+            }
+            Some(_) | None if sub_attribute.required => {
+                return Err(ScimError::invalid_value(format!(
+                    "{schema_id}.{}.{} is required",
+                    attribute.name, sub_attribute.name
+                )));
+            }
+            Some(_) | None => {}
+        }
+    }
+
+    if !attribute.sub_attributes.is_empty() {
+        for key in object.keys() {
+            if !attribute
+                .sub_attributes
+                .iter()
+                .any(|sub_attribute| sub_attribute.name == *key)
+            {
+                return Err(ScimError::invalid_value(format!(
+                    "{schema_id}.{} contains unknown sub-attribute: {key}",
+                    attribute.name
+                )));
+            }
+        }
+    }
+
+    Ok(())
+}
+
+fn validate_canonical(
+    attribute: &SchemaAttribute,
+    value: &str,
+    schema_id: &str,
+) -> Result<(), ScimError> {
+    if !attribute.canonical_values.is_empty()
+        && !attribute
+            .canonical_values
+            .iter()
+            .any(|candidate| candidate == value)
+    {
+        return Err(ScimError::invalid_value(format!(
+            "{schema_id}.{} has non-canonical value: {value}",
+            attribute.name
+        )));
+    }
+    Ok(())
+}
+
+fn validate_base64(
+    value: &str,
+    attribute: &SchemaAttribute,
+    schema_id: &str,
+) -> Result<(), ScimError> {
+    if is_base64_or_base64url(value) {
+        return Ok(());
+    }
+    Err(ScimError::invalid_value(format!(
+        "{schema_id}.{} must be base64 encoded",
+        attribute.name
+    )))
+}
+
+pub(crate) fn is_base64_or_base64url(value: &str) -> bool {
+    let mut padding_started = false;
+    let mut padding_count = 0usize;
+    let mut data_count = 0usize;
+    let mut has_standard_chars = false;
+    let mut has_url_safe_chars = false;
+
+    for byte in value.bytes() {
+        match byte {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' => {
+                if padding_started {
+                    return false;
+                }
+                data_count += 1;
+            }
+            b'+' | b'/' => {
+                if padding_started {
+                    return false;
+                }
+                has_standard_chars = true;
+                data_count += 1;
+            }
+            b'-' | b'_' => {
+                if padding_started {
+                    return false;
+                }
+                has_url_safe_chars = true;
+                data_count += 1;
+            }
+            b'=' => {
+                padding_started = true;
+                padding_count += 1;
+                if padding_count > 2 {
+                    return false;
+                }
+            }
+            _ => return false,
+        }
+    }
+
+    if has_standard_chars && has_url_safe_chars {
+        return false;
+    }
+    if padding_count > 0 && value.len() % 4 != 0 {
+        return false;
+    }
+    data_count % 4 != 1
+}

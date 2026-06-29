@@ -1,0 +1,89 @@
+#![cfg(feature = "http")]
+
+use scim_rs::v2::{
+    http::{
+        evaluate_conditional_headers, scim_json_content_type, ConditionalRequestDecision,
+        ScimHttpResponse,
+    },
+    ETag,
+};
+use serde_json::json;
+
+#[test]
+fn if_match_with_current_etag_allows_request() -> Result<(), Box<dyn std::error::Error>> {
+    let current = ETag::weak("v1");
+    let decision = evaluate_conditional_headers(Some(r#"W/"v1""#), None, Some(&current))?;
+
+    assert_eq!(decision, ConditionalRequestDecision::Proceed);
+    assert_eq!(decision.status(), None);
+    Ok(())
+}
+
+#[test]
+fn if_match_mismatch_fails_precondition() -> Result<(), Box<dyn std::error::Error>> {
+    let current = ETag::weak("v2");
+    let decision = evaluate_conditional_headers(Some(r#"W/"v1""#), None, Some(&current))?;
+
+    assert_eq!(decision, ConditionalRequestDecision::PreconditionFailed);
+    assert_eq!(
+        decision.status(),
+        Some(http::StatusCode::PRECONDITION_FAILED)
+    );
+    Ok(())
+}
+
+#[test]
+fn if_match_wildcard_requires_existing_resource() -> Result<(), Box<dyn std::error::Error>> {
+    let current = ETag::strong("v1");
+
+    assert_eq!(
+        evaluate_conditional_headers(Some("*"), None, Some(&current))?,
+        ConditionalRequestDecision::Proceed
+    );
+    assert_eq!(
+        evaluate_conditional_headers(Some("*"), None, None)?,
+        ConditionalRequestDecision::PreconditionFailed
+    );
+    Ok(())
+}
+
+#[test]
+fn if_none_match_with_current_etag_returns_not_modified() -> Result<(), Box<dyn std::error::Error>>
+{
+    let current = ETag::weak("v1");
+    let decision = evaluate_conditional_headers(None, Some(r#""other", W/"v1""#), Some(&current))?;
+
+    assert_eq!(decision, ConditionalRequestDecision::NotModified);
+    assert_eq!(decision.status(), Some(http::StatusCode::NOT_MODIFIED));
+    Ok(())
+}
+
+#[test]
+fn malformed_conditional_header_is_rejected() {
+    let result = evaluate_conditional_headers(Some("not-an-etag"), None, Some(&ETag::weak("v1")));
+
+    assert!(result.is_err());
+}
+
+#[test]
+fn response_builder_sets_scim_json_shape() {
+    let body = json!({"schemas": ["urn:ietf:params:scim:api:messages:2.0:ListResponse"]});
+    let response = ScimHttpResponse::json(body.clone())
+        .status(http::StatusCode::CREATED)
+        .content_type_scim_json();
+
+    assert_eq!(response.status, http::StatusCode::CREATED);
+    assert_eq!(response.content_type, scim_json_content_type());
+    assert_eq!(response.content_type, scim_rs::v2::SCIM_JSON_CONTENT_TYPE);
+    assert_eq!(response.body, body);
+}
+
+#[test]
+fn response_builder_rejects_invalid_numeric_status() -> Result<(), Box<dyn std::error::Error>> {
+    let response = ScimHttpResponse::json(json!({"ok": true})).try_status(201)?;
+    assert_eq!(response.status, http::StatusCode::CREATED);
+
+    let result = ScimHttpResponse::json(json!({"ok": false})).try_status(99);
+    assert!(result.is_err());
+    Ok(())
+}

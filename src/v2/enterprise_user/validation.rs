@@ -1,0 +1,18 @@
+//! EnterpriseUser validation helpers.
+
+use crate::v2::ScimError;
+
+/// Validates EnterpriseUser extension data.
+pub fn validate_enterprise_user(value: &crate::v2::EnterpriseUser) -> Result<(), ScimError> {
+    if value
+        .manager
+        .as_ref()
+        .and_then(|manager| manager.value.as_deref())
+        .is_some_and(str::is_empty)
+    {
+        return Err(ScimError::invalid_value(
+            "EnterpriseUser.manager.value cannot be empty",
+        ));
+    }
+    Ok(())
+}

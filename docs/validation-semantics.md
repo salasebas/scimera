@@ -1,0 +1,40 @@
+# Validation Semantics
+
+Validation is registry-driven. `ValidationMode::Strict` enforces required core
+attributes currently modeled by the registry. Lax mode accepts common partial
+payloads while still rejecting structurally unsafe data, such as unknown
+registered extension URNs during resource validation.
+
+The registry validates provided JSON attributes against schema metadata:
+primitive type, complex sub-attributes, multi-valued arrays, canonical values,
+base64-encoded binary values, RFC3339 date-time fields, primary uniqueness in
+multi-valued complex attributes, custom extension schemas, and unknown
+attributes in strict mode.
+Standard canonical checks include common typed values such as `emails[].type`,
+`Group.members[].type`, and `User.groups[].type` values of `direct` or
+`indirect`.
+
+`SchemaRegistry::scim_v2()` registers the standard User, Group, EnterpriseUser,
+Schema, ResourceType, and ServiceProviderConfig schemas. Strict generic
+validation treats User, Group, Schema, ResourceType, and ServiceProviderConfig
+as top-level resource schemas; EnterpriseUser and custom extension schemas are
+validated as extension containers.
+
+In strict mode, the `schemas` array must contain known unique URNs, exactly one
+top-level resource schema, and any extension schema must be paired with the
+appropriate top-level resource schema. The standard EnterpriseUser extension
+requires the core User schema. If `schemas` declares an extension URN, the
+resource must also include the matching top-level extension object.
+
+The registry also stores framework-neutral `ResourceType` metadata. Strict
+generic validation treats registered ResourceType core schemas as top-level
+resource schemas and enforces any `schemaExtensions` marked `required`.
+
+Uniqueness metadata is represented, but global uniqueness is not enforced
+without caller-provided storage policy.
+
+Email identity validation is opt-in. `canonical_email_identity` and
+`validate_email_identity` implement a common provisioning policy that selects
+primary email, then first email, then `userName`, lowercases the selected value,
+and requires a usable email-shaped identity. The core SCIM validator does not
+require `userName` to be an email address.

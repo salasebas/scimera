@@ -1,0 +1,298 @@
+use scim_rs::v2::{
+    ListQuery, ListResponse, MaybeFilter, ScimError, ScimType, SearchRequest, SortOrder,
+    TolerantListQuery, TolerantSearchRequest, LIST_RESPONSE_SCHEMA, SEARCH_REQUEST_SCHEMA,
+};
+use serde_json::json;
+
+#[test]
+fn parses_list_query_pairs() -> Result<(), Box<dyn std::error::Error>> {
+    let query = ListQuery::from_pairs([
+        ("attributes", "userName,emails"),
+        ("excludedAttributes", "groups"),
+        ("filter", r#"userName eq "sebas@example.com""#),
+        ("sortBy", "userName"),
+        ("sortOrder", "ascending"),
+        ("startIndex", "3"),
+        ("count", "25"),
+    ])?;
+
+    assert_eq!(query.attributes, vec!["userName", "emails"]);
+    assert_eq!(query.excluded_attributes, vec!["groups"]);
+    assert_eq!(query.sort_order, Some(SortOrder::Ascending));
+    assert_eq!(query.pagination(100)?.map(|value| value.offset()), Some(2));
+    assert_eq!(
+        query.filter.as_ref().map(ToString::to_string),
+        Some(r#"userName eq "sebas@example.com""#.to_owned())
+    );
+    Ok(())
+}
+
+#[test]
+fn rejects_zero_start_index() {
+    let result = ListQuery::from_pairs([("startIndex", "0")]);
+    assert!(result.is_err());
+}
+
+#[test]
+fn strict_list_query_rejects_invalid_filter() {
+    let result = ListQuery::from_pairs([("filter", r#"userName eq "sebas"#)]);
+    assert!(result.is_err());
+}
+
+#[test]
+fn tolerant_list_query_preserves_fields_when_filter_is_invalid(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let query = TolerantListQuery::from_pairs([
+        ("attributes", "userName,emails"),
+        ("excludedAttributes", "groups"),
+        ("filter", r#"userName eq "sebas"#),
+        ("sortBy", "userName"),
+        ("sortOrder", "descending"),
+        ("startIndex", "3"),
+        ("count", "25"),
+    ])?;
+
+    assert_eq!(query.attributes, vec!["userName", "emails"]);
+    assert_eq!(query.excluded_attributes, vec!["groups"]);
+    assert_eq!(query.sort_order, Some(SortOrder::Descending));
+    assert_eq!(query.pagination(100)?.map(|value| value.offset()), Some(2));
+
+    let invalid = match query.filter.as_ref() {
+        Some(MaybeFilter::Invalid(invalid)) => invalid,
+        other => {
+            return Err(
+                std::io::Error::other(format!("expected invalid filter, got {other:?}")).into(),
+            );
+        }
+    };
+    assert_eq!(invalid.raw, r#"userName eq "sebas"#);
+
+    let strict = query.into_strict();
+    let error = strict
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected invalid filter error"))?;
+    let scim_error: ScimError = error.into();
+    assert_eq!(scim_error.scim_type(), Some(ScimType::InvalidFilter));
+    Ok(())
+}
+
+#[test]
+fn tolerant_list_query_valid_filter_converts_to_strict() -> Result<(), Box<dyn std::error::Error>> {
+    let query = TolerantListQuery::from_pairs([
+        ("filter", r#"userName eq "sebas@example.com""#),
+        ("count", "5"),
+    ])?;
+    let strict = query.into_strict()?;
+
+    assert_eq!(strict.count, Some(5));
+    assert_eq!(
+        strict.filter.as_ref().map(ToString::to_string),
+        Some(r#"userName eq "sebas@example.com""#.to_owned())
+    );
+    Ok(())
+}
+
+#[test]
+fn search_request_defaults_schema_and_exposes_query_helpers(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let mut request = SearchRequest {
+        attributes: vec!["userName".to_owned()],
+        excluded_attributes: vec!["groups".to_owned()],
+        start_index: Some(2),
+        count: Some(10),
+        ..SearchRequest::default()
+    };
+
+    request.validate()?;
+    assert_eq!(request.schemas, vec![SEARCH_REQUEST_SCHEMA.to_owned()]);
+    assert_eq!(
+        request.pagination(100)?.map(|value| value.offset()),
+        Some(1)
+    );
+    assert!(request.projection().is_ok());
+
+    request.start_index = None;
+    assert_eq!(request.pagination(100)?.map(|value| value.count), Some(10));
+    Ok(())
+}
+
+#[test]
+fn search_request_validation_rejects_bad_schema_and_start_index(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let bad_schema = SearchRequest {
+        schemas: vec!["urn:example:wrong".to_owned()],
+        ..SearchRequest::default()
+    };
+    assert_eq!(
+        bad_schema
+            .validate()
+            .err()
+            .ok_or_else(|| std::io::Error::other("expected invalid schema error"))?
+            .scim_type(),
+        Some(ScimType::InvalidValue)
+    );
+
+    let extra_schema = SearchRequest {
+        schemas: vec![
+            SEARCH_REQUEST_SCHEMA.to_owned(),
+            "urn:example:extra".to_owned(),
+        ],
+        ..SearchRequest::default()
+    };
+    assert_eq!(
+        extra_schema
+            .validate()
+            .err()
+            .ok_or_else(|| std::io::Error::other("expected extra schema error"))?
+            .scim_type(),
+        Some(ScimType::InvalidValue)
+    );
+
+    let duplicate_schema = TolerantSearchRequest {
+        schemas: vec![
+            SEARCH_REQUEST_SCHEMA.to_owned(),
+            SEARCH_REQUEST_SCHEMA.to_owned(),
+        ],
+        ..TolerantSearchRequest::default()
+    };
+    assert_eq!(
+        duplicate_schema
+            .validate()
+            .err()
+            .ok_or_else(|| std::io::Error::other("expected duplicate schema error"))?
+            .scim_type(),
+        Some(ScimType::InvalidValue)
+    );
+
+    let bad_start = SearchRequest {
+        start_index: Some(0),
+        ..SearchRequest::default()
+    };
+    assert!(bad_start.validate().is_err());
+    assert!(bad_start.pagination(100).is_err());
+    Ok(())
+}
+
+#[test]
+fn strict_search_request_rejects_invalid_filter() {
+    let result: Result<SearchRequest, _> = serde_json::from_value(json!({
+        "schemas": [SEARCH_REQUEST_SCHEMA],
+        "filter": "emails[type eq",
+        "startIndex": 2,
+        "count": 10
+    }));
+
+    assert!(result.is_err());
+}
+
+#[test]
+fn tolerant_search_request_preserves_fields_when_filter_is_invalid(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let request: TolerantSearchRequest = serde_json::from_value(json!({
+        "schemas": [SEARCH_REQUEST_SCHEMA],
+        "attributes": ["userName"],
+        "excludedAttributes": ["groups"],
+        "filter": "emails[type eq",
+        "sortBy": "userName",
+        "sortOrder": "ascending",
+        "startIndex": 2,
+        "count": 10
+    }))?;
+
+    request.validate()?;
+    assert_eq!(request.attributes, vec!["userName"]);
+    assert_eq!(request.excluded_attributes, vec!["groups"]);
+    assert_eq!(request.sort_by.as_deref(), Some("userName"));
+    assert_eq!(request.sort_order, Some(SortOrder::Ascending));
+    assert_eq!(
+        request.pagination(100)?.map(|value| value.offset()),
+        Some(1)
+    );
+
+    let invalid = match request.filter.as_ref() {
+        Some(MaybeFilter::Invalid(invalid)) => invalid,
+        other => {
+            return Err(
+                std::io::Error::other(format!("expected invalid filter, got {other:?}")).into(),
+            );
+        }
+    };
+    assert_eq!(invalid.raw, "emails[type eq");
+
+    let strict = request.into_strict();
+    let error = strict
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected invalid filter error"))?;
+    let scim_error: ScimError = error.into();
+    assert_eq!(scim_error.scim_type(), Some(ScimType::InvalidFilter));
+    Ok(())
+}
+
+#[test]
+fn tolerant_search_request_valid_filter_converts_to_strict(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let request: TolerantSearchRequest = serde_json::from_value(json!({
+        "schemas": [SEARCH_REQUEST_SCHEMA],
+        "filter": "active eq true",
+        "count": 5
+    }))?;
+    let strict = request.into_strict()?;
+
+    assert_eq!(strict.count, Some(5));
+    assert_eq!(
+        strict.filter.as_ref().map(ToString::to_string),
+        Some("active eq true".to_owned())
+    );
+    Ok(())
+}
+
+#[test]
+fn list_response_page_validates_shape() -> Result<(), Box<dyn std::error::Error>> {
+    let response = ListResponse::page(vec![json!({"id": "usr_123"})], 5, 2)?;
+
+    response.validate()?;
+    assert_eq!(response.total_results, 5);
+    assert_eq!(response.start_index, 2);
+    assert_eq!(response.items_per_page, 1);
+    Ok(())
+}
+
+#[test]
+fn list_response_validation_rejects_inconsistent_shape() {
+    let response = ListResponse::new(vec![json!({"id": "usr_123"})]).items_per_page(2);
+
+    assert!(response.validate().is_err());
+}
+
+#[test]
+fn list_response_validation_rejects_duplicate_or_extra_schemas(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let mut extra = ListResponse::new(vec![json!({"id": "usr_123"})]);
+    extra.schemas = vec![
+        LIST_RESPONSE_SCHEMA.to_owned(),
+        "urn:example:extra".to_owned(),
+    ];
+    assert_eq!(
+        extra
+            .validate()
+            .err()
+            .ok_or_else(|| std::io::Error::other("expected extra schema error"))?
+            .scim_type(),
+        Some(ScimType::InvalidValue)
+    );
+
+    let mut duplicate = ListResponse::new(vec![json!({"id": "usr_123"})]);
+    duplicate.schemas = vec![
+        LIST_RESPONSE_SCHEMA.to_owned(),
+        LIST_RESPONSE_SCHEMA.to_owned(),
+    ];
+    assert_eq!(
+        duplicate
+            .validate()
+            .err()
+            .ok_or_else(|| std::io::Error::other("expected duplicate schema error"))?
+            .scim_type(),
+        Some(ScimType::InvalidValue)
+    );
+    Ok(())
+}

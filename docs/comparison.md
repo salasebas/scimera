@@ -1,0 +1,15 @@
+# Comparison
+
+`scim-rs` is a protocol engine. It stays below server frameworks and storage
+systems so adapters can use it in Axum, Actix, Rocket, Lambda handlers, custom
+services, RustAuth plugins, or test suites.
+
+| Crate | Scope |
+|---|---|
+| `scim-rs` | Protocol pieces: models, serde, validation, filters, query AST, PATCH application, projection, errors, bulk planning, metadata, ETags, extensions |
+| `scim_v2` | SCIM models/utilities/reference implementation |
+| `scim-server` | Full server library with server/storage abstractions |
+| `rustauth-scim` | RustAuth-specific plugin/adapter, routes, auth, storage mapping |
+
+`scim-rs` should not grow framework routes, database abstractions, tenant
+models, provider-token storage, or RustAuth dependencies.

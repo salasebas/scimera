@@ -1,0 +1,78 @@
+//! SCIM ResourceType document.
+
+/// SCIM ResourceType document.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ResourceType {
+    /// ResourceType schema URN.
+    pub schemas: Vec<String>,
+    /// Resource type id.
+    pub id: String,
+    /// Resource type name.
+    pub name: String,
+    /// Endpoint path.
+    pub endpoint: String,
+    /// Core schema URN.
+    pub schema: String,
+    /// Optional description.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    /// Extension descriptors.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub schema_extensions: Vec<ResourceTypeExtension>,
+}
+
+/// ResourceType extension descriptor.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ResourceTypeExtension {
+    /// Extension schema URN.
+    pub schema: String,
+    /// Whether the extension is required.
+    pub required: bool,
+}
+
+impl ResourceType {
+    /// Standard SCIM resource types exposed by `/ResourceTypes`.
+    #[must_use]
+    pub fn standard() -> Vec<Self> {
+        vec![Self::user(), Self::group()]
+    }
+
+    /// Standard `/ResourceTypes` discovery ListResponse.
+    #[must_use]
+    pub fn standard_list_response() -> crate::v2::search::ListResponse<Self> {
+        crate::v2::search::ListResponse::new(Self::standard())
+    }
+
+    /// Standard User resource type.
+    #[must_use]
+    pub fn user() -> Self {
+        Self {
+            schemas: vec![crate::v2::RESOURCE_TYPE_SCHEMA.to_owned()],
+            id: "User".to_owned(),
+            name: "User".to_owned(),
+            endpoint: "/Users".to_owned(),
+            schema: crate::v2::CORE_USER_SCHEMA.to_owned(),
+            description: Some("User Account".to_owned()),
+            schema_extensions: vec![ResourceTypeExtension {
+                schema: crate::v2::ENTERPRISE_USER_SCHEMA.to_owned(),
+                required: false,
+            }],
+        }
+    }
+
+    /// Standard Group resource type.
+    #[must_use]
+    pub fn group() -> Self {
+        Self {
+            schemas: vec![crate::v2::RESOURCE_TYPE_SCHEMA.to_owned()],
+            id: "Group".to_owned(),
+            name: "Group".to_owned(),
+            endpoint: "/Groups".to_owned(),
+            schema: crate::v2::CORE_GROUP_SCHEMA.to_owned(),
+            description: Some("Group".to_owned()),
+            schema_extensions: Vec::new(),
+        }
+    }
+}

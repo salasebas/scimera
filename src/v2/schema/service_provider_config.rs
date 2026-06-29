@@ -1,0 +1,300 @@
+//! SCIM ServiceProviderConfig document.
+
+use crate::v2::{Meta, ScimLimits};
+
+/// SCIM ServiceProviderConfig document.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ServiceProviderConfig {
+    /// Config schema URN.
+    pub schemas: Vec<String>,
+    /// Human-readable documentation URL.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub documentation_uri: Option<String>,
+    /// PATCH support.
+    pub patch: Supported,
+    /// Bulk support.
+    pub bulk: BulkConfig,
+    /// Filter support.
+    pub filter: FilterConfig,
+    /// Change password support.
+    pub change_password: Supported,
+    /// Sort support.
+    pub sort: Supported,
+    /// ETag support.
+    pub etag: Supported,
+    /// Authentication schemes.
+    #[serde(default)]
+    pub authentication_schemes: Vec<AuthenticationScheme>,
+    /// Resource metadata.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Meta>,
+}
+
+/// Boolean support flag.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
+pub struct Supported {
+    /// Whether the capability is supported.
+    pub supported: bool,
+}
+
+impl Supported {
+    /// Creates a support flag.
+    #[must_use]
+    pub const fn new(supported: bool) -> Self {
+        Self { supported }
+    }
+}
+
+/// Bulk capability config.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BulkConfig {
+    /// Whether bulk is supported.
+    pub supported: bool,
+    /// Max operations.
+    pub max_operations: usize,
+    /// Max payload size in bytes.
+    pub max_payload_size: usize,
+}
+
+impl BulkConfig {
+    /// Creates a bulk capability config.
+    #[must_use]
+    pub const fn new(supported: bool, max_operations: usize, max_payload_size: usize) -> Self {
+        Self {
+            supported,
+            max_operations,
+            max_payload_size,
+        }
+    }
+
+    /// Creates a bulk config from protocol limits.
+    #[must_use]
+    pub const fn from_limits(limits: ScimLimits) -> Self {
+        Self::new(
+            true,
+            limits.max_bulk_operations,
+            limits.max_bulk_payload_size,
+        )
+    }
+}
+
+/// Filter capability config.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FilterConfig {
+    /// Whether filtering is supported.
+    pub supported: bool,
+    /// Max filter results.
+    pub max_results: usize,
+}
+
+impl FilterConfig {
+    /// Creates a filter capability config.
+    #[must_use]
+    pub const fn new(supported: bool, max_results: usize) -> Self {
+        Self {
+            supported,
+            max_results,
+        }
+    }
+}
+
+/// Authentication scheme descriptor.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AuthenticationScheme {
+    /// Scheme type.
+    #[serde(rename = "type")]
+    pub type_: String,
+    /// Scheme name.
+    pub name: String,
+    /// Description.
+    pub description: String,
+    /// Specification URL.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub spec_uri: Option<String>,
+    /// Documentation URL.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub documentation_uri: Option<String>,
+    /// Whether this is the primary authentication scheme.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub primary: Option<bool>,
+}
+
+impl AuthenticationScheme {
+    /// Creates an authentication scheme.
+    #[must_use]
+    pub fn new(
+        type_: impl Into<String>,
+        name: impl Into<String>,
+        description: impl Into<String>,
+    ) -> Self {
+        Self {
+            type_: type_.into(),
+            name: name.into(),
+            description: description.into(),
+            spec_uri: None,
+            documentation_uri: None,
+            primary: None,
+        }
+    }
+
+    /// Creates the common OAuth bearer token scheme descriptor.
+    #[must_use]
+    pub fn oauth_bearer() -> Self {
+        Self::new(
+            "oauthbearertoken",
+            "OAuth Bearer Token",
+            "Authentication scheme using the OAuth Bearer Token standard.",
+        )
+        .spec_uri("http://www.rfc-editor.org/info/rfc6750")
+    }
+
+    /// Sets specification URL.
+    #[must_use]
+    pub fn spec_uri(mut self, value: impl Into<String>) -> Self {
+        self.spec_uri = Some(value.into());
+        self
+    }
+
+    /// Sets documentation URL.
+    #[must_use]
+    pub fn documentation_uri(mut self, value: impl Into<String>) -> Self {
+        self.documentation_uri = Some(value.into());
+        self
+    }
+
+    /// Marks this scheme as primary or non-primary.
+    #[must_use]
+    pub const fn primary(mut self, value: bool) -> Self {
+        self.primary = Some(value);
+        self
+    }
+}
+
+/// Builder for [`ServiceProviderConfig`].
+#[derive(Debug, Clone)]
+pub struct ServiceProviderConfigBuilder {
+    config: ServiceProviderConfig,
+}
+
+impl ServiceProviderConfigBuilder {
+    /// Sets documentation URI.
+    #[must_use]
+    pub fn documentation_uri(mut self, value: impl Into<String>) -> Self {
+        self.config.documentation_uri = Some(value.into());
+        self
+    }
+
+    /// Sets PATCH support.
+    #[must_use]
+    pub const fn patch_supported(mut self, supported: bool) -> Self {
+        self.config.patch = Supported::new(supported);
+        self
+    }
+
+    /// Sets Bulk support and limits.
+    #[must_use]
+    pub const fn bulk(
+        mut self,
+        supported: bool,
+        max_operations: usize,
+        max_payload_size: usize,
+    ) -> Self {
+        self.config.bulk = BulkConfig::new(supported, max_operations, max_payload_size);
+        self
+    }
+
+    /// Sets Bulk limits from protocol limits.
+    #[must_use]
+    pub const fn bulk_from_limits(mut self, limits: ScimLimits) -> Self {
+        self.config.bulk = BulkConfig::from_limits(limits);
+        self
+    }
+
+    /// Sets filter support and maximum result count.
+    #[must_use]
+    pub const fn filter(mut self, supported: bool, max_results: usize) -> Self {
+        self.config.filter = FilterConfig::new(supported, max_results);
+        self
+    }
+
+    /// Sets change password support.
+    #[must_use]
+    pub const fn change_password_supported(mut self, supported: bool) -> Self {
+        self.config.change_password = Supported::new(supported);
+        self
+    }
+
+    /// Sets sort support.
+    #[must_use]
+    pub const fn sort_supported(mut self, supported: bool) -> Self {
+        self.config.sort = Supported::new(supported);
+        self
+    }
+
+    /// Sets ETag support.
+    #[must_use]
+    pub const fn etag_supported(mut self, supported: bool) -> Self {
+        self.config.etag = Supported::new(supported);
+        self
+    }
+
+    /// Adds an authentication scheme.
+    #[must_use]
+    pub fn authentication_scheme(mut self, scheme: AuthenticationScheme) -> Self {
+        self.config.authentication_schemes.push(scheme);
+        self
+    }
+
+    /// Sets metadata.
+    #[must_use]
+    pub fn meta(mut self, meta: Meta) -> Self {
+        self.config.meta = Some(meta);
+        self
+    }
+
+    /// Builds the config.
+    #[must_use]
+    pub fn build(self) -> ServiceProviderConfig {
+        self.config
+    }
+}
+
+impl Default for ServiceProviderConfig {
+    fn default() -> Self {
+        Self {
+            schemas: vec![crate::v2::SERVICE_PROVIDER_CONFIG_SCHEMA.to_owned()],
+            documentation_uri: None,
+            patch: Supported { supported: true },
+            bulk: BulkConfig::from_limits(crate::v2::ScimLimits::default()),
+            filter: FilterConfig {
+                supported: true,
+                max_results: 200,
+            },
+            change_password: Supported { supported: false },
+            sort: Supported { supported: true },
+            etag: Supported { supported: true },
+            authentication_schemes: Vec::new(),
+            meta: None,
+        }
+    }
+}
+
+impl ServiceProviderConfig {
+    /// Starts a ServiceProviderConfig builder with default capabilities.
+    #[must_use]
+    pub fn builder() -> ServiceProviderConfigBuilder {
+        ServiceProviderConfigBuilder {
+            config: Self::default(),
+        }
+    }
+
+    /// Creates a default config whose Bulk limits come from protocol limits.
+    #[must_use]
+    pub fn from_limits(limits: ScimLimits) -> Self {
+        Self::builder().bulk_from_limits(limits).build()
+    }
+}

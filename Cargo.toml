@@ -4,17 +4,21 @@ version = "0.1.0"
 edition = "2021"
 rust-version = "1.81"
 license = "MIT"
-description = "SCIM 2.0 types and helpers for Rust."
+description = "Framework-agnostic SCIM 2.0 protocol engine for Rust."
 repository = "https://github.com/salasebas/scim-rs"
 homepage = "https://github.com/salasebas/scim-rs"
 documentation = "https://docs.rs/scim-rs"
 readme = "README.md"
 keywords = ["scim", "identity", "provisioning", "iam"]
-categories = ["authentication", "web-programming"]
+categories = ["authentication", "web-programming", "data-structures"]
 include = [
     "/Cargo.toml",
     "/LICENSE",
     "/README.md",
+    "/THIRD_PARTY_NOTICES.md",
+    "/docs/**",
+    "/examples/**",
+    "/fixtures/**",
     "/src/**",
     "/tests/**",
 ]
@@ -24,11 +28,26 @@ resolver = "2"
 members = ["."]
 
 [features]
-default = ["serde"]
-serde = ["dep:serde"]
+default = ["std"]
+std = []
+http = ["dep:http"]
+compat = []
+testkit = []
+json-schema = []
+strict = []
 
 [dependencies]
-serde = { version = "1", features = ["derive"], optional = true }
+http = { version = "1", optional = true }
+indexmap = { version = "2", features = ["serde"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+thiserror = "2"
+time = { version = "0.3", features = ["formatting", "macros", "parsing", "serde"] }
+
+[dev-dependencies]
+pretty_assertions = "1"
+proptest = "1"
 
 [lints]
 workspace = true

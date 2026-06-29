@@ -1,0 +1,57 @@
+# Feature Matrix
+
+Status values:
+
+- `IMPLEMENTED`: code and focused tests exist in this pass.
+- `HARDENING`: core behavior exists, but reference fixture coverage or edge-case
+  conformance is still being expanded.
+- `TODO`: not implemented.
+
+| Area | Feature | Status | Tests | Docs | Notes |
+|---|---|---:|---:|---:|---|
+| Models | User | IMPLEMENTED | YES | YES | Core and common complex attributes |
+| Models | Group | IMPLEMENTED | YES | YES | Members included |
+| Models | EnterpriseUser | IMPLEMENTED | YES | YES | Typed extension attached through extension map |
+| Models | Discovery resource kinds | IMPLEMENTED | YES | YES | ServiceProviderConfig plus `/ResourceTypes` and `/Schemas` ListResponse helpers |
+| Serde | User roundtrip | IMPLEMENTED | YES | YES | Preserves extension container |
+| Serde | Group roundtrip | IMPLEMENTED | YES | YES | SCIM casing covered |
+| Serde | Heterogeneous resource dispatch | IMPLEMENTED | YES | YES | `AnyResource` dispatches built-in resources by top-level schema URN, supports discovery fallbacks, and rejects ambiguous or missing discriminators |
+| Validation | Required attrs | IMPLEMENTED | YES | YES | Strict mode enforces User/Group required attrs |
+| Validation | Schemas array structure | IMPLEMENTED | YES | YES | Rejects unknowns, duplicates, missing top-level resource schema, multiple top-level schemas, and declared extensions without objects |
+| Validation | Mutability | IMPLEMENTED | YES | YES | PATCH rejects read-only top-level/pathless attrs and schema immutable attrs, including filtered sub-attribute paths and typed rollback cases |
+| Validation | Returned | IMPLEMENTED | YES | YES | Projection enforces registry `always`/`never`/`request` with custom, RFC, and vendor fixture coverage |
+| Validation | CaseExact | IMPLEMENTED | YES | YES | Filter evaluator supports schema-aware `caseExact` plus fallback defaults |
+| Validation | CanonicalValues | IMPLEMENTED | YES | YES | Strict validation checks common canonical type values, including `User.groups[].type` direct/indirect |
+| Validation | Binary values | IMPLEMENTED | YES | YES | Schema validation rejects malformed base64/base64url binary values such as `x509Certificates[].value` |
+| Validation | Primary uniqueness | IMPLEMENTED | YES | YES | Multi-valued primary count checked; schema-aware PATCH normalizes old sibling primary flags when setting a new primary |
+| Validation | Email identity policy | IMPLEMENTED | YES | YES | Opt-in provisioning helper; not enforced by core SCIM validation |
+| Filter | Lexer | IMPLEMENTED | YES | YES | Bounded input, decimal number literals, and strict JSON string literal escapes |
+| Filter | Parser | IMPLEMENTED | YES | YES | Operators, groups, parenthesized `not`, value paths, schema-qualified paths, and one-level SCIM attrPath enforcement |
+| Filter | Evaluator | IMPLEMENTED | YES | YES | JSON/User/Group plus registry-aware `caseExact`, `dateTime`, decimal/integer/binary/reference literal validation, presence/null semantics, operator/literal type validation, unknown-path rejection, strict registered resource `schemas`, and nested value-path metadata |
+| Filter | Query compiler | IMPLEMENTED | YES | YES | Neutral AST covers all comparison operators, presence, `and`/`or`/`not`, value-path sub-attributes, and caller-owned mapped single-field pushdown |
+| Patch | Request serde | IMPLEMENTED | YES | YES | Case-insensitive op names plus strict message validation helper that rejects duplicate or extra message schemas |
+| Patch | Path parser | IMPLEMENTED | YES | YES | Simple, subattr, filtered paths, and rejection of nested/URN-qualified value-path suffixes |
+| Patch | JSON applier | IMPLEMENTED | YES | YES | Add/replace/remove, core and extension pathless multi-valued append, partial extension replacement, primary normalization, schema-aware filtered extension matching, strict registered resource `schemas`, schema-aware unknown-path rejection, `scim_v2` fixtures, noTarget/invalidPath and multi-operation rollback |
+| Patch | Typed applier | IMPLEMENTED | YES | YES | User/Group through JSON roundtrip with rollback on invalid typed shape, typed User extension preservation, typed core multi-valued primary normalization, typed Group immutable sub-attribute rollback, and copied `scim_v2` typed fixture coverage |
+| Projection | attributes | IMPLEMENTED | YES | YES | Includes structural schemas/id, preserves multi-valued sub-attribute shape, validates registry-aware resource `schemas` and requested paths, defines precedence with exclusions, restores nested `returned: always` even under `request` containers, prevents parent requests from leaking `returned: request` sub-attributes, and covers RFC/vendor payloads |
+| Projection | excludedAttributes | IMPLEMENTED | YES | YES | Removes sensitive fields and multi-valued sub-attributes, validates registry-aware excluded paths, wins over requested attrs except structural schemas/id and `returned: always`, and covers RFC/vendor payloads |
+| Search | SearchRequest | IMPLEMENTED | YES | YES | Standard fields with typed filter serde, default/exact schema URN validation, pagination, projection helpers, and tolerant invalid-filter ingestion |
+| Search | ListQuery | IMPLEMENTED | YES | YES | Neutral GET query parser with pagination/projection/sorting helpers and tolerant invalid-filter ingestion |
+| Search | Sorting | IMPLEMENTED | YES | YES | `SortSpec` sorts JSON resources, honors registry `caseExact`/`dateTime`, handles primary multi-valued values and registered extension paths, and rejects unknown schema paths, unregistered resource schemas, or complex paths without sub-attributes |
+| Search | ListResponse | IMPLEMENTED | YES | YES | Uppercase `Resources`, validated page constructor, exact schema validation, and page-shape validation |
+| Bulk | Request/response | IMPLEMENTED | YES | YES | Standard serde shapes plus strict BulkRequest/BulkResponse validation helpers for exact message schemas, operation shape, method-specific path/data/version rules, and response status shape |
+| Bulk | Planner | IMPLEMENTED | YES | YES | Validates BulkRequest shape before planning, then handles `bulkId:` ordering, unknown-reference rejection, cycle detection, payload-size checks, and `failOnErrors` response limiting |
+| Error | ErrorResponse | IMPLEMENTED | YES | YES | Status serialized as string with exact schema/status/scimType validation helper |
+| Meta | Meta | IMPLEMENTED | YES | YES | RFC3339 time support |
+| Meta | ETag | IMPLEMENTED | YES | YES | Strong/weak parser and weak SHA-256 helper |
+| Schema | SchemaRegistry | IMPLEMENTED | YES | YES | User, Group, EnterpriseUser, Schema, ResourceType, ServiceProviderConfig, custom schemas/extensions, ResourceType-required extension validation, specialized reference/binary/canonical/caseExact metadata, and `/Schemas` ListResponse helper |
+| Schema | ServiceProviderConfig builders | IMPLEMENTED | YES | YES | Capability flags, limits, docs URI, metadata, auth schemes |
+| Extension | Custom extension | IMPLEMENTED | YES | YES | Registry validation and flattened User extensions |
+| Compat | Vendor fixture normalization | IMPLEMENTED | YES | YES | JumpCloud null arrays, strict no-op behavior, and Entra-only string `primary` coercion covered |
+| HTTP | Optional helpers | IMPLEMENTED | YES | YES | Behind `http`; content type, response shape, typed/fallible status helpers, and conditional ETag helpers |
+| Docs | README | IMPLEMENTED | N/A | YES | Positioning and example |
+| Docs | Comparison | IMPLEMENTED | N/A | YES | `docs/comparison.md` |
+| References | `scim_v2` fixture and model parity audit | IMPLEMENTED | YES | YES | All `scim_v2` JSON `test_data` fixtures are covered through vendor and PATCH-operation tests; model/schema surface is audited through registry, serde, heterogeneous resource dispatch, tolerant filter, and compatibility tests |
+| References | `rustauth-scim` generic extraction audit | IMPLEMENTED | YES | YES | Protocol-level resources, errors, filters, pushdown, PATCH, metadata, limits, search/query parsing, projection, sorting, conditional ETags, Bulk response limiting, and validation were audited; RustAuth routes, storage, tokens, provider scope, org isolation, and audit hooks are out of scope |
+| References | `scim-server` protocol relevance audit | IMPLEMENTED | YES | YES | Protocol-level schema/discovery, PATCH, filters, sorting, Bulk, conditional ETags, capability data, schema validation, and relationship `$ref` handling were audited; provider traits, async storage, tenancy, auth, routing, and MCP are out of scope |
+| License | THIRD_PARTY_NOTICES | IMPLEMENTED | N/A | YES | Reference licenses recorded |

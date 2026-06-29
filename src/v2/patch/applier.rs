@@ -1,0 +1,85 @@
+//! PATCH applier entrypoint.
+
+use crate::v2::{PatchRequest, ScimError};
+
+/// Applies SCIM PATCH requests to JSON and typed resources.
+#[derive(Debug, Clone)]
+pub struct PatchApplier {
+    limits: crate::v2::ScimLimits,
+    registry: Option<crate::v2::SchemaRegistry>,
+}
+
+impl PatchApplier {
+    /// Creates a PATCH applier.
+    #[must_use]
+    pub fn new() -> Self {
+        Self {
+            limits: crate::v2::ScimLimits::default(),
+            registry: None,
+        }
+    }
+
+    /// Sets protocol limits.
+    #[must_use]
+    pub fn limits(mut self, limits: crate::v2::ScimLimits) -> Self {
+        self.limits = limits;
+        self
+    }
+
+    /// Sets the schema registry used by future schema-aware PATCH checks.
+    #[must_use]
+    pub fn schema_registry(mut self, registry: crate::v2::SchemaRegistry) -> Self {
+        self.registry = Some(registry);
+        self
+    }
+
+    /// Returns the configured schema registry, if any.
+    #[must_use]
+    pub fn registry(&self) -> Option<&crate::v2::SchemaRegistry> {
+        self.registry.as_ref()
+    }
+
+    /// Applies a PATCH request to JSON.
+    pub fn apply_json(
+        &self,
+        target: &mut serde_json::Value,
+        patch: PatchRequest,
+    ) -> Result<(), ScimError> {
+        let mut patched = target.clone();
+        crate::v2::patch::json_applier::apply_json(
+            &mut patched,
+            patch,
+            self.limits,
+            self.registry.as_ref(),
+        )?;
+        if let Some(registry) = &self.registry {
+            registry.validate_resource(&patched)?;
+        }
+        *target = patched;
+        Ok(())
+    }
+
+    /// Applies a PATCH request to a typed User.
+    pub fn apply_to_user(
+        &self,
+        user: &mut crate::v2::User,
+        patch: PatchRequest,
+    ) -> Result<(), ScimError> {
+        crate::v2::patch::typed_applier::apply_to_user(self, user, patch)
+    }
+
+    /// Applies a PATCH request to a typed Group.
+    pub fn apply_to_group(
+        &self,
+        group: &mut crate::v2::Group,
+        patch: PatchRequest,
+    ) -> Result<(), ScimError> {
+        crate::v2::patch::typed_applier::apply_to_group(self, group, patch)
+    }
+}
+
+impl Default for PatchApplier {
+    fn default() -> Self {
+        Self::new()
+    }
+}

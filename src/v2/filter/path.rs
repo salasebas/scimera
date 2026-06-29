@@ -1,0 +1,131 @@
+//! SCIM attribute path representation.
+
+/// Parsed SCIM path.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct ScimPath {
+    raw: String,
+}
+
+impl ScimPath {
+    /// Creates a path from its raw representation.
+    pub fn parse(input: &str) -> Result<Self, crate::v2::ScimError> {
+        let raw = input.trim();
+        if raw.is_empty() {
+            return Err(crate::v2::ScimError::invalid_path("path cannot be empty"));
+        }
+        validate_attribute_path(raw)?;
+        Ok(Self {
+            raw: raw.to_owned(),
+        })
+    }
+
+    pub(crate) fn parse_sub_attribute(input: &str) -> Result<String, crate::v2::ScimError> {
+        let value = input.trim();
+        if value.is_empty() {
+            return Err(crate::v2::ScimError::invalid_path(
+                "sub-attribute cannot be empty",
+            ));
+        }
+        if value.contains('.') {
+            return Err(crate::v2::ScimError::invalid_path(
+                "value-path sub-attribute cannot contain nested segments",
+            ));
+        }
+        if value.contains(':') {
+            return Err(crate::v2::ScimError::invalid_path(
+                "value-path sub-attribute cannot be schema-qualified",
+            ));
+        }
+        validate_segment(value)?;
+        Ok(value.to_owned())
+    }
+
+    /// Creates a path without additional validation.
+    #[must_use]
+    pub fn new(input: impl Into<String>) -> Self {
+        Self { raw: input.into() }
+    }
+
+    /// Returns the raw path.
+    #[must_use]
+    pub fn as_str(&self) -> &str {
+        &self.raw
+    }
+
+    /// Returns top-level and nested path components for JSON traversal.
+    #[must_use]
+    pub fn json_components(&self) -> Vec<String> {
+        extension_components(&self.raw)
+            .unwrap_or_else(|| self.raw.split('.').map(ToOwned::to_owned).collect())
+    }
+}
+
+impl std::fmt::Display for ScimPath {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str(&self.raw)
+    }
+}
+
+fn extension_components(path: &str) -> Option<Vec<String>> {
+    if !path.starts_with("urn:") {
+        return None;
+    }
+    let (urn, rest) = path.rsplit_once(':')?;
+    if rest.is_empty() {
+        return None;
+    }
+    let mut components = vec![urn.to_owned()];
+    components.extend(rest.split('.').map(ToOwned::to_owned));
+    Some(components)
+}
+
+fn validate_attribute_path(path: &str) -> Result<(), crate::v2::ScimError> {
+    let attribute_path = if path.starts_with("urn:") {
+        let (_, rest) = path.rsplit_once(':').ok_or_else(|| {
+            crate::v2::ScimError::invalid_path("schema-qualified path must include an attribute")
+        })?;
+        if rest.is_empty() {
+            return Err(crate::v2::ScimError::invalid_path(
+                "schema-qualified path must include an attribute",
+            ));
+        }
+        rest
+    } else {
+        path
+    };
+
+    let mut segments = attribute_path.split('.');
+    let Some(attribute) = segments.next() else {
+        return Err(crate::v2::ScimError::invalid_path("path cannot be empty"));
+    };
+    validate_segment(attribute)?;
+
+    if let Some(sub_attribute) = segments.next() {
+        validate_segment(sub_attribute)?;
+    }
+
+    if segments.next().is_some() {
+        return Err(crate::v2::ScimError::invalid_path(
+            "path can contain at most one sub-attribute",
+        ));
+    }
+
+    Ok(())
+}
+
+fn validate_segment(segment: &str) -> Result<(), crate::v2::ScimError> {
+    if segment.is_empty() {
+        return Err(crate::v2::ScimError::invalid_path(
+            "path segment cannot be empty",
+        ));
+    }
+    if segment
+        .chars()
+        .any(|ch| ch.is_whitespace() || matches!(ch, '[' | ']' | '(' | ')' | '"'))
+    {
+        return Err(crate::v2::ScimError::invalid_path(format!(
+            "invalid path segment: {segment}"
+        )));
+    }
+    Ok(())
+}

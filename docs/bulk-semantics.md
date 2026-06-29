@@ -1,0 +1,31 @@
+# Bulk Semantics
+
+The Bulk planner parses standard BulkRequest operations, discovers `bulkId:`
+references in paths and operation data, orders operations by dependency, and
+rejects cycles or references to unknown `bulkId` values. It does not execute
+storage operations.
+
+Payload-size enforcement is transport-neutral. Callers with a raw request body
+can parse with `BulkRequest::from_json_slice_with_limits`, and callers that have
+already parsed a `BulkRequest` can pass an externally measured body length to
+`BulkPlanner::payload_size_bytes`. Both paths use `ScimLimits` and return a
+SCIM `tooMany` error when `max_bulk_payload_size` is exceeded.
+
+`BulkRequest::validate` and `validate_with_limits` provide strict message
+validation for exactly one BulkRequest schema URN, non-empty `Operations`,
+operation count limits, unique non-empty `bulkId` values, method-specific
+operation paths, required `bulkId` on POST, required `data` on POST/PUT/PATCH,
+no `data` on DELETE, and `version` only on PUT/PATCH/DELETE. This lets adapters
+enforce SCIM message shape without tying the core crate to a router or request
+type. `BulkPlanner::resolve_dependencies` runs the same request validation
+before dependency analysis.
+
+`BulkPlan` exposes the request `failOnErrors` limit and
+`should_stop_after_errors` for callers that execute operations one by one.
+`build_response` also applies the same limit to caller-provided operation
+responses, keeping responses up to and including the response that reached the
+limit. Status codes `>= 400` count as failed operations.
+
+`BulkResponse::validate` checks that the response carries exactly one
+BulkResponse schema URN and that each operation response has a non-empty method
+and a string HTTP status code.

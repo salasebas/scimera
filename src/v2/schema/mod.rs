@@ -1,0 +1,104 @@
+//! SCIM schema metadata and validation registry.
+
+pub mod attribute;
+pub mod canonical_values;
+pub mod mutability;
+pub mod registry;
+pub mod resource_type;
+pub mod returned;
+pub mod service_provider_config;
+pub mod uniqueness;
+pub mod validation;
+
+pub use attribute::{AttributeType, SchemaAttribute, SchemaAttributeBuilder};
+pub use mutability::Mutability;
+pub use registry::SchemaRegistry;
+pub use resource_type::{ResourceType, ResourceTypeExtension};
+pub use returned::Returned;
+pub use service_provider_config::{
+    AuthenticationScheme, BulkConfig, FilterConfig, ServiceProviderConfig,
+    ServiceProviderConfigBuilder, Supported,
+};
+pub use uniqueness::Uniqueness;
+pub use validation::{ValidationMode, Validator};
+
+/// SCIM schema document.
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Schema {
+    /// Schema document schema URNs.
+    pub schemas: Vec<String>,
+    /// Schema id / URN.
+    pub id: String,
+    /// Display name.
+    pub name: String,
+    /// Optional description.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    /// Attribute definitions.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub attributes: Vec<SchemaAttribute>,
+}
+
+impl Schema {
+    /// Starts a schema builder.
+    #[must_use]
+    pub fn builder(id: impl Into<String>) -> SchemaBuilder {
+        let id = id.into();
+        SchemaBuilder {
+            schema: Self {
+                schemas: vec![crate::v2::SCHEMA_SCHEMA.to_owned()],
+                name: id.rsplit(':').next().unwrap_or(id.as_str()).to_owned(),
+                id,
+                description: None,
+                attributes: Vec::new(),
+            },
+        }
+    }
+}
+
+/// Builder for [`Schema`].
+#[derive(Debug)]
+pub struct SchemaBuilder {
+    schema: Schema,
+}
+
+impl SchemaBuilder {
+    /// Sets the display name.
+    #[must_use]
+    pub fn name(mut self, name: impl Into<String>) -> Self {
+        self.schema.name = name.into();
+        self
+    }
+
+    /// Sets description.
+    #[must_use]
+    pub fn description(mut self, description: impl Into<String>) -> Self {
+        self.schema.description = Some(description.into());
+        self
+    }
+
+    /// Adds an attribute by name and type.
+    #[must_use]
+    pub fn attribute(mut self, name: impl Into<String>, attribute_type: AttributeType) -> Self {
+        self.schema
+            .attributes
+            .push(SchemaAttribute::builder(name, attribute_type).build());
+        self
+    }
+
+    /// Adds a complete attribute definition.
+    #[must_use]
+    pub fn schema_attribute(mut self, attribute: SchemaAttribute) -> Self {
+        self.schema.attributes.push(attribute);
+        self
+    }
+
+    /// Builds the schema.
+    pub fn build(self) -> Result<Schema, crate::v2::ScimError> {
+        if self.schema.id.is_empty() {
+            return Err(crate::v2::ScimError::invalid_value("schema id is required"));
+        }
+        Ok(self.schema)
+    }
+}

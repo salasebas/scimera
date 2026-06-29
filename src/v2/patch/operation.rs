@@ -1,0 +1,69 @@
+//! SCIM PATCH operation types.
+
+/// PATCH operation kind.
+#[derive(Debug, Clone, Copy, Eq, PartialEq, Hash)]
+pub enum PatchOp {
+    /// Add operation.
+    Add,
+    /// Replace operation.
+    Replace,
+    /// Remove operation.
+    Remove,
+}
+
+impl PatchOp {
+    /// Returns the wire string.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Add => "add",
+            Self::Replace => "replace",
+            Self::Remove => "remove",
+        }
+    }
+}
+
+impl std::fmt::Display for PatchOp {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str(self.as_str())
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for PatchOp {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        let value = <String as serde::Deserialize>::deserialize(deserializer)?;
+        match value.to_ascii_lowercase().as_str() {
+            "add" => Ok(Self::Add),
+            "replace" => Ok(Self::Replace),
+            "remove" => Ok(Self::Remove),
+            _ => Err(serde::de::Error::custom(format!(
+                "unsupported PATCH operation: {value}"
+            ))),
+        }
+    }
+}
+
+impl serde::Serialize for PatchOp {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+        serializer.serialize_str(self.as_str())
+    }
+}
+
+/// SCIM PATCH operation.
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+pub struct PatchOperation {
+    /// Operation kind.
+    pub op: PatchOp,
+    /// Optional path.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub path: Option<crate::v2::PatchPath>,
+    /// Optional value.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub value: Option<serde_json::Value>,
+}

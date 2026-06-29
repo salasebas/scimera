@@ -1,0 +1,71 @@
+//! Projection API.
+
+use crate::v2::ScimError;
+
+/// Parsed SCIM projection request.
+#[derive(Debug, Clone, Default, Eq, PartialEq)]
+pub struct Projection {
+    attributes: Vec<String>,
+    excluded_attributes: Vec<String>,
+}
+
+impl Projection {
+    /// Parses projection query values.
+    pub fn from_query(
+        attributes: Option<&str>,
+        excluded_attributes: Option<&str>,
+    ) -> Result<Self, ScimError> {
+        crate::v2::projection::parser::parse_projection(
+            attributes,
+            excluded_attributes,
+            crate::v2::ScimLimits::default(),
+        )
+    }
+
+    /// Returns requested attributes.
+    #[must_use]
+    pub fn attributes(&self) -> &[String] {
+        &self.attributes
+    }
+
+    /// Returns excluded attributes.
+    #[must_use]
+    pub fn excluded_attributes(&self) -> &[String] {
+        &self.excluded_attributes
+    }
+
+    /// Applies projection to JSON.
+    pub fn apply_json(&self, value: &serde_json::Value) -> Result<serde_json::Value, ScimError> {
+        crate::v2::projection::apply::apply_json(self, value)
+    }
+
+    /// Applies projection to JSON with a schema registry.
+    pub fn apply_json_with_registry(
+        &self,
+        value: &serde_json::Value,
+        registry: &crate::v2::SchemaRegistry,
+    ) -> Result<serde_json::Value, ScimError> {
+        crate::v2::projection::apply::apply_json_with_registry(self, value, registry)
+    }
+
+    /// Applies projection to a User and returns JSON.
+    pub fn apply_to_user(&self, user: &crate::v2::User) -> Result<serde_json::Value, ScimError> {
+        let value = serde_json::to_value(user)
+            .map_err(|error| ScimError::internal(format!("failed to serialize user: {error}")))?;
+        self.apply_json(&value)
+    }
+
+    /// Applies projection to a Group and returns JSON.
+    pub fn apply_to_group(&self, group: &crate::v2::Group) -> Result<serde_json::Value, ScimError> {
+        let value = serde_json::to_value(group)
+            .map_err(|error| ScimError::internal(format!("failed to serialize group: {error}")))?;
+        self.apply_json(&value)
+    }
+
+    pub(crate) fn new(attributes: Vec<String>, excluded_attributes: Vec<String>) -> Self {
+        Self {
+            attributes,
+            excluded_attributes,
+        }
+    }
+}

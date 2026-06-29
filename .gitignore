@@ -4,6 +4,7 @@
 
 # Local scratch files and caches.
 .cache/
+.references/
 .tmp/
 tmp/
 temp/

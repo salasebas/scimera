@@ -1,0 +1,210 @@
+use scim_rs::v2::{
+    AuthenticationScheme, BulkRequest, ErrorResponse, Group, ListResponse, Meta, PatchRequest,
+    ResourceType, Schema, SchemaRegistry, ScimError, ScimLimits, SearchRequest,
+    ServiceProviderConfig, User, ValidationMode, CORE_GROUP_SCHEMA, CORE_USER_SCHEMA,
+};
+use serde_json::json;
+
+#[test]
+fn patch_request_matches_scim_shape() -> Result<(), Box<dyn std::error::Error>> {
+    let patch: PatchRequest = serde_json::from_value(json!({
+        "schemas": ["urn:ietf:params:scim:api:messages:2.0:PatchOp"],
+        "Operations": [
+            {"op": "replace", "path": "name.givenName", "value": "Sebastian"}
+        ]
+    }))?;
+
+    assert_eq!(patch.operations.len(), 1);
+    Ok(())
+}
+
+#[test]
+fn search_request_deserializes() -> Result<(), Box<dyn std::error::Error>> {
+    let search: SearchRequest = serde_json::from_value(json!({
+        "schemas": ["urn:ietf:params:scim:api:messages:2.0:SearchRequest"],
+        "attributes": ["userName"],
+        "filter": "active eq true",
+        "startIndex": 1,
+        "count": 10
+    }))?;
+
+    assert_eq!(search.attributes, vec!["userName"]);
+    assert_eq!(search.start_index, Some(1));
+    assert_eq!(
+        search.filter.as_ref().map(ToString::to_string),
+        Some("active eq true".to_owned())
+    );
+    Ok(())
+}
+
+#[test]
+fn error_response_shape_matches_scim() -> Result<(), Box<dyn std::error::Error>> {
+    let response: ErrorResponse = ScimError::invalid_syntax("bad request").to_error_response();
+    let value = serde_json::to_value(response)?;
+
+    assert_eq!(
+        value["schemas"][0],
+        "urn:ietf:params:scim:api:messages:2.0:Error"
+    );
+    assert_eq!(value["status"], "400");
+    Ok(())
+}
+
+#[test]
+fn list_response_shape_matches_scim() -> Result<(), Box<dyn std::error::Error>> {
+    let response = ListResponse::new(Vec::<serde_json::Value>::new())
+        .total_results(0)
+        .start_index(1)
+        .items_per_page(0);
+    let value = serde_json::to_value(response)?;
+
+    assert_eq!(value["Resources"], json!([]));
+    assert_eq!(value["startIndex"], 1);
+    Ok(())
+}
+
+#[test]
+fn service_provider_config_serializes() -> Result<(), Box<dyn std::error::Error>> {
+    let value = serde_json::to_value(ServiceProviderConfig::default())?;
+
+    assert_eq!(
+        value["schemas"][0],
+        "urn:ietf:params:scim:schemas:core:2.0:ServiceProviderConfig"
+    );
+    assert_eq!(value["patch"]["supported"], true);
+    assert_eq!(value["bulk"]["maxPayloadSize"], 1_048_576);
+    Ok(())
+}
+
+#[test]
+fn service_provider_config_builder_sets_capabilities() -> Result<(), Box<dyn std::error::Error>> {
+    let limits = ScimLimits {
+        max_bulk_operations: 50,
+        max_bulk_payload_size: 512 * 1024,
+        ..ScimLimits::default()
+    };
+    let config = ServiceProviderConfig::builder()
+        .documentation_uri("https://example.com/scim/docs")
+        .bulk_from_limits(limits)
+        .filter(true, 100)
+        .change_password_supported(false)
+        .sort_supported(false)
+        .etag_supported(true)
+        .authentication_scheme(
+            AuthenticationScheme::oauth_bearer()
+                .documentation_uri("https://example.com/scim/auth")
+                .primary(true),
+        )
+        .meta(Meta::for_kind(
+            scim_rs::v2::ResourceKind::ServiceProviderConfig,
+        ))
+        .build();
+
+    let value = serde_json::to_value(config)?;
+
+    assert_eq!(value["documentationUri"], "https://example.com/scim/docs");
+    assert_eq!(value["bulk"]["maxOperations"], 50);
+    assert_eq!(value["bulk"]["maxPayloadSize"], 512 * 1024);
+    assert_eq!(value["filter"]["maxResults"], 100);
+    assert_eq!(value["sort"]["supported"], false);
+    assert_eq!(
+        value["authenticationSchemes"][0]["type"],
+        "oauthbearertoken"
+    );
+    assert_eq!(
+        value["authenticationSchemes"][0]["specUri"],
+        "http://www.rfc-editor.org/info/rfc6750"
+    );
+    assert_eq!(value["authenticationSchemes"][0]["primary"], true);
+    assert_eq!(value["meta"]["resourceType"], "ServiceProviderConfig");
+    Ok(())
+}
+
+#[test]
+fn resource_type_serializes() -> Result<(), Box<dyn std::error::Error>> {
+    let value = serde_json::to_value(ResourceType::user())?;
+
+    assert_eq!(value["id"], "User");
+    assert_eq!(value["endpoint"], "/Users");
+    assert_eq!(
+        value["schemaExtensions"][0]["schema"],
+        "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User"
+    );
+    Ok(())
+}
+
+#[test]
+fn discovery_list_helpers_return_valid_list_responses() -> Result<(), Box<dyn std::error::Error>> {
+    let schema_list = scim_rs::v2::SchemaRegistry::scim_v2().schemas_list_response();
+    schema_list.validate()?;
+    assert!(schema_list
+        .resources
+        .iter()
+        .any(|schema| schema.id == CORE_USER_SCHEMA));
+    assert!(schema_list
+        .resources
+        .iter()
+        .any(|schema| schema.id == CORE_GROUP_SCHEMA));
+
+    let resource_types = ResourceType::standard_list_response();
+    resource_types.validate()?;
+    assert_eq!(resource_types.total_results, 2);
+    assert_eq!(resource_types.resources[0].id, "User");
+    assert_eq!(resource_types.resources[1].id, "Group");
+    Ok(())
+}
+
+#[test]
+fn rfc7643_resource_fixtures_validate_strictly() -> Result<(), Box<dyn std::error::Error>> {
+    let registry = SchemaRegistry::scim_v2();
+    let strict = registry.validator().mode(ValidationMode::Strict);
+
+    let user: User = serde_json::from_str(include_str!("../fixtures/rfc7643/user.json"))?;
+    strict.validate_user(&user)?;
+
+    let enterprise_user: User =
+        serde_json::from_str(include_str!("../fixtures/rfc7643/enterprise_user.json"))?;
+    strict.validate_user(&enterprise_user)?;
+
+    let group: Group = serde_json::from_str(include_str!("../fixtures/rfc7643/group.json"))?;
+    strict.validate_group(&group)?;
+
+    let schema: Schema = serde_json::from_str(include_str!("../fixtures/rfc7643/schemas.json"))?;
+    strict.validate_resource(&serde_json::to_value(schema)?)?;
+
+    let resource_type: ResourceType =
+        serde_json::from_str(include_str!("../fixtures/rfc7643/resource_types.json"))?;
+    strict.validate_resource(&serde_json::to_value(resource_type)?)?;
+
+    let service_provider_config: ServiceProviderConfig = serde_json::from_str(include_str!(
+        "../fixtures/rfc7643/service_provider_config.json"
+    ))?;
+    strict.validate_resource(&serde_json::to_value(service_provider_config)?)?;
+
+    Ok(())
+}
+
+#[test]
+fn rfc7644_message_fixtures_validate() -> Result<(), Box<dyn std::error::Error>> {
+    let bulk: BulkRequest =
+        serde_json::from_str(include_str!("../fixtures/rfc7644/bulk_request.json"))?;
+    bulk.validate()?;
+
+    let error: ErrorResponse =
+        serde_json::from_str(include_str!("../fixtures/rfc7644/error_response.json"))?;
+    error.validate()?;
+
+    let list: ListResponse<serde_json::Value> =
+        serde_json::from_str(include_str!("../fixtures/rfc7644/list_response.json"))?;
+    list.validate()?;
+
+    let patch: PatchRequest =
+        serde_json::from_str(include_str!("../fixtures/rfc7644/patch_request.json"))?;
+    patch.validate()?;
+
+    let search: SearchRequest =
+        serde_json::from_str(include_str!("../fixtures/rfc7644/search_request.json"))?;
+    search.validate()?;
+
+    Ok(())
+}

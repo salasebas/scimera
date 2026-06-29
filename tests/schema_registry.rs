@@ -1,0 +1,288 @@
+use scim_rs::v2::{
+    schema::{Mutability, Returned, Uniqueness},
+    AttributeType, AuthenticationScheme, ResourceType, Schema, SchemaAttribute, SchemaRegistry,
+    ServiceProviderConfig, CORE_GROUP_SCHEMA, CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA,
+    RESOURCE_TYPE_SCHEMA, SCHEMA_SCHEMA, SERVICE_PROVIDER_CONFIG_SCHEMA,
+};
+
+fn schema<'a>(
+    registry: &'a SchemaRegistry,
+    urn: &str,
+) -> Result<&'a Schema, Box<dyn std::error::Error>> {
+    registry
+        .get(urn)
+        .ok_or_else(|| std::io::Error::other(format!("missing schema {urn}")).into())
+}
+
+fn attribute<'a>(
+    schema: &'a Schema,
+    name: &str,
+) -> Result<&'a SchemaAttribute, Box<dyn std::error::Error>> {
+    schema
+        .attributes
+        .iter()
+        .find(|attribute| attribute.name == name)
+        .ok_or_else(|| {
+            std::io::Error::other(format!("missing attribute {}.{name}", schema.id)).into()
+        })
+}
+
+fn sub_attribute<'a>(
+    attribute: &'a SchemaAttribute,
+    name: &str,
+) -> Result<&'a SchemaAttribute, Box<dyn std::error::Error>> {
+    attribute
+        .sub_attributes
+        .iter()
+        .find(|attribute| attribute.name == name)
+        .ok_or_else(|| {
+            std::io::Error::other(format!("missing sub-attribute {}.{name}", attribute.name)).into()
+        })
+}
+
+fn assert_attributes(schema: &Schema, names: &[&str]) {
+    for name in names {
+        assert!(
+            schema
+                .attributes
+                .iter()
+                .any(|attribute| attribute.name == *name),
+            "{} should include {name}",
+            schema.id
+        );
+    }
+}
+
+#[test]
+fn standard_registry_includes_all_scim_v2_resource_schemas(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let registry = SchemaRegistry::scim_v2();
+    let ids = registry
+        .schemas()
+        .map(|schema| schema.id.as_str())
+        .collect::<Vec<_>>();
+
+    assert!(ids.contains(&SCHEMA_SCHEMA));
+    assert!(ids.contains(&RESOURCE_TYPE_SCHEMA));
+    assert!(ids.contains(&SERVICE_PROVIDER_CONFIG_SCHEMA));
+    assert!(ids.contains(&CORE_USER_SCHEMA));
+    assert!(ids.contains(&CORE_GROUP_SCHEMA));
+    assert!(ids.contains(&ENTERPRISE_USER_SCHEMA));
+    assert_eq!(ids.len(), 6);
+
+    assert_eq!(schema(&registry, SCHEMA_SCHEMA)?.name, "Schema");
+    assert_eq!(
+        schema(&registry, RESOURCE_TYPE_SCHEMA)?.name,
+        "ResourceType"
+    );
+    assert_eq!(
+        schema(&registry, SERVICE_PROVIDER_CONFIG_SCHEMA)?.name,
+        "Service Provider Configuration"
+    );
+    Ok(())
+}
+
+#[test]
+fn standard_registry_registers_resource_type_metadata() -> Result<(), Box<dyn std::error::Error>> {
+    let registry = SchemaRegistry::scim_v2();
+
+    let resource_type_names = registry
+        .resource_types()
+        .map(|resource_type| resource_type.name.as_str())
+        .collect::<Vec<_>>();
+    assert!(resource_type_names.contains(&"User"));
+    assert!(resource_type_names.contains(&"Group"));
+
+    let user = registry
+        .resource_type_for_schema(CORE_USER_SCHEMA)
+        .ok_or_else(|| std::io::Error::other("missing User ResourceType"))?;
+    assert_eq!(user.endpoint, "/Users");
+    assert_eq!(user.schema_extensions.len(), 1);
+    assert_eq!(user.schema_extensions[0].schema, ENTERPRISE_USER_SCHEMA);
+    assert!(!user.schema_extensions[0].required);
+
+    let group = registry
+        .resource_type_for_schema(CORE_GROUP_SCHEMA)
+        .ok_or_else(|| std::io::Error::other("missing Group ResourceType"))?;
+    assert_eq!(group.endpoint, "/Groups");
+    assert!(group.schema_extensions.is_empty());
+    Ok(())
+}
+
+#[test]
+fn standard_registry_covers_scim_v2_reference_schema_attributes(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let registry = SchemaRegistry::scim_v2();
+
+    assert_attributes(
+        schema(&registry, CORE_USER_SCHEMA)?,
+        &[
+            "userName",
+            "name",
+            "displayName",
+            "nickName",
+            "profileUrl",
+            "title",
+            "userType",
+            "preferredLanguage",
+            "locale",
+            "timezone",
+            "active",
+            "password",
+            "emails",
+            "phoneNumbers",
+            "ims",
+            "photos",
+            "addresses",
+            "groups",
+            "entitlements",
+            "roles",
+            "x509Certificates",
+        ],
+    );
+    assert_attributes(
+        schema(&registry, CORE_GROUP_SCHEMA)?,
+        &["displayName", "members"],
+    );
+    assert_attributes(
+        schema(&registry, ENTERPRISE_USER_SCHEMA)?,
+        &[
+            "employeeNumber",
+            "costCenter",
+            "organization",
+            "division",
+            "department",
+            "manager",
+        ],
+    );
+    assert_attributes(
+        schema(&registry, SCHEMA_SCHEMA)?,
+        &["id", "name", "description", "attributes"],
+    );
+    assert_attributes(
+        schema(&registry, RESOURCE_TYPE_SCHEMA)?,
+        &[
+            "id",
+            "name",
+            "description",
+            "endpoint",
+            "schema",
+            "schemaExtensions",
+        ],
+    );
+    assert_attributes(
+        schema(&registry, SERVICE_PROVIDER_CONFIG_SCHEMA)?,
+        &[
+            "documentationUri",
+            "patch",
+            "bulk",
+            "filter",
+            "changePassword",
+            "sort",
+            "etag",
+            "authenticationSchemes",
+        ],
+    );
+    Ok(())
+}
+
+#[test]
+fn standard_registry_preserves_key_schema_characteristics() -> Result<(), Box<dyn std::error::Error>>
+{
+    let registry = SchemaRegistry::scim_v2();
+    let user = schema(&registry, CORE_USER_SCHEMA)?;
+
+    let user_name = attribute(user, "userName")?;
+    assert!(user_name.required);
+    assert_eq!(user_name.uniqueness, Uniqueness::Server);
+
+    let password = attribute(user, "password")?;
+    assert_eq!(password.mutability, Mutability::WriteOnly);
+    assert_eq!(password.returned, Returned::Never);
+
+    let emails = attribute(user, "emails")?;
+    assert!(emails.multi_valued);
+    let email_type = sub_attribute(emails, "type")?;
+    assert_eq!(email_type.canonical_values, ["work", "home", "other"]);
+    assert_eq!(
+        sub_attribute(emails, "primary")?.attribute_type,
+        AttributeType::Boolean
+    );
+
+    let photos = attribute(user, "photos")?;
+    let photo_value = sub_attribute(photos, "value")?;
+    assert_eq!(photo_value.attribute_type, AttributeType::Reference);
+    assert_eq!(photo_value.reference_types, ["external".to_owned()]);
+
+    let x509_certificates = attribute(user, "x509Certificates")?;
+    assert_eq!(
+        sub_attribute(x509_certificates, "value")?.attribute_type,
+        AttributeType::Binary
+    );
+    assert!(sub_attribute(x509_certificates, "value")?.case_exact);
+
+    let user_groups = attribute(user, "groups")?;
+    assert_eq!(user_groups.mutability, Mutability::ReadOnly);
+    let user_group_ref = sub_attribute(user_groups, "$ref")?;
+    assert_eq!(
+        user_group_ref.reference_types,
+        ["User".to_owned(), "Group".to_owned()]
+    );
+    assert_eq!(
+        sub_attribute(user_groups, "type")?.canonical_values,
+        ["direct", "indirect"]
+    );
+
+    let group = schema(&registry, CORE_GROUP_SCHEMA)?;
+    let members = attribute(group, "members")?;
+    assert!(members.multi_valued);
+    assert_eq!(
+        sub_attribute(members, "value")?.mutability,
+        Mutability::Immutable
+    );
+    assert_eq!(
+        sub_attribute(members, "type")?.canonical_values,
+        ["User", "Group"]
+    );
+
+    let enterprise = schema(&registry, ENTERPRISE_USER_SCHEMA)?;
+    let manager = attribute(enterprise, "manager")?;
+    assert_eq!(
+        sub_attribute(manager, "$ref")?.reference_types,
+        ["User".to_owned()]
+    );
+    assert_eq!(
+        sub_attribute(manager, "displayName")?.mutability,
+        Mutability::ReadOnly
+    );
+    Ok(())
+}
+
+#[test]
+fn strict_validation_accepts_serialized_discovery_resources(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let registry = SchemaRegistry::scim_v2();
+
+    registry
+        .validator()
+        .mode(scim_rs::v2::ValidationMode::Strict)
+        .validate_resource(&serde_json::to_value(schema(&registry, CORE_USER_SCHEMA)?)?)?;
+    registry
+        .validator()
+        .mode(scim_rs::v2::ValidationMode::Strict)
+        .validate_resource(&serde_json::to_value(ResourceType::user())?)?;
+    registry
+        .validator()
+        .mode(scim_rs::v2::ValidationMode::Strict)
+        .validate_resource(&serde_json::to_value(ResourceType::group())?)?;
+
+    let config = ServiceProviderConfig::builder()
+        .authentication_scheme(AuthenticationScheme::oauth_bearer().primary(true))
+        .build();
+    registry
+        .validator()
+        .mode(scim_rs::v2::ValidationMode::Strict)
+        .validate_resource(&serde_json::to_value(config)?)?;
+
+    Ok(())
+}

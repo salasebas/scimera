@@ -1,0 +1,49 @@
+# SCIM v2 Scope
+
+Implemented scope includes SCIM User, Group, EnterpriseUser, Schema,
+ResourceType, ServiceProviderConfig, SearchRequest, ListResponse, ErrorResponse,
+PatchRequest, BulkRequest, and BulkResponse shapes. Discovery resource kinds
+cover `/ServiceProviderConfig`, `/ResourceTypes`, and `/Schemas`, and
+`SchemaRegistry::scim_v2()` registers the corresponding discovery schemas.
+`SchemaRegistry::schemas_list_response()` and
+`ResourceType::standard_list_response()` build framework-neutral discovery
+payloads for `/Schemas` and `/ResourceTypes`.
+`AnyResource` provides framework-neutral heterogeneous resource dispatch for
+`ListResponse<AnyResource>` and similar protocol payloads. It selects built-in
+resources from recognized top-level schema URNs, rejects ambiguous User/Group
+schema sets, and only uses structural fallbacks for discovery resources that
+commonly omit `schemas`.
+
+Protocol helpers include filter parsing/evaluation/query compilation, tolerant
+invalid-filter request ingestion, mapped single-field filter pushdown,
+registry-aware sorting, PATCH application, projection, ETags, extension
+registration, optional HTTP conditional ETag checks, and compatibility profile
+plumbing.
+
+`SchemaRegistry` also stores ResourceType metadata for strict validation. A
+registered ResourceType can mark schema extensions as required, and strict
+resource validation rejects extension URNs in `schemas` when the corresponding
+extension object is absent.
+
+`ServiceProviderConfig` includes neutral builders for capability flags, Bulk
+limits, filter limits, metadata, documentation URI, and authentication schemes.
+
+Reference coverage includes all ten copied `scim_v2` PATCH operation fixtures
+against JSON resources and typed `User`/`Group` application, RFC7643/RFC7644
+resource and message fixtures, selected JumpCloud and Microsoft Entra payloads,
+and semantic coverage of the standard `scim_v2` schema attribute sets,
+including specialized value types and reference metadata such as photo URLs,
+X.509 certificate values, and User group references. X.509 certificate values
+are treated as case-exact base64/base64url binary values during schema
+validation. It also covers the reusable part of `scim_v2` heterogeneous
+resource dispatch while keeping non-conformant extension-only User
+classification out of the default path. Non-strict
+compatibility normalization is explicit and documented in
+`docs/compatibility-semantics.md`.
+
+The remaining `scim_v2` model surface has been audited against the reference
+source. `scim-rs` intentionally keeps its own native schema registry rather than
+copying `scim_v2` schema JSON wholesale; registry tests compare the relevant
+attribute names, canonical values, reference types, mutability, returned, and
+binary metadata. Public serde tests cover SCIM field casing and `$ref` fields on
+`User.groups`, `Group.members`, and Enterprise User manager references.
