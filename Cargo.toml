@@ -1,0 +1,42 @@
+[package]
+name = "scim-rs"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.81"
+license = "MIT"
+description = "SCIM 2.0 types and helpers for Rust."
+repository = "https://github.com/salasebas/scim-rs"
+homepage = "https://github.com/salasebas/scim-rs"
+documentation = "https://docs.rs/scim-rs"
+readme = "README.md"
+keywords = ["scim", "identity", "provisioning", "iam"]
+categories = ["authentication", "web-programming"]
+include = [
+    "/Cargo.toml",
+    "/LICENSE",
+    "/README.md",
+    "/src/**",
+    "/tests/**",
+]
+
+[workspace]
+resolver = "2"
+members = ["."]
+
+[features]
+default = ["serde"]
+serde = ["dep:serde"]
+
+[dependencies]
+serde = { version = "1", features = ["derive"], optional = true }
+
+[lints]
+workspace = true
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+panic = "warn"
+unwrap_used = "warn"
+expect_used = "warn"

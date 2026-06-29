@@ -1,0 +1,24 @@
+/target/
+/.lefthook-local.yml
+.DS_Store
+
+# Local scratch files and caches.
+.cache/
+.tmp/
+tmp/
+temp/
+
+# Environment secrets. Example templates stay tracked.
+.env
+.env.*
+!.env.example
+!**/.env.example
+
+# Local agent / editor tooling.
+.agents/
+.cursor/
+.kiro/
+skills-lock.json
+
+# Local planning notes.
+plans/
