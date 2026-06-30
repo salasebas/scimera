@@ -19,7 +19,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     });
 
     let patch: PatchRequest = serde_json::from_value(patch_json)?;
-    PatchApplier::new().apply_to_user(&mut user, patch)?;
+    PatchApplier::new().apply_validated_to_user(&mut user, patch)?;
 
     assert_eq!(user.user_name(), Some("new@example.com"));
     Ok(())

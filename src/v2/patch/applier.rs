@@ -54,6 +54,10 @@ impl PatchApplier {
     }
 
     /// Applies a PATCH request to JSON.
+    ///
+    /// This direct entry point assumes callers have already performed strict
+    /// PatchOp message validation when their boundary requires it. Use
+    /// [`Self::apply_validated_json`] to validate and apply in one call.
     pub fn apply_json(
         &self,
         target: &mut serde_json::Value,
@@ -73,7 +77,21 @@ impl PatchApplier {
         Ok(())
     }
 
+    /// Validates and applies a PATCH request to JSON.
+    pub fn apply_validated_json(
+        &self,
+        target: &mut serde_json::Value,
+        patch: PatchRequest,
+    ) -> Result<(), ScimError> {
+        patch.validate_with_limits(self.limits)?;
+        self.apply_json(target, patch)
+    }
+
     /// Applies a PATCH request to a typed User.
+    ///
+    /// This direct entry point assumes callers have already performed strict
+    /// PatchOp message validation when their boundary requires it. Use
+    /// [`Self::apply_validated_to_user`] to validate and apply in one call.
     pub fn apply_to_user(
         &self,
         user: &mut crate::v2::User,
@@ -82,13 +100,37 @@ impl PatchApplier {
         crate::v2::patch::typed_applier::apply_to_user(self, user, patch)
     }
 
+    /// Validates and applies a PATCH request to a typed User.
+    pub fn apply_validated_to_user(
+        &self,
+        user: &mut crate::v2::User,
+        patch: PatchRequest,
+    ) -> Result<(), ScimError> {
+        patch.validate_with_limits(self.limits)?;
+        self.apply_to_user(user, patch)
+    }
+
     /// Applies a PATCH request to a typed Group.
+    ///
+    /// This direct entry point assumes callers have already performed strict
+    /// PatchOp message validation when their boundary requires it. Use
+    /// [`Self::apply_validated_to_group`] to validate and apply in one call.
     pub fn apply_to_group(
         &self,
         group: &mut crate::v2::Group,
         patch: PatchRequest,
     ) -> Result<(), ScimError> {
         crate::v2::patch::typed_applier::apply_to_group(self, group, patch)
+    }
+
+    /// Validates and applies a PATCH request to a typed Group.
+    pub fn apply_validated_to_group(
+        &self,
+        group: &mut crate::v2::Group,
+        patch: PatchRequest,
+    ) -> Result<(), ScimError> {
+        patch.validate_with_limits(self.limits)?;
+        self.apply_to_group(group, patch)
     }
 }
 

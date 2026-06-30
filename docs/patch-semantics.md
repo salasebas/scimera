@@ -20,6 +20,11 @@ required operation values, and required remove paths before applying a patch.
 SCIM v2 registry. Use `schema_registry` when custom extension schemas are
 needed, or `PatchApplier::schema_free()` when callers intentionally accept
 partial/vendor JSON resources and enforce equivalent schema controls elsewhere.
+`PatchApplier::apply_validated_json`, `apply_validated_to_user`, and
+`apply_validated_to_group` run those message checks before applying the patch
+and are the recommended entry points for inbound SCIM PATCH handlers. The
+direct applier methods remain tolerant of omitted `schemas` when callers
+intentionally accept vendor payloads and call the applier directly.
 
 In schema-aware mode, the applier checks schema mutability, rejects resource
 `schemas` entries that are not registered, rejects PATCH paths and pathless
