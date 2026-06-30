@@ -48,7 +48,7 @@ Status values:
 | Schema | SchemaRegistry | IMPLEMENTED | YES | YES | User, Group, EnterpriseUser, Schema, ResourceType, ServiceProviderConfig, custom schemas/extensions, ResourceType-required extension validation, RFC7643 metadata parity coverage for high-signal attributes, specialized reference/binary/canonical/caseExact metadata, and `/Schemas` ListResponse helper |
 | Schema | ServiceProviderConfig builders | IMPLEMENTED | YES | YES | Capability flags, limits, docs URI, metadata, auth schemes |
 | Extension | Custom extension | IMPLEMENTED | YES | YES | Registry validation and flattened User extensions |
-| Compat | Vendor fixture normalization | IMPLEMENTED | YES | YES | JumpCloud null arrays, strict no-op behavior, and Entra-only string `primary` coercion covered |
+| Compat | Vendor fixture normalization | IMPLEMENTED | YES | YES | `StrictRfc`, `Custom`, `MicrosoftEntra`, `Okta`, `OneLogin`, and `GoogleWorkspace` behavior documented; JumpCloud null arrays, Entra string `primary` coercion, Entra PATCH variants, Okta User/Group/PATCH fixtures, OneLogin User/Group fixtures, no-op profiles, and negative leakage tests covered |
 | HTTP | Optional helpers | IMPLEMENTED | YES | YES | Behind `http`; content type, response shape, typed/fallible status helpers, and conditional ETag helpers |
 | Docs | README | IMPLEMENTED | N/A | YES | Positioning and example |
 | Docs | Comparison | IMPLEMENTED | N/A | YES | `docs/comparison.md` |

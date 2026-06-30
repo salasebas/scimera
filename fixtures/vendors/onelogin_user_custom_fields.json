@@ -1,0 +1,20 @@
+{
+  "schemas": [
+    "urn:ietf:params:scim:schemas:core:2.0:User",
+    "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User"
+  ],
+  "userName": "grace.hopper@example.com",
+  "displayName": "Grace Hopper",
+  "emails": [
+    {
+      "value": "grace.hopper@example.com",
+      "type": "work",
+      "primary": true
+    }
+  ],
+  "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User": {
+    "employeeNumber": "EMP-1001",
+    "department": "Research"
+  },
+  "active": true
+}

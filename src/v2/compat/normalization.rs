@@ -30,16 +30,17 @@ const PRIMARY_ATTRIBUTES: &[&str] = &[
 
 /// Normalizes a resource JSON value for a compatibility profile.
 pub fn normalize_resource_for_profile(value: &mut Value, profile: &CompatibilityProfile) {
-    if matches!(profile, CompatibilityProfile::StrictRfc) {
-        return;
-    }
-    normalize_null_multi_valued_attributes(value);
-    if matches!(profile, CompatibilityProfile::MicrosoftEntra) {
-        normalize_string_primary_values(value);
+    match profile {
+        CompatibilityProfile::StrictRfc => {}
+        CompatibilityProfile::Okta => crate::v2::compat::okta::normalize(value),
+        CompatibilityProfile::MicrosoftEntra => crate::v2::compat::entra::normalize(value),
+        CompatibilityProfile::GoogleWorkspace => crate::v2::compat::google::normalize(value),
+        CompatibilityProfile::OneLogin => crate::v2::compat::onelogin::normalize(value),
+        CompatibilityProfile::Custom(_) => normalize_null_multi_valued_attributes(value),
     }
 }
 
-fn normalize_null_multi_valued_attributes(value: &mut Value) {
+pub(super) fn normalize_null_multi_valued_attributes(value: &mut Value) {
     let Some(object) = value.as_object_mut() else {
         return;
     };
@@ -50,7 +51,7 @@ fn normalize_null_multi_valued_attributes(value: &mut Value) {
     }
 }
 
-fn normalize_string_primary_values(value: &mut Value) {
+pub(super) fn normalize_string_primary_values(value: &mut Value) {
     let Some(object) = value.as_object_mut() else {
         return;
     };

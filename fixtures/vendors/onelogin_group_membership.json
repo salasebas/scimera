@@ -1,0 +1,12 @@
+{
+  "schemas": ["urn:ietf:params:scim:schemas:core:2.0:Group"],
+  "displayName": "All Employees",
+  "members": [
+    {
+      "value": "usr_grace",
+      "$ref": "/Users/usr_grace",
+      "display": "Grace Hopper",
+      "type": "User"
+    }
+  ]
+}
