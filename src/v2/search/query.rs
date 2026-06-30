@@ -50,21 +50,23 @@ impl ListQuery {
                     query.sort_order = Some(parse_sort_order(value)?);
                 }
                 "startIndex" => {
-                    query.start_index = Some(parse_usize(value, "startIndex")?);
+                    query.start_index = Some(parse_start_index(value)?);
                 }
                 "count" => {
-                    query.count = Some(parse_usize(value, "count")?);
+                    query.count = Some(parse_count(value)?);
                 }
                 _ => {}
             }
         }
+        normalize_start_index_when_paginating(&mut query.start_index, query.count);
         validate_pagination_fields(query.start_index, query.count, limits.max_search_results)?;
+        query.sort_spec()?;
         Ok(query)
     }
 
     /// Returns a validated pagination helper when either pagination field is present.
     pub fn pagination(&self, default_count: usize) -> Result<Option<Pagination>, ScimError> {
-        self.pagination_with_max_count(default_count, default_count)
+        self.pagination_with_max_count(default_count, ScimLimits::default().max_search_results)
     }
 
     /// Returns a validated pagination helper using an explicit maximum count.
@@ -164,15 +166,17 @@ impl TolerantListQuery {
                     query.sort_order = Some(parse_sort_order(value)?);
                 }
                 "startIndex" => {
-                    query.start_index = Some(parse_usize(value, "startIndex")?);
+                    query.start_index = Some(parse_start_index(value)?);
                 }
                 "count" => {
-                    query.count = Some(parse_usize(value, "count")?);
+                    query.count = Some(parse_count(value)?);
                 }
                 _ => {}
             }
         }
+        normalize_start_index_when_paginating(&mut query.start_index, query.count);
         validate_pagination_fields(query.start_index, query.count, limits.max_search_results)?;
+        query.sort_spec()?;
         Ok(query)
     }
 
@@ -183,7 +187,7 @@ impl TolerantListQuery {
 
     /// Returns a validated pagination helper when either pagination field is present.
     pub fn pagination(&self, default_count: usize) -> Result<Option<Pagination>, ScimError> {
-        self.pagination_with_max_count(default_count, default_count)
+        self.pagination_with_max_count(default_count, ScimLimits::default().max_search_results)
     }
 
     /// Returns a validated pagination helper using an explicit maximum count.
@@ -284,10 +288,24 @@ fn parse_sort_order(value: &str) -> Result<SortOrder, ScimError> {
     }
 }
 
-fn parse_usize(value: &str, field: &str) -> Result<usize, ScimError> {
+fn parse_start_index(value: &str) -> Result<usize, ScimError> {
+    Pagination::normalize_start_index(parse_i128(value, "startIndex")?)
+}
+
+fn parse_count(value: &str) -> Result<usize, ScimError> {
+    Pagination::normalize_count(parse_i128(value, "count")?)
+}
+
+fn parse_i128(value: &str, field: &str) -> Result<i128, ScimError> {
     value
         .parse()
-        .map_err(|_| ScimError::invalid_value(format!("{field} must be a positive integer")))
+        .map_err(|_| ScimError::invalid_value(format!("{field} must be an integer")))
+}
+
+fn normalize_start_index_when_paginating(start_index: &mut Option<usize>, count: Option<usize>) {
+    if start_index.is_none() && count.is_some() {
+        *start_index = Some(1);
+    }
 }
 
 fn validate_pagination_fields(

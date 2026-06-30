@@ -1,12 +1,14 @@
 //! SCIM SearchRequest.
 
+use serde::Deserialize;
+
 use crate::v2::{
     resource::schemas::validate_message_schema, Filter, InvalidFilter, MaybeFilter, Pagination,
     Projection, ScimError, ScimLimits, SortOrder, SortSpec, SEARCH_REQUEST_SCHEMA,
 };
 
 /// Standard SCIM SearchRequest body.
-#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SearchRequest {
     /// SearchRequest schema URN.
@@ -49,12 +51,13 @@ impl SearchRequest {
             &self.excluded_attributes,
         )?;
         validate_pagination_fields(self.start_index, self.count, limits.max_search_results)?;
+        self.sort_spec()?;
         Ok(())
     }
 
     /// Returns a validated pagination helper when either pagination field is present.
     pub fn pagination(&self, default_count: usize) -> Result<Option<Pagination>, ScimError> {
-        self.pagination_with_max_count(default_count, default_count)
+        self.pagination_with_max_count(default_count, ScimLimits::default().max_search_results)
     }
 
     /// Returns a validated pagination helper using an explicit maximum count.
@@ -116,18 +119,51 @@ impl Default for SearchRequest {
     }
 }
 
-/// SearchRequest variant that captures malformed filters.
-#[derive(Debug, Clone, PartialEq, serde::Deserialize)]
+impl<'de> serde::Deserialize<'de> for SearchRequest {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        let raw = RawSearchRequest::deserialize(deserializer)?;
+        Ok(Self {
+            schemas: raw.schemas,
+            attributes: raw.attributes,
+            excluded_attributes: raw.excluded_attributes,
+            filter: raw.filter,
+            sort_by: raw.sort_by,
+            sort_order: raw.sort_order,
+            start_index: normalized_start_index(raw.start_index, raw.count),
+            count: raw.count,
+        })
+    }
+}
+
+#[derive(serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
+struct RawSearchRequest {
+    #[serde(default = "default_search_request_schemas")]
+    schemas: Vec<String>,
+    #[serde(default)]
+    attributes: Vec<String>,
+    #[serde(default)]
+    excluded_attributes: Vec<String>,
+    filter: Option<Filter>,
+    sort_by: Option<String>,
+    sort_order: Option<SortOrder>,
+    #[serde(default, deserialize_with = "deserialize_start_index")]
+    start_index: Option<usize>,
+    #[serde(default, deserialize_with = "deserialize_count")]
+    count: Option<usize>,
+}
+
+/// SearchRequest variant that captures malformed filters.
+#[derive(Debug, Clone, PartialEq)]
 pub struct TolerantSearchRequest {
     /// SearchRequest schema URN.
-    #[serde(default = "default_search_request_schemas")]
     pub schemas: Vec<String>,
     /// Requested attributes.
-    #[serde(default)]
     pub attributes: Vec<String>,
     /// Excluded attributes.
-    #[serde(default)]
     pub excluded_attributes: Vec<String>,
     /// Parsed or captured SCIM filter.
     pub filter: Option<MaybeFilter>,
@@ -157,6 +193,7 @@ impl TolerantSearchRequest {
             &self.excluded_attributes,
         )?;
         validate_pagination_fields(self.start_index, self.count, limits.max_search_results)?;
+        self.sort_spec()?;
         Ok(())
     }
 
@@ -167,7 +204,7 @@ impl TolerantSearchRequest {
 
     /// Returns a validated pagination helper when either pagination field is present.
     pub fn pagination(&self, default_count: usize) -> Result<Option<Pagination>, ScimError> {
-        self.pagination_with_max_count(default_count, default_count)
+        self.pagination_with_max_count(default_count, ScimLimits::default().max_search_results)
     }
 
     /// Returns a validated pagination helper using an explicit maximum count.
@@ -229,6 +266,43 @@ impl Default for TolerantSearchRequest {
     }
 }
 
+impl<'de> serde::Deserialize<'de> for TolerantSearchRequest {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        let raw = RawTolerantSearchRequest::deserialize(deserializer)?;
+        Ok(Self {
+            schemas: raw.schemas,
+            attributes: raw.attributes,
+            excluded_attributes: raw.excluded_attributes,
+            filter: raw.filter,
+            sort_by: raw.sort_by,
+            sort_order: raw.sort_order,
+            start_index: normalized_start_index(raw.start_index, raw.count),
+            count: raw.count,
+        })
+    }
+}
+
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct RawTolerantSearchRequest {
+    #[serde(default = "default_search_request_schemas")]
+    schemas: Vec<String>,
+    #[serde(default)]
+    attributes: Vec<String>,
+    #[serde(default)]
+    excluded_attributes: Vec<String>,
+    filter: Option<MaybeFilter>,
+    sort_by: Option<String>,
+    sort_order: Option<SortOrder>,
+    #[serde(default, deserialize_with = "deserialize_start_index")]
+    start_index: Option<usize>,
+    #[serde(default, deserialize_with = "deserialize_count")]
+    count: Option<usize>,
+}
+
 impl TryFrom<TolerantSearchRequest> for SearchRequest {
     type Error = InvalidFilter;
 
@@ -265,4 +339,50 @@ fn validate_pagination_fields(
     }
     Pagination::with_max_count(start_index.unwrap_or(1), count.unwrap_or(0), max_count)?;
     Ok(())
+}
+
+fn normalized_start_index(start_index: Option<usize>, count: Option<usize>) -> Option<usize> {
+    if start_index.is_none() && count.is_some() {
+        return Some(1);
+    }
+    start_index
+}
+
+fn deserialize_start_index<'de, D>(deserializer: D) -> Result<Option<usize>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    let value = Option::<serde_json::Value>::deserialize(deserializer)?;
+    value
+        .map(|value| json_integer(&value, "startIndex").and_then(Pagination::normalize_start_index))
+        .transpose()
+        .map_err(|error: ScimError| serde::de::Error::custom(error.detail()))
+}
+
+fn deserialize_count<'de, D>(deserializer: D) -> Result<Option<usize>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    let value = Option::<serde_json::Value>::deserialize(deserializer)?;
+    value
+        .map(|value| json_integer(&value, "count").and_then(Pagination::normalize_count))
+        .transpose()
+        .map_err(|error: ScimError| serde::de::Error::custom(error.detail()))
+}
+
+fn json_integer(value: &serde_json::Value, field: &str) -> Result<i128, ScimError> {
+    let serde_json::Value::Number(number) = value else {
+        return Err(ScimError::invalid_value(format!(
+            "{field} must be an integer"
+        )));
+    };
+    if let Some(value) = number.as_i64() {
+        return Ok(i128::from(value));
+    }
+    if let Some(value) = number.as_u64() {
+        return Ok(i128::from(value));
+    }
+    Err(ScimError::invalid_value(format!(
+        "{field} must be an integer"
+    )))
 }

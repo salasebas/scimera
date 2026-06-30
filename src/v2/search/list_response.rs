@@ -43,6 +43,7 @@ impl<T> ListResponse<T> {
     ) -> Result<Self, ScimError> {
         let items_per_page = resources.len();
         Pagination::new(start_index, items_per_page)?;
+        validate_total_consistency(items_per_page, total_results)?;
         Ok(Self {
             schemas: vec![crate::v2::LIST_RESPONSE_SCHEMA.to_owned()],
             total_results,
@@ -65,6 +66,7 @@ impl<T> ListResponse<T> {
                 "itemsPerPage must match Resources length",
             ));
         }
+        validate_total_consistency(self.resources.len(), self.total_results)?;
         Ok(())
     }
 
@@ -88,4 +90,13 @@ impl<T> ListResponse<T> {
         self.items_per_page = items_per_page;
         self
     }
+}
+
+fn validate_total_consistency(resources_len: usize, total_results: usize) -> Result<(), ScimError> {
+    if resources_len > 0 && resources_len > total_results {
+        return Err(ScimError::invalid_value(
+            "Resources length cannot exceed totalResults",
+        ));
+    }
+    Ok(())
 }

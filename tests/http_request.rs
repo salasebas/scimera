@@ -45,6 +45,20 @@ fn rejects_too_many_projection_paths_during_collection_get_parse(
 }
 
 #[test]
+fn rejects_invalid_collection_get_sort_by() -> Result<(), Box<dyn std::error::Error>> {
+    let error = ScimHttpRequest::from_parts(
+        ScimHttpMethod::Get,
+        "/Users",
+        Some("sortBy=name.family.given".to_owned()),
+    )
+    .err()
+    .ok_or_else(|| std::io::Error::other("expected invalid sortBy error"))?;
+
+    assert_eq!(error.scim_type(), Some(ScimType::InvalidPath));
+    Ok(())
+}
+
+#[test]
 fn parses_resource_id_without_percent_decoding() -> Result<(), Box<dyn std::error::Error>> {
     let request = ScimHttpRequest::from_parts(ScimHttpMethod::Get, "/Users/abc%2Fdef", None)?;
 

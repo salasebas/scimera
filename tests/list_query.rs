@@ -45,13 +45,6 @@ fn list_query_rejects_projection_path_overflow_during_parse(
 }
 
 #[test]
-fn rejects_zero_start_index() {
-    let result = ListQuery::from_pairs([("startIndex", "0")]);
-    assert!(result.is_err());
-}
-
-#[test]
-#[ignore = "pending pagination baseline: startIndex values below 1 normalize to 1"]
 fn list_query_normalizes_zero_start_index_to_one() -> Result<(), Box<dyn std::error::Error>> {
     let query = ListQuery::from_pairs([("startIndex", "0"), ("count", "5")])?;
 
@@ -61,12 +54,31 @@ fn list_query_normalizes_zero_start_index_to_one() -> Result<(), Box<dyn std::er
 }
 
 #[test]
-#[ignore = "pending pagination baseline: negative count values normalize to 0"]
+fn list_query_normalizes_negative_start_index_to_one() -> Result<(), Box<dyn std::error::Error>> {
+    let query = ListQuery::from_pairs([("startIndex", "-10"), ("count", "5")])?;
+
+    assert_eq!(query.start_index, Some(1));
+    assert_eq!(query.pagination(100)?.map(|value| value.offset()), Some(0));
+    Ok(())
+}
+
+#[test]
 fn list_query_normalizes_negative_count_to_zero() -> Result<(), Box<dyn std::error::Error>> {
     let query = ListQuery::from_pairs([("count", "-1")])?;
 
+    assert_eq!(query.start_index, Some(1));
     assert_eq!(query.count, Some(0));
     assert_eq!(query.pagination(100)?.map(|value| value.count), Some(0));
+    Ok(())
+}
+
+#[test]
+fn list_query_defaults_start_index_when_count_requests_pagination(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let query = ListQuery::from_pairs([("count", "5")])?;
+
+    assert_eq!(query.start_index, Some(1));
+    assert_eq!(query.pagination(100)?.map(|value| value.offset()), Some(0));
     Ok(())
 }
 
@@ -76,7 +88,7 @@ fn rejects_count_above_default_search_limit() -> Result<(), Box<dyn std::error::
         .err()
         .ok_or_else(|| std::io::Error::other("expected count limit error"))?;
 
-    assert_eq!(error.scim_type(), Some(ScimType::TooMany));
+    assert_eq!(error.scim_type(), Some(ScimType::InvalidCount));
     Ok(())
 }
 
@@ -96,13 +108,25 @@ fn parses_count_with_explicit_search_limit() -> Result<(), Box<dyn std::error::E
 }
 
 #[test]
+fn pagination_default_count_is_separate_from_max_count() -> Result<(), Box<dyn std::error::Error>> {
+    let query = ListQuery::from_pairs([("startIndex", "2"), ("count", "150")])?;
+    let pagination = query
+        .pagination(25)?
+        .ok_or_else(|| std::io::Error::other("expected pagination"))?;
+
+    assert_eq!(pagination.count, 150);
+    assert_eq!(pagination.offset(), 1);
+    Ok(())
+}
+
+#[test]
 fn pagination_constructor_rejects_count_above_default_limit(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let error = Pagination::new(1, usize::MAX)
         .err()
         .ok_or_else(|| std::io::Error::other("expected count limit error"))?;
 
-    assert_eq!(error.scim_type(), Some(ScimType::TooMany));
+    assert_eq!(error.scim_type(), Some(ScimType::InvalidCount));
     Ok(())
 }
 
@@ -113,9 +137,18 @@ fn strict_list_query_rejects_invalid_filter() {
 }
 
 #[test]
-#[ignore = "pending sort baseline: ListQuery::from_pairs should validate sortBy paths"]
 fn list_query_from_pairs_rejects_invalid_sort_by() -> Result<(), Box<dyn std::error::Error>> {
     let error = ListQuery::from_pairs([("sortBy", "name.family.given")])
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected invalid sortBy error"))?;
+
+    assert_eq!(error.scim_type(), Some(ScimType::InvalidPath));
+    Ok(())
+}
+
+#[test]
+fn tolerant_list_query_rejects_invalid_sort_by() -> Result<(), Box<dyn std::error::Error>> {
+    let error = TolerantListQuery::from_pairs([("sortBy", "name.family.given")])
         .err()
         .ok_or_else(|| std::io::Error::other("expected invalid sortBy error"))?;
 
@@ -257,7 +290,6 @@ fn search_request_validation_rejects_bad_schema_and_start_index(
 }
 
 #[test]
-#[ignore = "pending pagination baseline: SearchRequest startIndex values below 1 normalize to 1"]
 fn search_request_normalizes_zero_start_index_to_one() -> Result<(), Box<dyn std::error::Error>> {
     let request: SearchRequest = serde_json::from_value(json!({
         "schemas": [SEARCH_REQUEST_SCHEMA],
@@ -275,7 +307,24 @@ fn search_request_normalizes_zero_start_index_to_one() -> Result<(), Box<dyn std
 }
 
 #[test]
-#[ignore = "pending pagination baseline: SearchRequest negative count values normalize to 0"]
+fn search_request_normalizes_negative_start_index_to_one() -> Result<(), Box<dyn std::error::Error>>
+{
+    let request: SearchRequest = serde_json::from_value(json!({
+        "schemas": [SEARCH_REQUEST_SCHEMA],
+        "startIndex": -10,
+        "count": 5
+    }))?;
+
+    request.validate()?;
+    assert_eq!(request.start_index, Some(1));
+    assert_eq!(
+        request.pagination(100)?.map(|value| value.offset()),
+        Some(0)
+    );
+    Ok(())
+}
+
+#[test]
 fn search_request_normalizes_negative_count_to_zero() -> Result<(), Box<dyn std::error::Error>> {
     let request: SearchRequest = serde_json::from_value(json!({
         "schemas": [SEARCH_REQUEST_SCHEMA],
@@ -283,13 +332,13 @@ fn search_request_normalizes_negative_count_to_zero() -> Result<(), Box<dyn std:
     }))?;
 
     request.validate()?;
+    assert_eq!(request.start_index, Some(1));
     assert_eq!(request.count, Some(0));
     assert_eq!(request.pagination(100)?.map(|value| value.count), Some(0));
     Ok(())
 }
 
 #[test]
-#[ignore = "pending sort baseline: SearchRequest::validate should validate sortBy paths"]
 fn search_request_validate_rejects_invalid_sort_by() -> Result<(), Box<dyn std::error::Error>> {
     let request = SearchRequest {
         sort_by: Some("name.family.given".to_owned()),
@@ -305,6 +354,27 @@ fn search_request_validate_rejects_invalid_sort_by() -> Result<(), Box<dyn std::
 }
 
 #[test]
+fn tolerant_search_request_validate_rejects_invalid_sort_by_without_losing_invalid_filter(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let request: TolerantSearchRequest = serde_json::from_value(json!({
+        "schemas": [SEARCH_REQUEST_SCHEMA],
+        "filter": "emails[type eq",
+        "sortBy": "name.family.given"
+    }))?;
+    let error = request
+        .validate()
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected invalid sortBy error"))?;
+
+    assert_eq!(error.scim_type(), Some(ScimType::InvalidPath));
+    assert!(matches!(
+        request.filter.as_ref(),
+        Some(MaybeFilter::Invalid(_))
+    ));
+    Ok(())
+}
+
+#[test]
 fn search_request_rejects_count_above_configured_limit() -> Result<(), Box<dyn std::error::Error>> {
     let request = SearchRequest {
         count: Some(usize::MAX),
@@ -315,7 +385,7 @@ fn search_request_rejects_count_above_configured_limit() -> Result<(), Box<dyn s
         .err()
         .ok_or_else(|| std::io::Error::other("expected count limit error"))?;
 
-    assert_eq!(error.scim_type(), Some(ScimType::TooMany));
+    assert_eq!(error.scim_type(), Some(ScimType::InvalidCount));
     assert!(request.pagination(100).is_err());
     Ok(())
 }
@@ -337,6 +407,23 @@ fn search_request_accepts_count_with_explicit_limit() -> Result<(), Box<dyn std:
         .ok_or_else(|| std::io::Error::other("expected pagination"))?;
 
     assert_eq!(pagination.count, 500);
+    Ok(())
+}
+
+#[test]
+fn search_request_default_count_is_separate_from_max_count(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let request: SearchRequest = serde_json::from_value(json!({
+        "schemas": [SEARCH_REQUEST_SCHEMA],
+        "startIndex": 2,
+        "count": 150
+    }))?;
+    let pagination = request
+        .pagination(25)?
+        .ok_or_else(|| std::io::Error::other("expected pagination"))?;
+
+    assert_eq!(pagination.count, 150);
+    assert_eq!(pagination.offset(), 1);
     Ok(())
 }
 
@@ -507,6 +594,17 @@ fn list_response_page_validates_shape() -> Result<(), Box<dyn std::error::Error>
 }
 
 #[test]
+fn list_response_page_rejects_resources_above_total_results(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let error = ListResponse::page(vec![json!({"id": "usr_123"})], 0, 1)
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected totalResults consistency error"))?;
+
+    assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
+    Ok(())
+}
+
+#[test]
 fn list_response_validation_rejects_inconsistent_shape() {
     let response = ListResponse::new(vec![json!({"id": "usr_123"})]).items_per_page(2);
 
@@ -514,7 +612,6 @@ fn list_response_validation_rejects_inconsistent_shape() {
 }
 
 #[test]
-#[ignore = "pending list response baseline: totalResults should cover returned resources"]
 fn list_response_validation_rejects_items_per_page_above_total_results(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let response = ListResponse::new(vec![json!({"id": "usr_123"})]).total_results(0);
@@ -524,6 +621,18 @@ fn list_response_validation_rejects_items_per_page_above_total_results(
         .ok_or_else(|| std::io::Error::other("expected totalResults consistency error"))?;
 
     assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
+    Ok(())
+}
+
+#[test]
+fn list_response_validation_allows_empty_page_beyond_total_results(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let response = ListResponse::page(Vec::<serde_json::Value>::new(), 3, 10)?;
+
+    response.validate()?;
+    assert_eq!(response.total_results, 3);
+    assert_eq!(response.start_index, 10);
+    assert_eq!(response.items_per_page, 0);
     Ok(())
 }
 
