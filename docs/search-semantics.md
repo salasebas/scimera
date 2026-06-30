@@ -45,5 +45,5 @@ targets such as collection, resource, search, Bulk, and discovery endpoints.
 GET collection requests expose the same `ListQuery` parser described above.
 The helper deliberately does not mount routes, extract bodies, authenticate
 callers, resolve tenants, or execute storage operations; adapters keep those
-responsibilities. Resource identifiers are preserved as raw path segments, so
+responsibilities. Resource identifiers are kept as raw path segments, so
 URL decoding remains adapter-owned.

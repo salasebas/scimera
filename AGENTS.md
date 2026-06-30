@@ -100,8 +100,8 @@ Be especially conservative when changing:
 - filter parsing and evaluation
 - resource identifiers, external IDs, tenancy boundaries, and authorization
 - password, token, secret, and sensitive attribute handling
-- pagination, sorting, and bulk operation limits once implemented
-- future HTTP, storage, or directory integrations
+- pagination, sorting, and bulk operation limits
+- HTTP boundary helpers, storage integrations, or directory integrations
 
 Add regression tests for security fixes.
 

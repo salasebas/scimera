@@ -1,7 +1,7 @@
 # Projection Semantics
 
 Projection parses comma-separated `attributes` and `excludedAttributes` paths.
-When `attributes` is present, `schemas` and `id` are preserved if available.
+When `attributes` is present, `schemas` and `id` are kept if available.
 `password` is removed by default to avoid returning sensitive data.
 In schema-free projection, `excludedAttributes` also cannot remove structural
 `schemas` or `id`.

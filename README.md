@@ -17,7 +17,7 @@ It provides the protocol pieces needed to build SCIM integrations:
 - Bulk request planning
 - meta/version/ETag helpers
 - custom extension registry
-- optional compatibility profiles
+- vendor compatibility profiles
 
 Use it inside your own SCIM server, RustAuth plugin, Axum handler, Actix
 service, test suite, or provisioning integration. The core crate does not
@@ -70,7 +70,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 ## Features
 
 - `http`: enables HTTP-neutral response/content-type helpers using the `http` crate.
-- `testkit`: reserved for the conformance corpus runner API in this implementation batch.
+- `testkit`: enables conformance corpus case metadata used by the fixture runner.
 - `json-schema`: enables dependency-free JSON Schema Draft 2020-12 export from
   SCIM schema metadata.
 

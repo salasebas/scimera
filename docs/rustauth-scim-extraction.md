@@ -21,7 +21,7 @@ storage, audit hooks, and database schema contributions stay out of this crate.
 Audit conclusion:
 
 - No additional RustAuth-specific protocol extraction is currently identified
-  beyond the independent SCIM conformance hardening rows for PATCH, filters,
+  beyond the implemented SCIM conformance coverage for PATCH, filters,
   projection, and reference fixtures.
 - Storage, provider scope, organization isolation, bearer tokens, and audit
   hooks intentionally remain outside `scim-rs`.

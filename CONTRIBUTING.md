@@ -18,8 +18,10 @@ opening a pull request:
 
 ```bash
 cargo fmt --all --check
-cargo clippy --workspace --all-targets --all-features -- -D warnings
-cargo test --workspace --all-targets --all-features
+cargo clippy -p scim-rs --all-targets --all-features -- -D warnings
+cargo nextest run -p scim-rs
+cargo test -p scim-rs --doc --all-features
+cargo check -p scim-rs --no-default-features
 cargo test --all-features
 cargo test --examples --all-features
 cargo doc --all-features --no-deps

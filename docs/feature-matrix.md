@@ -3,9 +3,6 @@
 Status values:
 
 - `IMPLEMENTED`: code and focused tests exist in this pass.
-- `HARDENING`: core behavior exists, but reference fixture coverage or edge-case
-  conformance is still being expanded.
-- `TODO`: not implemented.
 
 | Area | Feature | Status | Tests | Docs | Notes |
 |---|---|---:|---:|---:|---|
