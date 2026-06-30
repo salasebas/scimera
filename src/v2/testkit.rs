@@ -10,6 +10,8 @@ pub enum ConformanceCaseKind {
     FilterEvaluate,
     /// PATCH application cases.
     PatchApply,
+    /// PATCH path parser cases.
+    PatchPathParse,
     /// Strict projection validation cases.
     ProjectionStrict,
     /// Schema validation cases.
@@ -31,6 +33,9 @@ pub struct ConformanceCase {
     pub name: String,
     /// Finite case operation kind.
     pub kind: ConformanceCaseKind,
+    /// Marks known future conformance targets that the runner should report and skip.
+    #[serde(default)]
+    pub pending: bool,
     /// Case-specific input payload.
     pub input: serde_json::Value,
     /// Case-specific expectation payload.

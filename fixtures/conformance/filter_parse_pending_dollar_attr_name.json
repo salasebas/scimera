@@ -1,0 +1,11 @@
+{
+  "name": "rfc7644 rejects attribute name containing dollar sign",
+  "kind": "filter-parse",
+  "pending": true,
+  "input": {
+    "filter": "user$Name eq \"bjensen\""
+  },
+  "expect": {
+    "scimType": "invalidPath"
+  }
+}

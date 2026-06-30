@@ -2,7 +2,7 @@
 
 use scim_rs::v2::{
     BulkOperationResponse, BulkPlanner, BulkRequest, CompatibilityProfile, ConformanceCase,
-    ConformanceCaseKind, Filter, MaybeFilter, PatchApplier, PatchRequest, Projection,
+    ConformanceCaseKind, Filter, MaybeFilter, PatchApplier, PatchPath, PatchRequest, Projection,
     SchemaRegistry, ScimConfig, ScimError, ScimType, TolerantListQuery,
 };
 use serde::Deserialize;
@@ -10,38 +10,94 @@ use serde_json::Value;
 
 const CASES: &[&str] = &[
     include_str!("../fixtures/conformance/projection_strict_rejects_both.json"),
+    include_str!("../fixtures/conformance/filter_parse_valid_rfc_comparison.json"),
+    include_str!("../fixtures/conformance/filter_parse_valid_rfc_presence.json"),
+    include_str!("../fixtures/conformance/filter_parse_valid_rfc_not.json"),
+    include_str!("../fixtures/conformance/filter_parse_valid_rfc_and.json"),
+    include_str!("../fixtures/conformance/filter_parse_valid_rfc_or.json"),
+    include_str!("../fixtures/conformance/filter_parse_valid_rfc_value_path.json"),
+    include_str!("../fixtures/conformance/filter_parse_valid_case_insensitive_operators.json"),
+    include_str!("../fixtures/conformance/filter_parse_invalid_empty_segment.json"),
+    include_str!("../fixtures/conformance/filter_parse_invalid_plus_number.json"),
+    include_str!("../fixtures/conformance/filter_parse_invalid_decimal_without_integer.json"),
+    include_str!("../fixtures/conformance/filter_parse_invalid_post_bracket_suffix.json"),
+    include_str!("../fixtures/conformance/filter_parse_pending_missing_operator_whitespace.json"),
+    include_str!("../fixtures/conformance/filter_parse_pending_not_parenthesis_spacing.json"),
+    include_str!("../fixtures/conformance/filter_parse_pending_digit_attr_name.json"),
+    include_str!("../fixtures/conformance/filter_parse_pending_dollar_attr_name.json"),
+    include_str!("../fixtures/conformance/filter_parse_pending_leading_zero_number.json"),
+    include_str!("../fixtures/conformance/filter_parse_pending_number_overflow.json"),
+    include_str!("../fixtures/conformance/filter_parse_pending_nested_value_path.json"),
     include_str!("../fixtures/conformance/filter_groups_value_case_insensitive.json"),
     include_str!("../fixtures/conformance/bulk_malformed_response_status.json"),
     include_str!("../fixtures/conformance/vendor_entra_string_primary.json"),
     include_str!("../fixtures/conformance/vendor_custom_null_arrays.json"),
     include_str!("../fixtures/conformance/okta_group_membership_patch.json"),
     include_str!("../fixtures/conformance/patch_rollback_after_failure.json"),
+    include_str!("../fixtures/conformance/patch_path_parse_filtered_sub_attr.json"),
+    include_str!("../fixtures/conformance/patch_path_parse_filtered_base.json"),
+    include_str!("../fixtures/conformance/patch_path_parse_extension_base.json"),
+    include_str!("../fixtures/conformance/patch_path_parse_attr_path.json"),
+    include_str!("../fixtures/conformance/patch_path_parse_invalid_unterminated_bracket.json"),
+    include_str!("../fixtures/conformance/patch_path_parse_invalid_multiple_sub_attrs.json"),
+    include_str!("../fixtures/conformance/patch_path_parse_pending_quoted_bracket.json"),
     include_str!("../fixtures/conformance/tolerant_query_preserves_invalid_filter.json"),
 ];
 
 #[test]
 fn runs_conformance_corpus() -> Result<(), Box<dyn std::error::Error>> {
+    let mut pending = 0;
     for raw_case in CASES {
         let case: ConformanceCase = serde_json::from_str(raw_case)?;
+        if case.pending {
+            pending += 1;
+            continue;
+        }
         run_case(&case).map_err(|error| {
             std::io::Error::other(format!("conformance case {:?} failed: {error}", case.name))
         })?;
     }
+    eprintln!("conformance corpus skipped {pending} pending cases");
     Ok(())
 }
 
 fn run_case(case: &ConformanceCase) -> Result<(), Box<dyn std::error::Error>> {
     match case.kind {
         ConformanceCaseKind::ProjectionStrict => run_projection_strict(&case.input, &case.expect),
+        ConformanceCaseKind::FilterParse => run_filter_parse(&case.input, &case.expect),
         ConformanceCaseKind::FilterEvaluate => run_filter_evaluate(&case.input, &case.expect),
         ConformanceCaseKind::BulkResponse => run_bulk_response(&case.input, &case.expect),
         ConformanceCaseKind::VendorNormalize => run_vendor_normalize(&case.input, &case.expect),
         ConformanceCaseKind::PatchApply => run_patch_apply(&case.input, &case.expect),
+        ConformanceCaseKind::PatchPathParse => run_patch_path_parse(&case.input, &case.expect),
         ConformanceCaseKind::TolerantQuery => run_tolerant_query(&case.input, &case.expect),
-        ConformanceCaseKind::FilterParse
-        | ConformanceCaseKind::SchemaValidate
-        | ConformanceCaseKind::BulkPlan => Err(unsupported_case_kind(case.kind)),
+        ConformanceCaseKind::SchemaValidate | ConformanceCaseKind::BulkPlan => {
+            Err(unsupported_case_kind(case.kind))
+        }
     }
+}
+
+fn run_filter_parse(input: &Value, expect: &Value) -> Result<(), Box<dyn std::error::Error>> {
+    #[derive(Deserialize)]
+    struct Input {
+        filter: String,
+    }
+
+    let input: Input = serde_json::from_value(input.clone())?;
+    let result = Filter::parse(&input.filter);
+    if expected_scim_type(expect)?.is_some() {
+        return assert_scim_result(result.map(|_| ()), expect);
+    }
+
+    assert!(
+        expect_bool(expect, "valid")?,
+        "valid filter case must be true"
+    );
+    let filter = result?;
+    if let Some(display) = optional_str(expect, "display")? {
+        assert_eq!(filter.to_string(), display);
+    }
+    Ok(())
 }
 
 fn run_projection_strict(input: &Value, expect: &Value) -> Result<(), Box<dyn std::error::Error>> {
@@ -143,6 +199,38 @@ fn run_patch_apply(input: &Value, expect: &Value) -> Result<(), Box<dyn std::err
     assert_json_pointer(&target, expect)
 }
 
+fn run_patch_path_parse(input: &Value, expect: &Value) -> Result<(), Box<dyn std::error::Error>> {
+    #[derive(Deserialize)]
+    struct Input {
+        path: String,
+    }
+
+    let input: Input = serde_json::from_value(input.clone())?;
+    let result = PatchPath::parse(&input.path);
+    if expected_scim_type(expect)?.is_some() {
+        return assert_scim_result(result.map(|_| ()), expect);
+    }
+
+    assert!(
+        expect_bool(expect, "valid")?,
+        "valid PATCH path case must be true"
+    );
+    let path = result?;
+    assert_eq!(path.base.to_string(), expect_str(expect, "base")?);
+    if let Some(filter_display) = optional_str(expect, "filterDisplay")? {
+        let filter = path
+            .filter
+            .as_ref()
+            .ok_or_else(|| std::io::Error::other("expected PATCH path filter"))?;
+        assert_eq!(filter.to_string(), filter_display);
+    }
+    if let Some(sub_attr) = optional_str(expect, "subAttr")? {
+        assert_eq!(path.sub_attr.as_deref(), Some(sub_attr));
+    }
+    assert_eq!(path.to_string(), expect_str(expect, "display")?);
+    Ok(())
+}
+
 fn run_tolerant_query(input: &Value, expect: &Value) -> Result<(), Box<dyn std::error::Error>> {
     #[derive(Deserialize)]
     struct Input {
@@ -234,12 +322,18 @@ fn compatibility_profile(
 }
 
 fn expected_scim_type(expect: &Value) -> Result<Option<ScimType>, Box<dyn std::error::Error>> {
-    let Some(value) = expect.get("errorScimType") else {
-        return Ok(None);
+    let value = match (expect.get("scimType"), expect.get("errorScimType")) {
+        (Some(value), None) | (None, Some(value)) => value,
+        (None, None) => return Ok(None),
+        (Some(_), Some(_)) => {
+            return Err(
+                std::io::Error::other("scimType and errorScimType are mutually exclusive").into(),
+            );
+        }
     };
     let value = value
         .as_str()
-        .ok_or_else(|| std::io::Error::other("errorScimType must be a string"))?;
+        .ok_or_else(|| std::io::Error::other("scimType must be a string"))?;
     ScimType::parse(value)
         .map(Some)
         .ok_or_else(|| std::io::Error::other(format!("unknown scimType {value:?}")).into())
@@ -269,6 +363,20 @@ fn expect_str<'a>(expect: &'a Value, key: &str) -> Result<&'a str, Box<dyn std::
         .get(key)
         .and_then(Value::as_str)
         .ok_or_else(|| std::io::Error::other(format!("missing string expect field {key:?}")).into())
+}
+
+fn optional_str<'a>(
+    expect: &'a Value,
+    key: &str,
+) -> Result<Option<&'a str>, Box<dyn std::error::Error>> {
+    expect
+        .get(key)
+        .map(|value| {
+            value.as_str().ok_or_else(|| {
+                std::io::Error::other(format!("expect field {key:?} must be string")).into()
+            })
+        })
+        .transpose()
 }
 
 fn unsupported_case_kind(kind: ConformanceCaseKind) -> Box<dyn std::error::Error> {

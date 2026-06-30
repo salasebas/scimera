@@ -1,0 +1,11 @@
+{
+  "name": "rfc7644 parses equality comparison filter",
+  "kind": "filter-parse",
+  "input": {
+    "filter": "userName eq \"bjensen\""
+  },
+  "expect": {
+    "valid": true,
+    "display": "userName eq \"bjensen\""
+  }
+}

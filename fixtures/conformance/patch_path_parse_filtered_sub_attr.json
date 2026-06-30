@@ -1,0 +1,14 @@
+{
+  "name": "patch path parses filtered multi-valued sub-attribute",
+  "kind": "patch-path-parse",
+  "input": {
+    "path": "emails[type eq \"work\"].value"
+  },
+  "expect": {
+    "valid": true,
+    "base": "emails",
+    "filterDisplay": "type eq \"work\"",
+    "subAttr": "value",
+    "display": "emails[type eq \"work\"].value"
+  }
+}

@@ -51,6 +51,26 @@ fn rejects_zero_start_index() {
 }
 
 #[test]
+#[ignore = "pending pagination baseline: startIndex values below 1 normalize to 1"]
+fn list_query_normalizes_zero_start_index_to_one() -> Result<(), Box<dyn std::error::Error>> {
+    let query = ListQuery::from_pairs([("startIndex", "0"), ("count", "5")])?;
+
+    assert_eq!(query.start_index, Some(1));
+    assert_eq!(query.pagination(100)?.map(|value| value.offset()), Some(0));
+    Ok(())
+}
+
+#[test]
+#[ignore = "pending pagination baseline: negative count values normalize to 0"]
+fn list_query_normalizes_negative_count_to_zero() -> Result<(), Box<dyn std::error::Error>> {
+    let query = ListQuery::from_pairs([("count", "-1")])?;
+
+    assert_eq!(query.count, Some(0));
+    assert_eq!(query.pagination(100)?.map(|value| value.count), Some(0));
+    Ok(())
+}
+
+#[test]
 fn rejects_count_above_default_search_limit() -> Result<(), Box<dyn std::error::Error>> {
     let error = ListQuery::from_pairs([("count", "201")])
         .err()
@@ -90,6 +110,17 @@ fn pagination_constructor_rejects_count_above_default_limit(
 fn strict_list_query_rejects_invalid_filter() {
     let result = ListQuery::from_pairs([("filter", r#"userName eq "sebas"#)]);
     assert!(result.is_err());
+}
+
+#[test]
+#[ignore = "pending sort baseline: ListQuery::from_pairs should validate sortBy paths"]
+fn list_query_from_pairs_rejects_invalid_sort_by() -> Result<(), Box<dyn std::error::Error>> {
+    let error = ListQuery::from_pairs([("sortBy", "name.family.given")])
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected invalid sortBy error"))?;
+
+    assert_eq!(error.scim_type(), Some(ScimType::InvalidPath));
+    Ok(())
 }
 
 #[test]
@@ -222,6 +253,54 @@ fn search_request_validation_rejects_bad_schema_and_start_index(
     };
     assert!(bad_start.validate().is_err());
     assert!(bad_start.pagination(100).is_err());
+    Ok(())
+}
+
+#[test]
+#[ignore = "pending pagination baseline: SearchRequest startIndex values below 1 normalize to 1"]
+fn search_request_normalizes_zero_start_index_to_one() -> Result<(), Box<dyn std::error::Error>> {
+    let request: SearchRequest = serde_json::from_value(json!({
+        "schemas": [SEARCH_REQUEST_SCHEMA],
+        "startIndex": 0,
+        "count": 5
+    }))?;
+
+    request.validate()?;
+    assert_eq!(request.start_index, Some(1));
+    assert_eq!(
+        request.pagination(100)?.map(|value| value.offset()),
+        Some(0)
+    );
+    Ok(())
+}
+
+#[test]
+#[ignore = "pending pagination baseline: SearchRequest negative count values normalize to 0"]
+fn search_request_normalizes_negative_count_to_zero() -> Result<(), Box<dyn std::error::Error>> {
+    let request: SearchRequest = serde_json::from_value(json!({
+        "schemas": [SEARCH_REQUEST_SCHEMA],
+        "count": -1
+    }))?;
+
+    request.validate()?;
+    assert_eq!(request.count, Some(0));
+    assert_eq!(request.pagination(100)?.map(|value| value.count), Some(0));
+    Ok(())
+}
+
+#[test]
+#[ignore = "pending sort baseline: SearchRequest::validate should validate sortBy paths"]
+fn search_request_validate_rejects_invalid_sort_by() -> Result<(), Box<dyn std::error::Error>> {
+    let request = SearchRequest {
+        sort_by: Some("name.family.given".to_owned()),
+        ..SearchRequest::default()
+    };
+    let error = request
+        .validate()
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected invalid sortBy error"))?;
+
+    assert_eq!(error.scim_type(), Some(ScimType::InvalidPath));
     Ok(())
 }
 
@@ -432,6 +511,20 @@ fn list_response_validation_rejects_inconsistent_shape() {
     let response = ListResponse::new(vec![json!({"id": "usr_123"})]).items_per_page(2);
 
     assert!(response.validate().is_err());
+}
+
+#[test]
+#[ignore = "pending list response baseline: totalResults should cover returned resources"]
+fn list_response_validation_rejects_items_per_page_above_total_results(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let response = ListResponse::new(vec![json!({"id": "usr_123"})]).total_results(0);
+    let error = response
+        .validate()
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected totalResults consistency error"))?;
+
+    assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
+    Ok(())
 }
 
 #[test]

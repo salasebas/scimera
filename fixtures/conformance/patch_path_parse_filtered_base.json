@@ -1,0 +1,13 @@
+{
+  "name": "patch path parses filtered multi-valued base path",
+  "kind": "patch-path-parse",
+  "input": {
+    "path": "members[value eq \"usr_123\"]"
+  },
+  "expect": {
+    "valid": true,
+    "base": "members",
+    "filterDisplay": "value eq \"usr_123\"",
+    "display": "members[value eq \"usr_123\"]"
+  }
+}

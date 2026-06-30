@@ -1,0 +1,10 @@
+{
+  "name": "rfc7644 rejects number without integer part",
+  "kind": "filter-parse",
+  "input": {
+    "filter": "cost eq .5"
+  },
+  "expect": {
+    "scimType": "invalidFilter"
+  }
+}

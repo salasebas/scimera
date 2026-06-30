@@ -1,0 +1,10 @@
+{
+  "name": "patch path rejects suffix with multiple sub-attributes",
+  "kind": "patch-path-parse",
+  "input": {
+    "path": "emails[type eq \"work\"].value.type"
+  },
+  "expect": {
+    "scimType": "invalidPath"
+  }
+}

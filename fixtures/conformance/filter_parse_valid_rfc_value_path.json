@@ -1,0 +1,11 @@
+{
+  "name": "rfc7644 parses value path with valFilter",
+  "kind": "filter-parse",
+  "input": {
+    "filter": "emails[type eq \"work\" and value co \"@example.com\"]"
+  },
+  "expect": {
+    "valid": true,
+    "display": "emails[type eq \"work\" and value co \"@example.com\"]"
+  }
+}

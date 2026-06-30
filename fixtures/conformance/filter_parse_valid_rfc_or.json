@@ -1,0 +1,11 @@
+{
+  "name": "rfc7644 parses or filter",
+  "kind": "filter-parse",
+  "input": {
+    "filter": "userName eq \"bjensen\" or name.familyName co \"Jensen\""
+  },
+  "expect": {
+    "valid": true,
+    "display": "userName eq \"bjensen\" or name.familyName co \"Jensen\""
+  }
+}

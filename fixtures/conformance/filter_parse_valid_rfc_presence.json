@@ -1,0 +1,11 @@
+{
+  "name": "rfc7644 parses presence filter",
+  "kind": "filter-parse",
+  "input": {
+    "filter": "title pr"
+  },
+  "expect": {
+    "valid": true,
+    "display": "title pr"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "name": "patch path parses schema-qualified extension base path",
+  "kind": "patch-path-parse",
+  "input": {
+    "path": "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User:manager[value eq \"usr_123\"].displayName"
+  },
+  "expect": {
+    "valid": true,
+    "base": "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User:manager",
+    "filterDisplay": "value eq \"usr_123\"",
+    "subAttr": "displayName",
+    "display": "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User:manager[value eq \"usr_123\"].displayName"
+  }
+}

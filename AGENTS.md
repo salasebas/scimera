@@ -60,6 +60,10 @@ cargo test --examples --all-features
 cargo doc --all-features --no-deps
 ```
 
+For standards, parser, or protocol plans, run the all-features tests even when
+the narrow package checks pass, because feature-gated conformance cases should
+not be skipped locally.
+
 If `cargo-nextest` is not installed, install it with
 `cargo install --locked cargo-nextest`, or use `cargo test` as a fallback and
 say so in the final note.

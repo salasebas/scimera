@@ -1,0 +1,10 @@
+{
+  "name": "rfc7644 rejects number with plus sign",
+  "kind": "filter-parse",
+  "input": {
+    "filter": "cost eq +1"
+  },
+  "expect": {
+    "scimType": "invalidFilter"
+  }
+}

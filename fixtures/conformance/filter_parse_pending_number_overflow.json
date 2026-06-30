@@ -1,0 +1,11 @@
+{
+  "name": "rfc7644 rejects number outside JSON number range",
+  "kind": "filter-parse",
+  "pending": true,
+  "input": {
+    "filter": "cost eq 1e309"
+  },
+  "expect": {
+    "scimType": "invalidFilter"
+  }
+}

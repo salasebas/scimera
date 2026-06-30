@@ -1,0 +1,10 @@
+{
+  "name": "rfc7644 rejects empty attribute path segment",
+  "kind": "filter-parse",
+  "input": {
+    "filter": "name..familyName eq \"Jensen\""
+  },
+  "expect": {
+    "scimType": "invalidFilter"
+  }
+}

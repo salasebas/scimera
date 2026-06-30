@@ -1,0 +1,11 @@
+{
+  "name": "rfc7644 parses parenthesized not filter",
+  "kind": "filter-parse",
+  "input": {
+    "filter": "not (active eq true)"
+  },
+  "expect": {
+    "valid": true,
+    "display": "not (active eq true)"
+  }
+}

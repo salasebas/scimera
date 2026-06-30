@@ -1,0 +1,12 @@
+{
+  "name": "patch path parses simple attribute path",
+  "kind": "patch-path-parse",
+  "input": {
+    "path": "name.familyName"
+  },
+  "expect": {
+    "valid": true,
+    "base": "name.familyName",
+    "display": "name.familyName"
+  }
+}

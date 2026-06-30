@@ -1,0 +1,10 @@
+{
+  "name": "patch path rejects unterminated value path bracket",
+  "kind": "patch-path-parse",
+  "input": {
+    "path": "emails[type eq \"work\""
+  },
+  "expect": {
+    "scimType": "invalidPath"
+  }
+}

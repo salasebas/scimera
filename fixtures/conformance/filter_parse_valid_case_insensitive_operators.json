@@ -1,0 +1,11 @@
+{
+  "name": "interoperability parses case-insensitive operator keywords",
+  "kind": "filter-parse",
+  "input": {
+    "filter": "userName EQ \"bjensen\" AnD active Pr"
+  },
+  "expect": {
+    "valid": true,
+    "display": "userName eq \"bjensen\" and active pr"
+  }
+}

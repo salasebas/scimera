@@ -1,0 +1,11 @@
+{
+  "name": "rfc7644 parses and filter",
+  "kind": "filter-parse",
+  "input": {
+    "filter": "userName sw \"J\" and active eq true"
+  },
+  "expect": {
+    "valid": true,
+    "display": "userName sw \"J\" and active eq true"
+  }
+}
