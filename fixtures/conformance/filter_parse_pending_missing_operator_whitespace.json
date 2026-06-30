@@ -1,7 +1,6 @@
 {
   "name": "rfc7644 rejects missing operator whitespace",
   "kind": "filter-parse",
-  "pending": true,
   "input": {
     "filter": "userName eq\"bjensen\""
   },

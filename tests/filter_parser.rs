@@ -1,4 +1,4 @@
-use scim_rs::v2::{CompareOp, Filter, PatchPath, QueryExpr, ScimType, ScimValue};
+use scim_rs::v2::{CompareOp, Filter, MaybeFilter, PatchPath, QueryExpr, ScimType, ScimValue};
 
 #[test]
 fn parses_and_compiles_filter() -> Result<(), Box<dyn std::error::Error>> {
@@ -65,8 +65,8 @@ fn compiles_presence_or_and_not_to_neutral_query_exprs() -> Result<(), Box<dyn s
 }
 
 #[test]
-fn parses_value_path_filter_with_outer_comparison() -> Result<(), Box<dyn std::error::Error>> {
-    let filter = Filter::parse(r#"emails[type eq "work"].value co "@example.com""#)?;
+fn parses_value_path_filter_with_rfc_inner_comparison() -> Result<(), Box<dyn std::error::Error>> {
+    let filter = Filter::parse(r#"emails[type eq "work" and value co "@example.com"]"#)?;
     let query = filter.compile_to_query_expr()?;
 
     let QueryExpr::ValuePath {
@@ -85,7 +85,7 @@ fn parses_value_path_filter_with_outer_comparison() -> Result<(), Box<dyn std::e
 
 #[test]
 fn compiles_value_path_sub_attribute_presence() -> Result<(), Box<dyn std::error::Error>> {
-    let filter = Filter::parse(r#"emails[type eq "work"].value"#)?;
+    let filter = Filter::parse(r#"emails[type eq "work" and value pr]"#)?;
     let query = filter.compile_to_query_expr()?;
 
     let QueryExpr::ValuePath {
@@ -97,8 +97,8 @@ fn compiles_value_path_sub_attribute_presence() -> Result<(), Box<dyn std::error
         return Err(std::io::Error::other("expected value-path query").into());
     };
     assert_eq!(path.to_string(), "emails");
-    assert_eq!(sub_attr, Some("value".to_owned()));
-    assert!(matches!(*filter, QueryExpr::Eq { .. }));
+    assert_eq!(sub_attr, None);
+    assert!(matches!(*filter, QueryExpr::And(_, _)));
     Ok(())
 }
 
@@ -111,7 +111,9 @@ fn parses_decimal_number_literal() -> Result<(), Box<dyn std::error::Error>> {
     };
 
     assert_eq!(op, CompareOp::Ge);
-    assert_eq!(value, ScimValue::Number(3.5));
+    let expected = serde_json::Number::from_f64(3.5)
+        .ok_or_else(|| std::io::Error::other("expected finite JSON number"))?;
+    assert_eq!(value, ScimValue::Number(expected));
     Ok(())
 }
 
@@ -123,6 +125,17 @@ fn rejects_too_deep_filter() {
     };
     let result = Filter::parse_with_limits(r#"not (active eq true)"#, limits);
     assert!(result.is_err());
+}
+
+#[test]
+fn rejects_too_deep_logical_chain() {
+    let limits = scim_rs::v2::ScimLimits {
+        max_filter_depth: 4,
+        ..scim_rs::v2::ScimLimits::default()
+    };
+    let input = "a pr and a pr and a pr and a pr and a pr";
+
+    assert!(Filter::parse_with_limits(input, limits).is_err());
 }
 
 #[test]
@@ -139,6 +152,87 @@ fn parses_not_only_with_parenthesized_filter() -> Result<(), Box<dyn std::error:
             .ok_or_else(|| std::io::Error::other(format!("expected {input:?} to fail")))?;
         assert_eq!(error.scim_type(), Some(ScimType::InvalidFilter));
     }
+    Ok(())
+}
+
+#[test]
+fn enforces_operator_and_not_spacing() -> Result<(), Box<dyn std::error::Error>> {
+    assert_eq!(
+        Filter::parse(r#"userName eq "bjensen""#)?.to_string(),
+        r#"userName eq "bjensen""#
+    );
+    assert_eq!(
+        Filter::parse(r#"not (active eq true)"#)?.to_string(),
+        "not (active eq true)"
+    );
+
+    for input in [
+        r#"userName eq"bjensen""#,
+        r#"userNameeq "bjensen""#,
+        "not(active eq true)",
+        r#"active eq trueand userName pr"#,
+    ] {
+        let error = Filter::parse(input)
+            .err()
+            .ok_or_else(|| std::io::Error::other(format!("expected {input:?} to fail")))?;
+        assert_eq!(error.scim_type(), Some(ScimType::InvalidFilter));
+    }
+    Ok(())
+}
+
+#[test]
+fn rejects_non_rfc_attribute_names() -> Result<(), Box<dyn std::error::Error>> {
+    for input in [
+        r#"1userName eq "bjensen""#,
+        r#"user$Name eq "bjensen""#,
+        r#"name..familyName eq "Jensen""#,
+    ] {
+        let error = Filter::parse(input)
+            .err()
+            .ok_or_else(|| std::io::Error::other(format!("expected {input:?} to fail")))?;
+        assert!(
+            matches!(
+                error.scim_type(),
+                Some(ScimType::InvalidPath | ScimType::InvalidFilter)
+            ),
+            "unexpected error for {input:?}: {error:?}"
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn rejects_non_json_filter_literals() -> Result<(), Box<dyn std::error::Error>> {
+    for input in [
+        "active eq TRUE",
+        "active eq False",
+        "nickName eq NULL",
+        "cost eq 01",
+        "cost eq +1",
+        "cost eq .5",
+        "cost eq 1e309",
+    ] {
+        let error = Filter::parse(input)
+            .err()
+            .ok_or_else(|| std::io::Error::other(format!("expected {input:?} to fail")))?;
+        assert_eq!(error.scim_type(), Some(ScimType::InvalidFilter));
+    }
+    Ok(())
+}
+
+#[test]
+fn invalid_filter_error_response_redacts_raw_filter_text() -> Result<(), Box<dyn std::error::Error>>
+{
+    let secret = "secret-like-token-123";
+    let filter = MaybeFilter::parse(&format!(r#"userName eq"{secret}""#));
+    let MaybeFilter::Invalid(error) = filter else {
+        return Err(std::io::Error::other("expected invalid filter").into());
+    };
+
+    let response = error.into_scim_error().to_error_response();
+
+    assert_eq!(response.scim_type.as_deref(), Some("invalidFilter"));
+    assert!(!response.detail.contains(secret));
     Ok(())
 }
 
@@ -223,4 +317,18 @@ fn rejects_invalid_patch_value_path_suffixes() {
             "expected {input:?} to fail"
         );
     }
+}
+
+#[test]
+fn rejects_patch_only_suffixes_in_normal_filters() -> Result<(), Box<dyn std::error::Error>> {
+    for input in [
+        r#"emails[type eq "work"].value"#,
+        r#"emails[type eq "work"].value co "@example.com""#,
+    ] {
+        let error = Filter::parse(input)
+            .err()
+            .ok_or_else(|| std::io::Error::other(format!("expected {input:?} to fail")))?;
+        assert_eq!(error.scim_type(), Some(ScimType::InvalidFilter));
+    }
+    Ok(())
 }

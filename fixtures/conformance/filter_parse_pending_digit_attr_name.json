@@ -1,7 +1,6 @@
 {
   "name": "rfc7644 rejects attribute name starting with digit",
   "kind": "filter-parse",
-  "pending": true,
   "input": {
     "filter": "1userName eq \"bjensen\""
   },

@@ -8,7 +8,7 @@ pub enum ScimValue {
     /// Boolean literal.
     Bool(bool),
     /// Numeric literal.
-    Number(f64),
+    Number(serde_json::Number),
     /// Null literal.
     Null,
 }
@@ -20,7 +20,7 @@ impl ScimValue {
         match value {
             serde_json::Value::String(value) => Some(Self::String(value.clone())),
             serde_json::Value::Bool(value) => Some(Self::Bool(*value)),
-            serde_json::Value::Number(value) => value.as_f64().map(Self::Number),
+            serde_json::Value::Number(value) => Some(Self::Number(value.clone())),
             serde_json::Value::Null => Some(Self::Null),
             serde_json::Value::Array(_) | serde_json::Value::Object(_) => None,
         }

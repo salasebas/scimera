@@ -131,10 +131,10 @@ pub fn compile_mapped_filter(
         return Ok(None);
     };
     let operator = QueryOperator::from_compare_op(*op);
-    let Some(mapping) = mappings
-        .iter()
-        .find(|mapping| mapping.scim_path == *path && mapping.operators.contains(&operator))
-    else {
+    let Some(mapping) = mappings.iter().find(|mapping| {
+        mapping.scim_path.filter_eq_ignore_attribute_case(path)
+            && mapping.operators.contains(&operator)
+    }) else {
         return Ok(None);
     };
 

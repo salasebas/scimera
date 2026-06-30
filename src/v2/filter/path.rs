@@ -76,6 +76,34 @@ impl ScimPath {
             .first()
             .is_some_and(|component| component.starts_with("urn:"))
     }
+
+    pub(crate) fn filter_eq_ignore_attribute_case(&self, other: &Self) -> bool {
+        let left = self.schema_components();
+        let right = other.schema_components();
+        if left.len() != right.len() {
+            return false;
+        }
+
+        let left_schema_qualified = left
+            .first()
+            .is_some_and(|component| component.starts_with("urn:"));
+        let right_schema_qualified = right
+            .first()
+            .is_some_and(|component| component.starts_with("urn:"));
+        if left_schema_qualified || right_schema_qualified {
+            return left_schema_qualified
+                && right_schema_qualified
+                && left[0] == right[0]
+                && left[1..]
+                    .iter()
+                    .zip(&right[1..])
+                    .all(|(left, right)| left.eq_ignore_ascii_case(right));
+        }
+
+        left.iter()
+            .zip(&right)
+            .all(|(left, right)| left.eq_ignore_ascii_case(right))
+    }
 }
 
 impl std::fmt::Display for ScimPath {
@@ -148,9 +176,14 @@ fn validate_segment(segment: &str) -> Result<(), crate::v2::ScimError> {
             "path segment cannot be empty",
         ));
     }
-    if segment
-        .chars()
-        .any(|ch| ch.is_whitespace() || matches!(ch, '[' | ']' | '(' | ')' | '"'))
+    let mut chars = segment.chars();
+    let Some(first) = chars.next() else {
+        return Err(crate::v2::ScimError::invalid_path(
+            "path segment cannot be empty",
+        ));
+    };
+    if !first.is_ascii_alphabetic()
+        || chars.any(|ch| !(ch.is_ascii_alphanumeric() || matches!(ch, '-' | '_')))
     {
         return Err(crate::v2::ScimError::invalid_path(format!(
             "invalid path segment: {segment}"

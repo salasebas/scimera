@@ -21,6 +21,24 @@ fn maps_user_name_eq_to_caller_field() -> Result<(), Box<dyn std::error::Error>>
 }
 
 #[test]
+fn maps_attribute_names_case_insensitively() -> Result<(), Box<dyn std::error::Error>> {
+    let filter = Filter::parse(r#"USERNAME eq "User-A@example.com""#)?;
+    let mappings = [QueryFieldMapping::new("userName", "email")?];
+
+    let mapped = filter
+        .compile_mapped_filter(&mappings)?
+        .ok_or("expected mapped filter")?;
+
+    assert_eq!(mapped.field, "email");
+    assert_eq!(mapped.operator, QueryOperator::Eq);
+    assert_eq!(
+        mapped.value,
+        ScimValue::String("User-A@example.com".to_owned())
+    );
+    Ok(())
+}
+
+#[test]
 fn unsupported_operator_does_not_map() -> Result<(), Box<dyn std::error::Error>> {
     let filter = Filter::parse(r#"userName co "user""#)?;
     let mappings = [QueryFieldMapping::new("userName", "email")?];
@@ -59,7 +77,9 @@ fn rejects_empty_string_when_mapping_requires_value() -> Result<(), Box<dyn std:
 #[test]
 fn maps_extension_attribute_to_caller_field() -> Result<(), Box<dyn std::error::Error>> {
     let path = "urn:example:params:scim:schemas:extension:directory:2.0:User:employeeNumber";
-    let filter = Filter::parse(&format!(r#"{path} eq "E-123""#))?;
+    let filter = Filter::parse(
+        "urn:example:params:scim:schemas:extension:directory:2.0:User:EMPLOYEENUMBER eq \"E-123\"",
+    )?;
     let mappings = [QueryFieldMapping::new(path, "employee_number")?];
 
     let mapped = filter

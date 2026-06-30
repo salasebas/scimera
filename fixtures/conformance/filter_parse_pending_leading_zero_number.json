@@ -1,7 +1,6 @@
 {
   "name": "rfc7644 rejects number with leading zero",
   "kind": "filter-parse",
-  "pending": true,
   "input": {
     "filter": "cost eq 01"
   },

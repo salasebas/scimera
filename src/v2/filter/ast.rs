@@ -68,6 +68,31 @@ impl std::fmt::Display for CompareOp {
     }
 }
 
+/// SCIM value filter expression used inside value-path brackets.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) enum ValFilter {
+    /// Comparison expression.
+    Compare {
+        /// Relative sub-attribute path.
+        path: ScimPath,
+        /// Comparison operator.
+        op: CompareOp,
+        /// Comparison value.
+        value: ScimValue,
+    },
+    /// Presence expression.
+    Present {
+        /// Relative sub-attribute path.
+        path: ScimPath,
+    },
+    /// Logical AND.
+    And(Box<ValFilter>, Box<ValFilter>),
+    /// Logical OR.
+    Or(Box<ValFilter>, Box<ValFilter>),
+    /// Logical NOT.
+    Not(Box<ValFilter>),
+}
+
 /// SCIM filter expression.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Filter {
@@ -215,11 +240,54 @@ impl std::fmt::Display for Filter {
     }
 }
 
+impl std::fmt::Display for ValFilter {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Compare { path, op, value } => write!(formatter, "{path} {op} {value}"),
+            Self::Present { path } => write!(formatter, "{path} pr"),
+            Self::And(left, right) => {
+                write_val_filter_and_operand(left, formatter)?;
+                formatter.write_str(" and ")?;
+                write_val_filter_and_operand(right, formatter)
+            }
+            Self::Or(left, right) => write!(formatter, "{left} or {right}"),
+            Self::Not(inner) => write!(formatter, "not ({inner})"),
+        }
+    }
+}
+
+impl From<ValFilter> for Filter {
+    fn from(value: ValFilter) -> Self {
+        match value {
+            ValFilter::Compare { path, op, value } => Self::Compare { path, op, value },
+            ValFilter::Present { path } => Self::Present { path },
+            ValFilter::And(left, right) => {
+                Self::And(Box::new((*left).into()), Box::new((*right).into()))
+            }
+            ValFilter::Or(left, right) => {
+                Self::Or(Box::new((*left).into()), Box::new((*right).into()))
+            }
+            ValFilter::Not(inner) => Self::Not(Box::new((*inner).into())),
+        }
+    }
+}
+
 fn write_filter_and_operand(
     filter: &Filter,
     formatter: &mut std::fmt::Formatter<'_>,
 ) -> std::fmt::Result {
     if matches!(filter, Filter::Or(_, _)) {
+        write!(formatter, "({filter})")
+    } else {
+        write!(formatter, "{filter}")
+    }
+}
+
+fn write_val_filter_and_operand(
+    filter: &ValFilter,
+    formatter: &mut std::fmt::Formatter<'_>,
+) -> std::fmt::Result {
+    if matches!(filter, ValFilter::Or(_, _)) {
         write!(formatter, "({filter})")
     } else {
         write!(formatter, "{filter}")

@@ -4,13 +4,21 @@ use crate::v2::ScimError;
 
 /// Filter token.
 #[derive(Debug, Clone, PartialEq)]
-pub enum Token {
+pub struct Token {
+    pub(crate) kind: TokenKind,
+    pub(crate) leading_space: bool,
+    pub(crate) trailing_space: bool,
+}
+
+/// Filter token kind.
+#[derive(Debug, Clone, PartialEq)]
+pub enum TokenKind {
     /// Identifier/path/operator.
     Word(String),
     /// String literal.
     String(String),
     /// Numeric literal.
-    Number(f64),
+    Number(serde_json::Number),
     /// Left parenthesis.
     LParen,
     /// Right parenthesis.
@@ -27,37 +35,72 @@ pub enum Token {
 pub fn lex(input: &str) -> Result<Vec<Token>, ScimError> {
     let mut tokens = Vec::new();
     let mut chars = input.char_indices().peekable();
+    let mut leading_space = false;
     while let Some((_, ch)) = chars.peek().copied() {
         match ch {
             ' ' | '\t' | '\r' | '\n' => {
                 chars.next();
+                leading_space = true;
             }
             '(' => {
                 chars.next();
-                tokens.push(Token::LParen);
+                push_token(&mut tokens, TokenKind::LParen, leading_space, &mut chars);
+                leading_space = false;
             }
             ')' => {
                 chars.next();
-                tokens.push(Token::RParen);
+                push_token(&mut tokens, TokenKind::RParen, leading_space, &mut chars);
+                leading_space = false;
             }
             '[' => {
                 chars.next();
-                tokens.push(Token::LBracket);
+                push_token(&mut tokens, TokenKind::LBracket, leading_space, &mut chars);
+                leading_space = false;
             }
             ']' => {
                 chars.next();
-                tokens.push(Token::RBracket);
+                push_token(&mut tokens, TokenKind::RBracket, leading_space, &mut chars);
+                leading_space = false;
             }
             '.' => {
                 chars.next();
-                tokens.push(Token::Dot);
+                push_token(&mut tokens, TokenKind::Dot, leading_space, &mut chars);
+                leading_space = false;
             }
-            '"' => tokens.push(Token::String(read_string(&mut chars)?)),
-            '-' | '0'..='9' => tokens.push(read_number_or_word(&mut chars)?),
-            _ => tokens.push(read_word(&mut chars)),
+            '"' => {
+                let token = TokenKind::String(read_string(&mut chars)?);
+                push_token(&mut tokens, token, leading_space, &mut chars);
+                leading_space = false;
+            }
+            '-' | '0'..='9' => {
+                let token = read_number_or_word(&mut chars)?;
+                push_token(&mut tokens, token, leading_space, &mut chars);
+                leading_space = false;
+            }
+            _ => {
+                let token = read_word(&mut chars);
+                push_token(&mut tokens, token, leading_space, &mut chars);
+                leading_space = false;
+            }
         }
     }
     Ok(tokens)
+}
+
+fn push_token<I>(
+    tokens: &mut Vec<Token>,
+    kind: TokenKind,
+    leading_space: bool,
+    chars: &mut std::iter::Peekable<I>,
+) where
+    I: Iterator<Item = (usize, char)>,
+{
+    let trailing_space = chars.peek().is_some_and(|(_, ch)| ch.is_whitespace());
+    tokens.push(Token {
+        kind,
+        leading_space,
+        trailing_space,
+    });
 }
 
 fn read_string<I>(chars: &mut std::iter::Peekable<I>) -> Result<String, ScimError>
@@ -82,7 +125,7 @@ where
     Err(ScimError::invalid_filter("unterminated string literal"))
 }
 
-fn read_number_or_word<I>(chars: &mut std::iter::Peekable<I>) -> Result<Token, ScimError>
+fn read_number_or_word<I>(chars: &mut std::iter::Peekable<I>) -> Result<TokenKind, ScimError>
 where
     I: Iterator<Item = (usize, char)>,
 {
@@ -91,12 +134,11 @@ where
         .chars()
         .all(|ch| matches!(ch, '-' | '+' | '.' | 'e' | 'E' | '0'..='9'))
     {
-        let number = word
-            .parse::<f64>()
+        let number = serde_json::from_str::<serde_json::Number>(&word)
             .map_err(|_| ScimError::invalid_filter(format!("invalid number literal: {word}")))?;
-        Ok(Token::Number(number))
+        Ok(TokenKind::Number(number))
     } else {
-        Ok(Token::Word(word))
+        Ok(TokenKind::Word(word))
     }
 }
 
@@ -115,11 +157,11 @@ where
     value
 }
 
-fn read_word<I>(chars: &mut std::iter::Peekable<I>) -> Token
+fn read_word<I>(chars: &mut std::iter::Peekable<I>) -> TokenKind
 where
     I: Iterator<Item = (usize, char)>,
 {
-    Token::Word(read_word_text(chars))
+    TokenKind::Word(read_word_text(chars))
 }
 
 fn read_word_text<I>(chars: &mut std::iter::Peekable<I>) -> String

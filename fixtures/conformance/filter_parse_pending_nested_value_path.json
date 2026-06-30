@@ -1,7 +1,6 @@
 {
   "name": "rfc7644 rejects nested value path inside valFilter",
   "kind": "filter-parse",
-  "pending": true,
   "input": {
     "filter": "emails[value[type eq \"work\"]]"
   },

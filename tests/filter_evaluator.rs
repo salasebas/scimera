@@ -41,7 +41,7 @@ fn evaluates_default_string_comparison_case_insensitively() -> Result<(), Box<dy
 
 #[test]
 fn evaluates_multi_valued_value_path() -> Result<(), Box<dyn std::error::Error>> {
-    let filter = Filter::parse(r#"emails[type eq "work"].value co "@example.com""#)?;
+    let filter = Filter::parse(r#"emails[type eq "work" and value co "@example.com"]"#)?;
     let user = json!({
         "emails": [
             {"type": "home", "value": "a@home.test"},
@@ -50,6 +50,29 @@ fn evaluates_multi_valued_value_path() -> Result<(), Box<dyn std::error::Error>>
     });
 
     assert!(filter.evaluate_json(&user)?);
+    Ok(())
+}
+
+#[test]
+fn evaluates_filter_attribute_names_case_insensitively() -> Result<(), Box<dyn std::error::Error>> {
+    let registry = SchemaRegistry::scim_v2();
+    let user = json!({
+        "schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
+        "userName": "bjensen",
+        "name": {"familyName": "Jensen"},
+        "emails": [
+            {"type": "work", "value": "bjensen@example.com"}
+        ]
+    });
+
+    assert!(
+        Filter::parse(r#"USERNAME eq "bjensen""#)?.evaluate_json_with_registry(&user, &registry)?
+    );
+    assert!(Filter::parse(r#"name.FAMILYNAME sw "J""#)?
+        .evaluate_json_with_registry(&user, &registry)?);
+    assert!(Filter::parse(r#"emails[TYPE eq "work"]"#)?
+        .evaluate_json_with_registry(&user, &registry)?);
+    assert!(Filter::parse(r#"USERNAME eq "bjensen""#)?.evaluate_json(&user)?);
     Ok(())
 }
 
@@ -230,7 +253,7 @@ fn registry_evaluation_rejects_unknown_value_path_sub_attributes(
         .ok_or_else(|| std::io::Error::other("expected unknown sub-attribute error"))?;
     assert_eq!(nested_error.scim_type(), Some(ScimType::InvalidFilter));
 
-    let outer_error = Filter::parse(r#"emails[type eq "work"].notAnEmailSubAttr"#)?
+    let outer_error = Filter::parse(r#"emails[type eq "work" and notAnEmailSubAttr pr]"#)?
         .evaluate_json_with_registry(&resource, &registry)
         .err()
         .ok_or_else(|| std::io::Error::other("expected unknown projected sub-attribute error"))?;

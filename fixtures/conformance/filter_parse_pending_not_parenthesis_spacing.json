@@ -1,7 +1,6 @@
 {
   "name": "rfc7644 rejects missing not operator whitespace",
   "kind": "filter-parse",
-  "pending": true,
   "input": {
     "filter": "not(active eq true)"
   },

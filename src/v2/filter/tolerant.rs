@@ -24,11 +24,7 @@ impl InvalidFilter {
     /// Converts the captured parse failure into a SCIM `invalidFilter` error.
     #[must_use]
     pub fn into_scim_error(self) -> ScimError {
-        ScimError::invalid_filter(format!(
-            "invalid SCIM filter {:?}: {}",
-            self.raw,
-            self.error.detail()
-        ))
+        ScimError::invalid_filter("invalid SCIM filter")
     }
 }
 

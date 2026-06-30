@@ -157,8 +157,7 @@ impl<'a> EvaluationContext<'a> {
                 "unknown schema in resource schemas: {schema}"
             )));
         }
-        registry
-            .attribute_for_path(&schemas, path)
+        registry_attribute_for_filter_path(registry, &schemas, path)
             .map(Some)
             .ok_or_else(|| unknown_filter_attribute(path))
     }
@@ -194,6 +193,38 @@ fn attribute_for_relative_path<'a>(
     find_sub_attribute(attribute, &components)
 }
 
+fn registry_attribute_for_filter_path<'a>(
+    registry: &'a SchemaRegistry,
+    resource_schemas: &[String],
+    path: &ScimPath,
+) -> Option<&'a SchemaAttribute> {
+    let components = path.schema_components();
+    let (schema_ids, attribute_components): (Vec<&str>, &[String]) = if components
+        .first()
+        .is_some_and(|component| component.starts_with("urn:"))
+    {
+        let schema = components.first()?.as_str();
+        (vec![schema], &components[1..])
+    } else {
+        (
+            resource_schemas.iter().map(String::as_str).collect(),
+            components.as_slice(),
+        )
+    };
+
+    let attribute_name = attribute_components.first()?;
+    for schema_id in schema_ids {
+        let Some(schema) = registry.get(schema_id) else {
+            continue;
+        };
+        let Some(attribute) = find_attribute(&schema.attributes, attribute_name) else {
+            continue;
+        };
+        return find_sub_attribute(attribute, &attribute_components[1..]);
+    }
+    None
+}
+
 fn ensure_known_value_path_sub_attribute(
     attribute: Option<&SchemaAttribute>,
     sub_attr: &str,
@@ -219,11 +250,17 @@ fn find_sub_attribute<'a>(
     let Some((first, rest)) = components.split_first() else {
         return Some(attribute);
     };
-    let attribute = attribute
-        .sub_attributes
-        .iter()
-        .find(|candidate| candidate.name == *first)?;
+    let attribute = find_attribute(&attribute.sub_attributes, first)?;
     find_sub_attribute(attribute, rest)
+}
+
+fn find_attribute<'a>(
+    attributes: &'a [SchemaAttribute],
+    name: &str,
+) -> Option<&'a SchemaAttribute> {
+    attributes
+        .iter()
+        .find(|attribute| attribute.name.eq_ignore_ascii_case(name))
 }
 
 pub(crate) fn values_at_path<'a>(
@@ -244,6 +281,7 @@ pub(crate) fn values_at_components<'a>(
     match value {
         serde_json::Value::Object(map) => map
             .get(&components[0])
+            .or_else(|| object_value_ignore_attribute_case(map, &components[0]))
             .map(|next| values_at_components(next, &components[1..]))
             .unwrap_or_default(),
         serde_json::Value::Array(values) => values
@@ -255,6 +293,18 @@ pub(crate) fn values_at_components<'a>(
         | serde_json::Value::Number(_)
         | serde_json::Value::String(_) => Vec::new(),
     }
+}
+
+fn object_value_ignore_attribute_case<'a>(
+    map: &'a serde_json::Map<String, serde_json::Value>,
+    component: &str,
+) -> Option<&'a serde_json::Value> {
+    if component.starts_with("urn:") {
+        return None;
+    }
+    map.iter()
+        .find(|(key, _)| !key.starts_with("urn:") && key.eq_ignore_ascii_case(component))
+        .map(|(_, value)| value)
 }
 
 fn is_present(value: &&serde_json::Value) -> bool {
@@ -418,14 +468,14 @@ fn validate_literal_for_attribute(
             }
         }
         AttributeType::Decimal => {
-            if matches!(expected, ScimValue::Number(value) if value.is_finite()) {
+            if matches!(expected, ScimValue::Number(value) if value.as_f64().is_some()) {
                 Ok(())
             } else {
                 Err(invalid_literal_for_attribute(expected, attribute, path))
             }
         }
         AttributeType::Integer => {
-            if matches!(expected, ScimValue::Number(value) if is_integer_literal(*value)) {
+            if matches!(expected, ScimValue::Number(value) if is_integer_literal(value)) {
                 Ok(())
             } else {
                 Err(invalid_literal_for_attribute(expected, attribute, path))
@@ -441,8 +491,8 @@ fn validate_literal_for_attribute(
     }
 }
 
-fn is_integer_literal(value: f64) -> bool {
-    value.is_finite() && value.fract().abs() < f64::EPSILON
+fn is_integer_literal(value: &serde_json::Number) -> bool {
+    value.as_i64().is_some() || value.as_u64().is_some()
 }
 
 fn invalid_operator_for_attribute(
@@ -488,9 +538,7 @@ fn eq_value(left: &ScimValue, right: &ScimValue, case_exact: bool) -> bool {
             compare_strings(left, CompareOp::Eq, right, case_exact)
         }
         (ScimValue::Bool(left), ScimValue::Bool(right)) => left == right,
-        (ScimValue::Number(left), ScimValue::Number(right)) => {
-            (*left - *right).abs() < f64::EPSILON
-        }
+        (ScimValue::Number(left), ScimValue::Number(right)) => eq_number(left, right),
         (ScimValue::Null, ScimValue::Null) => true,
         _ => false,
     }
@@ -505,17 +553,31 @@ fn string_pair<'a>(left: &'a ScimValue, right: &'a ScimValue) -> Option<(&'a str
 
 fn ord_value(left: &ScimValue, right: &ScimValue, case_exact: bool, op: CompareOp) -> bool {
     match (left, right) {
-        (ScimValue::Number(left), ScimValue::Number(right)) => match op {
-            CompareOp::Gt => left > right,
-            CompareOp::Ge => left >= right,
-            CompareOp::Lt => left < right,
-            CompareOp::Le => left <= right,
-            CompareOp::Eq | CompareOp::Ne | CompareOp::Co | CompareOp::Sw | CompareOp::Ew => false,
-        },
+        (ScimValue::Number(left), ScimValue::Number(right)) => ord_number(left, right, op),
         (ScimValue::String(left), ScimValue::String(right)) => {
             compare_strings(left, op, right, case_exact)
         }
         _ => false,
+    }
+}
+
+fn eq_number(left: &serde_json::Number, right: &serde_json::Number) -> bool {
+    match (left.as_f64(), right.as_f64()) {
+        (Some(left), Some(right)) => (left - right).abs() < f64::EPSILON,
+        (None, _) | (_, None) => false,
+    }
+}
+
+fn ord_number(left: &serde_json::Number, right: &serde_json::Number, op: CompareOp) -> bool {
+    let (Some(left), Some(right)) = (left.as_f64(), right.as_f64()) else {
+        return false;
+    };
+    match op {
+        CompareOp::Gt => left > right,
+        CompareOp::Ge => left >= right,
+        CompareOp::Lt => left < right,
+        CompareOp::Le => left <= right,
+        CompareOp::Eq | CompareOp::Ne | CompareOp::Co | CompareOp::Sw | CompareOp::Ew => false,
     }
 }
 
@@ -580,11 +642,29 @@ fn compare_strings(left: &str, op: CompareOp, right: &str, case_exact: bool) -> 
 fn fallback_case_exact_path(path: &ScimPath) -> bool {
     let components = path.json_components();
     match components.as_slice() {
-        [attribute] if matches!(attribute.as_str(), "id" | "externalId" | "meta") => true,
-        [attribute, ..] if attribute == "meta" => true,
-        [attribute] if attribute == "displayName" => true,
-        [attribute, sub_attribute] if attribute == "groups" && sub_attribute == "value" => true,
-        [_, attribute, sub_attribute] if attribute == "manager" && sub_attribute == "value" => true,
+        [attribute]
+            if component_eq(attribute, "id")
+                || component_eq(attribute, "externalId")
+                || component_eq(attribute, "meta") =>
+        {
+            true
+        }
+        [attribute, ..] if component_eq(attribute, "meta") => true,
+        [attribute] if component_eq(attribute, "displayName") => true,
+        [attribute, sub_attribute]
+            if component_eq(attribute, "groups") && component_eq(sub_attribute, "value") =>
+        {
+            true
+        }
+        [_, attribute, sub_attribute]
+            if component_eq(attribute, "manager") && component_eq(sub_attribute, "value") =>
+        {
+            true
+        }
         _ => false,
     }
+}
+
+fn component_eq(left: &str, right: &str) -> bool {
+    left.eq_ignore_ascii_case(right)
 }
