@@ -2,6 +2,8 @@
 
 pub mod attribute;
 pub mod canonical_values;
+#[cfg(feature = "json-schema")]
+pub mod json_schema;
 pub mod mutability;
 pub mod registry;
 pub mod resource_type;
@@ -11,6 +13,8 @@ pub mod uniqueness;
 pub mod validation;
 
 pub use attribute::{AttributeType, SchemaAttribute, SchemaAttributeBuilder};
+#[cfg(feature = "json-schema")]
+pub use json_schema::{json_schema_for_schema, JSON_SCHEMA_DIALECT};
 pub use mutability::Mutability;
 pub use registry::SchemaRegistry;
 pub use resource_type::{ResourceType, ResourceTypeExtension};

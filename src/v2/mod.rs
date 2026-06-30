@@ -39,6 +39,8 @@ pub use projection::Projection;
 pub use resource::{
     AnyResource, ExternalId, Meta, ResourceKind, ResourceTypeName, SchemaUrn, ScimDateTime, ScimId,
 };
+#[cfg(feature = "json-schema")]
+pub use schema::{json_schema_for_schema, JSON_SCHEMA_DIALECT};
 pub use schema::{
     AttributeType, AuthenticationScheme, BulkConfig, FilterConfig, ResourceOperation, ResourceType,
     ResourceTypeExtension, Schema, SchemaAttribute, SchemaRegistry, ServiceProviderConfig,

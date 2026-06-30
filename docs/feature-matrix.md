@@ -52,10 +52,23 @@ Status values:
 | Compat | Vendor fixture normalization | IMPLEMENTED | YES | YES | `StrictRfc`, `Custom`, `MicrosoftEntra`, `Okta`, `OneLogin`, and `GoogleWorkspace` behavior documented; JumpCloud null arrays, Entra string `primary` coercion, Entra PATCH variants, Okta User/Group/PATCH fixtures, OneLogin User/Group fixtures, no-op profiles, and negative leakage tests covered |
 | HTTP | Optional helpers | IMPLEMENTED | YES | YES | Behind `http`; framework-neutral request target parsing, GET ListQuery parsing, SCIM Content-Type and Accept validation, response shape, typed/fallible status helpers, and conditional ETag helpers. Adapters still own routing, auth, tenancy, body extraction, and execution |
 | Testkit | Conformance corpus | IMPLEMENTED | YES | YES | Feature-gated `testkit` case metadata plus an internal corpus runner cover projection strictness, schema-aware filter case behavior, Bulk fail-closed responses, vendor normalization, Okta PATCH, PATCH rollback, and tolerant invalid-filter ingestion |
-| Features | Public flags | HARDENING | YES | YES | Active flags are `http`, `testkit`, and `json-schema`; compatibility is always available, and inert `compat`, `strict`, and `std` placeholders were removed. `json-schema` is retained for dependency-free schema export work in this implementation batch |
+| JSON Schema | Export helper | IMPLEMENTED | YES | YES | Behind `json-schema`; exports Draft 2020-12 `serde_json::Value` documents from SCIM schema metadata with `x-scim-*` annotations for mutability, returned, uniqueness, caseExact, canonicalValues, and referenceTypes |
+| Features | Public flags | IMPLEMENTED | YES | YES | Active flags are `http`, `testkit`, and `json-schema`; compatibility is always available, and inert `compat`, `strict`, and `std` placeholders were removed |
 | Docs | README | IMPLEMENTED | N/A | YES | Positioning and example |
 | Docs | Comparison | IMPLEMENTED | N/A | YES | `docs/comparison.md` |
 | References | `scim_v2` fixture and model parity audit | IMPLEMENTED | YES | YES | All `scim_v2` JSON `test_data` fixtures are covered through vendor and PATCH-operation tests; model/schema surface is audited through registry, serde, heterogeneous resource dispatch, tolerant filter, and compatibility tests |
 | References | `rustauth-scim` generic extraction audit | IMPLEMENTED | YES | YES | Protocol-level resources, errors, filters, pushdown, PATCH, metadata, limits, search/query parsing, projection, sorting, conditional ETags, Bulk response limiting, and validation were audited; RustAuth routes, storage, tokens, provider scope, org isolation, and audit hooks are out of scope |
 | References | `scim-server` protocol relevance audit | IMPLEMENTED | YES | YES | Protocol-level schema/discovery, PATCH, filters, sorting, Bulk, conditional ETags, capability data, schema validation, and relationship `$ref` handling were audited; provider traits, async storage, tenancy, auth, routing, and MCP are out of scope |
 | License | THIRD_PARTY_NOTICES | IMPLEMENTED | N/A | YES | Reference licenses recorded |
+
+## JSON Schema Export Design
+
+The `json-schema` feature emits JSON Schema Draft 2020-12 documents as
+dependency-free `serde_json::Value` data. It intentionally does not use
+`schemars` or another schema crate in this pass. SCIM scalar and container
+metadata map to JSON Schema `type`, `properties`, `items`, and `required`.
+SCIM-specific behavior that JSON Schema cannot enforce with full fidelity is
+kept as annotations: `x-scim-mutability`, `x-scim-returned`,
+`x-scim-uniqueness`, `x-scim-caseExact`, `x-scim-canonicalValues`, and
+`x-scim-referenceTypes`. SCIM registry validation remains the source of truth;
+JSON Schema export is for tooling, documentation, and adapter integration.

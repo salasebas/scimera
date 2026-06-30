@@ -71,7 +71,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 - `http`: enables HTTP-neutral response/content-type helpers using the `http` crate.
 - `testkit`: reserved for the conformance corpus runner API in this implementation batch.
-- `json-schema`: reserved for dependency-free JSON Schema export in this implementation batch.
+- `json-schema`: enables dependency-free JSON Schema Draft 2020-12 export from
+  SCIM schema metadata.
 
 Vendor compatibility profiles are part of the core protocol surface and are not
 feature-gated. This crate currently does not advertise no-std support or a

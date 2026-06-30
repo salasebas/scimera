@@ -151,6 +151,20 @@ impl SchemaRegistry {
         crate::v2::search::ListResponse::new(self.schemas().cloned().collect())
     }
 
+    /// Builds a JSON Schema document for a registered SCIM schema.
+    #[cfg(feature = "json-schema")]
+    #[must_use]
+    pub fn json_schema_for(&self, urn: &str) -> Option<serde_json::Value> {
+        self.get(urn).map(crate::v2::schema::json_schema_for_schema)
+    }
+
+    /// Builds a JSON Schema bundle for all registered SCIM schemas.
+    #[cfg(feature = "json-schema")]
+    #[must_use]
+    pub fn schemas_json_schema_bundle(&self) -> serde_json::Value {
+        crate::v2::schema::json_schema::json_schema_bundle(self.schemas())
+    }
+
     /// Finds the schema attribute addressed by a SCIM path on a resource with `resource_schemas`.
     #[must_use]
     pub fn attribute_for_path<'a>(
