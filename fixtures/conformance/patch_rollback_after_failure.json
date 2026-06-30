@@ -1,0 +1,28 @@
+{
+  "name": "PATCH rolls back prior operation after later failure",
+  "kind": "patch-apply",
+  "input": {
+    "target": {
+      "schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
+      "userName": "ada@example.com"
+    },
+    "patch": {
+      "schemas": ["urn:ietf:params:scim:api:messages:2.0:PatchOp"],
+      "Operations": [
+        {
+          "op": "add",
+          "path": "displayName",
+          "value": "Ada Lovelace"
+        },
+        {
+          "op": "remove",
+          "path": "emails[type eq \"work\"].value"
+        }
+      ]
+    }
+  },
+  "expect": {
+    "errorScimType": "noTarget",
+    "targetUnchanged": true
+  }
+}

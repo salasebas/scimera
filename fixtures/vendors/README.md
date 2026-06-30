@@ -28,4 +28,8 @@ Synthetic fixtures derived from public provider documentation:
 `GoogleWorkspace` is covered by an explicit no-op profile test instead of a
 fixture because no source-backed payload deviation is currently encoded.
 
+Selected vendor fixtures are also referenced by the conformance corpus under
+`fixtures/conformance/` to keep cross-feature protocol regressions in one
+runner.
+
 See `THIRD_PARTY_NOTICES.md` for the MIT license text.

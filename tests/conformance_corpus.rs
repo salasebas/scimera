@@ -1,0 +1,276 @@
+#![cfg(feature = "testkit")]
+
+use scim_rs::v2::{
+    BulkOperationResponse, BulkPlanner, BulkRequest, CompatibilityProfile, ConformanceCase,
+    ConformanceCaseKind, Filter, MaybeFilter, PatchApplier, PatchRequest, Projection,
+    SchemaRegistry, ScimConfig, ScimError, ScimType, TolerantListQuery,
+};
+use serde::Deserialize;
+use serde_json::Value;
+
+const CASES: &[&str] = &[
+    include_str!("../fixtures/conformance/projection_strict_rejects_both.json"),
+    include_str!("../fixtures/conformance/filter_groups_value_case_insensitive.json"),
+    include_str!("../fixtures/conformance/bulk_malformed_response_status.json"),
+    include_str!("../fixtures/conformance/vendor_entra_string_primary.json"),
+    include_str!("../fixtures/conformance/vendor_custom_null_arrays.json"),
+    include_str!("../fixtures/conformance/okta_group_membership_patch.json"),
+    include_str!("../fixtures/conformance/patch_rollback_after_failure.json"),
+    include_str!("../fixtures/conformance/tolerant_query_preserves_invalid_filter.json"),
+];
+
+#[test]
+fn runs_conformance_corpus() -> Result<(), Box<dyn std::error::Error>> {
+    for raw_case in CASES {
+        let case: ConformanceCase = serde_json::from_str(raw_case)?;
+        run_case(&case).map_err(|error| {
+            std::io::Error::other(format!("conformance case {:?} failed: {error}", case.name))
+        })?;
+    }
+    Ok(())
+}
+
+fn run_case(case: &ConformanceCase) -> Result<(), Box<dyn std::error::Error>> {
+    match case.kind {
+        ConformanceCaseKind::ProjectionStrict => run_projection_strict(&case.input, &case.expect),
+        ConformanceCaseKind::FilterEvaluate => run_filter_evaluate(&case.input, &case.expect),
+        ConformanceCaseKind::BulkResponse => run_bulk_response(&case.input, &case.expect),
+        ConformanceCaseKind::VendorNormalize => run_vendor_normalize(&case.input, &case.expect),
+        ConformanceCaseKind::PatchApply => run_patch_apply(&case.input, &case.expect),
+        ConformanceCaseKind::TolerantQuery => run_tolerant_query(&case.input, &case.expect),
+        ConformanceCaseKind::FilterParse
+        | ConformanceCaseKind::SchemaValidate
+        | ConformanceCaseKind::BulkPlan => Err(unsupported_case_kind(case.kind)),
+    }
+}
+
+fn run_projection_strict(input: &Value, expect: &Value) -> Result<(), Box<dyn std::error::Error>> {
+    #[derive(Deserialize)]
+    struct Input {
+        attributes: Option<String>,
+        #[serde(rename = "excludedAttributes")]
+        excluded_attributes: Option<String>,
+    }
+
+    let input: Input = serde_json::from_value(input.clone())?;
+    let result = Projection::from_query_strict(
+        input.attributes.as_deref(),
+        input.excluded_attributes.as_deref(),
+    )
+    .map(|_| ());
+    assert_scim_result(result, expect)
+}
+
+fn run_filter_evaluate(input: &Value, expect: &Value) -> Result<(), Box<dyn std::error::Error>> {
+    #[derive(Deserialize)]
+    struct Input {
+        filter: String,
+        resource: Value,
+        registry: Option<String>,
+    }
+
+    let input: Input = serde_json::from_value(input.clone())?;
+    let filter = Filter::parse(&input.filter)?;
+    let result = match input.registry.as_deref() {
+        Some("scim-v2") => {
+            filter.evaluate_json_with_registry(&input.resource, &SchemaRegistry::scim_v2())?
+        }
+        None => filter.evaluate_json(&input.resource)?,
+        Some(value) => {
+            return Err(
+                std::io::Error::other(format!("unsupported registry fixture {value:?}")).into(),
+            );
+        }
+    };
+    assert_eq!(result, expect_bool(expect, "matches")?);
+    Ok(())
+}
+
+fn run_bulk_response(input: &Value, expect: &Value) -> Result<(), Box<dyn std::error::Error>> {
+    #[derive(Deserialize)]
+    struct Input {
+        request: BulkRequest,
+        responses: Vec<BulkOperationResponse>,
+    }
+
+    let input: Input = serde_json::from_value(input.clone())?;
+    let plan = BulkPlanner::new(input.request).resolve_dependencies()?;
+    let result = plan.try_build_response(input.responses).map(|_| ());
+    assert_scim_result(result, expect)
+}
+
+fn run_vendor_normalize(input: &Value, expect: &Value) -> Result<(), Box<dyn std::error::Error>> {
+    #[derive(Deserialize)]
+    struct Input {
+        profile: String,
+        #[serde(rename = "customProfile")]
+        custom_profile: Option<String>,
+        resource: Value,
+    }
+
+    let mut input: Input = serde_json::from_value(input.clone())?;
+    let profile = compatibility_profile(&input.profile, input.custom_profile)?;
+    ScimConfig::new()
+        .profile(profile)
+        .normalize_resource(&mut input.resource);
+    assert_json_pointer(&input.resource, expect)
+}
+
+fn run_patch_apply(input: &Value, expect: &Value) -> Result<(), Box<dyn std::error::Error>> {
+    #[derive(Deserialize)]
+    struct Input {
+        target: Value,
+        patch: Option<PatchRequest>,
+        #[serde(rename = "patchFixture")]
+        patch_fixture: Option<String>,
+    }
+
+    let input: Input = serde_json::from_value(input.clone())?;
+    let mut target = input.target;
+    let original = target.clone();
+    let patch = patch_request(input.patch, input.patch_fixture.as_deref())?;
+    let result = PatchApplier::new()
+        .apply_json(&mut target, patch)
+        .map(|_| ());
+    if expected_scim_type(expect)?.is_some() {
+        assert_scim_result(result, expect)?;
+        if expect_bool_default(expect, "targetUnchanged", false)? {
+            assert_eq!(target, original);
+        }
+        return Ok(());
+    }
+    result?;
+    assert_json_pointer(&target, expect)
+}
+
+fn run_tolerant_query(input: &Value, expect: &Value) -> Result<(), Box<dyn std::error::Error>> {
+    #[derive(Deserialize)]
+    struct Input {
+        pairs: Vec<[String; 2]>,
+    }
+
+    let input: Input = serde_json::from_value(input.clone())?;
+    let query = TolerantListQuery::from_pairs(
+        input
+            .pairs
+            .iter()
+            .map(|pair| (pair[0].as_str(), pair[1].as_str())),
+    )?;
+    let invalid = matches!(query.filter.as_ref(), Some(MaybeFilter::Invalid(_)));
+    assert_eq!(invalid, expect_bool(expect, "invalidFilter")?);
+
+    if let Some(expected) = expected_scim_type(expect)? {
+        let error = query
+            .into_strict()
+            .err()
+            .ok_or_else(|| std::io::Error::other("expected invalid tolerant query"))?
+            .into_scim_error();
+        assert_eq!(error.scim_type(), Some(expected));
+    }
+    Ok(())
+}
+
+fn assert_scim_result(
+    result: Result<(), ScimError>,
+    expect: &Value,
+) -> Result<(), Box<dyn std::error::Error>> {
+    if let Some(expected) = expected_scim_type(expect)? {
+        let error = result
+            .err()
+            .ok_or_else(|| std::io::Error::other("expected SCIM error"))?;
+        assert_eq!(error.scim_type(), Some(expected));
+        return Ok(());
+    }
+    result?;
+    Ok(())
+}
+
+fn assert_json_pointer(resource: &Value, expect: &Value) -> Result<(), Box<dyn std::error::Error>> {
+    let path = expect_str(expect, "path")?;
+    let expected = expect
+        .get("value")
+        .ok_or_else(|| std::io::Error::other("missing expected value"))?;
+    let actual = resource
+        .pointer(path)
+        .ok_or_else(|| std::io::Error::other(format!("missing JSON pointer {path}")))?;
+    assert_eq!(actual, expected);
+    Ok(())
+}
+
+fn patch_request(
+    patch: Option<PatchRequest>,
+    patch_fixture: Option<&str>,
+) -> Result<PatchRequest, Box<dyn std::error::Error>> {
+    match (patch, patch_fixture) {
+        (Some(patch), None) => Ok(patch),
+        (None, Some("fixtures/vendors/okta_group_patch_members.json")) => Ok(serde_json::from_str(
+            include_str!("../fixtures/vendors/okta_group_patch_members.json"),
+        )?),
+        (None, Some(value)) => {
+            Err(std::io::Error::other(format!("unsupported patch fixture {value:?}")).into())
+        }
+        (None, None) => Err(std::io::Error::other("missing patch").into()),
+        (Some(_), Some(_)) => {
+            Err(std::io::Error::other("patch and patchFixture are exclusive").into())
+        }
+    }
+}
+
+fn compatibility_profile(
+    profile: &str,
+    custom_profile: Option<String>,
+) -> Result<CompatibilityProfile, Box<dyn std::error::Error>> {
+    match profile {
+        "StrictRfc" => Ok(CompatibilityProfile::StrictRfc),
+        "Okta" => Ok(CompatibilityProfile::Okta),
+        "MicrosoftEntra" => Ok(CompatibilityProfile::MicrosoftEntra),
+        "GoogleWorkspace" => Ok(CompatibilityProfile::GoogleWorkspace),
+        "OneLogin" => Ok(CompatibilityProfile::OneLogin),
+        "Custom" => Ok(CompatibilityProfile::Custom(
+            custom_profile.unwrap_or_else(|| "custom".to_owned()),
+        )),
+        value => Err(std::io::Error::other(format!("unsupported profile {value:?}")).into()),
+    }
+}
+
+fn expected_scim_type(expect: &Value) -> Result<Option<ScimType>, Box<dyn std::error::Error>> {
+    let Some(value) = expect.get("errorScimType") else {
+        return Ok(None);
+    };
+    let value = value
+        .as_str()
+        .ok_or_else(|| std::io::Error::other("errorScimType must be a string"))?;
+    ScimType::parse(value)
+        .map(Some)
+        .ok_or_else(|| std::io::Error::other(format!("unknown scimType {value:?}")).into())
+}
+
+fn expect_bool(expect: &Value, key: &str) -> Result<bool, Box<dyn std::error::Error>> {
+    expect.get(key).and_then(Value::as_bool).ok_or_else(|| {
+        std::io::Error::other(format!("missing boolean expect field {key:?}")).into()
+    })
+}
+
+fn expect_bool_default(
+    expect: &Value,
+    key: &str,
+    default: bool,
+) -> Result<bool, Box<dyn std::error::Error>> {
+    match expect.get(key) {
+        Some(value) => value.as_bool().ok_or_else(|| {
+            std::io::Error::other(format!("expect field {key:?} must be boolean")).into()
+        }),
+        None => Ok(default),
+    }
+}
+
+fn expect_str<'a>(expect: &'a Value, key: &str) -> Result<&'a str, Box<dyn std::error::Error>> {
+    expect
+        .get(key)
+        .and_then(Value::as_str)
+        .ok_or_else(|| std::io::Error::other(format!("missing string expect field {key:?}")).into())
+}
+
+fn unsupported_case_kind(kind: ConformanceCaseKind) -> Box<dyn std::error::Error> {
+    std::io::Error::other(format!("unsupported corpus case kind {kind:?}")).into()
+}

@@ -1,0 +1,28 @@
+{
+  "name": "bulk response planning rejects malformed operation status",
+  "kind": "bulk-response",
+  "input": {
+    "request": {
+      "failOnErrors": 1,
+      "Operations": [
+        {
+          "method": "POST",
+          "bulkId": "user1",
+          "path": "/Users",
+          "data": {
+            "userName": "ada@example.com"
+          }
+        }
+      ]
+    },
+    "responses": [
+      {
+        "method": "POST",
+        "status": "not-a-status"
+      }
+    ]
+  },
+  "expect": {
+    "errorScimType": "invalidValue"
+  }
+}

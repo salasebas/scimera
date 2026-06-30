@@ -1,0 +1,17 @@
+{
+  "name": "custom vendor profile normalizes null multi-valued arrays",
+  "kind": "vendor-normalize",
+  "input": {
+    "profile": "Custom",
+    "customProfile": "jumpcloud",
+    "resource": {
+      "userName": "ada@example.com",
+      "emails": null,
+      "phoneNumbers": null
+    }
+  },
+  "expect": {
+    "path": "/emails",
+    "value": []
+  }
+}

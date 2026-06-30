@@ -1,0 +1,14 @@
+{
+  "name": "tolerant query preserves invalid filter as data",
+  "kind": "tolerant-query",
+  "input": {
+    "pairs": [
+      ["filter", "userName eq"],
+      ["attributes", "userName"]
+    ]
+  },
+  "expect": {
+    "invalidFilter": true,
+    "errorScimType": "invalidFilter"
+  }
+}

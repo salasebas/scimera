@@ -1,0 +1,22 @@
+{
+  "name": "schema metadata keeps User groups value case-insensitive",
+  "kind": "filter-evaluate",
+  "input": {
+    "registry": "scim-v2",
+    "filter": "groups.value eq \"group-123\"",
+    "resource": {
+      "schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
+      "userName": "bjensen@example.com",
+      "groups": [
+        {
+          "value": "Group-123",
+          "$ref": "/Groups/Group-123",
+          "display": "Example Group"
+        }
+      ]
+    }
+  },
+  "expect": {
+    "matches": true
+  }
+}

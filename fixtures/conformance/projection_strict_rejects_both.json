@@ -1,0 +1,11 @@
+{
+  "name": "projection rejects attributes and excludedAttributes in strict mode",
+  "kind": "projection-strict",
+  "input": {
+    "attributes": "userName",
+    "excludedAttributes": "emails"
+  },
+  "expect": {
+    "errorScimType": "invalidValue"
+  }
+}

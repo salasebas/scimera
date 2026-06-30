@@ -16,6 +16,8 @@ pub mod projection;
 pub mod resource;
 pub mod schema;
 pub mod search;
+#[cfg(feature = "testkit")]
+pub mod testkit;
 pub mod user;
 
 pub use bulk::{
@@ -46,6 +48,8 @@ pub use search::{
     sort_json_values, sort_json_values_with_registry, ListQuery, ListResponse, Pagination,
     SearchRequest, SortOrder, SortSpec, TolerantListQuery, TolerantSearchRequest,
 };
+#[cfg(feature = "testkit")]
+pub use testkit::{ConformanceCase, ConformanceCaseKind};
 pub use user::{
     canonical_email_identity, is_usable_email_address, validate_email_identity,
     validate_email_values, EnterpriseUser, User,

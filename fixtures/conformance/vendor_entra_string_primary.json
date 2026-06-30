@@ -1,0 +1,20 @@
+{
+  "name": "Microsoft Entra normalizes string primary flags",
+  "kind": "vendor-normalize",
+  "input": {
+    "profile": "MicrosoftEntra",
+    "resource": {
+      "userName": "ada@example.com",
+      "emails": [
+        {
+          "value": "ada@example.com",
+          "primary": "true"
+        }
+      ]
+    }
+  },
+  "expect": {
+    "path": "/emails/0/primary",
+    "value": true
+  }
+}

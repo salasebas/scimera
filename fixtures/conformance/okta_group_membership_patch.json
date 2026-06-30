@@ -1,0 +1,15 @@
+{
+  "name": "Okta group membership patch fixture applies",
+  "kind": "patch-apply",
+  "input": {
+    "target": {
+      "displayName": "Engineering",
+      "members": []
+    },
+    "patchFixture": "fixtures/vendors/okta_group_patch_members.json"
+  },
+  "expect": {
+    "path": "/members/0/value",
+    "value": "usr_ada"
+  }
+}
