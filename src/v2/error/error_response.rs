@@ -14,8 +14,9 @@ pub struct ErrorResponse {
     /// Optional SCIM error type.
     #[serde(rename = "scimType", skip_serializing_if = "Option::is_none")]
     pub scim_type: Option<String>,
-    /// Human-readable error detail.
-    pub detail: String,
+    /// Optional human-readable error detail.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub detail: Option<String>,
 }
 
 impl ErrorResponse {
@@ -30,7 +31,7 @@ impl ErrorResponse {
             schemas: vec![ERROR_SCHEMA.to_owned()],
             status: status.to_string(),
             scim_type: scim_type.map(|value| value.as_str().to_owned()),
-            detail: detail.into(),
+            detail: Some(detail.into()),
         }
     }
 

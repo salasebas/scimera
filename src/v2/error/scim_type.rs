@@ -9,6 +9,8 @@ pub enum ScimType {
     InvalidPath,
     /// `invalidValue`
     InvalidValue,
+    /// `invalidVers`
+    InvalidVers,
     /// `invalidSyntax`
     InvalidSyntax,
     /// `mutability`
@@ -19,6 +21,12 @@ pub enum ScimType {
     TooMany,
     /// `noTarget`
     NoTarget,
+    /// `invalidCursor`
+    InvalidCursor,
+    /// `expiredCursor`
+    ExpiredCursor,
+    /// `invalidCount`
+    InvalidCount,
     /// `sensitive`
     Sensitive,
 }
@@ -31,11 +39,15 @@ impl ScimType {
             "invalidFilter" => Some(Self::InvalidFilter),
             "invalidPath" => Some(Self::InvalidPath),
             "invalidValue" => Some(Self::InvalidValue),
+            "invalidVers" => Some(Self::InvalidVers),
             "invalidSyntax" => Some(Self::InvalidSyntax),
             "mutability" => Some(Self::Mutability),
             "uniqueness" => Some(Self::Uniqueness),
             "tooMany" => Some(Self::TooMany),
             "noTarget" => Some(Self::NoTarget),
+            "invalidCursor" => Some(Self::InvalidCursor),
+            "expiredCursor" => Some(Self::ExpiredCursor),
+            "invalidCount" => Some(Self::InvalidCount),
             "sensitive" => Some(Self::Sensitive),
             _ => None,
         }
@@ -48,11 +60,15 @@ impl ScimType {
             Self::InvalidFilter => "invalidFilter",
             Self::InvalidPath => "invalidPath",
             Self::InvalidValue => "invalidValue",
+            Self::InvalidVers => "invalidVers",
             Self::InvalidSyntax => "invalidSyntax",
             Self::Mutability => "mutability",
             Self::Uniqueness => "uniqueness",
             Self::TooMany => "tooMany",
             Self::NoTarget => "noTarget",
+            Self::InvalidCursor => "invalidCursor",
+            Self::ExpiredCursor => "expiredCursor",
+            Self::InvalidCount => "invalidCount",
             Self::Sensitive => "sensitive",
         }
     }

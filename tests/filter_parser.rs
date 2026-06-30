@@ -230,9 +230,13 @@ fn invalid_filter_error_response_redacts_raw_filter_text() -> Result<(), Box<dyn
     };
 
     let response = error.into_scim_error().to_error_response();
+    let detail = response
+        .detail
+        .as_deref()
+        .ok_or_else(|| std::io::Error::other("expected error detail"))?;
 
     assert_eq!(response.scim_type.as_deref(), Some("invalidFilter"));
-    assert!(!response.detail.contains(secret));
+    assert!(!detail.contains(secret));
     Ok(())
 }
 
