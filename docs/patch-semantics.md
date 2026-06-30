@@ -36,9 +36,10 @@ arrays, appends pathless `add` values to existing multi-valued attributes,
 applies pathless `add` and `replace` to registered extension attributes without
 replacing the whole extension container, normalizes existing sibling `primary`
 flags when an incoming multi-valued value is marked `primary: true`, and
-validates the patched resource before committing the mutation. If validation or
-any operation fails, the input JSON is left unchanged; multi-operation PATCH
-requests are committed atomically through `PatchApplier`.
+validates the patched resource before committing the mutation. If validation
+or any operation fails, the input JSON is left unchanged; multi-operation PATCH
+requests are committed atomically through `PatchApplier` and the public JSON
+applier.
 
 The applier rejects mutation of read-only protocol attributes such as `id`,
 `meta`, `schemas`, and `groups`, including operations that omit `path` and merge
