@@ -326,6 +326,66 @@ fn registry_projection_rejects_unknown_requested_attributes(
 }
 
 #[test]
+fn registry_projection_rejects_requested_inactive_extension_data(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let urn = "urn:example:params:scim:schemas:extension:hidden:2.0:User";
+    let mut registry = SchemaRegistry::scim_v2();
+    registry.register_extension(
+        Schema::builder(urn)
+            .schema_attribute(SchemaAttribute::builder("publicCode", AttributeType::String).build())
+            .build()?,
+    )?;
+    let value = serde_json::json!({
+        "schemas": [CORE_USER_SCHEMA],
+        "id": "usr_123",
+        "userName": "sebas@example.com",
+        urn: {
+            "publicCode": "visible-only-when-active"
+        }
+    });
+    let projection = Projection::from_query(Some(&format!("{urn}:publicCode")), None)?;
+
+    let error = projection
+        .apply_json_with_registry(&value, &registry)
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected inactive extension projection error"))?;
+
+    assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
+    assert!(error.detail().contains(urn));
+    Ok(())
+}
+
+#[test]
+fn registry_projection_rejects_default_inactive_extension_data(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let urn = "urn:example:params:scim:schemas:extension:hidden:2.0:User";
+    let mut registry = SchemaRegistry::scim_v2();
+    registry.register_extension(
+        Schema::builder(urn)
+            .schema_attribute(SchemaAttribute::builder("publicCode", AttributeType::String).build())
+            .build()?,
+    )?;
+    let value = serde_json::json!({
+        "schemas": [CORE_USER_SCHEMA],
+        "id": "usr_123",
+        "userName": "sebas@example.com",
+        urn: {
+            "publicCode": "visible-only-when-active"
+        }
+    });
+    let projection = Projection::from_query(None, None)?;
+
+    let error = projection
+        .apply_json_with_registry(&value, &registry)
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected inactive extension projection error"))?;
+
+    assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
+    assert!(error.detail().contains(urn));
+    Ok(())
+}
+
+#[test]
 fn registry_projection_rejects_unknown_excluded_attributes(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let value = serde_json::json!({
