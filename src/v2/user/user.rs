@@ -74,8 +74,8 @@ pub struct User {
     /// Active flag.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub active: Option<bool>,
-    /// Password. Projection removes this by default.
-    #[serde(skip_serializing_if = "Option::is_none")]
+    /// Write-only password accepted on input and omitted from serialized responses.
+    #[serde(skip_serializing)]
     pub password: Option<String>,
     /// Email addresses.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]

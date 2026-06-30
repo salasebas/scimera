@@ -49,6 +49,22 @@ fn dispatches_user_with_enterprise_extension_by_core_user_schema(
 }
 
 #[test]
+fn user_resource_serialization_omits_write_only_password() -> Result<(), Box<dyn std::error::Error>>
+{
+    let resource: AnyResource = serde_json::from_value(json!({
+        "schemas": [CORE_USER_SCHEMA],
+        "id": "u-1",
+        "userName": "alice@example.com",
+        "password": "secret"
+    }))?;
+
+    let value = resource.into_value()?;
+    assert_eq!(value["userName"], "alice@example.com");
+    assert!(value.get("password").is_none());
+    Ok(())
+}
+
+#[test]
 fn dispatches_discovery_resources_without_schemas() -> Result<(), Box<dyn std::error::Error>> {
     let schema: AnyResource = serde_json::from_value(json!({
         "id": CORE_USER_SCHEMA,
