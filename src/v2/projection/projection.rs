@@ -70,18 +70,44 @@ impl Projection {
         crate::v2::projection::apply::apply_json_with_registry(self, value, registry)
     }
 
-    /// Applies projection to a User and returns JSON.
+    /// Applies projection to a User and returns JSON using the standard SCIM registry.
+    ///
+    /// Use [`Projection::apply_to_user_with_registry`] when projecting custom
+    /// extension schemas so `returned` metadata can be enforced.
     pub fn apply_to_user(&self, user: &crate::v2::User) -> Result<serde_json::Value, ScimError> {
-        let value = serde_json::to_value(user)
-            .map_err(|error| ScimError::internal(format!("failed to serialize user: {error}")))?;
-        self.apply_json(&value)
+        let registry = crate::v2::SchemaRegistry::scim_v2();
+        self.apply_to_user_with_registry(user, &registry)
     }
 
-    /// Applies projection to a Group and returns JSON.
+    /// Applies projection to a User with a schema registry.
+    pub fn apply_to_user_with_registry(
+        &self,
+        user: &crate::v2::User,
+        registry: &crate::v2::SchemaRegistry,
+    ) -> Result<serde_json::Value, ScimError> {
+        let value = serde_json::to_value(user)
+            .map_err(|error| ScimError::internal(format!("failed to serialize user: {error}")))?;
+        self.apply_json_with_registry(&value, registry)
+    }
+
+    /// Applies projection to a Group and returns JSON using the standard SCIM registry.
+    ///
+    /// Use [`Projection::apply_to_group_with_registry`] when projecting custom
+    /// extension schemas so `returned` metadata can be enforced.
     pub fn apply_to_group(&self, group: &crate::v2::Group) -> Result<serde_json::Value, ScimError> {
+        let registry = crate::v2::SchemaRegistry::scim_v2();
+        self.apply_to_group_with_registry(group, &registry)
+    }
+
+    /// Applies projection to a Group with a schema registry.
+    pub fn apply_to_group_with_registry(
+        &self,
+        group: &crate::v2::Group,
+        registry: &crate::v2::SchemaRegistry,
+    ) -> Result<serde_json::Value, ScimError> {
         let value = serde_json::to_value(group)
             .map_err(|error| ScimError::internal(format!("failed to serialize group: {error}")))?;
-        self.apply_json(&value)
+        self.apply_json_with_registry(&value, registry)
     }
 
     pub(crate) fn new(attributes: Vec<String>, excluded_attributes: Vec<String>) -> Self {
