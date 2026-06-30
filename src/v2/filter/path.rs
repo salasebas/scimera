@@ -55,8 +55,26 @@ impl ScimPath {
     /// Returns top-level and nested path components for JSON traversal.
     #[must_use]
     pub fn json_components(&self) -> Vec<String> {
+        let components = self.schema_components();
+        if components
+            .first()
+            .is_some_and(|component| is_top_level_schema(component))
+        {
+            components[1..].to_vec()
+        } else {
+            components
+        }
+    }
+
+    pub(crate) fn schema_components(&self) -> Vec<String> {
         extension_components(&self.raw)
             .unwrap_or_else(|| self.raw.split('.').map(ToOwned::to_owned).collect())
+    }
+
+    pub(crate) fn is_schema_qualified(&self) -> bool {
+        self.schema_components()
+            .first()
+            .is_some_and(|component| component.starts_with("urn:"))
     }
 }
 
@@ -77,6 +95,17 @@ fn extension_components(path: &str) -> Option<Vec<String>> {
     let mut components = vec![urn.to_owned()];
     components.extend(rest.split('.').map(ToOwned::to_owned));
     Some(components)
+}
+
+fn is_top_level_schema(schema: &str) -> bool {
+    matches!(
+        schema,
+        crate::v2::CORE_USER_SCHEMA
+            | crate::v2::CORE_GROUP_SCHEMA
+            | crate::v2::SCHEMA_SCHEMA
+            | crate::v2::RESOURCE_TYPE_SCHEMA
+            | crate::v2::SERVICE_PROVIDER_CONFIG_SCHEMA
+    )
 }
 
 fn validate_attribute_path(path: &str) -> Result<(), crate::v2::ScimError> {
