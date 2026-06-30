@@ -26,6 +26,13 @@ before dependency analysis.
 responses, keeping responses up to and including the response that reached the
 limit. Status codes `>= 400` count as failed operations.
 
+When operation responses come from external adapter code, prefer
+`try_should_stop_after_errors` and `try_build_response`. These fallible helpers
+validate each operation response status string before classifying failures.
+Malformed status strings are invalid protocol data and cannot bypass
+`failOnErrors`. The older infallible helpers remain compatibility APIs; they
+count malformed statuses as failures instead of successes.
+
 `BulkResponse::validate` checks that the response carries exactly one
 BulkResponse schema URN and that each operation response has a non-empty method
 and a string HTTP status code.

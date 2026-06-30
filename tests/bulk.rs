@@ -343,6 +343,70 @@ fn build_response_without_fail_on_errors_keeps_all_responses(
 }
 
 #[test]
+fn fallible_fail_on_errors_rejects_malformed_status() -> Result<(), Box<dyn std::error::Error>> {
+    let plan = plan_with_fail_on_errors(1)?;
+    let responses = vec![response("POST", "not-a-status")];
+    let error = plan
+        .try_should_stop_after_errors(&responses)
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected malformed status error"))?;
+
+    assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
+    Ok(())
+}
+
+#[test]
+fn fallible_build_response_rejects_malformed_status() -> Result<(), Box<dyn std::error::Error>> {
+    let plan = plan_with_fail_on_errors(1)?;
+    let error = plan
+        .try_build_response(vec![response("POST", "not-a-status")])
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected malformed status error"))?;
+
+    assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
+    Ok(())
+}
+
+#[test]
+fn infallible_fail_on_errors_counts_malformed_status_as_failure(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let plan = plan_with_fail_on_errors(1)?;
+    let responses = vec![response("POST", "not-a-status"), response("POST", "201")];
+
+    assert!(plan.should_stop_after_errors(&responses[..1]));
+    let bulk_response = plan.build_response(responses);
+    assert_eq!(bulk_response.operations.len(), 1);
+    assert_eq!(bulk_response.operations[0].status, "not-a-status");
+    Ok(())
+}
+
+#[test]
+fn fail_on_errors_counts_standard_failure_statuses() -> Result<(), Box<dyn std::error::Error>> {
+    let plan = plan_with_fail_on_errors(1)?;
+    for status in ["400", "409", "500"] {
+        let responses = vec![response("POST", status)];
+        assert!(
+            plan.try_should_stop_after_errors(&responses)?,
+            "{status} should count as failure"
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn fail_on_errors_ignores_standard_success_statuses() -> Result<(), Box<dyn std::error::Error>> {
+    let plan = plan_with_fail_on_errors(1)?;
+    for status in ["200", "201", "204", "304"] {
+        let responses = vec![response("POST", status)];
+        assert!(
+            !plan.try_should_stop_after_errors(&responses)?,
+            "{status} should not count as failure"
+        );
+    }
+    Ok(())
+}
+
+#[test]
 fn bulk_response_validation_rejects_bad_shape() -> Result<(), Box<dyn std::error::Error>> {
     BulkResponse::new(vec![response("POST", "201")]).validate()?;
 
@@ -380,6 +444,18 @@ fn bulk_response_validation_rejects_bad_shape() -> Result<(), Box<dyn std::error
         Some(ScimType::InvalidValue)
     );
     Ok(())
+}
+
+fn plan_with_fail_on_errors(
+    fail_on_errors: usize,
+) -> Result<scim_rs::v2::BulkPlan, Box<dyn std::error::Error>> {
+    let request: BulkRequest = serde_json::from_value(json!({
+        "failOnErrors": fail_on_errors,
+        "Operations": [
+            {"method": "POST", "bulkId": "user1", "path": "/Users", "data": {"userName": "a@example.com"}}
+        ]
+    }))?;
+    Ok(BulkPlanner::new(request).resolve_dependencies()?)
 }
 
 fn response(method: &str, status: &str) -> BulkOperationResponse {

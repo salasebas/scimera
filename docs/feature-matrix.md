@@ -42,7 +42,7 @@ Status values:
 | Search | Sorting | IMPLEMENTED | YES | YES | `SortSpec` sorts JSON resources, honors registry `caseExact`/`dateTime`, handles primary multi-valued values and registered extension paths, and rejects unknown schema paths, unregistered resource schemas, or complex paths without sub-attributes |
 | Search | ListResponse | IMPLEMENTED | YES | YES | Uppercase `Resources`, validated page constructor, exact schema validation, and page-shape validation |
 | Bulk | Request/response | IMPLEMENTED | YES | YES | Standard serde shapes plus strict BulkRequest/BulkResponse validation helpers for exact message schemas, operation shape, method-specific path/data/version rules, and response status shape |
-| Bulk | Planner | IMPLEMENTED | YES | YES | Validates BulkRequest shape before planning, then handles `bulkId:` ordering, unknown-reference rejection, cycle detection, payload-size checks, and `failOnErrors` response limiting |
+| Bulk | Planner | IMPLEMENTED | YES | YES | Validates BulkRequest shape before planning, then handles `bulkId:` ordering, unknown-reference rejection, cycle detection, payload-size checks, `failOnErrors` response limiting, and fail-closed malformed response statuses through fallible planning helpers |
 | Error | ErrorResponse | IMPLEMENTED | YES | YES | Status serialized as string with exact schema/status/scimType validation helper |
 | Meta | Meta | IMPLEMENTED | YES | YES | RFC3339 time support |
 | Meta | ETag | IMPLEMENTED | YES | YES | Strong/weak parser and weak SHA-256 helper |

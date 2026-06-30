@@ -124,10 +124,33 @@ impl BulkPlan {
             .is_some_and(|limit| error_count(responses) >= limit.max(1))
     }
 
+    /// Returns true when collected operation responses have reached `failOnErrors`.
+    ///
+    /// Unlike [`BulkPlan::should_stop_after_errors`], malformed operation
+    /// response status strings are returned as errors instead of being counted
+    /// as failures.
+    pub fn try_should_stop_after_errors(
+        &self,
+        responses: &[crate::v2::BulkOperationResponse],
+    ) -> Result<bool, ScimError> {
+        let Some(limit) = self.request.fail_on_errors.map(|limit| limit.max(1)) else {
+            return Ok(false);
+        };
+        Ok(try_error_count(responses)? >= limit)
+    }
+
     /// Builds a BulkResponse from operation responses.
     #[must_use]
     pub fn build_response(&self, responses: Vec<crate::v2::BulkOperationResponse>) -> BulkResponse {
         BulkResponse::new(self.apply_fail_on_errors(responses))
+    }
+
+    /// Builds a BulkResponse from operation responses, validating status strings first.
+    pub fn try_build_response(
+        &self,
+        responses: Vec<crate::v2::BulkOperationResponse>,
+    ) -> Result<BulkResponse, ScimError> {
+        Ok(BulkResponse::new(self.try_apply_fail_on_errors(responses)?))
     }
 
     fn apply_fail_on_errors(
@@ -140,7 +163,7 @@ impl BulkPlan {
         let mut failures = 0;
         let mut kept = Vec::new();
         for response in responses {
-            if operation_failed(&response) {
+            if operation_failed_or_invalid(&response) {
                 failures += 1;
             }
             kept.push(response);
@@ -150,20 +173,55 @@ impl BulkPlan {
         }
         kept
     }
+
+    fn try_apply_fail_on_errors(
+        &self,
+        responses: Vec<crate::v2::BulkOperationResponse>,
+    ) -> Result<Vec<crate::v2::BulkOperationResponse>, ScimError> {
+        for response in &responses {
+            response.validate()?;
+        }
+        let Some(limit) = self.request.fail_on_errors.map(|limit| limit.max(1)) else {
+            return Ok(responses);
+        };
+        let mut failures = 0;
+        let mut kept = Vec::new();
+        for response in responses {
+            if operation_failed(&response)? {
+                failures += 1;
+            }
+            kept.push(response);
+            if failures >= limit {
+                break;
+            }
+        }
+        Ok(kept)
+    }
 }
 
 fn error_count(responses: &[crate::v2::BulkOperationResponse]) -> usize {
     responses
         .iter()
-        .filter(|response| operation_failed(response))
+        .filter(|response| operation_failed_or_invalid(response))
         .count()
 }
 
-fn operation_failed(response: &crate::v2::BulkOperationResponse) -> bool {
-    response
-        .status
-        .parse::<u16>()
-        .is_ok_and(|status| status >= 400)
+fn try_error_count(responses: &[crate::v2::BulkOperationResponse]) -> Result<usize, ScimError> {
+    responses.iter().try_fold(0, |count, response| {
+        operation_failed(response).map(|failed| count + usize::from(failed))
+    })
+}
+
+fn operation_failed(response: &crate::v2::BulkOperationResponse) -> Result<bool, ScimError> {
+    response.validate()?;
+    let status = response.status.parse::<u16>().map_err(|_| {
+        ScimError::invalid_value(format!("invalid status code: {}", response.status))
+    })?;
+    Ok(status >= 400)
+}
+
+fn operation_failed_or_invalid(response: &crate::v2::BulkOperationResponse) -> bool {
+    operation_failed(response).unwrap_or(true)
 }
 
 fn bulk_id_index(operations: &[BulkOperation]) -> Result<IndexMap<String, usize>, ScimError> {
