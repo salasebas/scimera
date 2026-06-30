@@ -20,6 +20,12 @@ enforce SCIM message shape without tying the core crate to a router or request
 type. `BulkPlanner::resolve_dependencies` runs the same request validation
 before dependency analysis.
 
+Bulk operation paths are restricted to standard SCIM resource endpoints. POST
+targets a collection such as `/Users`, while PUT, PATCH, and DELETE target a
+specific resource such as `/Users/{id}`. Paths outside the standard resource
+endpoint allowlist, paths with empty segments, and search/discovery singleton
+targets are rejected before planning.
+
 `BulkPlan` exposes the request `failOnErrors` limit and
 `should_stop_after_errors` for callers that execute operations one by one.
 `build_response` also applies the same limit to caller-provided operation

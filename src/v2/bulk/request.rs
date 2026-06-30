@@ -102,21 +102,40 @@ fn validate_bulk_path(method: BulkMethod, path: &str) -> Result<(), ScimError> {
             "BulkRequest operation path must not include query or fragment components",
         ));
     }
-    let segment_count = path
-        .trim_matches('/')
+    let segments = path
+        .strip_prefix('/')
+        .unwrap_or_default()
         .split('/')
-        .filter(|segment| !segment.is_empty())
-        .count();
-    match method {
-        BulkMethod::Post if segment_count == 1 => Ok(()),
-        BulkMethod::Post => Err(ScimError::invalid_path(
-            "BulkRequest POST path must target a resource type endpoint",
-        )),
-        BulkMethod::Put | BulkMethod::Patch | BulkMethod::Delete if segment_count >= 2 => Ok(()),
-        BulkMethod::Put | BulkMethod::Patch | BulkMethod::Delete => Err(ScimError::invalid_path(
-            "BulkRequest PUT, PATCH, and DELETE paths must target a specific resource",
-        )),
+        .collect::<Vec<_>>();
+    if segments.iter().any(|segment| segment.is_empty()) {
+        return Err(ScimError::invalid_path(
+            "BulkRequest operation path must not include empty path segments",
+        ));
     }
+    match (method, segments.as_slice()) {
+        (BulkMethod::Post, [endpoint]) if is_bulk_collection_endpoint(endpoint) => Ok(()),
+        (BulkMethod::Post, _) => Err(ScimError::invalid_path(
+            "BulkRequest POST path must target a standard SCIM resource collection endpoint",
+        )),
+        (BulkMethod::Put | BulkMethod::Patch | BulkMethod::Delete, [endpoint, id])
+            if is_bulk_collection_endpoint(endpoint) && is_bulk_resource_id(id) =>
+        {
+            Ok(())
+        }
+        (BulkMethod::Put | BulkMethod::Patch | BulkMethod::Delete, _) => {
+            Err(ScimError::invalid_path(
+                "BulkRequest PUT, PATCH, and DELETE paths must target a standard SCIM resource",
+            ))
+        }
+    }
+}
+
+fn is_bulk_collection_endpoint(endpoint: &str) -> bool {
+    matches!(endpoint, "Users" | "Groups" | "Schemas" | "ResourceTypes")
+}
+
+fn is_bulk_resource_id(id: &str) -> bool {
+    id != ".search"
 }
 
 fn validate_bulk_id(operation: &BulkOperation) -> Result<(), ScimError> {
