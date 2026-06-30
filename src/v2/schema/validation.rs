@@ -3,7 +3,7 @@
 use crate::v2::{
     group,
     schema::{AttributeType, Mutability, Returned, Schema, SchemaAttribute},
-    user, Group, SchemaRegistry, ScimError, User, CORE_USER_SCHEMA,
+    user, ETag, Group, SchemaRegistry, ScimError, User, CORE_USER_SCHEMA,
 };
 
 /// Validation mode.
@@ -177,6 +177,7 @@ impl<'a> Validator<'a> {
                     matches!(self.mode, ValidationMode::Strict),
                     false,
                 )?;
+                validate_meta_version(value, schema_id)?;
                 allowed_top_level.extend(
                     schema
                         .attributes
@@ -523,6 +524,26 @@ fn validate_schema_object(
         }
     }
 
+    Ok(())
+}
+
+fn validate_meta_version(value: &serde_json::Value, schema_id: &str) -> Result<(), ScimError> {
+    let Some(version) = value
+        .get("meta")
+        .and_then(serde_json::Value::as_object)
+        .and_then(|meta| meta.get("version"))
+        .filter(|version| !version.is_null())
+    else {
+        return Ok(());
+    };
+
+    let Some(version) = version.as_str() else {
+        return Ok(());
+    };
+
+    ETag::parse(version).map_err(|_| {
+        ScimError::invalid_value(format!("{schema_id}.meta.version must be a valid ETag"))
+    })?;
     Ok(())
 }
 

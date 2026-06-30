@@ -2,7 +2,7 @@
 
 use crate::v2::{
     error::error_response::validate_status_string, resource::schemas::validate_message_schema,
-    ScimError, BULK_RESPONSE_SCHEMA,
+    ETag, ScimError, BULK_RESPONSE_SCHEMA,
 };
 
 /// Standard SCIM BulkResponse body.
@@ -65,6 +65,10 @@ impl BulkOperationResponse {
                 "BulkResponse operation method must not be empty",
             ));
         }
-        validate_status_string(&self.status)
+        validate_status_string(&self.status)?;
+        if let Some(version) = &self.version {
+            ETag::parse(version)?;
+        }
+        Ok(())
     }
 }
