@@ -39,12 +39,50 @@ pub(super) fn attribute_for_scim_path<'a>(
         .ok_or_else(|| ScimError::invalid_path(format!("unknown PATCH path: {path}")))
 }
 
-pub(super) fn values_at_patch_path<'a>(target: &'a Value, path: &PatchPath) -> Option<&'a Value> {
+pub(super) fn json_components_for_patch_path(
+    target: &Value,
+    registry: Option<&SchemaRegistry>,
+    path: &PatchPath,
+) -> Result<Vec<String>, ScimError> {
+    json_components_for_scim_path(target, registry, &path.base)
+}
+
+pub(super) fn json_components_for_scim_path(
+    target: &Value,
+    registry: Option<&SchemaRegistry>,
+    path: &ScimPath,
+) -> Result<Vec<String>, ScimError> {
+    let Some(registry) = registry else {
+        return Ok(path.json_components());
+    };
+    let schemas = resource_schemas_for_patch(target, registry)?;
+    Ok(registry.json_components_for_path(&schemas, path))
+}
+
+pub(super) fn values_at_patch_path<'a>(
+    target: &'a Value,
+    registry: Option<&SchemaRegistry>,
+    path: &PatchPath,
+) -> Result<Option<&'a Value>, ScimError> {
+    values_at_scim_path(target, registry, &path.base)
+}
+
+pub(super) fn values_at_scim_path<'a>(
+    target: &'a Value,
+    registry: Option<&SchemaRegistry>,
+    path: &ScimPath,
+) -> Result<Option<&'a Value>, ScimError> {
     let mut current = target;
-    for component in path.base.json_components() {
-        current = current.as_object()?.get(&component)?;
+    for component in json_components_for_scim_path(target, registry, path)? {
+        let Some(next) = current
+            .as_object()
+            .and_then(|object| object.get(&component))
+        else {
+            return Ok(None);
+        };
+        current = next;
     }
-    Some(current)
+    Ok(Some(current))
 }
 
 fn resource_schemas_for_patch(

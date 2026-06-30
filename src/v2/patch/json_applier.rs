@@ -20,7 +20,7 @@ use self::{
         ensure_mutable_path, ensure_mutable_replaced_value,
     },
     primary::{clear_primary_flags, incoming_primary_count, supports_primary_normalization},
-    schema_lookup::attribute_for_patch_path,
+    schema_lookup::{attribute_for_patch_path, json_components_for_patch_path},
 };
 
 /// Applies a PATCH request to JSON.
@@ -209,7 +209,7 @@ fn set_path(
         return set_filtered_path(target, path, filter, value, mode, registry);
     }
 
-    let components = path.base.json_components();
+    let components = json_components_for_patch_path(target, registry, path)?;
     let attribute = match registry {
         Some(registry) => Some(attribute_for_patch_path(target, registry, path)?),
         None => None,
@@ -274,7 +274,7 @@ fn remove_path(
         return remove_filtered_path(target, path, filter, registry);
     }
 
-    let components = path.base.json_components();
+    let components = json_components_for_patch_path(target, registry, path)?;
     let (parent, last) = parent_object_mut(target, &components, false)?;
     if parent.remove(&last).is_none() {
         return Err(ScimError::no_target(format!(

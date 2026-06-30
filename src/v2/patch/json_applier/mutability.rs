@@ -8,7 +8,7 @@ use crate::v2::{
 };
 
 use super::schema_lookup::{
-    attribute_for_patch_path, attribute_for_scim_path, values_at_patch_path,
+    attribute_for_patch_path, attribute_for_scim_path, values_at_patch_path, values_at_scim_path,
 };
 
 pub(super) fn ensure_mutable_path(
@@ -39,7 +39,8 @@ pub(super) fn ensure_mutable_path(
                 )));
             }
             Mutability::Immutable
-                if !matches!(op, PatchOp::Add) || values_at_patch_path(target, path).is_some() =>
+                if !matches!(op, PatchOp::Add)
+                    || values_at_patch_path(target, Some(registry), path)?.is_some() =>
             {
                 return Err(ScimError::mutability(format!(
                     "{} is immutable and cannot be modified by PATCH",
@@ -76,10 +77,7 @@ pub(super) fn ensure_mutable_object_entry(
         for attribute_name in object.keys() {
             let path = ScimPath::parse(&format!("{key}:{attribute_name}"))?;
             let attribute = attribute_for_scim_path(target, registry, &path)?;
-            let exists = target
-                .get(key)
-                .and_then(Value::as_object)
-                .is_some_and(|extension| extension.contains_key(attribute_name));
+            let exists = values_at_scim_path(target, Some(registry), &path)?.is_some();
             enforce_attribute_mutability(attribute, path.as_str(), op, exists)?;
         }
         return Ok(());
