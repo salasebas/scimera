@@ -3,7 +3,7 @@
 use crate::v2::{
     group,
     schema::{AttributeType, Mutability, Returned, Schema, SchemaAttribute},
-    user, Group, SchemaRegistry, ScimError, User,
+    user, Group, SchemaRegistry, ScimError, User, CORE_USER_SCHEMA,
 };
 
 /// Validation mode.
@@ -92,6 +92,7 @@ impl<'a> Validator<'a> {
         operation: ResourceOperation,
     ) -> Result<(), ScimError> {
         self.validate_user(value)?;
+        validate_user_operation_constraints(value, operation)?;
         let value = serde_json::to_value(value)
             .map_err(|error| ScimError::internal(format!("failed to serialize user: {error}")))?;
         self.validate_operation_constraints(&value, operation)
@@ -261,6 +262,23 @@ impl<'a> Validator<'a> {
             }
         }
         Ok(())
+    }
+}
+
+fn validate_user_operation_constraints(
+    value: &User,
+    operation: ResourceOperation,
+) -> Result<(), ScimError> {
+    match operation {
+        ResourceOperation::CreateRequest | ResourceOperation::ReplaceRequest => Ok(()),
+        ResourceOperation::PatchResult | ResourceOperation::Response => {
+            if value.password.is_some() {
+                return Err(ScimError::sensitive(format!(
+                    "{CORE_USER_SCHEMA}.password must not be returned in a {operation:?}"
+                )));
+            }
+            Ok(())
+        }
     }
 }
 
