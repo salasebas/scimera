@@ -2,7 +2,7 @@
 
 use crate::v2::{
     group,
-    schema::{AttributeType, Schema, SchemaAttribute},
+    schema::{AttributeType, Mutability, Returned, Schema, SchemaAttribute},
     user, Group, SchemaRegistry, ScimError, User,
 };
 
@@ -15,6 +15,19 @@ pub enum ValidationMode {
     Strict,
     /// Use a compatibility profile.
     Compatibility(crate::v2::CompatibilityProfile),
+}
+
+/// Boundary-specific resource validation context.
+#[derive(Debug, Clone, Copy, Eq, PartialEq)]
+pub enum ResourceOperation {
+    /// Client resource body submitted to create a resource.
+    CreateRequest,
+    /// Client resource body submitted to replace a resource.
+    ReplaceRequest,
+    /// Resource after applying a PATCH request.
+    PatchResult,
+    /// Resource being returned to a SCIM client.
+    Response,
 }
 
 /// Validator bound to a [`SchemaRegistry`].
@@ -72,6 +85,18 @@ impl<'a> Validator<'a> {
         self.validate_resource(&value)
     }
 
+    /// Validates a user resource for a specific request/response boundary.
+    pub fn validate_user_for_operation(
+        &self,
+        value: &User,
+        operation: ResourceOperation,
+    ) -> Result<(), ScimError> {
+        self.validate_user(value)?;
+        let value = serde_json::to_value(value)
+            .map_err(|error| ScimError::internal(format!("failed to serialize user: {error}")))?;
+        self.validate_operation_constraints(&value, operation)
+    }
+
     /// Validates a group resource.
     pub fn validate_group(&self, value: &Group) -> Result<(), ScimError> {
         self.validate_schemas(&value.schemas)?;
@@ -89,6 +114,18 @@ impl<'a> Validator<'a> {
         let value = serde_json::to_value(value)
             .map_err(|error| ScimError::internal(format!("failed to serialize group: {error}")))?;
         self.validate_resource(&value)
+    }
+
+    /// Validates a group resource for a specific request/response boundary.
+    pub fn validate_group_for_operation(
+        &self,
+        value: &Group,
+        operation: ResourceOperation,
+    ) -> Result<(), ScimError> {
+        self.validate_group(value)?;
+        let value = serde_json::to_value(value)
+            .map_err(|error| ScimError::internal(format!("failed to serialize group: {error}")))?;
+        self.validate_operation_constraints(&value, operation)
     }
 
     /// Validates a generic JSON resource by inspecting its schemas array.
@@ -172,6 +209,16 @@ impl<'a> Validator<'a> {
         Ok(())
     }
 
+    /// Validates a generic JSON resource for a specific request/response boundary.
+    pub fn validate_resource_for_operation(
+        &self,
+        value: &serde_json::Value,
+        operation: ResourceOperation,
+    ) -> Result<(), ScimError> {
+        self.validate_resource(value)?;
+        self.validate_operation_constraints(value, operation)
+    }
+
     fn validate_schemas(&self, schemas: &[String]) -> Result<(), ScimError> {
         if matches!(self.mode, ValidationMode::Strict) && schemas.is_empty() {
             return Err(ScimError::invalid_value("schemas array is required"));
@@ -191,6 +238,138 @@ impl<'a> Validator<'a> {
         }
         Ok(())
     }
+
+    fn validate_operation_constraints(
+        &self,
+        value: &serde_json::Value,
+        operation: ResourceOperation,
+    ) -> Result<(), ScimError> {
+        let resource = value
+            .as_object()
+            .ok_or_else(|| ScimError::invalid_value("resource must be a JSON object"))?;
+        let schema_ids = resource_schema_ids(value)?;
+
+        for schema_id in schema_ids {
+            let schema = self
+                .registry
+                .get(schema_id)
+                .ok_or_else(|| ScimError::invalid_value(format!("unknown schema: {schema_id}")))?;
+            if is_top_level_resource_schema(self.registry, schema_id) {
+                validate_schema_operation_object(schema, value, schema_id, operation)?;
+            } else if let Some(extension_value) = resource.get(schema_id) {
+                validate_schema_operation_object(schema, extension_value, schema_id, operation)?;
+            }
+        }
+        Ok(())
+    }
+}
+
+fn resource_schema_ids(value: &serde_json::Value) -> Result<Vec<&str>, ScimError> {
+    let schemas = value
+        .get("schemas")
+        .and_then(serde_json::Value::as_array)
+        .ok_or_else(|| ScimError::invalid_value("resource schemas array is required"))?;
+    schemas
+        .iter()
+        .map(|schema| {
+            schema
+                .as_str()
+                .ok_or_else(|| ScimError::invalid_value("schemas entries must be strings"))
+        })
+        .collect()
+}
+
+fn validate_schema_operation_object(
+    schema: &Schema,
+    value: &serde_json::Value,
+    schema_id: &str,
+    operation: ResourceOperation,
+) -> Result<(), ScimError> {
+    let object = value.as_object().ok_or_else(|| {
+        ScimError::invalid_value(format!("schema {schema_id} must validate a JSON object"))
+    })?;
+
+    for attribute in &schema.attributes {
+        let Some(value) = object.get(&attribute.name).filter(|value| !value.is_null()) else {
+            continue;
+        };
+        validate_attribute_for_operation(
+            attribute,
+            value,
+            &format!("{schema_id}.{}", attribute.name),
+            operation,
+        )?;
+    }
+    Ok(())
+}
+
+fn validate_attribute_for_operation(
+    attribute: &SchemaAttribute,
+    value: &serde_json::Value,
+    path: &str,
+    operation: ResourceOperation,
+) -> Result<(), ScimError> {
+    match operation {
+        ResourceOperation::CreateRequest | ResourceOperation::ReplaceRequest => {
+            if attribute.mutability == Mutability::ReadOnly {
+                return Err(ScimError::mutability(format!(
+                    "{path} is readOnly and cannot be supplied in a {operation:?}"
+                )));
+            }
+        }
+        ResourceOperation::PatchResult | ResourceOperation::Response => {
+            if attribute.mutability == Mutability::WriteOnly
+                || attribute.returned == Returned::Never
+            {
+                return Err(ScimError::sensitive(format!(
+                    "{path} must not be returned in a {operation:?}"
+                )));
+            }
+        }
+    }
+
+    if attribute.attribute_type != AttributeType::Complex {
+        return Ok(());
+    }
+
+    if attribute.multi_valued {
+        let Some(values) = value.as_array() else {
+            return Ok(());
+        };
+        for item in values {
+            validate_complex_attribute_for_operation(attribute, item, path, operation)?;
+        }
+    } else {
+        validate_complex_attribute_for_operation(attribute, value, path, operation)?;
+    }
+    Ok(())
+}
+
+fn validate_complex_attribute_for_operation(
+    attribute: &SchemaAttribute,
+    value: &serde_json::Value,
+    path: &str,
+    operation: ResourceOperation,
+) -> Result<(), ScimError> {
+    let Some(object) = value.as_object() else {
+        return Ok(());
+    };
+
+    for sub_attribute in &attribute.sub_attributes {
+        let Some(value) = object
+            .get(&sub_attribute.name)
+            .filter(|value| !value.is_null())
+        else {
+            continue;
+        };
+        validate_attribute_for_operation(
+            sub_attribute,
+            value,
+            &format!("{path}.{}", sub_attribute.name),
+            operation,
+        )?;
+    }
+    Ok(())
 }
 
 fn validate_schema_set(registry: &SchemaRegistry, schema_ids: &[&str]) -> Result<(), ScimError> {

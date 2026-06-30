@@ -25,6 +25,7 @@ Status values:
 | Validation | Binary values | IMPLEMENTED | YES | YES | Schema validation rejects malformed base64/base64url binary values such as `x509Certificates[].value` |
 | Validation | Primary uniqueness | IMPLEMENTED | YES | YES | Multi-valued primary count checked; schema-aware PATCH normalizes old sibling primary flags when setting a new primary |
 | Validation | Email identity policy | IMPLEMENTED | YES | YES | Opt-in provisioning helper; not enforced by core SCIM validation |
+| Validation | Operation-aware resources | IMPLEMENTED | YES | YES | `ResourceOperation` entry points reject readOnly create/replace inputs and writeOnly or `returned: never` response/PATCH-result leakage without changing structural validation |
 | Filter | Lexer | IMPLEMENTED | YES | YES | Bounded input, decimal number literals, and strict JSON string literal escapes |
 | Filter | Parser | IMPLEMENTED | YES | YES | Operators, groups, parenthesized `not`, value paths, schema-qualified paths, and one-level SCIM attrPath enforcement |
 | Filter | Evaluator | IMPLEMENTED | YES | YES | JSON/User/Group plus registry-aware `caseExact`, `dateTime`, decimal/integer/binary/reference literal validation, presence/null semantics, operator/literal type validation, unknown-path rejection, strict registered resource `schemas`, and nested value-path metadata |

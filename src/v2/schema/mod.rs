@@ -20,7 +20,7 @@ pub use service_provider_config::{
     ServiceProviderConfigBuilder, Supported,
 };
 pub use uniqueness::Uniqueness;
-pub use validation::{ValidationMode, Validator};
+pub use validation::{ResourceOperation, ValidationMode, Validator};
 
 /// SCIM schema document.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]

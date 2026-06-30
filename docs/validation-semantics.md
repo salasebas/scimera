@@ -5,6 +5,19 @@ attributes currently modeled by the registry. Lax mode accepts common partial
 payloads while still rejecting structurally unsafe data, such as unknown
 registered extension URNs during resource validation.
 
+Structural validation answers whether a resource matches registered SCIM schema
+metadata. Operation-aware validation answers whether a payload is appropriate at
+a specific request or response boundary. `ResourceOperation::CreateRequest` and
+`ResourceOperation::ReplaceRequest` reject supplied `readOnly` attributes such
+as `id`, `meta`, and `groups`. `ResourceOperation::Response` and
+`ResourceOperation::PatchResult` reject `writeOnly` or `returned: never`
+attributes such as `password` before a resource is sent to a client.
+
+Adapters should use operation-aware response validation before returning
+resources assembled from storage, especially when custom extensions may include
+passwords, tokens, secrets, or other sensitive attributes. Auth, authorization,
+tenant isolation, and storage-backed uniqueness remain adapter responsibilities.
+
 The registry validates provided JSON attributes against schema metadata:
 primitive type, complex sub-attributes, multi-valued arrays, canonical values,
 base64-encoded binary values, RFC3339 date-time fields, primary uniqueness in

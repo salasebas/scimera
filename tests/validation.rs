@@ -1,8 +1,25 @@
 use scim_rs::v2::{
-    canonical_email_identity, is_usable_email_address, validate_email_identity, AttributeType,
-    ResourceType, Schema, SchemaAttribute, SchemaRegistry, ScimType, User, ValidationMode,
-    CORE_GROUP_SCHEMA, CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA, RESOURCE_TYPE_SCHEMA,
+    canonical_email_identity, is_usable_email_address,
+    schema::{Mutability, Returned},
+    validate_email_identity, AttributeType, Group, ResourceOperation, ResourceType, Schema,
+    SchemaAttribute, SchemaRegistry, ScimType, User, ValidationMode, CORE_GROUP_SCHEMA,
+    CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA, RESOURCE_TYPE_SCHEMA,
 };
+
+fn user_resource_with(
+    name: &str,
+    value: serde_json::Value,
+) -> Result<serde_json::Value, Box<dyn std::error::Error>> {
+    let mut resource = serde_json::json!({
+        "schemas": [CORE_USER_SCHEMA],
+        "userName": "sebas@example.com"
+    });
+    resource
+        .as_object_mut()
+        .ok_or_else(|| std::io::Error::other("expected user resource object"))?
+        .insert(name.to_owned(), value);
+    Ok(resource)
+}
 
 #[test]
 fn strict_validation_requires_user_name() -> Result<(), Box<dyn std::error::Error>> {
@@ -416,6 +433,165 @@ fn generic_validation_validates_custom_extension_schema() -> Result<(), Box<dyn 
         .validate_resource(&invalid)
         .is_err());
 
+    Ok(())
+}
+
+#[test]
+fn response_operation_validation_rejects_user_password() -> Result<(), Box<dyn std::error::Error>> {
+    let resource = serde_json::json!({
+        "schemas": [CORE_USER_SCHEMA],
+        "userName": "sebas@example.com",
+        "password": "secret"
+    });
+    let registry = SchemaRegistry::scim_v2();
+    let error = registry
+        .validator()
+        .validate_resource_for_operation(&resource, ResourceOperation::Response)
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected sensitive response error"))?;
+
+    assert_eq!(error.scim_type(), Some(ScimType::Sensitive));
+    assert!(error.detail().contains("password"));
+
+    let user: User = serde_json::from_value(resource)?;
+    let error = registry
+        .validator()
+        .validate_user_for_operation(&user, ResourceOperation::Response)
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected sensitive user response error"))?;
+    assert_eq!(error.scim_type(), Some(ScimType::Sensitive));
+    Ok(())
+}
+
+#[test]
+fn patch_result_operation_validation_rejects_write_only_password(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let resource = serde_json::json!({
+        "schemas": [CORE_USER_SCHEMA],
+        "userName": "sebas@example.com",
+        "password": "secret"
+    });
+    let error = SchemaRegistry::scim_v2()
+        .validator()
+        .validate_resource_for_operation(&resource, ResourceOperation::PatchResult)
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected sensitive patch result error"))?;
+
+    assert_eq!(error.scim_type(), Some(ScimType::Sensitive));
+    assert!(error.detail().contains("password"));
+    Ok(())
+}
+
+#[test]
+fn response_operation_validation_rejects_sensitive_extension_metadata(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let mut registry = SchemaRegistry::scim_v2();
+    let urn = "urn:example:params:scim:schemas:extension:secret:2.0:User";
+    registry.register_extension(
+        Schema::builder(urn)
+            .schema_attribute(
+                SchemaAttribute::builder("secretCode", AttributeType::String)
+                    .returned(Returned::Never)
+                    .build(),
+            )
+            .schema_attribute(
+                SchemaAttribute::builder("apiToken", AttributeType::String)
+                    .mutability(Mutability::WriteOnly)
+                    .build(),
+            )
+            .build()?,
+    )?;
+
+    for (attribute, value) in [
+        ("secretCode", serde_json::json!("hidden")),
+        ("apiToken", serde_json::json!("token")),
+    ] {
+        let resource = serde_json::json!({
+            "schemas": [CORE_USER_SCHEMA, urn],
+            "userName": "sebas@example.com",
+            urn: {
+                attribute: value
+            }
+        });
+        let error = registry
+            .validator()
+            .validate_resource_for_operation(&resource, ResourceOperation::Response)
+            .err()
+            .ok_or_else(|| std::io::Error::other("expected sensitive extension error"))?;
+
+        assert_eq!(error.scim_type(), Some(ScimType::Sensitive));
+        assert!(error.detail().contains(attribute));
+    }
+    Ok(())
+}
+
+#[test]
+fn create_and_replace_operation_validation_reject_read_only_user_attributes(
+) -> Result<(), Box<dyn std::error::Error>> {
+    for operation in [
+        ResourceOperation::CreateRequest,
+        ResourceOperation::ReplaceRequest,
+    ] {
+        for (attribute, value) in [
+            ("id", serde_json::json!("usr_123")),
+            (
+                "meta",
+                serde_json::json!({
+                    "resourceType": "User"
+                }),
+            ),
+            (
+                "groups",
+                serde_json::json!([
+                    {
+                        "value": "grp_123",
+                        "type": "direct"
+                    }
+                ]),
+            ),
+        ] {
+            let resource = user_resource_with(attribute, value)?;
+            let error = SchemaRegistry::scim_v2()
+                .validator()
+                .validate_resource_for_operation(&resource, operation)
+                .err()
+                .ok_or_else(|| std::io::Error::other("expected readOnly operation error"))?;
+
+            assert_eq!(error.scim_type(), Some(ScimType::Mutability));
+            assert!(error.detail().contains(attribute));
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn typed_group_operation_validation_rejects_read_only_create_id(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let group: Group = serde_json::from_value(serde_json::json!({
+        "schemas": [CORE_GROUP_SCHEMA],
+        "id": "grp_123",
+        "displayName": "Admins"
+    }))?;
+    let error = SchemaRegistry::scim_v2()
+        .validator()
+        .validate_group_for_operation(&group, ResourceOperation::CreateRequest)
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected group readOnly operation error"))?;
+
+    assert_eq!(error.scim_type(), Some(ScimType::Mutability));
+    assert!(error.detail().contains("id"));
+    Ok(())
+}
+
+#[test]
+fn structural_validation_accepts_rfc_response_server_managed_fields(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let resource: serde_json::Value =
+        serde_json::from_str(include_str!("../fixtures/rfc7643/user.json"))?;
+
+    SchemaRegistry::scim_v2()
+        .validator()
+        .validate_resource(&resource)?;
     Ok(())
 }
 

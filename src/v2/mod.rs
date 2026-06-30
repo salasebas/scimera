@@ -39,7 +39,7 @@ pub use resource::{
     AnyResource, ExternalId, Meta, ResourceKind, ResourceTypeName, SchemaUrn, ScimDateTime, ScimId,
 };
 pub use schema::{
-    AttributeType, AuthenticationScheme, BulkConfig, FilterConfig, ResourceType,
+    AttributeType, AuthenticationScheme, BulkConfig, FilterConfig, ResourceOperation, ResourceType,
     ResourceTypeExtension, Schema, SchemaAttribute, SchemaRegistry, ServiceProviderConfig,
     ServiceProviderConfigBuilder, Supported, ValidationMode,
 };
