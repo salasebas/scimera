@@ -40,9 +40,11 @@ impl ListQuery {
         let mut query = Self::default();
         for (key, value) in pairs {
             match key {
-                "attributes" => query.attributes = parse_path_list(value),
-                "excludedAttributes" => query.excluded_attributes = parse_path_list(value),
-                "filter" => query.filter = Some(Filter::parse(value)?),
+                "attributes" => query.attributes = parse_path_list(value, limits)?,
+                "excludedAttributes" => {
+                    query.excluded_attributes = parse_path_list(value, limits)?;
+                }
+                "filter" => query.filter = Some(Filter::parse_with_limits(value, limits)?),
                 "sortBy" => query.sort_by = Some(value.to_owned()),
                 "sortOrder" => {
                     query.sort_order = Some(parse_sort_order(value)?);
@@ -152,9 +154,11 @@ impl TolerantListQuery {
         let mut query = Self::default();
         for (key, value) in pairs {
             match key {
-                "attributes" => query.attributes = parse_path_list(value),
-                "excludedAttributes" => query.excluded_attributes = parse_path_list(value),
-                "filter" => query.filter = Some(MaybeFilter::parse(value)),
+                "attributes" => query.attributes = parse_path_list(value, limits)?,
+                "excludedAttributes" => {
+                    query.excluded_attributes = parse_path_list(value, limits)?;
+                }
+                "filter" => query.filter = Some(MaybeFilter::parse_with_limits(value, limits)),
                 "sortBy" => query.sort_by = Some(value.to_owned()),
                 "sortOrder" => {
                     query.sort_order = Some(parse_sort_order(value)?);
@@ -255,13 +259,19 @@ impl TryFrom<TolerantListQuery> for ListQuery {
     }
 }
 
-fn parse_path_list(value: &str) -> Vec<String> {
-    value
-        .split(',')
-        .map(str::trim)
-        .filter(|value| !value.is_empty())
-        .map(ToOwned::to_owned)
-        .collect()
+fn parse_path_list(value: &str, limits: ScimLimits) -> Result<Vec<String>, ScimError> {
+    let mut paths = Vec::new();
+    for item in value.split(',') {
+        let item = item.trim();
+        if item.is_empty() {
+            continue;
+        }
+        if paths.len() == limits.max_projection_paths {
+            return Err(ScimError::too_many("projection path limit exceeded"));
+        }
+        paths.push(item.to_owned());
+    }
+    Ok(paths)
 }
 
 fn parse_sort_order(value: &str) -> Result<SortOrder, ScimError> {

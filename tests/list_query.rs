@@ -29,6 +29,22 @@ fn parses_list_query_pairs() -> Result<(), Box<dyn std::error::Error>> {
 }
 
 #[test]
+fn list_query_rejects_projection_path_overflow_during_parse(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let limits = ScimLimits {
+        max_projection_paths: 2,
+        ..ScimLimits::default()
+    };
+    let error =
+        ListQuery::from_pairs_with_limits([("attributes", "userName,emails,displayName")], limits)
+            .err()
+            .ok_or_else(|| std::io::Error::other("expected projection path limit error"))?;
+
+    assert_eq!(error.scim_type(), Some(ScimType::TooMany));
+    Ok(())
+}
+
+#[test]
 fn rejects_zero_start_index() {
     let result = ListQuery::from_pairs([("startIndex", "0")]);
     assert!(result.is_err());

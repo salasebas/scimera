@@ -78,6 +78,15 @@ impl MaybeFilter {
         }
     }
 
+    /// Parses a wire filter string with explicit limits.
+    #[must_use]
+    pub fn parse_with_limits(raw: &str, limits: crate::v2::ScimLimits) -> Self {
+        match Filter::parse_with_limits(raw, limits) {
+            Ok(filter) => Self::Valid(filter),
+            Err(error) => Self::Invalid(InvalidFilter::new(raw, error)),
+        }
+    }
+
     /// Returns the valid filter, when parsing succeeded.
     #[must_use]
     pub fn as_filter(&self) -> Option<&Filter> {

@@ -1,6 +1,6 @@
 //! Framework-neutral request normalization.
 
-use crate::v2::{ListQuery, ScimError};
+use crate::v2::{ListQuery, ScimError, ScimLimits};
 
 /// HTTP methods relevant to SCIM request classification.
 #[derive(Debug, Clone, Copy, Eq, PartialEq, Hash)]
@@ -101,12 +101,22 @@ impl ScimHttpRequest {
         path: impl Into<String>,
         query: Option<String>,
     ) -> Result<Self, ScimError> {
+        Self::from_parts_with_limits(method, path, query, ScimLimits::default())
+    }
+
+    /// Parses method, path, and optional query string with explicit input limits.
+    pub fn from_parts_with_limits(
+        method: ScimHttpMethod,
+        path: impl Into<String>,
+        query: Option<String>,
+        limits: ScimLimits,
+    ) -> Result<Self, ScimError> {
         let path = path.into();
         validate_path_and_query(&path, query.as_deref())?;
         let target = parse_target(&path)?;
         let list_query = match (method, &target, query.as_deref()) {
             (ScimHttpMethod::Get, ScimRequestTarget::Collection(_), Some(query)) => {
-                Some(parse_list_query(query)?)
+                Some(parse_list_query(query, limits)?)
             }
             (ScimHttpMethod::Get, ScimRequestTarget::Collection(_), None) => {
                 Some(ListQuery::default())
@@ -249,10 +259,10 @@ fn parse_target(path: &str) -> Result<ScimRequestTarget, ScimError> {
     }
 }
 
-fn parse_list_query(query: &str) -> Result<ListQuery, ScimError> {
+fn parse_list_query(query: &str, limits: ScimLimits) -> Result<ListQuery, ScimError> {
     let pairs = query
         .split('&')
         .filter(|pair| !pair.is_empty())
         .map(|pair| pair.split_once('=').unwrap_or((pair, "")));
-    ListQuery::from_pairs(pairs)
+    ListQuery::from_pairs_with_limits(pairs, limits)
 }

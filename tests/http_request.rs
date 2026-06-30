@@ -5,7 +5,7 @@ use scim_rs::v2::{
         validate_request_content_type, validate_scim_accept, validate_scim_json_content_type,
         ScimHttpMethod, ScimHttpRequest, ScimRequestTarget, ScimResourceEndpoint,
     },
-    ScimType,
+    ScimLimits, ScimType,
 };
 
 #[test]
@@ -24,6 +24,23 @@ fn parses_collection_get_with_list_query() -> Result<(), Box<dyn std::error::Err
     assert_eq!(list_query.attributes, ["userName", "emails"]);
     assert_eq!(list_query.start_index, Some(2));
     assert_eq!(list_query.count, Some(10));
+    Ok(())
+}
+
+#[test]
+fn rejects_too_many_projection_paths_during_collection_get_parse(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let attributes = (0..=ScimLimits::default().max_projection_paths)
+        .map(|index| format!("attr{index}"))
+        .collect::<Vec<_>>()
+        .join(",");
+    let query = format!("attributes={attributes}");
+
+    let error = ScimHttpRequest::from_parts(ScimHttpMethod::Get, "/Users", Some(query))
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected projection path limit error"))?;
+
+    assert_eq!(error.scim_type(), Some(ScimType::TooMany));
     Ok(())
 }
 
