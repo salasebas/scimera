@@ -52,6 +52,14 @@ For feature boundaries, also check:
 cargo check -p scim-rs --no-default-features
 ```
 
+For PR/release gates that should match CI optional-feature coverage, also run:
+
+```bash
+cargo test --all-features
+cargo test --examples --all-features
+cargo doc --all-features --no-deps
+```
+
 If `cargo-nextest` is not installed, install it with
 `cargo install --locked cargo-nextest`, or use `cargo test` as a fallback and
 say so in the final note.

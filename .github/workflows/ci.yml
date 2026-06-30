@@ -83,8 +83,10 @@ jobs:
       - uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8 # stable
       - uses: Swatinem/rust-cache@e18b497796c12c097a38f9edb9d0641fb99eee32 # v2
       - uses: taiki-e/install-action@cfdc41eb4dcb5a6d098e06c87a1e91076b799307 # nextest
-      - run: cargo nextest run -p ${{ matrix.package }}
-      - run: cargo test -p ${{ matrix.package }} --doc
+      - run: cargo nextest run -p ${{ matrix.package }} --all-features
+      - run: cargo test -p ${{ matrix.package }} --doc --all-features
+      - run: cargo test --examples --all-features
+      - run: cargo doc --all-features --no-deps
 
   ci:
     name: CI

@@ -20,6 +20,9 @@ opening a pull request:
 cargo fmt --all --check
 cargo clippy --workspace --all-targets --all-features -- -D warnings
 cargo test --workspace --all-targets --all-features
+cargo test --all-features
+cargo test --examples --all-features
+cargo doc --all-features --no-deps
 ```
 
 `unwrap_used`, `expect_used`, and `panic` are workspace `warn` lints, so under
