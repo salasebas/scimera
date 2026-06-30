@@ -1,6 +1,6 @@
 //! Group builder.
 
-use crate::v2::{group::Member, Group, ScimError};
+use crate::v2::{group::Member, ExternalId, Group, ScimError, ScimId};
 
 /// Builder for [`Group`].
 #[derive(Debug, Default)]
@@ -11,14 +11,14 @@ pub struct GroupBuilder {
 impl GroupBuilder {
     /// Sets the id.
     #[must_use]
-    pub fn id(mut self, id: impl Into<String>) -> Self {
+    pub fn id(mut self, id: impl Into<ScimId>) -> Self {
         self.group.id = Some(id.into());
         self
     }
 
     /// Sets the external id.
     #[must_use]
-    pub fn external_id(mut self, external_id: impl Into<String>) -> Self {
+    pub fn external_id(mut self, external_id: impl Into<ExternalId>) -> Self {
         self.group.external_id = Some(external_id.into());
         self
     }
@@ -32,7 +32,7 @@ impl GroupBuilder {
 
     /// Adds a member by value.
     #[must_use]
-    pub fn member(mut self, value: impl Into<String>) -> Self {
+    pub fn member(mut self, value: impl Into<ScimId>) -> Self {
         self.group.members.push(Member {
             value: Some(value.into()),
             ref_: None,

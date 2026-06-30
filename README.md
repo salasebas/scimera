@@ -8,7 +8,7 @@ authenticate requests, or require a web framework.
 It provides the protocol pieces needed to build SCIM integrations:
 
 - SCIM User, Group, EnterpriseUser, Schema, ResourceType, and ServiceProviderConfig models
-- serde JSON support
+- typed SCIM identifiers, typed EnterpriseUser access, and serde JSON support
 - schema-driven validation
 - SCIM filter parser, evaluator, and query compiler
 - PATCH parser and schema-aware JSON/typed PATCH applier
@@ -46,7 +46,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let filter = Filter::parse(r#"active eq true and userName co "@example.com""#)?;
     assert!(filter.evaluate_user(&user)?);
 
-    let patch: PatchRequest = serde_json::from_value(serde_json::json!({
+    let patch = PatchRequest::from_json_value(serde_json::json!({
         "schemas": ["urn:ietf:params:scim:api:messages:2.0:PatchOp"],
         "Operations": [
             {"op": "replace", "path": "userName", "value": "new@example.com"}

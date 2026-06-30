@@ -4,11 +4,12 @@ use indexmap::IndexMap;
 
 use crate::v2::{
     constants::{CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA},
+    enterprise_user::EnterpriseUser,
     user::{
         Address, Email, Entitlement, Im, Name, PhoneNumber, Photo, Role, UserBuilder,
         X509Certificate,
     },
-    Meta,
+    ExternalId, Meta, ScimId,
 };
 
 /// User group membership reference returned on User resources.
@@ -17,7 +18,7 @@ use crate::v2::{
 pub struct GroupMembership {
     /// Group identifier.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub value: Option<String>,
+    pub value: Option<ScimId>,
     /// Reference URI.
     #[serde(rename = "$ref", skip_serializing_if = "Option::is_none")]
     pub ref_: Option<String>,
@@ -37,10 +38,10 @@ pub struct User {
     pub schemas: Vec<String>,
     /// Server-assigned identifier.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub id: Option<String>,
+    pub id: Option<ScimId>,
     /// Client-assigned external id.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub external_id: Option<String>,
+    pub external_id: Option<ExternalId>,
     /// User name.
     #[serde(rename = "userName", skip_serializing_if = "Option::is_none")]
     pub user_name: Option<String>,
@@ -111,8 +112,19 @@ pub struct User {
     /// Resource metadata.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub meta: Option<Meta>,
-    /// Extension containers and unknown top-level fields.
-    #[serde(flatten, default, skip_serializing_if = "IndexMap::is_empty")]
+    /// Standard EnterpriseUser extension.
+    #[serde(
+        rename = "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub enterprise_user: Option<EnterpriseUser>,
+    /// Custom extension containers and unknown top-level fields.
+    #[serde(
+        flatten,
+        default,
+        serialize_with = "serialize_custom_extensions",
+        skip_serializing_if = "custom_extensions_is_empty"
+    )]
     pub extensions: IndexMap<String, serde_json::Value>,
 }
 
@@ -144,6 +156,7 @@ impl Default for User {
             roles: Vec::new(),
             x509_certificates: Vec::new(),
             meta: None,
+            enterprise_user: None,
             extensions: IndexMap::new(),
         }
     }
@@ -156,10 +169,41 @@ impl User {
         UserBuilder::default()
     }
 
+    /// Parses a User from a JSON string without running schema validation.
+    pub fn from_json_str(input: &str) -> Result<Self, crate::v2::ScimError> {
+        crate::v2::resource::json::from_json_str(input)
+    }
+
+    /// Parses a User from JSON bytes without running schema validation.
+    pub fn from_json_slice(input: &[u8]) -> Result<Self, crate::v2::ScimError> {
+        crate::v2::resource::json::from_json_slice(input)
+    }
+
+    /// Parses a User from a JSON value without running schema validation.
+    pub fn from_json_value(value: serde_json::Value) -> Result<Self, crate::v2::ScimError> {
+        crate::v2::resource::json::from_json_value(value)
+    }
+
+    /// Serializes this User to a JSON string.
+    pub fn to_json_string(&self) -> Result<String, crate::v2::ScimError> {
+        crate::v2::resource::json::to_json_string(self)
+    }
+
+    /// Serializes this User to a JSON value.
+    pub fn to_json_value(&self) -> Result<serde_json::Value, crate::v2::ScimError> {
+        crate::v2::resource::json::to_json_value(self)
+    }
+
     /// Returns the user id.
     #[must_use]
     pub fn id(&self) -> Option<&str> {
-        self.id.as_deref()
+        self.id.as_ref().map(ScimId::as_str)
+    }
+
+    /// Returns the externalId attribute.
+    #[must_use]
+    pub fn external_id(&self) -> Option<&str> {
+        self.external_id.as_ref().map(ExternalId::as_str)
     }
 
     /// Returns the userName attribute.
@@ -175,6 +219,15 @@ impl User {
         value: serde_json::Value,
     ) -> Result<(), crate::v2::ScimError> {
         let urn = urn.into();
+        if urn == ENTERPRISE_USER_SCHEMA {
+            let extension = serde_json::from_value(value).map_err(|error| {
+                crate::v2::ScimError::invalid_value(format!(
+                    "invalid EnterpriseUser extension: {error}"
+                ))
+            })?;
+            self.set_enterprise_user(extension);
+            return Ok(());
+        }
         if !self.schemas.iter().any(|schema| schema == &urn) {
             self.schemas.push(urn.clone());
         }
@@ -183,18 +236,61 @@ impl User {
     }
 
     /// Returns the standard EnterpriseUser extension when present.
-    pub fn enterprise_user(
-        &self,
-    ) -> Result<Option<crate::v2::enterprise_user::EnterpriseUser>, crate::v2::ScimError> {
-        self.extensions
-            .get(ENTERPRISE_USER_SCHEMA)
-            .map(|value| {
-                serde_json::from_value(value.clone()).map_err(|error| {
-                    crate::v2::ScimError::invalid_value(format!(
-                        "invalid EnterpriseUser extension: {error}"
-                    ))
-                })
-            })
-            .transpose()
+    #[must_use]
+    pub fn enterprise_user(&self) -> Option<&EnterpriseUser> {
+        self.enterprise_user.as_ref()
     }
+
+    /// Returns a mutable standard EnterpriseUser extension when present.
+    #[must_use]
+    pub fn enterprise_user_mut(&mut self) -> Option<&mut EnterpriseUser> {
+        self.enterprise_user.as_mut()
+    }
+
+    /// Sets the standard EnterpriseUser extension.
+    pub fn set_enterprise_user(&mut self, extension: EnterpriseUser) {
+        let urn = ENTERPRISE_USER_SCHEMA.to_owned();
+        if !self.schemas.iter().any(|schema| schema == &urn) {
+            self.schemas.push(urn);
+        }
+        self.enterprise_user = Some(extension);
+        self.extensions.shift_remove(ENTERPRISE_USER_SCHEMA);
+    }
+
+    /// Removes the standard EnterpriseUser extension.
+    pub fn clear_enterprise_user(&mut self) {
+        self.enterprise_user = None;
+        self.extensions.shift_remove(ENTERPRISE_USER_SCHEMA);
+        self.schemas
+            .retain(|schema| schema != ENTERPRISE_USER_SCHEMA);
+    }
+}
+
+fn custom_extensions_is_empty(extensions: &IndexMap<String, serde_json::Value>) -> bool {
+    extensions
+        .keys()
+        .all(|schema| schema == ENTERPRISE_USER_SCHEMA)
+}
+
+fn serialize_custom_extensions<S>(
+    extensions: &IndexMap<String, serde_json::Value>,
+    serializer: S,
+) -> Result<S::Ok, S::Error>
+where
+    S: serde::Serializer,
+{
+    use serde::ser::SerializeMap;
+
+    let count = extensions
+        .keys()
+        .filter(|schema| schema.as_str() != ENTERPRISE_USER_SCHEMA)
+        .count();
+    let mut map = serializer.serialize_map(Some(count))?;
+    for (schema, value) in extensions
+        .iter()
+        .filter(|(schema, _)| schema.as_str() != ENTERPRISE_USER_SCHEMA)
+    {
+        map.serialize_entry(schema, value)?;
+    }
+    map.end()
 }

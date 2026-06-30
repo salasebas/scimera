@@ -3,7 +3,7 @@
 use crate::v2::{
     group,
     schema::{AttributeType, Mutability, Returned, Schema, SchemaAttribute},
-    user, ETag, Group, SchemaRegistry, ScimError, User, CORE_USER_SCHEMA,
+    user, ETag, Group, SchemaRegistry, ScimError, User, CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA,
 };
 
 /// Validation mode.
@@ -68,6 +68,11 @@ impl<'a> Validator<'a> {
             ));
         }
         user::validation::validate_user(value, matches!(self.mode, ValidationMode::Strict))?;
+        if value.extensions.contains_key(ENTERPRISE_USER_SCHEMA) {
+            return Err(ScimError::invalid_value(
+                "EnterpriseUser extension must use User.enterprise_user",
+            ));
+        }
         for urn in value.extensions.keys() {
             if urn.starts_with("urn:") && !self.registry.contains(urn) {
                 return Err(ScimError::invalid_value(format!(

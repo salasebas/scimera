@@ -312,6 +312,28 @@ fn strict_generic_validation_accepts_user_with_enterprise_extension(
 }
 
 #[test]
+fn typed_user_validation_rejects_raw_enterprise_extension_map(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let mut user = User::builder().user_name("sebas@example.com").build()?;
+    user.schemas.push(ENTERPRISE_USER_SCHEMA.to_owned());
+    user.extensions.insert(
+        ENTERPRISE_USER_SCHEMA.to_owned(),
+        serde_json::json!({"department": "Engineering"}),
+    );
+
+    let error = SchemaRegistry::scim_v2()
+        .validator()
+        .mode(ValidationMode::Strict)
+        .validate_user(&user)
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected raw EnterpriseUser rejection"))?;
+
+    assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
+    assert!(error.detail().contains("User.enterprise_user"));
+    Ok(())
+}
+
+#[test]
 fn strict_generic_validation_rejects_declared_extension_without_object(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let resource = serde_json::json!({

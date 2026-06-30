@@ -35,6 +35,31 @@ impl ErrorResponse {
         }
     }
 
+    /// Parses an ErrorResponse from a JSON string without running protocol validation.
+    pub fn from_json_str(input: &str) -> Result<Self, ScimError> {
+        crate::v2::resource::json::from_json_str(input)
+    }
+
+    /// Parses an ErrorResponse from JSON bytes without running protocol validation.
+    pub fn from_json_slice(input: &[u8]) -> Result<Self, ScimError> {
+        crate::v2::resource::json::from_json_slice(input)
+    }
+
+    /// Parses an ErrorResponse from a JSON value without running protocol validation.
+    pub fn from_json_value(value: serde_json::Value) -> Result<Self, ScimError> {
+        crate::v2::resource::json::from_json_value(value)
+    }
+
+    /// Serializes this ErrorResponse to a JSON string.
+    pub fn to_json_string(&self) -> Result<String, ScimError> {
+        crate::v2::resource::json::to_json_string(self)
+    }
+
+    /// Serializes this ErrorResponse to a JSON value.
+    pub fn to_json_value(&self) -> Result<serde_json::Value, ScimError> {
+        crate::v2::resource::json::to_json_value(self)
+    }
+
     /// Validates protocol-level ErrorResponse shape.
     pub fn validate(&self) -> Result<(), ScimError> {
         validate_message_schema(&self.schemas, ERROR_SCHEMA, "ErrorResponse")?;

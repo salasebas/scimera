@@ -21,6 +21,20 @@ impl ExternalId {
     }
 }
 
+impl AsRef<str> for ExternalId {
+    fn as_ref(&self) -> &str {
+        self.as_str()
+    }
+}
+
+impl std::ops::Deref for ExternalId {
+    type Target = str;
+
+    fn deref(&self) -> &Self::Target {
+        self.as_str()
+    }
+}
+
 impl From<&str> for ExternalId {
     fn from(value: &str) -> Self {
         Self::new(value)

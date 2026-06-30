@@ -402,6 +402,31 @@ impl ServiceProviderConfig {
         }
     }
 
+    /// Parses a ServiceProviderConfig from a JSON string without running validation.
+    pub fn from_json_str(input: &str) -> Result<Self, crate::v2::ScimError> {
+        crate::v2::resource::json::from_json_str(input)
+    }
+
+    /// Parses a ServiceProviderConfig from JSON bytes without running validation.
+    pub fn from_json_slice(input: &[u8]) -> Result<Self, crate::v2::ScimError> {
+        crate::v2::resource::json::from_json_slice(input)
+    }
+
+    /// Parses a ServiceProviderConfig from a JSON value without running validation.
+    pub fn from_json_value(value: serde_json::Value) -> Result<Self, crate::v2::ScimError> {
+        crate::v2::resource::json::from_json_value(value)
+    }
+
+    /// Serializes this ServiceProviderConfig to a JSON string.
+    pub fn to_json_string(&self) -> Result<String, crate::v2::ScimError> {
+        crate::v2::resource::json::to_json_string(self)
+    }
+
+    /// Serializes this ServiceProviderConfig to a JSON value.
+    pub fn to_json_value(&self) -> Result<serde_json::Value, crate::v2::ScimError> {
+        crate::v2::resource::json::to_json_value(self)
+    }
+
     /// Creates a default config whose Bulk and filter limits come from protocol limits.
     #[must_use]
     pub fn from_limits(limits: ScimLimits) -> Self {

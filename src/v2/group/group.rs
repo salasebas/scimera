@@ -2,7 +2,9 @@
 
 use indexmap::IndexMap;
 
-use crate::v2::{constants::CORE_GROUP_SCHEMA, group::GroupBuilder, group::Member, Meta};
+use crate::v2::{
+    constants::CORE_GROUP_SCHEMA, group::GroupBuilder, group::Member, ExternalId, Meta, ScimId,
+};
 
 /// SCIM 2.0 Group resource.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
@@ -12,10 +14,10 @@ pub struct Group {
     pub schemas: Vec<String>,
     /// Server-assigned identifier.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub id: Option<String>,
+    pub id: Option<ScimId>,
     /// Client-assigned external id.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub external_id: Option<String>,
+    pub external_id: Option<ExternalId>,
     /// Group display name.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub display_name: Option<String>,
@@ -51,10 +53,41 @@ impl Group {
         GroupBuilder::default()
     }
 
+    /// Parses a Group from a JSON string without running schema validation.
+    pub fn from_json_str(input: &str) -> Result<Self, crate::v2::ScimError> {
+        crate::v2::resource::json::from_json_str(input)
+    }
+
+    /// Parses a Group from JSON bytes without running schema validation.
+    pub fn from_json_slice(input: &[u8]) -> Result<Self, crate::v2::ScimError> {
+        crate::v2::resource::json::from_json_slice(input)
+    }
+
+    /// Parses a Group from a JSON value without running schema validation.
+    pub fn from_json_value(value: serde_json::Value) -> Result<Self, crate::v2::ScimError> {
+        crate::v2::resource::json::from_json_value(value)
+    }
+
+    /// Serializes this Group to a JSON string.
+    pub fn to_json_string(&self) -> Result<String, crate::v2::ScimError> {
+        crate::v2::resource::json::to_json_string(self)
+    }
+
+    /// Serializes this Group to a JSON value.
+    pub fn to_json_value(&self) -> Result<serde_json::Value, crate::v2::ScimError> {
+        crate::v2::resource::json::to_json_value(self)
+    }
+
     /// Returns the group id.
     #[must_use]
     pub fn id(&self) -> Option<&str> {
-        self.id.as_deref()
+        self.id.as_ref().map(ScimId::as_str)
+    }
+
+    /// Returns the externalId attribute.
+    #[must_use]
+    pub fn external_id(&self) -> Option<&str> {
+        self.external_id.as_ref().map(ExternalId::as_str)
     }
 
     /// Returns the displayName attribute.

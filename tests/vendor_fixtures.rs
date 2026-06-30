@@ -30,9 +30,9 @@ fn accepts_jumpcloud_full_put_fixture() -> Result<(), Box<dyn std::error::Error>
 
     assert_eq!(user.user_name(), Some("john.doe@example.com"));
     assert_eq!(
-        user.enterprise_user()?
-            .and_then(|enterprise| enterprise.department),
-        Some("C-Suite".to_owned())
+        user.enterprise_user()
+            .and_then(|enterprise| enterprise.department.as_deref()),
+        Some("C-Suite")
     );
     SchemaRegistry::scim_v2().validate_user(&user)?;
     Ok(())
@@ -83,9 +83,9 @@ fn normalizes_entra_string_primary_values() -> Result<(), Box<dyn std::error::Er
     assert_eq!(user.user_name(), Some("isaias@bode.ca"));
     assert_eq!(user.roles[0].primary, Some(true));
     assert_eq!(
-        user.enterprise_user()?
-            .and_then(|enterprise| enterprise.employee_number),
-        Some("LLQMUPKSPYGA".to_owned())
+        user.enterprise_user()
+            .and_then(|enterprise| enterprise.employee_number.as_deref()),
+        Some("LLQMUPKSPYGA")
     );
     SchemaRegistry::scim_v2()
         .validator()
@@ -182,9 +182,9 @@ fn onelogin_user_and_group_fixtures_are_rfc_shaped_no_ops() -> Result<(), Box<dy
     let user: User = serde_json::from_value(user_value)?;
     assert_eq!(user.user_name(), Some("grace.hopper@example.com"));
     assert_eq!(
-        user.enterprise_user()?
-            .and_then(|enterprise| enterprise.department),
-        Some("Research".to_owned())
+        user.enterprise_user()
+            .and_then(|enterprise| enterprise.department.as_deref()),
+        Some("Research")
     );
     SchemaRegistry::scim_v2()
         .validator()

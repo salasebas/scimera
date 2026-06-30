@@ -11,5 +11,11 @@ services, RustAuth plugins, or test suites.
 | `scim-server` | Full server library with server/storage abstractions |
 | `rustauth-scim` | RustAuth-specific plugin/adapter, routes, auth, storage mapping |
 
+The 0.2 API intentionally adopts the ergonomic pieces from `scim_v2` that fit a
+framework-neutral protocol crate: typed SCIM identifiers, direct typed
+EnterpriseUser access, and explicit model JSON helpers. It does not adopt
+generic resource ID parameters, storage traits, server routing, or provider
+authorization behavior.
+
 `scim-rs` should not grow framework routes, database abstractions, tenant
 models, provider-token storage, or RustAuth dependencies.

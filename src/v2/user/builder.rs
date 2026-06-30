@@ -3,7 +3,7 @@
 use crate::v2::{
     enterprise_user::EnterpriseUser,
     user::{Email, Name, User},
-    ScimError,
+    ExternalId, ScimError, ScimId,
 };
 
 /// Builder for [`User`].
@@ -15,14 +15,14 @@ pub struct UserBuilder {
 impl UserBuilder {
     /// Sets the id.
     #[must_use]
-    pub fn id(mut self, id: impl Into<String>) -> Self {
+    pub fn id(mut self, id: impl Into<ScimId>) -> Self {
         self.user.id = Some(id.into());
         self
     }
 
     /// Sets the external id.
     #[must_use]
-    pub fn external_id(mut self, external_id: impl Into<String>) -> Self {
+    pub fn external_id(mut self, external_id: impl Into<ExternalId>) -> Self {
         self.user.external_id = Some(external_id.into());
         self
     }
@@ -77,12 +77,7 @@ impl UserBuilder {
     /// Adds the EnterpriseUser extension.
     #[must_use]
     pub fn enterprise_user(mut self, extension: EnterpriseUser) -> Self {
-        let value = serde_json::to_value(extension).unwrap_or(serde_json::Value::Null);
-        let urn = crate::v2::ENTERPRISE_USER_SCHEMA.to_owned();
-        if !self.user.schemas.iter().any(|schema| schema == &urn) {
-            self.user.schemas.push(urn.clone());
-        }
-        self.user.extensions.insert(urn, value);
+        self.user.set_enterprise_user(extension);
         self
     }
 

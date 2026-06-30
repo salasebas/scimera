@@ -35,6 +35,31 @@ required-extension shape for services that need it.
 `ServiceProviderConfig` includes neutral builders for capability flags, Bulk
 limits, filter limits, metadata, documentation URI, and authentication schemes.
 
+## 0.2 API Migration Note
+
+The 0.2 public API keeps SCIM identifiers as string-shaped wire values but
+promotes them to SCIM newtypes instead of generic model parameters. `User`,
+`Group`, and relationship members use `ScimId` for resource IDs and
+`ExternalId` for `externalId`; builders continue to accept string inputs and
+the JSON wire shape remains unchanged. Generic caller-owned ID parameters are
+not part of this pass.
+
+EnterpriseUser remains serialized as the standard extension object
+`urn:ietf:params:scim:schemas:extension:enterprise:2.0:User`, but the User
+model exposes a canonical typed EnterpriseUser surface for callers. Dynamic
+custom extensions stay available for non-standard schemas, and the standard
+EnterpriseUser extension should not be represented twice in serialized JSON.
+
+Model JSON helpers use explicit names: `from_json_str`, `from_json_slice`,
+`from_json_value`, `to_json_string`, and `to_json_value`. These helpers only
+parse or serialize. Registry validation remains an explicit operation through
+`SchemaRegistry` or boundary-specific validation helpers.
+
+Compatibility aliases are intentionally limited to builder input ergonomics
+where they preserve wire compatibility without hiding the new typed fields.
+Callers should migrate direct field access to the newtypes and use
+`as_str()`/`to_string()` at adapter boundaries.
+
 Reference coverage includes all ten copied `scim_v2` PATCH operation fixtures
 against JSON resources and typed `User`/`Group` application, RFC7643/RFC7644
 resource and message fixtures, selected JumpCloud and Microsoft Entra payloads,

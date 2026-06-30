@@ -1,6 +1,6 @@
 use scim_rs::v2::{
-    group::Member, user::GroupMembership, EnterpriseUser, Group, User, CORE_GROUP_SCHEMA,
-    CORE_USER_SCHEMA,
+    group::Member, user::GroupMembership, EnterpriseUser, ErrorResponse, Group, PatchRequest,
+    ScimId, ScimType, User, CORE_GROUP_SCHEMA, CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA,
 };
 use serde_json::json;
 
@@ -26,10 +26,43 @@ fn user_roundtrips_with_scim_field_names() -> Result<(), Box<dyn std::error::Err
     assert_eq!(roundtrip.user_name(), Some("sebas@example.com"));
     assert_eq!(
         roundtrip
-            .enterprise_user()?
-            .and_then(|value| value.department),
-        Some("Engineering".to_owned())
+            .enterprise_user()
+            .and_then(|value| value.department.as_deref()),
+        Some("Engineering")
     );
+    Ok(())
+}
+
+#[test]
+fn user_uses_typed_ids_and_enterprise_user_storage() -> Result<(), Box<dyn std::error::Error>> {
+    let mut user = User::builder()
+        .id(ScimId::new("usr_123"))
+        .user_name("sebas@example.com")
+        .enterprise_user(EnterpriseUser::builder().department("Engineering").build())
+        .build()?;
+    user.extensions.insert(
+        ENTERPRISE_USER_SCHEMA.to_owned(),
+        json!({"department": "Shadow"}),
+    );
+
+    assert_eq!(user.id(), Some("usr_123"));
+    assert_eq!(
+        user.enterprise_user()
+            .and_then(|value| value.department.as_deref()),
+        Some("Engineering")
+    );
+
+    let value = user.to_json_value()?;
+    assert_eq!(value["id"], "usr_123");
+    assert_eq!(value[ENTERPRISE_USER_SCHEMA]["department"], "Engineering");
+    let object = value
+        .as_object()
+        .ok_or_else(|| std::io::Error::other("expected user object"))?;
+    let enterprise_keys = object
+        .keys()
+        .filter(|key| key.as_str() == ENTERPRISE_USER_SCHEMA)
+        .count();
+    assert_eq!(enterprise_keys, 1);
     Ok(())
 }
 
@@ -76,7 +109,7 @@ fn relationship_references_serialize_ref_fields() -> Result<(), Box<dyn std::err
         .user_name("sebas@example.com")
         .build()?;
     user.groups.push(GroupMembership {
-        value: Some("grp_123".to_owned()),
+        value: Some(ScimId::from("grp_123")),
         ref_: Some("https://example.com/scim/v2/Groups/grp_123".to_owned()),
         display: Some("Admins".to_owned()),
         type_: Some("direct".to_owned()),
@@ -87,7 +120,7 @@ fn relationship_references_serialize_ref_fields() -> Result<(), Box<dyn std::err
         .display_name("Admins")
         .build()?;
     group.members.push(Member {
-        value: Some("usr_123".to_owned()),
+        value: Some(ScimId::from("usr_123")),
         ref_: Some("https://example.com/scim/v2/Users/usr_123".to_owned()),
         display: Some("Sebastian".to_owned()),
         type_: Some("User".to_owned()),
@@ -121,5 +154,48 @@ fn list_response_preserves_uppercase_resources() -> Result<(), Box<dyn std::erro
     let value = serde_json::to_value(response)?;
     assert_eq!(value["Resources"][0]["id"], "usr_123");
     assert_eq!(value["totalResults"], 1);
+    Ok(())
+}
+
+#[test]
+fn user_and_group_json_helpers_parse_and_serialize() -> Result<(), Box<dyn std::error::Error>> {
+    let user = User::from_json_str(
+        r#"{"schemas":["urn:ietf:params:scim:schemas:core:2.0:User"],"id":"usr_123","userName":"sebas@example.com"}"#,
+    )?;
+    assert_eq!(user.id(), Some("usr_123"));
+    assert_eq!(user.user_name(), Some("sebas@example.com"));
+    assert_eq!(user.to_json_value()?["id"], "usr_123");
+
+    let group = Group::from_json_slice(
+        br#"{"schemas":["urn:ietf:params:scim:schemas:core:2.0:Group"],"id":"grp_123","displayName":"Admins"}"#,
+    )?;
+    assert_eq!(group.id(), Some("grp_123"));
+    assert_eq!(group.display_name(), Some("Admins"));
+    assert!(group
+        .to_json_string()?
+        .contains("\"displayName\":\"Admins\""));
+    Ok(())
+}
+
+#[test]
+fn protocol_message_json_helpers_parse_and_serialize() -> Result<(), Box<dyn std::error::Error>> {
+    let patch = PatchRequest::from_json_value(json!({
+        "schemas": ["urn:ietf:params:scim:api:messages:2.0:PatchOp"],
+        "Operations": [{"op": "replace", "path": "active", "value": false}]
+    }))?;
+    assert_eq!(patch.operations.len(), 1);
+    assert_eq!(
+        patch.to_json_value()?["schemas"][0],
+        "urn:ietf:params:scim:api:messages:2.0:PatchOp"
+    );
+
+    let error = ErrorResponse::from_json_str(
+        r#"{"schemas":["urn:ietf:params:scim:api:messages:2.0:Error"],"status":"400","scimType":"invalidValue"}"#,
+    )?;
+    assert_eq!(
+        error.scim_type.as_deref(),
+        Some(ScimType::InvalidValue.as_str())
+    );
+    assert!(error.to_json_string()?.contains("\"status\":\"400\""));
     Ok(())
 }

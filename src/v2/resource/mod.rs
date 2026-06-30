@@ -4,6 +4,7 @@ pub mod any;
 pub mod common;
 pub mod external_id;
 pub mod id;
+pub(crate) mod json;
 pub mod meta;
 pub mod schemas;
 

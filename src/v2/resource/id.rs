@@ -21,6 +21,20 @@ impl ScimId {
     }
 }
 
+impl AsRef<str> for ScimId {
+    fn as_ref(&self) -> &str {
+        self.as_str()
+    }
+}
+
+impl std::ops::Deref for ScimId {
+    type Target = str;
+
+    fn deref(&self) -> &Self::Target {
+        self.as_str()
+    }
+}
+
 impl From<&str> for ScimId {
     fn from(value: &str) -> Self {
         Self::new(value)

@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## Unreleased
+
+### Added
+
+- Prepared the 0.2 public API shape with typed SCIM identifiers, canonical
+  typed EnterpriseUser access on `User`, and explicit model JSON helper methods.
+
 ## [0.1.0] - 2026-06-29
 
 ### Added
