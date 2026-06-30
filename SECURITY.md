@@ -19,6 +19,11 @@ writeOnly/returned-never handling, filter parsing/evaluation, PATCH path
 resolution and rollback, Bulk limits/failOnErrors handling, ETag helpers, and
 opt-in vendor compatibility normalization.
 
+ETag helpers validate HTTP entity-tag syntax before values can be represented as
+`ETag`. HTTP adapters should emit ETags through the typed helpers, such as
+`ETag::to_header_value` when the `http` feature is enabled, instead of writing
+raw strings to response headers.
+
 Adapters remain responsible for authentication, bearer-token handling, tenant
 isolation, route authorization, request body extraction, storage uniqueness,
 rate limits, and any authorization decision involving caller identity or
