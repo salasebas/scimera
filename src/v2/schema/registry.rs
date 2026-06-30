@@ -137,6 +137,20 @@ impl SchemaRegistry {
         ) || self.resource_types.contains_key(schema)
     }
 
+    pub(crate) fn resource_type_allows_extension(
+        &self,
+        core_schema: &str,
+        extension_schema: &str,
+    ) -> bool {
+        self.resource_type_for_schema(core_schema)
+            .is_some_and(|resource_type| {
+                resource_type
+                    .schema_extensions
+                    .iter()
+                    .any(|extension| extension.schema == extension_schema)
+            })
+    }
+
     pub(crate) fn json_components_for_path(
         &self,
         resource_schemas: &[String],

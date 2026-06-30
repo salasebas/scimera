@@ -1,9 +1,9 @@
 use scim_rs::v2::{
     canonical_email_identity, is_usable_email_address,
     schema::{Mutability, Returned},
-    validate_email_identity, AttributeType, Group, Meta, ResourceOperation, ResourceType, Schema,
-    SchemaAttribute, SchemaRegistry, ScimType, User, ValidationMode, CORE_GROUP_SCHEMA,
-    CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA, RESOURCE_TYPE_SCHEMA,
+    validate_email_identity, AttributeType, Group, Meta, ResourceOperation, ResourceType,
+    ResourceTypeExtension, Schema, SchemaAttribute, SchemaRegistry, ScimType, User, ValidationMode,
+    CORE_GROUP_SCHEMA, CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA, RESOURCE_TYPE_SCHEMA,
 };
 
 fn user_resource_with(
@@ -19,6 +19,20 @@ fn user_resource_with(
         .ok_or_else(|| std::io::Error::other("expected user resource object"))?
         .insert(name.to_owned(), value);
     Ok(resource)
+}
+
+fn allow_user_extension(
+    registry: &mut SchemaRegistry,
+    schema: impl Into<String>,
+    required: bool,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let mut resource_type = ResourceType::user();
+    resource_type.schema_extensions.push(ResourceTypeExtension {
+        schema: schema.into(),
+        required,
+    });
+    registry.register_resource_type(resource_type)?;
+    Ok(())
 }
 
 #[test]
@@ -339,6 +353,20 @@ fn strict_generic_validation_enforces_required_resource_type_extensions(
     assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
     assert!(error.detail().contains("requires schema extension"));
 
+    let declared_without_object = serde_json::json!({
+        "schemas": [CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA],
+        "userName": "sebas@example.com"
+    });
+    let error = registry
+        .validator()
+        .mode(ValidationMode::Strict)
+        .validate_resource(&declared_without_object)
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected required extension object error"))?;
+
+    assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
+    assert!(error.detail().contains("extension object is missing"));
+
     let valid = serde_json::json!({
         "schemas": [CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA],
         "userName": "sebas@example.com",
@@ -412,8 +440,8 @@ fn strict_generic_validation_accepts_registered_custom_resource_type(
 }
 
 #[test]
-fn generic_validation_validates_custom_extension_schema() -> Result<(), Box<dyn std::error::Error>>
-{
+fn strict_generic_validation_validates_listed_custom_extension_schema(
+) -> Result<(), Box<dyn std::error::Error>> {
     let mut registry = SchemaRegistry::scim_v2();
     let urn = "urn:example:params:scim:schemas:extension:billing:2.0:User";
     registry.register_extension(
@@ -422,6 +450,7 @@ fn generic_validation_validates_custom_extension_schema() -> Result<(), Box<dyn 
             .attribute("seats", AttributeType::Integer)
             .build()?,
     )?;
+    allow_user_extension(&mut registry, urn, false)?;
 
     let resource = serde_json::json!({
         "schemas": [
@@ -457,6 +486,60 @@ fn generic_validation_validates_custom_extension_schema() -> Result<(), Box<dyn 
         .validate_resource(&invalid)
         .is_err());
 
+    Ok(())
+}
+
+#[test]
+fn strict_generic_validation_rejects_unlisted_registered_extension(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let mut registry = SchemaRegistry::scim_v2();
+    let urn = "urn:example:params:scim:schemas:extension:billing:2.0:User";
+    registry.register_extension(
+        Schema::builder(urn)
+            .attribute("plan", AttributeType::String)
+            .build()?,
+    )?;
+
+    let resource = serde_json::json!({
+        "schemas": [CORE_USER_SCHEMA, urn],
+        "userName": "sebas@example.com",
+        urn: {
+            "plan": "enterprise"
+        }
+    });
+    let error = registry
+        .validator()
+        .mode(ValidationMode::Strict)
+        .validate_resource(&resource)
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected unlisted extension error"))?;
+
+    assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
+    assert!(error.detail().contains("does not allow schema extension"));
+    assert!(error.detail().contains(urn));
+    Ok(())
+}
+
+#[test]
+fn non_strict_generic_validation_accepts_registered_unlisted_extension(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let mut registry = SchemaRegistry::scim_v2();
+    let urn = "urn:example:params:scim:schemas:extension:billing:2.0:User";
+    registry.register_extension(
+        Schema::builder(urn)
+            .attribute("plan", AttributeType::String)
+            .build()?,
+    )?;
+
+    let resource = serde_json::json!({
+        "schemas": [CORE_USER_SCHEMA, urn],
+        "userName": "sebas@example.com",
+        urn: {
+            "plan": "enterprise"
+        }
+    });
+
+    registry.validator().validate_resource(&resource)?;
     Ok(())
 }
 

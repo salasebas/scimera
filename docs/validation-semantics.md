@@ -50,13 +50,18 @@ reference types.
 
 In strict mode, the `schemas` array must contain known unique URNs, exactly one
 top-level resource schema, and any extension schema must be paired with the
-appropriate top-level resource schema. The standard EnterpriseUser extension
-requires the core User schema. If `schemas` declares an extension URN, the
-resource must also include the matching top-level extension object.
+appropriate top-level resource schema. Every extension URN must also be listed
+by the matched `ResourceType.schemaExtensions`; `register_extension` registers
+schema metadata but does not automatically allow that extension for every
+resource type. If `schemas` declares an extension URN, the resource must also
+include the matching top-level extension object.
 
 The registry also stores framework-neutral `ResourceType` metadata. Strict
 generic validation treats registered ResourceType core schemas as top-level
-resource schemas and enforces any `schemaExtensions` marked `required`.
+resource schemas, rejects extension URNs absent from the matched ResourceType
+allow-list, and enforces any `schemaExtensions` marked `required`. Callers that
+add custom extensions should register or replace the relevant ResourceType
+metadata to list each allowed extension.
 
 Uniqueness metadata is represented, but global uniqueness is not enforced
 without caller-provided storage policy.

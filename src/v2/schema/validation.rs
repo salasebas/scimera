@@ -485,17 +485,33 @@ fn validate_declared_extensions(
         .copied()
         .find(|schema_id| registry.is_top_level_resource_schema(schema_id));
 
-    for schema_id in schema_ids {
-        if !registry.is_top_level_resource_schema(schema_id) && !resource.contains_key(*schema_id) {
+    let extension_schema_ids = schema_ids
+        .iter()
+        .copied()
+        .filter(|schema_id| !registry.is_top_level_resource_schema(schema_id))
+        .collect::<Vec<_>>();
+
+    for schema_id in &extension_schema_ids {
+        if !resource.contains_key(*schema_id) {
             return Err(ScimError::invalid_value(format!(
                 "schemas declares extension but extension object is missing: {schema_id}"
             )));
         }
     }
 
-    let Some(resource_type) =
-        top_level_schema.and_then(|schema_id| registry.resource_type_for_schema(schema_id))
-    else {
+    let Some(top_level_schema) = top_level_schema else {
+        return Ok(());
+    };
+
+    for extension_schema_id in &extension_schema_ids {
+        if !registry.resource_type_allows_extension(top_level_schema, extension_schema_id) {
+            return Err(ScimError::invalid_value(format!(
+                "resource type {top_level_schema} does not allow schema extension: {extension_schema_id}"
+            )));
+        }
+    }
+
+    let Some(resource_type) = registry.resource_type_for_schema(top_level_schema) else {
         return Ok(());
     };
 

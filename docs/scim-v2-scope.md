@@ -24,11 +24,13 @@ registration, optional HTTP conditional ETag checks, and compatibility profile
 plumbing.
 
 `SchemaRegistry` also stores ResourceType metadata for strict validation. A
-registered ResourceType can mark schema extensions as required, and strict
-resource validation rejects extension URNs in `schemas` when the corresponding
-extension object is absent. The default User ResourceType keeps EnterpriseUser
-optional; `ResourceType::user_with_required_enterprise_extension()` exposes the
-standard required-extension shape for services that need it.
+registered ResourceType lists the extensions allowed for that resource and can
+mark those extensions as required. Strict resource validation rejects extension
+URNs in `schemas` when the extension is not listed by the matched ResourceType
+or when the corresponding extension object is absent. The default User
+ResourceType keeps EnterpriseUser optional;
+`ResourceType::user_with_required_enterprise_extension()` exposes the standard
+required-extension shape for services that need it.
 
 `ServiceProviderConfig` includes neutral builders for capability flags, Bulk
 limits, filter limits, metadata, documentation URI, and authentication schemes.
