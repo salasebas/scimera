@@ -17,6 +17,17 @@ fn patch_request_validation_accepts_valid_message() -> Result<(), Box<dyn std::e
 #[test]
 fn patch_request_validation_rejects_wrong_schema_and_bad_operation_shape(
 ) -> Result<(), Box<dyn std::error::Error>> {
+    let missing_schema: PatchRequest = serde_json::from_value(json!({
+        "Operations": [
+            {"op": "replace", "path": "userName", "value": "new@example.com"}
+        ]
+    }))?;
+    let error = missing_schema
+        .validate()
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected missing schema error"))?;
+    assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
+
     let wrong_schema: PatchRequest = serde_json::from_value(json!({
         "schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
         "Operations": [
@@ -42,6 +53,7 @@ fn patch_request_validation_rejects_wrong_schema_and_bad_operation_shape(
     assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
 
     let pathless_scalar_add: PatchRequest = serde_json::from_value(json!({
+        "schemas": [PATCH_OP_SCHEMA],
         "Operations": [
             {"op": "add", "value": "not-an-object"}
         ]
@@ -56,6 +68,7 @@ fn patch_request_validation_rejects_wrong_schema_and_bad_operation_shape(
     );
 
     let pathless_remove: PatchRequest = serde_json::from_value(json!({
+        "schemas": [PATCH_OP_SCHEMA],
         "Operations": [
             {"op": "remove"}
         ]
@@ -74,6 +87,7 @@ fn patch_request_validation_rejects_wrong_schema_and_bad_operation_shape(
 #[test]
 fn patch_request_validation_enforces_operation_limit() -> Result<(), Box<dyn std::error::Error>> {
     let patch: PatchRequest = serde_json::from_value(json!({
+        "schemas": [PATCH_OP_SCHEMA],
         "Operations": [
             {"op": "replace", "path": "userName", "value": "a@example.com"},
             {"op": "replace", "path": "displayName", "value": "A"}
@@ -127,6 +141,7 @@ fn apply_validated_json_rejects_empty_operations_without_mutating_target(
     });
     let original = user.clone();
     let patch: PatchRequest = serde_json::from_value(json!({
+        "schemas": [PATCH_OP_SCHEMA],
         "Operations": []
     }))?;
 
@@ -149,6 +164,7 @@ fn apply_validated_json_uses_configured_patch_operation_limit(
     });
     let original = user.clone();
     let patch: PatchRequest = serde_json::from_value(json!({
+        "schemas": [PATCH_OP_SCHEMA],
         "Operations": [
             {"op": "replace", "path": "userName", "value": "new@example.com"},
             {"op": "replace", "path": "displayName", "value": "New User"}

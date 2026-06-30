@@ -32,6 +32,29 @@ pub fn parse(input: &str, limits: ScimLimits) -> Result<Filter, ScimError> {
     Ok(filter)
 }
 
+pub(crate) fn parse_value_filter(input: &str, limits: ScimLimits) -> Result<Filter, ScimError> {
+    if input.len() > limits.max_filter_length {
+        return Err(ScimError::invalid_filter("filter exceeds maximum length"));
+    }
+    let tokens = lex(input)?;
+    let mut parser = Parser {
+        tokens,
+        index: 0,
+        depth: 0,
+        limits,
+    };
+    let filter: Filter = parser.parse_val_or()?.into();
+    if parser.peek().is_some() {
+        return Err(ScimError::invalid_filter(
+            "unexpected trailing filter tokens",
+        ));
+    }
+    if filter_depth(&filter) > limits.max_filter_depth {
+        return Err(ScimError::invalid_filter("filter exceeds maximum depth"));
+    }
+    Ok(filter)
+}
+
 struct Parser {
     tokens: Vec<Token>,
     index: usize,

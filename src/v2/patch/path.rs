@@ -2,7 +2,7 @@
 
 use std::str::FromStr;
 
-use crate::v2::{Filter, ScimError, ScimPath};
+use crate::v2::{filter::parser::parse_value_filter, Filter, ScimError, ScimLimits, ScimPath};
 
 /// Parsed PATCH path.
 #[derive(Debug, Clone, PartialEq)]
@@ -23,10 +23,11 @@ impl PatchPath {
             return Err(ScimError::invalid_path("PATCH path cannot be empty"));
         }
 
-        if let Some((base, rest)) = input.split_once('[') {
-            let (filter_text, suffix) = rest
-                .split_once(']')
-                .ok_or_else(|| ScimError::invalid_path("unterminated value-path filter"))?;
+        if let Some(open) = input.find('[') {
+            let close = find_value_filter_end(input, open)?;
+            let base = &input[..open];
+            let filter_text = &input[open + 1..close];
+            let suffix = &input[close + 1..];
             let suffix = match suffix {
                 "" => None,
                 value => {
@@ -38,7 +39,7 @@ impl PatchPath {
             };
             Ok(Self {
                 base: ScimPath::parse(base)?,
-                filter: Some(Filter::parse(filter_text)?),
+                filter: Some(parse_patch_value_filter(filter_text)?),
                 sub_attr: suffix,
             })
         } else {
@@ -49,6 +50,67 @@ impl PatchPath {
             })
         }
     }
+}
+
+fn parse_patch_value_filter(input: &str) -> Result<Filter, ScimError> {
+    let filter = parse_value_filter(input, ScimLimits::default())?;
+    ensure_patch_value_filter_paths_are_relative(&filter)?;
+    Ok(filter)
+}
+
+fn ensure_patch_value_filter_paths_are_relative(filter: &Filter) -> Result<(), ScimError> {
+    match filter {
+        Filter::Compare { path, .. } | Filter::Present { path } => {
+            if path.is_schema_qualified() {
+                return Err(ScimError::invalid_filter(format!(
+                    "PATCH value filter cannot reference schema-qualified path: {path}"
+                )));
+            }
+            Ok(())
+        }
+        Filter::And(left, right) | Filter::Or(left, right) => {
+            ensure_patch_value_filter_paths_are_relative(left)?;
+            ensure_patch_value_filter_paths_are_relative(right)
+        }
+        Filter::Not(inner) => ensure_patch_value_filter_paths_are_relative(inner),
+        Filter::ValuePath { .. } => Err(ScimError::invalid_filter(
+            "PATCH value filters cannot contain nested value paths",
+        )),
+    }
+}
+
+fn find_value_filter_end(input: &str, open: usize) -> Result<usize, ScimError> {
+    let mut depth = 1usize;
+    let mut in_string = false;
+    let mut escaped = false;
+
+    for (index, ch) in input[open + 1..].char_indices() {
+        let index = open + 1 + index;
+        if in_string {
+            if escaped {
+                escaped = false;
+            } else if ch == '\\' {
+                escaped = true;
+            } else if ch == '"' {
+                in_string = false;
+            }
+            continue;
+        }
+
+        match ch {
+            '"' => in_string = true,
+            '[' => depth += 1,
+            ']' => {
+                depth -= 1;
+                if depth == 0 {
+                    return Ok(index);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    Err(ScimError::invalid_path("unterminated value-path filter"))
 }
 
 impl FromStr for PatchPath {

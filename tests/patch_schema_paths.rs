@@ -383,6 +383,45 @@ fn rejects_read_only_groups_patch_path() -> Result<(), Box<dyn std::error::Error
 }
 
 #[test]
+fn schema_free_patch_rejects_schema_qualified_protected_paths(
+) -> Result<(), Box<dyn std::error::Error>> {
+    for (path, value) in [
+        (format!("{CORE_USER_SCHEMA}:id"), json!("usr_456")),
+        (
+            format!("{CORE_USER_SCHEMA}:meta.version"),
+            json!("W/\"new\""),
+        ),
+        (
+            format!("{CORE_USER_SCHEMA}:schemas"),
+            json!([CORE_USER_SCHEMA]),
+        ),
+        (format!("{CORE_USER_SCHEMA}:groups"), json!([])),
+    ] {
+        let mut user = json!({
+            "schemas": [CORE_USER_SCHEMA],
+            "id": "usr_123",
+            "meta": {"version": "W/\"old\""},
+            "groups": [{"value": "grp_123"}]
+        });
+        let original = user.clone();
+        let patch: PatchRequest = serde_json::from_value(json!({
+            "Operations": [
+                {"op": "replace", "path": path, "value": value}
+            ]
+        }))?;
+
+        let error = PatchApplier::schema_free()
+            .apply_json(&mut user, patch)
+            .err()
+            .ok_or_else(|| std::io::Error::other("expected protected path mutability error"))?;
+
+        assert_eq!(error.scim_type(), Some(ScimType::Mutability));
+        assert_eq!(user, original);
+    }
+    Ok(())
+}
+
+#[test]
 fn patch_path_deserializes_as_typed_path() -> Result<(), Box<dyn std::error::Error>> {
     let patch: PatchRequest = serde_json::from_value(json!({
         "Operations": [
@@ -392,6 +431,37 @@ fn patch_path_deserializes_as_typed_path() -> Result<(), Box<dyn std::error::Err
 
     let path = patch.operations[0].path.as_ref().ok_or("missing path")?;
     assert_eq!(path.to_string(), r#"emails[type eq "work"].value"#);
+    Ok(())
+}
+
+#[test]
+fn patch_path_allows_closing_bracket_inside_filter_string() -> Result<(), Box<dyn std::error::Error>>
+{
+    let path = scim_rs::v2::PatchPath::parse(r#"emails[value eq "a]b"].type"#)?;
+
+    assert_eq!(path.to_string(), r#"emails[value eq "a]b"].type"#);
+    Ok(())
+}
+
+#[test]
+fn patch_path_rejects_nested_value_path_filter() -> Result<(), Box<dyn std::error::Error>> {
+    let error = scim_rs::v2::PatchPath::parse(r#"emails[value[type eq "work"]].value"#)
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected invalid nested value filter"))?;
+
+    assert_eq!(error.scim_type(), Some(ScimType::InvalidFilter));
+    Ok(())
+}
+
+#[test]
+fn patch_path_rejects_schema_qualified_value_filter() -> Result<(), Box<dyn std::error::Error>> {
+    let error = scim_rs::v2::PatchPath::parse(&format!(
+        r#"emails[{CORE_USER_SCHEMA}:userName eq "bjensen"].value"#
+    ))
+    .err()
+    .ok_or_else(|| std::io::Error::other("expected invalid schema-qualified value filter"))?;
+
+    assert_eq!(error.scim_type(), Some(ScimType::InvalidFilter));
     Ok(())
 }
 

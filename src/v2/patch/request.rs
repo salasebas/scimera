@@ -9,7 +9,7 @@ use crate::v2::{
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct PatchRequest {
     /// PatchOp schema URN.
-    #[serde(default = "default_patch_schemas")]
+    #[serde(default)]
     pub schemas: Vec<String>,
     /// Operations to apply.
     #[serde(rename = "Operations")]
@@ -60,8 +60,4 @@ fn validate_operation(operation: &PatchOperation) -> Result<(), ScimError> {
         }
     }
     Ok(())
-}
-
-fn default_patch_schemas() -> Vec<String> {
-    vec![PATCH_OP_SCHEMA.to_owned()]
 }

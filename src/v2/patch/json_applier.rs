@@ -55,6 +55,9 @@ fn apply_json_operations(
     for operation in patch.operations {
         if let Some(path) = &operation.path {
             ensure_mutable_path(target, path, operation.op, registry)?;
+            if matches!(operation.op, PatchOp::Add | PatchOp::Replace) {
+                ensure_extension_schema_for_patch_path(target, path, registry)?;
+            }
         }
 
         match operation.op {
@@ -186,6 +189,7 @@ fn set_pathless_extension_attributes(
         return merge_top_level_object_entry(target, urn, value);
     };
 
+    ensure_extension_schema_urn(target, urn, registry)?;
     for (attribute_name, attribute_value) in object {
         let path = PatchPath {
             base: ScimPath::parse(&format!("{urn}:{attribute_name}"))?,
@@ -195,6 +199,54 @@ fn set_pathless_extension_attributes(
         set_path(target, &path, attribute_value.clone(), mode, registry)?;
     }
     Ok(())
+}
+
+fn ensure_extension_schema_for_patch_path(
+    target: &mut Value,
+    path: &PatchPath,
+    registry: Option<&SchemaRegistry>,
+) -> Result<(), ScimError> {
+    let Some(schema) = schema_urn_for_path(&path.base) else {
+        return Ok(());
+    };
+    ensure_extension_schema_urn(target, &schema, registry)
+}
+
+fn ensure_extension_schema_urn(
+    target: &mut Value,
+    urn: &str,
+    registry: Option<&SchemaRegistry>,
+) -> Result<(), ScimError> {
+    let Some(registry) = registry else {
+        return Ok(());
+    };
+    if registry.is_top_level_resource_schema(urn) || !registry.contains(urn) {
+        return Ok(());
+    }
+
+    let schemas = target
+        .get_mut("schemas")
+        .and_then(Value::as_array_mut)
+        .ok_or_else(|| ScimError::invalid_path("schema-aware PATCH requires resource schemas"))?;
+    for schema in schemas.iter() {
+        let Some(value) = schema.as_str() else {
+            return Err(ScimError::invalid_path(
+                "schemas entries must be strings for schema-aware PATCH",
+            ));
+        };
+        if value == urn {
+            return Ok(());
+        }
+    }
+    schemas.push(Value::String(urn.to_owned()));
+    Ok(())
+}
+
+fn schema_urn_for_path(path: &ScimPath) -> Option<String> {
+    path.schema_components()
+        .into_iter()
+        .next()
+        .filter(|component| component.starts_with("urn:"))
 }
 
 fn merge_top_level_object_entry(

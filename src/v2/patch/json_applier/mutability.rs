@@ -17,14 +17,7 @@ pub(super) fn ensure_mutable_path(
     op: PatchOp,
     registry: Option<&SchemaRegistry>,
 ) -> Result<(), ScimError> {
-    let first = path
-        .base
-        .as_str()
-        .split('.')
-        .next()
-        .unwrap_or_else(|| path.base.as_str())
-        .trim();
-    if matches!(first, "id" | "meta" | "schemas" | "groups") {
+    if let Some(first) = protected_path_component(&path.base) {
         return Err(ScimError::mutability(format!(
             "{first} cannot be mutated by PATCH"
         )));
@@ -60,7 +53,7 @@ pub(super) fn ensure_mutable_object_entry(
     op: PatchOp,
     registry: Option<&SchemaRegistry>,
 ) -> Result<(), ScimError> {
-    if matches!(key, "id" | "meta" | "schemas" | "groups") {
+    if is_protected_component(key) {
         return Err(ScimError::mutability(format!(
             "{key} cannot be mutated by PATCH"
         )));
@@ -87,6 +80,20 @@ pub(super) fn ensure_mutable_object_entry(
     let attribute = attribute_for_scim_path(target, registry, &path)?;
     enforce_attribute_mutability(attribute, key, op, target.get(key).is_some())?;
     Ok(())
+}
+
+fn protected_path_component(path: &ScimPath) -> Option<String> {
+    path.json_components()
+        .into_iter()
+        .next()
+        .filter(|component| is_protected_component(component))
+}
+
+fn is_protected_component(component: &str) -> bool {
+    matches!(
+        component.to_ascii_lowercase().as_str(),
+        "id" | "meta" | "schemas" | "groups"
+    )
 }
 
 pub(super) fn ensure_mutable_added_value(

@@ -4,6 +4,7 @@ use patch_support::registry_with_license_extension;
 use scim_rs::v2::{
     schema::{Mutability, SchemaAttribute},
     AttributeType, PatchApplier, PatchRequest, Schema, SchemaRegistry, ScimType, CORE_USER_SCHEMA,
+    ENTERPRISE_USER_SCHEMA,
 };
 use serde_json::json;
 #[test]
@@ -107,6 +108,73 @@ fn schema_aware_pathless_add_wraps_single_extension_multi_valued_value(
 
     assert_eq!(user[urn]["licenses"].as_array().map(Vec::len), Some(1));
     assert_eq!(user[urn]["licenses"][0]["id"], "new-license");
+    Ok(())
+}
+
+#[test]
+fn schema_aware_path_adds_missing_extension_schema_urn() -> Result<(), Box<dyn std::error::Error>> {
+    let mut user = json!({
+        "schemas": [CORE_USER_SCHEMA],
+        "userName": "bjensen@example.com"
+    });
+    let patch: PatchRequest = serde_json::from_value(json!({
+        "Operations": [
+            {
+                "op": "add",
+                "path": format!("{ENTERPRISE_USER_SCHEMA}:department"),
+                "value": "Engineering"
+            }
+        ]
+    }))?;
+
+    PatchApplier::new()
+        .schema_registry(SchemaRegistry::scim_v2())
+        .apply_json(&mut user, patch)?;
+
+    assert_eq!(user[ENTERPRISE_USER_SCHEMA]["department"], "Engineering");
+    assert_eq!(
+        user["schemas"].as_array().and_then(|schemas| {
+            schemas
+                .iter()
+                .find(|schema| schema.as_str() == Some(ENTERPRISE_USER_SCHEMA))
+        }),
+        Some(&json!(ENTERPRISE_USER_SCHEMA))
+    );
+    Ok(())
+}
+
+#[test]
+fn schema_aware_pathless_adds_missing_extension_schema_urn(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let urn = "urn:example:params:scim:schemas:extension:license:2.0:User";
+    let mut user = json!({
+        "schemas": [CORE_USER_SCHEMA],
+        "userName": "bjensen@example.com"
+    });
+    let patch: PatchRequest = serde_json::from_value(json!({
+        "Operations": [
+            {
+                "op": "add",
+                "value": {
+                    urn: {
+                        "status": "active"
+                    }
+                }
+            }
+        ]
+    }))?;
+
+    PatchApplier::new()
+        .schema_registry(registry_with_license_extension(urn)?)
+        .apply_json(&mut user, patch)?;
+
+    assert_eq!(user[urn]["status"], "active");
+    assert_eq!(
+        user["schemas"]
+            .as_array()
+            .and_then(|schemas| { schemas.iter().find(|schema| schema.as_str() == Some(urn)) }),
+        Some(&json!(urn))
+    );
     Ok(())
 }
 

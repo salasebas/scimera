@@ -1,7 +1,6 @@
 {
   "name": "patch path accepts quoted closing bracket inside filter string",
   "kind": "patch-path-parse",
-  "pending": true,
   "input": {
     "path": "emails[value co \"]\"].display"
   },
