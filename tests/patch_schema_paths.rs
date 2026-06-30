@@ -16,7 +16,7 @@ fn applies_filtered_array_update_to_json() -> Result<(), Box<dyn std::error::Err
         ]
     }))?;
 
-    PatchApplier::new().apply_json(&mut user, patch)?;
+    PatchApplier::schema_free().apply_json(&mut user, patch)?;
     assert_eq!(user["emails"][1]["value"], "new@example.com");
     Ok(())
 }
@@ -30,7 +30,7 @@ fn rejects_read_only_patch_path() -> Result<(), Box<dyn std::error::Error>> {
         ]
     }))?;
 
-    let result = PatchApplier::new().apply_json(&mut user, patch);
+    let result = PatchApplier::schema_free().apply_json(&mut user, patch);
     assert!(result.is_err());
     Ok(())
 }
@@ -49,7 +49,7 @@ fn remove_missing_attribute_returns_no_target_and_rolls_back(
         ]
     }))?;
 
-    let error = PatchApplier::new()
+    let error = PatchApplier::schema_free()
         .apply_json(&mut user, patch)
         .err()
         .ok_or_else(|| std::io::Error::other("expected noTarget error"))?;
@@ -73,7 +73,7 @@ fn filtered_replace_without_match_returns_no_target() -> Result<(), Box<dyn std:
         ]
     }))?;
 
-    let error = PatchApplier::new()
+    let error = PatchApplier::schema_free()
         .apply_json(&mut user, patch)
         .err()
         .ok_or_else(|| std::io::Error::other("expected noTarget error"))?;
@@ -98,7 +98,7 @@ fn filtered_path_on_non_array_returns_invalid_path() -> Result<(), Box<dyn std::
         ]
     }))?;
 
-    let error = PatchApplier::new()
+    let error = PatchApplier::schema_free()
         .apply_json(&mut user, patch)
         .err()
         .ok_or_else(|| std::io::Error::other("expected invalidPath error"))?;
@@ -165,9 +165,42 @@ fn schema_aware_filtered_group_member_value_rejects_immutable_sub_attribute(
 }
 
 #[test]
+fn default_patch_rejects_schema_protected_group_member_value(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let mut group = json!({
+        "schemas": [CORE_GROUP_SCHEMA],
+        "displayName": "Admins",
+        "members": [
+            {"value": "old", "type": "User", "display": "Old User"}
+        ]
+    });
+    let original = group.clone();
+    let patch: PatchRequest = serde_json::from_value(json!({
+        "Operations": [
+            {"op": "replace", "path": "members[value eq \"old\"].value", "value": "new"}
+        ]
+    }))?;
+
+    let error = PatchApplier::new()
+        .apply_json(&mut group, patch)
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected default mutability error"))?;
+
+    assert_eq!(error.scim_type(), Some(ScimType::Mutability));
+    assert_eq!(group, original);
+    Ok(())
+}
+
+#[test]
 fn accepts_schema_registry_builder_method() {
     let applier = PatchApplier::new().schema_registry(SchemaRegistry::scim_v2());
     assert!(applier.registry().is_some());
+}
+
+#[test]
+fn schema_free_applier_omits_schema_registry() {
+    assert!(PatchApplier::new().registry().is_some());
+    assert!(PatchApplier::schema_free().registry().is_none());
 }
 
 #[test]
@@ -179,7 +212,7 @@ fn rejects_read_only_groups_patch_path() -> Result<(), Box<dyn std::error::Error
         ]
     }))?;
 
-    let result = PatchApplier::new().apply_json(&mut user, patch);
+    let result = PatchApplier::schema_free().apply_json(&mut user, patch);
     assert!(result.is_err());
     Ok(())
 }
@@ -382,7 +415,7 @@ fn schema_free_patch_still_allows_unknown_attribute_path() -> Result<(), Box<dyn
         ]
     }))?;
 
-    PatchApplier::new().apply_json(&mut user, patch)?;
+    PatchApplier::schema_free().apply_json(&mut user, patch)?;
 
     assert_eq!(user["localOnly"], "shadow");
     Ok(())

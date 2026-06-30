@@ -30,7 +30,7 @@ fn applies_rfc_add_member_operation() -> Result<(), Box<dyn std::error::Error>> 
         ]
     }))?;
 
-    PatchApplier::new().apply_json(&mut group, patch)?;
+    PatchApplier::schema_free().apply_json(&mut group, patch)?;
 
     assert_eq!(group["members"].as_array().map(Vec::len), Some(2));
     assert_eq!(
@@ -63,7 +63,7 @@ fn applies_add_without_path_as_object_merge() -> Result<(), Box<dyn std::error::
         ]
     }))?;
 
-    PatchApplier::new().apply_json(&mut user, patch)?;
+    PatchApplier::schema_free().apply_json(&mut user, patch)?;
 
     assert_eq!(user["emails"][0]["value"], "babs@jensen.org");
     assert_eq!(user["nickName"], "Babs");
@@ -87,7 +87,7 @@ fn applies_filtered_member_remove() -> Result<(), Box<dyn std::error::Error>> {
         ]
     }))?;
 
-    PatchApplier::new().apply_json(&mut group, patch)?;
+    PatchApplier::schema_free().apply_json(&mut group, patch)?;
 
     assert_eq!(group["members"].as_array().map(Vec::len), Some(1));
     assert_eq!(
@@ -109,7 +109,7 @@ fn applies_whole_attribute_remove() -> Result<(), Box<dyn std::error::Error>> {
         ]
     }))?;
 
-    PatchApplier::new().apply_json(&mut group, patch)?;
+    PatchApplier::schema_free().apply_json(&mut group, patch)?;
 
     assert!(group.get("members").is_none());
     Ok(())
@@ -132,7 +132,7 @@ fn applies_filtered_remove_with_compound_filter() -> Result<(), Box<dyn std::err
         ]
     }))?;
 
-    PatchApplier::new().apply_json(&mut user, patch)?;
+    PatchApplier::schema_free().apply_json(&mut user, patch)?;
 
     assert_eq!(user["emails"].as_array().map(Vec::len), Some(1));
     assert_eq!(user["emails"][0]["type"], "home");
@@ -158,7 +158,7 @@ fn applies_remove_then_add_sequence() -> Result<(), Box<dyn std::error::Error>> 
         ]
     }))?;
 
-    PatchApplier::new().apply_json(&mut group, patch)?;
+    PatchApplier::schema_free().apply_json(&mut group, patch)?;
 
     assert_eq!(group["members"].as_array().map(Vec::len), Some(2));
     assert_eq!(group["members"][0]["display"], "Babs Jensen");
@@ -183,7 +183,7 @@ fn applies_whole_attribute_replace() -> Result<(), Box<dyn std::error::Error>> {
         ]
     }))?;
 
-    PatchApplier::new().apply_json(&mut group, patch)?;
+    PatchApplier::schema_free().apply_json(&mut group, patch)?;
 
     assert_eq!(group["members"].as_array().map(Vec::len), Some(2));
     assert_eq!(group["members"][1]["display"], "James Smith");
@@ -217,7 +217,7 @@ fn applies_filtered_complex_value_replace() -> Result<(), Box<dyn std::error::Er
         ]
     }))?;
 
-    PatchApplier::new().apply_json(&mut user, patch)?;
+    PatchApplier::schema_free().apply_json(&mut user, patch)?;
 
     assert_eq!(
         user["addresses"][1]["streetAddress"],
@@ -245,7 +245,7 @@ fn applies_filtered_sub_attribute_replace() -> Result<(), Box<dyn std::error::Er
         ]
     }))?;
 
-    PatchApplier::new().apply_json(&mut user, patch)?;
+    PatchApplier::schema_free().apply_json(&mut user, patch)?;
 
     assert_eq!(user["addresses"][1]["streetAddress"], "1010 Broadway Ave");
     Ok(())
@@ -280,7 +280,7 @@ fn applies_replace_without_path_as_object_merge() -> Result<(), Box<dyn std::err
         ]
     }))?;
 
-    PatchApplier::new().apply_json(&mut user, patch)?;
+    PatchApplier::schema_free().apply_json(&mut user, patch)?;
 
     assert_eq!(user["emails"].as_array().map(Vec::len), Some(2));
     assert_eq!(user["emails"][0]["primary"], true);
@@ -305,7 +305,7 @@ fn rejects_pathless_patch_of_read_only_groups() -> Result<(), Box<dyn std::error
         ]
     }))?;
 
-    let result = PatchApplier::new().apply_json(&mut user, patch);
+    let result = PatchApplier::schema_free().apply_json(&mut user, patch);
 
     assert!(result.is_err());
     assert!(user.get("groups").is_none());

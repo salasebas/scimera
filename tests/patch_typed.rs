@@ -163,7 +163,7 @@ fn typed_user_schema_aware_pathless_add_appends_and_normalizes_primary(
 }
 
 #[test]
-fn typed_group_schema_aware_rejects_immutable_member_value_and_rolls_back(
+fn typed_group_default_rejects_immutable_member_value_and_rolls_back(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let mut group = Group::builder()
         .id("grp_123")
@@ -178,7 +178,6 @@ fn typed_group_schema_aware_rejects_immutable_member_value_and_rolls_back(
     }))?;
 
     let error = PatchApplier::new()
-        .schema_registry(SchemaRegistry::scim_v2())
         .apply_to_group(&mut group, patch)
         .err()
         .ok_or_else(|| std::io::Error::other("expected typed mutability error"))?;
