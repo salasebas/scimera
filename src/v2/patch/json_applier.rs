@@ -14,8 +14,10 @@ use crate::v2::{
 
 use self::{
     filtered::{remove_filtered_path, set_filtered_path},
-    json_value::{merge_value_object, parent_object_mut, value_as_array},
-    mutability::{ensure_mutable_object_entry, ensure_mutable_path},
+    json_value::{merge_value_object, parent_object_mut, value_as_array, value_at_components},
+    mutability::{
+        ensure_mutable_attribute_value, ensure_mutable_object_entry, ensure_mutable_path,
+    },
     primary::{clear_primary_flags, incoming_primary_count, supports_primary_normalization},
     schema_lookup::attribute_for_patch_path,
 };
@@ -89,6 +91,15 @@ enum SetMode {
     Replace,
 }
 
+impl SetMode {
+    const fn patch_op(self) -> PatchOp {
+        match self {
+            Self::Add => PatchOp::Add,
+            Self::Replace => PatchOp::Replace,
+        }
+    }
+}
+
 fn merge_object(
     target: &mut Value,
     value: Value,
@@ -118,13 +129,18 @@ fn apply_pathless_object_entry(
     op: PatchOp,
     registry: Option<&SchemaRegistry>,
 ) -> Result<(), ScimError> {
-    if matches!(op, PatchOp::Add) && !key.starts_with("urn:") {
+    if !key.starts_with("urn:") && (matches!(op, PatchOp::Add) || registry.is_some()) {
         let path = PatchPath {
             base: ScimPath::parse(key)?,
             filter: None,
             sub_attr: None,
         };
-        return set_path(target, &path, value, SetMode::Add, registry);
+        let mode = if matches!(op, PatchOp::Add) {
+            SetMode::Add
+        } else {
+            SetMode::Replace
+        };
+        return set_path(target, &path, value, mode, registry);
     }
 
     if key.starts_with("urn:") {
@@ -206,6 +222,20 @@ fn set_path(
         Some(registry) => Some(attribute_for_patch_path(target, registry, path)?),
         None => None,
     };
+    if let Some(attribute) = attribute {
+        let existing = if matches!(mode, SetMode::Add) && attribute.multi_valued {
+            None
+        } else {
+            value_at_components(target, &components)
+        };
+        ensure_mutable_attribute_value(
+            attribute,
+            path.base.as_str(),
+            &value,
+            mode.patch_op(),
+            existing,
+        )?;
+    }
     let multi_valued = attribute.is_some_and(|attribute| attribute.multi_valued);
     let normalizes_primary = attribute.is_some_and(supports_primary_normalization);
     let (parent, last) = parent_object_mut(target, &components, true)?;

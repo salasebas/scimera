@@ -6,8 +6,9 @@ use crate::v2::{schema::SchemaAttribute, Filter, PatchPath, SchemaRegistry, Scim
 
 use super::{
     json_value::{merge_value_object, value_at_components_mut},
+    mutability::{ensure_mutable_attribute_value, ensure_mutable_complex_item},
     primary::{clear_primary_flags, filtered_update_sets_primary_true},
-    schema_lookup::attribute_for_scim_path,
+    schema_lookup::{attribute_for_patch_path, attribute_for_scim_path},
     SetMode,
 };
 
@@ -21,6 +22,10 @@ pub(super) fn set_filtered_path(
 ) -> Result<(), ScimError> {
     let attribute = match registry {
         Some(registry) => Some(attribute_for_scim_path(target, registry, &path.base)?),
+        None => None,
+    };
+    let patch_attribute = match registry {
+        Some(registry) => Some(attribute_for_patch_path(target, registry, path)?),
         None => None,
     };
     let should_clear_primary = filtered_update_sets_primary_true(attribute, path, &value, mode);
@@ -47,6 +52,33 @@ pub(super) fn set_filtered_path(
 
     if should_clear_primary {
         clear_primary_flags(items);
+    }
+
+    if let (Some(attribute), None) = (attribute, &path.sub_attr) {
+        for index in &matched {
+            ensure_mutable_complex_item(
+                attribute,
+                path.base.as_str(),
+                &value,
+                mode.patch_op(),
+                Some(&items[*index]),
+            )?;
+        }
+    }
+    if let (Some(attribute), Some(sub_attr)) = (patch_attribute, &path.sub_attr) {
+        let sub_path = format!("{}.{}", path.base, sub_attr);
+        for index in &matched {
+            let existing = items[*index]
+                .as_object()
+                .and_then(|object| object.get(sub_attr));
+            ensure_mutable_attribute_value(
+                attribute,
+                &sub_path,
+                &value,
+                mode.patch_op(),
+                existing,
+            )?;
+        }
     }
 
     for index in matched {

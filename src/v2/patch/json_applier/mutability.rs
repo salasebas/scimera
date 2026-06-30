@@ -3,7 +3,7 @@
 use serde_json::Value;
 
 use crate::v2::{
-    schema::{Mutability, SchemaAttribute},
+    schema::{AttributeType, Mutability, SchemaAttribute},
     PatchOp, PatchPath, SchemaRegistry, ScimError, ScimPath,
 };
 
@@ -88,6 +88,66 @@ pub(super) fn ensure_mutable_object_entry(
     let path = ScimPath::parse(key)?;
     let attribute = attribute_for_scim_path(target, registry, &path)?;
     enforce_attribute_mutability(attribute, key, op, target.get(key).is_some())?;
+    Ok(())
+}
+
+pub(super) fn ensure_mutable_attribute_value(
+    attribute: &SchemaAttribute,
+    path: &str,
+    value: &Value,
+    op: PatchOp,
+    existing: Option<&Value>,
+) -> Result<(), ScimError> {
+    if attribute.attribute_type != AttributeType::Complex {
+        return Ok(());
+    }
+
+    if attribute.multi_valued {
+        if let Some(values) = value.as_array() {
+            let existing_values = existing.and_then(Value::as_array);
+            for (index, item) in values.iter().enumerate() {
+                ensure_mutable_complex_item(
+                    attribute,
+                    path,
+                    item,
+                    op,
+                    existing_values.and_then(|values| values.get(index)),
+                )?;
+            }
+            return Ok(());
+        }
+    }
+
+    ensure_mutable_complex_item(attribute, path, value, op, existing)
+}
+
+pub(super) fn ensure_mutable_complex_item(
+    attribute: &SchemaAttribute,
+    path: &str,
+    value: &Value,
+    op: PatchOp,
+    existing: Option<&Value>,
+) -> Result<(), ScimError> {
+    let Some(object) = value.as_object() else {
+        return Ok(());
+    };
+
+    for (key, value) in object {
+        let Some(sub_attribute) = attribute
+            .sub_attributes
+            .iter()
+            .find(|candidate| candidate.name == *key)
+        else {
+            continue;
+        };
+        let sub_path = format!("{path}.{key}");
+        let existing = existing
+            .and_then(Value::as_object)
+            .and_then(|object| object.get(key));
+        enforce_attribute_mutability(sub_attribute, &sub_path, op, existing.is_some())?;
+        ensure_mutable_attribute_value(sub_attribute, &sub_path, value, op, existing)?;
+    }
+
     Ok(())
 }
 

@@ -1,5 +1,6 @@
 use scim_rs::v2::{
     PatchApplier, PatchRequest, SchemaRegistry, ScimType, CORE_GROUP_SCHEMA, CORE_USER_SCHEMA,
+    ENTERPRISE_USER_SCHEMA,
 };
 use serde_json::json;
 #[test]
@@ -161,6 +162,86 @@ fn schema_aware_filtered_group_member_value_rejects_immutable_sub_attribute(
 
     assert_eq!(error.scim_type(), Some(ScimType::Mutability));
     assert_eq!(group, original);
+    Ok(())
+}
+
+#[test]
+fn schema_aware_filtered_group_member_object_rejects_immutable_sub_attribute(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let mut group = json!({
+        "schemas": [CORE_GROUP_SCHEMA],
+        "displayName": "Admins",
+        "members": [
+            {
+                "value": "old",
+                "$ref": "/Users/old",
+                "type": "User",
+                "display": "Old User"
+            }
+        ]
+    });
+    let original = group.clone();
+    let patch: PatchRequest = serde_json::from_value(json!({
+        "Operations": [
+            {
+                "op": "replace",
+                "path": "members[value eq \"old\"]",
+                "value": {
+                    "value": "new",
+                    "$ref": "/Users/new",
+                    "type": "User",
+                    "display": "New User"
+                }
+            }
+        ]
+    }))?;
+
+    let error = PatchApplier::new()
+        .schema_registry(SchemaRegistry::scim_v2())
+        .apply_json(&mut group, patch)
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected mutability error"))?;
+
+    assert_eq!(error.scim_type(), Some(ScimType::Mutability));
+    assert_eq!(group, original);
+    Ok(())
+}
+
+#[test]
+fn schema_aware_enterprise_manager_object_rejects_read_only_sub_attribute(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let mut user = json!({
+        "schemas": [CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA],
+        "userName": "bjensen@example.com",
+        ENTERPRISE_USER_SCHEMA: {
+            "manager": {
+                "value": "manager-1",
+                "displayName": "Original Manager"
+            }
+        }
+    });
+    let original = user.clone();
+    let patch: PatchRequest = serde_json::from_value(json!({
+        "Operations": [
+            {
+                "op": "replace",
+                "path": format!("{ENTERPRISE_USER_SCHEMA}:manager"),
+                "value": {
+                    "value": "manager-1",
+                    "displayName": "Changed Manager"
+                }
+            }
+        ]
+    }))?;
+
+    let error = PatchApplier::new()
+        .schema_registry(SchemaRegistry::scim_v2())
+        .apply_json(&mut user, patch)
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected mutability error"))?;
+
+    assert_eq!(error.scim_type(), Some(ScimType::Mutability));
+    assert_eq!(user, original);
     Ok(())
 }
 

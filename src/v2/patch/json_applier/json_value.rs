@@ -59,6 +59,20 @@ pub(super) fn value_at_components_mut<'a>(
     Some(current)
 }
 
+pub(super) fn value_at_components<'a>(
+    value: &'a Value,
+    components: &[String],
+) -> Option<&'a Value> {
+    if components.is_empty() {
+        return Some(value);
+    }
+    let mut current = value;
+    for component in components {
+        current = current.as_object()?.get(component)?;
+    }
+    Some(current)
+}
+
 pub(super) fn merge_value_object(target: &mut Value, value: &Value) -> Result<(), ScimError> {
     let target = target
         .as_object_mut()
