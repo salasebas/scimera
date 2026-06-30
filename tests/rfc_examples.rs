@@ -121,6 +121,19 @@ fn service_provider_config_builder_sets_capabilities() -> Result<(), Box<dyn std
 }
 
 #[test]
+fn service_provider_config_from_limits_sets_search_limit() -> Result<(), Box<dyn std::error::Error>>
+{
+    let limits = ScimLimits {
+        max_search_results: 75,
+        ..ScimLimits::default()
+    };
+    let value = serde_json::to_value(ServiceProviderConfig::from_limits(limits))?;
+
+    assert_eq!(value["filter"]["maxResults"], 75);
+    Ok(())
+}
+
+#[test]
 fn resource_type_serializes() -> Result<(), Box<dyn std::error::Error>> {
     let value = serde_json::to_value(ResourceType::user())?;
 

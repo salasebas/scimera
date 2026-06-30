@@ -64,6 +64,8 @@ pub struct ScimLimits {
     pub max_filter_depth: usize,
     /// Maximum filter input length in bytes.
     pub max_filter_length: usize,
+    /// Maximum list/search results a request may ask for in one page.
+    pub max_search_results: usize,
     /// Maximum operations allowed in one PATCH request.
     pub max_patch_operations: usize,
     /// Maximum operations allowed in one Bulk request.
@@ -79,6 +81,7 @@ impl Default for ScimLimits {
         Self {
             max_filter_depth: 32,
             max_filter_length: 8 * 1024,
+            max_search_results: 200,
             max_patch_operations: 100,
             max_bulk_operations: 1_000,
             max_bulk_payload_size: 1_048_576,

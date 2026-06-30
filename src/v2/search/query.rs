@@ -1,7 +1,8 @@
 //! SCIM GET query helpers.
 
 use crate::v2::{
-    Filter, InvalidFilter, MaybeFilter, Pagination, Projection, ScimError, SortOrder, SortSpec,
+    Filter, InvalidFilter, MaybeFilter, Pagination, Projection, ScimError, ScimLimits, SortOrder,
+    SortSpec,
 };
 
 /// Parsed query parameters for SCIM list endpoints.
@@ -28,6 +29,14 @@ impl ListQuery {
     pub fn from_pairs<'a>(
         pairs: impl IntoIterator<Item = (&'a str, &'a str)>,
     ) -> Result<Self, ScimError> {
+        Self::from_pairs_with_limits(pairs, ScimLimits::default())
+    }
+
+    /// Parses a query object from key/value pairs with explicit protocol limits.
+    pub fn from_pairs_with_limits<'a>(
+        pairs: impl IntoIterator<Item = (&'a str, &'a str)>,
+        limits: ScimLimits,
+    ) -> Result<Self, ScimError> {
         let mut query = Self::default();
         for (key, value) in pairs {
             match key {
@@ -47,22 +56,39 @@ impl ListQuery {
                 _ => {}
             }
         }
-        if let Some(start_index) = query.start_index {
-            Pagination::new(start_index, query.count.unwrap_or(100))?;
-        }
+        validate_pagination_fields(query.start_index, query.count, limits.max_search_results)?;
         Ok(query)
     }
 
     /// Returns a validated pagination helper when either pagination field is present.
     pub fn pagination(&self, default_count: usize) -> Result<Option<Pagination>, ScimError> {
+        self.pagination_with_max_count(default_count, default_count)
+    }
+
+    /// Returns a validated pagination helper using an explicit maximum count.
+    pub fn pagination_with_max_count(
+        &self,
+        default_count: usize,
+        max_count: usize,
+    ) -> Result<Option<Pagination>, ScimError> {
         if self.start_index.is_none() && self.count.is_none() {
             return Ok(None);
         }
-        Pagination::new(
+        Pagination::with_max_count(
             self.start_index.unwrap_or(1),
             self.count.unwrap_or(default_count),
+            max_count,
         )
         .map(Some)
+    }
+
+    /// Returns a validated pagination helper using [`ScimLimits`].
+    pub fn pagination_with_limits(
+        &self,
+        default_count: usize,
+        limits: ScimLimits,
+    ) -> Result<Option<Pagination>, ScimError> {
+        self.pagination_with_max_count(default_count, limits.max_search_results)
     }
 
     /// Returns a projection built from query attributes.
@@ -115,6 +141,14 @@ impl TolerantListQuery {
     pub fn from_pairs<'a>(
         pairs: impl IntoIterator<Item = (&'a str, &'a str)>,
     ) -> Result<Self, ScimError> {
+        Self::from_pairs_with_limits(pairs, ScimLimits::default())
+    }
+
+    /// Parses a query object from key/value pairs with explicit protocol limits.
+    pub fn from_pairs_with_limits<'a>(
+        pairs: impl IntoIterator<Item = (&'a str, &'a str)>,
+        limits: ScimLimits,
+    ) -> Result<Self, ScimError> {
         let mut query = Self::default();
         for (key, value) in pairs {
             match key {
@@ -134,9 +168,7 @@ impl TolerantListQuery {
                 _ => {}
             }
         }
-        if let Some(start_index) = query.start_index {
-            Pagination::new(start_index, query.count.unwrap_or(100))?;
-        }
+        validate_pagination_fields(query.start_index, query.count, limits.max_search_results)?;
         Ok(query)
     }
 
@@ -147,14 +179,33 @@ impl TolerantListQuery {
 
     /// Returns a validated pagination helper when either pagination field is present.
     pub fn pagination(&self, default_count: usize) -> Result<Option<Pagination>, ScimError> {
+        self.pagination_with_max_count(default_count, default_count)
+    }
+
+    /// Returns a validated pagination helper using an explicit maximum count.
+    pub fn pagination_with_max_count(
+        &self,
+        default_count: usize,
+        max_count: usize,
+    ) -> Result<Option<Pagination>, ScimError> {
         if self.start_index.is_none() && self.count.is_none() {
             return Ok(None);
         }
-        Pagination::new(
+        Pagination::with_max_count(
             self.start_index.unwrap_or(1),
             self.count.unwrap_or(default_count),
+            max_count,
         )
         .map(Some)
+    }
+
+    /// Returns a validated pagination helper using [`ScimLimits`].
+    pub fn pagination_with_limits(
+        &self,
+        default_count: usize,
+        limits: ScimLimits,
+    ) -> Result<Option<Pagination>, ScimError> {
+        self.pagination_with_max_count(default_count, limits.max_search_results)
     }
 
     /// Returns a projection built from query attributes.
@@ -227,4 +278,16 @@ fn parse_usize(value: &str, field: &str) -> Result<usize, ScimError> {
     value
         .parse()
         .map_err(|_| ScimError::invalid_value(format!("{field} must be a positive integer")))
+}
+
+fn validate_pagination_fields(
+    start_index: Option<usize>,
+    count: Option<usize>,
+    max_count: usize,
+) -> Result<(), ScimError> {
+    if start_index.is_none() && count.is_none() {
+        return Ok(());
+    }
+    Pagination::with_max_count(start_index.unwrap_or(1), count.unwrap_or(0), max_count)?;
+    Ok(())
 }

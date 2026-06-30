@@ -1,6 +1,7 @@
 use scim_rs::v2::{
-    ListQuery, ListResponse, MaybeFilter, ScimError, ScimType, SearchRequest, SortOrder,
-    TolerantListQuery, TolerantSearchRequest, LIST_RESPONSE_SCHEMA, SEARCH_REQUEST_SCHEMA,
+    ListQuery, ListResponse, MaybeFilter, Pagination, ScimError, ScimLimits, ScimType,
+    SearchRequest, SortOrder, TolerantListQuery, TolerantSearchRequest, LIST_RESPONSE_SCHEMA,
+    SEARCH_REQUEST_SCHEMA,
 };
 use serde_json::json;
 
@@ -31,6 +32,42 @@ fn parses_list_query_pairs() -> Result<(), Box<dyn std::error::Error>> {
 fn rejects_zero_start_index() {
     let result = ListQuery::from_pairs([("startIndex", "0")]);
     assert!(result.is_err());
+}
+
+#[test]
+fn rejects_count_above_default_search_limit() -> Result<(), Box<dyn std::error::Error>> {
+    let error = ListQuery::from_pairs([("count", "201")])
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected count limit error"))?;
+
+    assert_eq!(error.scim_type(), Some(ScimType::TooMany));
+    Ok(())
+}
+
+#[test]
+fn parses_count_with_explicit_search_limit() -> Result<(), Box<dyn std::error::Error>> {
+    let limits = ScimLimits {
+        max_search_results: 500,
+        ..ScimLimits::default()
+    };
+    let query = ListQuery::from_pairs_with_limits([("count", "500")], limits)?;
+    let pagination = query
+        .pagination_with_limits(100, limits)?
+        .ok_or_else(|| std::io::Error::other("expected pagination"))?;
+
+    assert_eq!(pagination.count, 500);
+    Ok(())
+}
+
+#[test]
+fn pagination_constructor_rejects_count_above_default_limit(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let error = Pagination::new(1, usize::MAX)
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected count limit error"))?;
+
+    assert_eq!(error.scim_type(), Some(ScimType::TooMany));
+    Ok(())
 }
 
 #[test]
@@ -169,6 +206,42 @@ fn search_request_validation_rejects_bad_schema_and_start_index(
     };
     assert!(bad_start.validate().is_err());
     assert!(bad_start.pagination(100).is_err());
+    Ok(())
+}
+
+#[test]
+fn search_request_rejects_count_above_configured_limit() -> Result<(), Box<dyn std::error::Error>> {
+    let request = SearchRequest {
+        count: Some(usize::MAX),
+        ..SearchRequest::default()
+    };
+    let error = request
+        .validate()
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected count limit error"))?;
+
+    assert_eq!(error.scim_type(), Some(ScimType::TooMany));
+    assert!(request.pagination(100).is_err());
+    Ok(())
+}
+
+#[test]
+fn search_request_accepts_count_with_explicit_limit() -> Result<(), Box<dyn std::error::Error>> {
+    let limits = ScimLimits {
+        max_search_results: 500,
+        ..ScimLimits::default()
+    };
+    let request = SearchRequest {
+        count: Some(500),
+        ..SearchRequest::default()
+    };
+
+    request.validate_with_limits(limits)?;
+    let pagination = request
+        .pagination_with_limits(100, limits)?
+        .ok_or_else(|| std::io::Error::other("expected pagination"))?;
+
+    assert_eq!(pagination.count, 500);
     Ok(())
 }
 

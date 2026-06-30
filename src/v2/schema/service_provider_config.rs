@@ -214,6 +214,13 @@ impl ServiceProviderConfigBuilder {
         self
     }
 
+    /// Sets filter maximum result count from protocol limits.
+    #[must_use]
+    pub const fn filter_from_limits(mut self, limits: ScimLimits) -> Self {
+        self.config.filter = FilterConfig::new(true, limits.max_search_results);
+        self
+    }
+
     /// Sets filter support and maximum result count.
     #[must_use]
     pub const fn filter(mut self, supported: bool, max_results: usize) -> Self {
@@ -265,14 +272,15 @@ impl ServiceProviderConfigBuilder {
 
 impl Default for ServiceProviderConfig {
     fn default() -> Self {
+        let limits = crate::v2::ScimLimits::default();
         Self {
             schemas: vec![crate::v2::SERVICE_PROVIDER_CONFIG_SCHEMA.to_owned()],
             documentation_uri: None,
             patch: Supported { supported: true },
-            bulk: BulkConfig::from_limits(crate::v2::ScimLimits::default()),
+            bulk: BulkConfig::from_limits(limits),
             filter: FilterConfig {
                 supported: true,
-                max_results: 200,
+                max_results: limits.max_search_results,
             },
             change_password: Supported { supported: false },
             sort: Supported { supported: true },
@@ -292,9 +300,12 @@ impl ServiceProviderConfig {
         }
     }
 
-    /// Creates a default config whose Bulk limits come from protocol limits.
+    /// Creates a default config whose Bulk and filter limits come from protocol limits.
     #[must_use]
     pub fn from_limits(limits: ScimLimits) -> Self {
-        Self::builder().bulk_from_limits(limits).build()
+        Self::builder()
+            .bulk_from_limits(limits)
+            .filter_from_limits(limits)
+            .build()
     }
 }

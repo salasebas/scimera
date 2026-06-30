@@ -7,9 +7,13 @@ duplicate or extra message schemas, and enforce 1-based `startIndex`.
 
 `SearchRequest::pagination` mirrors the GET `ListQuery` helper: when either
 `startIndex` or `count` is present, it returns a validated `Pagination` value
-with a zero-based offset helper for storage adapters. `SearchRequest::projection`
-builds the same `attributes`/`excludedAttributes` projection used by list
-queries.
+with a zero-based offset helper for storage adapters. Pagination rejects zero
+`startIndex` values and rejects `count` values above the configured maximum;
+the default maximum comes from `ScimLimits::default().max_search_results`.
+Use the `*_with_limits` helpers when request parsing, request validation, and
+`ServiceProviderConfig::from_limits` should share one advertised page-size
+policy. `SearchRequest::projection` builds the same
+`attributes`/`excludedAttributes` projection used by list queries.
 
 `SearchRequest` and `ListQuery` remain strict: malformed filter strings fail
 immediately. `TolerantSearchRequest` and `TolerantListQuery` are server-side

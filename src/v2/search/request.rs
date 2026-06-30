@@ -2,7 +2,7 @@
 
 use crate::v2::{
     resource::schemas::validate_message_schema, Filter, InvalidFilter, MaybeFilter, Pagination,
-    Projection, ScimError, SortOrder, SortSpec, SEARCH_REQUEST_SCHEMA,
+    Projection, ScimError, ScimLimits, SortOrder, SortSpec, SEARCH_REQUEST_SCHEMA,
 };
 
 /// Standard SCIM SearchRequest body.
@@ -38,27 +38,49 @@ pub struct SearchRequest {
 impl SearchRequest {
     /// Validates protocol-level SearchRequest invariants.
     pub fn validate(&self) -> Result<(), ScimError> {
+        self.validate_with_limits(ScimLimits::default())
+    }
+
+    /// Validates protocol-level SearchRequest invariants with explicit limits.
+    pub fn validate_with_limits(&self, limits: ScimLimits) -> Result<(), ScimError> {
         validate_message_schema(&self.schemas, SEARCH_REQUEST_SCHEMA, "SearchRequest")?;
         crate::v2::projection::parser::validate_strict_projection_lists(
             &self.attributes,
             &self.excluded_attributes,
         )?;
-        if let Some(start_index) = self.start_index {
-            Pagination::new(start_index, self.count.unwrap_or(0))?;
-        }
+        validate_pagination_fields(self.start_index, self.count, limits.max_search_results)?;
         Ok(())
     }
 
     /// Returns a validated pagination helper when either pagination field is present.
     pub fn pagination(&self, default_count: usize) -> Result<Option<Pagination>, ScimError> {
+        self.pagination_with_max_count(default_count, default_count)
+    }
+
+    /// Returns a validated pagination helper using an explicit maximum count.
+    pub fn pagination_with_max_count(
+        &self,
+        default_count: usize,
+        max_count: usize,
+    ) -> Result<Option<Pagination>, ScimError> {
         if self.start_index.is_none() && self.count.is_none() {
             return Ok(None);
         }
-        Pagination::new(
+        Pagination::with_max_count(
             self.start_index.unwrap_or(1),
             self.count.unwrap_or(default_count),
+            max_count,
         )
         .map(Some)
+    }
+
+    /// Returns a validated pagination helper using [`ScimLimits`].
+    pub fn pagination_with_limits(
+        &self,
+        default_count: usize,
+        limits: ScimLimits,
+    ) -> Result<Option<Pagination>, ScimError> {
+        self.pagination_with_max_count(default_count, limits.max_search_results)
     }
 
     /// Returns a projection built from SearchRequest attributes.
@@ -123,14 +145,18 @@ impl TolerantSearchRequest {
     /// Validates protocol-level SearchRequest invariants without rejecting an
     /// invalid filter captured in [`MaybeFilter`].
     pub fn validate(&self) -> Result<(), ScimError> {
+        self.validate_with_limits(ScimLimits::default())
+    }
+
+    /// Validates protocol-level SearchRequest invariants with explicit limits
+    /// without rejecting an invalid filter captured in [`MaybeFilter`].
+    pub fn validate_with_limits(&self, limits: ScimLimits) -> Result<(), ScimError> {
         validate_message_schema(&self.schemas, SEARCH_REQUEST_SCHEMA, "SearchRequest")?;
         crate::v2::projection::parser::validate_strict_projection_lists(
             &self.attributes,
             &self.excluded_attributes,
         )?;
-        if let Some(start_index) = self.start_index {
-            Pagination::new(start_index, self.count.unwrap_or(0))?;
-        }
+        validate_pagination_fields(self.start_index, self.count, limits.max_search_results)?;
         Ok(())
     }
 
@@ -141,14 +167,33 @@ impl TolerantSearchRequest {
 
     /// Returns a validated pagination helper when either pagination field is present.
     pub fn pagination(&self, default_count: usize) -> Result<Option<Pagination>, ScimError> {
+        self.pagination_with_max_count(default_count, default_count)
+    }
+
+    /// Returns a validated pagination helper using an explicit maximum count.
+    pub fn pagination_with_max_count(
+        &self,
+        default_count: usize,
+        max_count: usize,
+    ) -> Result<Option<Pagination>, ScimError> {
         if self.start_index.is_none() && self.count.is_none() {
             return Ok(None);
         }
-        Pagination::new(
+        Pagination::with_max_count(
             self.start_index.unwrap_or(1),
             self.count.unwrap_or(default_count),
+            max_count,
         )
         .map(Some)
+    }
+
+    /// Returns a validated pagination helper using [`ScimLimits`].
+    pub fn pagination_with_limits(
+        &self,
+        default_count: usize,
+        limits: ScimLimits,
+    ) -> Result<Option<Pagination>, ScimError> {
+        self.pagination_with_max_count(default_count, limits.max_search_results)
     }
 
     /// Returns a projection built from SearchRequest attributes.
@@ -208,4 +253,16 @@ impl TryFrom<TolerantSearchRequest> for SearchRequest {
 
 fn default_search_request_schemas() -> Vec<String> {
     vec![SEARCH_REQUEST_SCHEMA.to_owned()]
+}
+
+fn validate_pagination_fields(
+    start_index: Option<usize>,
+    count: Option<usize>,
+    max_count: usize,
+) -> Result<(), ScimError> {
+    if start_index.is_none() && count.is_none() {
+        return Ok(());
+    }
+    Pagination::with_max_count(start_index.unwrap_or(1), count.unwrap_or(0), max_count)?;
+    Ok(())
 }
