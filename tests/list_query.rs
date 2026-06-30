@@ -83,6 +83,76 @@ fn list_query_defaults_start_index_when_count_requests_pagination(
 }
 
 #[test]
+fn list_query_preserves_empty_cursor_without_index_start() -> Result<(), Box<dyn std::error::Error>>
+{
+    let query = ListQuery::from_pairs([("cursor", ""), ("count", "5")])?;
+
+    assert_eq!(query.cursor.as_deref(), Some(""));
+    assert_eq!(query.count, Some(5));
+    assert_eq!(query.start_index, None);
+    assert_eq!(query.pagination(100)?, None);
+    Ok(())
+}
+
+#[test]
+fn list_query_rejects_invalid_cursor_characters() -> Result<(), Box<dyn std::error::Error>> {
+    let error = ListQuery::from_pairs([("cursor", "abc/def")])
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected invalid cursor error"))?;
+
+    assert_eq!(error.scim_type(), Some(ScimType::InvalidCursor));
+    Ok(())
+}
+
+#[test]
+fn list_query_rejects_cursor_with_start_index() -> Result<(), Box<dyn std::error::Error>> {
+    let error = ListQuery::from_pairs([("cursor", "abc"), ("startIndex", "2")])
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected ambiguous pagination error"))?;
+
+    assert_eq!(error.scim_type(), Some(ScimType::InvalidCursor));
+    Ok(())
+}
+
+#[test]
+fn list_query_pagination_rejects_cursor_with_start_index() -> Result<(), Box<dyn std::error::Error>>
+{
+    let query = ListQuery {
+        cursor: Some("abc".to_owned()),
+        start_index: Some(2),
+        ..ListQuery::default()
+    };
+    let error = query
+        .pagination(100)
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected ambiguous pagination error"))?;
+
+    assert_eq!(error.scim_type(), Some(ScimType::InvalidCursor));
+    Ok(())
+}
+
+#[test]
+fn tolerant_list_query_rejects_invalid_cursor_characters() -> Result<(), Box<dyn std::error::Error>>
+{
+    let error = TolerantListQuery::from_pairs([("cursor", "abc+def")])
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected invalid cursor error"))?;
+
+    assert_eq!(error.scim_type(), Some(ScimType::InvalidCursor));
+    Ok(())
+}
+
+#[test]
+fn tolerant_list_query_rejects_cursor_with_start_index() -> Result<(), Box<dyn std::error::Error>> {
+    let error = TolerantListQuery::from_pairs([("cursor", "abc"), ("startIndex", "2")])
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected ambiguous pagination error"))?;
+
+    assert_eq!(error.scim_type(), Some(ScimType::InvalidCursor));
+    Ok(())
+}
+
+#[test]
 fn rejects_count_above_default_search_limit() -> Result<(), Box<dyn std::error::Error>> {
     let error = ListQuery::from_pairs([("count", "201")])
         .err()
@@ -339,6 +409,89 @@ fn search_request_normalizes_negative_count_to_zero() -> Result<(), Box<dyn std:
 }
 
 #[test]
+fn search_request_preserves_empty_cursor_without_index_start(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let request: SearchRequest = serde_json::from_value(json!({
+        "schemas": [SEARCH_REQUEST_SCHEMA],
+        "cursor": "",
+        "count": 5
+    }))?;
+
+    request.validate()?;
+    assert_eq!(request.cursor.as_deref(), Some(""));
+    assert_eq!(request.count, Some(5));
+    assert_eq!(request.start_index, None);
+    assert_eq!(request.pagination(100)?, None);
+    Ok(())
+}
+
+#[test]
+fn search_request_validation_rejects_invalid_cursor() -> Result<(), Box<dyn std::error::Error>> {
+    let request: SearchRequest = serde_json::from_value(json!({
+        "schemas": [SEARCH_REQUEST_SCHEMA],
+        "cursor": "abc/def"
+    }))?;
+    let error = request
+        .validate()
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected invalid cursor error"))?;
+
+    assert_eq!(error.scim_type(), Some(ScimType::InvalidCursor));
+    Ok(())
+}
+
+#[test]
+fn search_request_validation_rejects_cursor_with_start_index(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let request: SearchRequest = serde_json::from_value(json!({
+        "schemas": [SEARCH_REQUEST_SCHEMA],
+        "cursor": "abc",
+        "startIndex": 2
+    }))?;
+    let error = request
+        .validate()
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected ambiguous pagination error"))?;
+
+    assert_eq!(error.scim_type(), Some(ScimType::InvalidCursor));
+    assert!(request.pagination(100).is_err());
+    Ok(())
+}
+
+#[test]
+fn tolerant_search_request_validation_rejects_invalid_cursor(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let request: TolerantSearchRequest = serde_json::from_value(json!({
+        "schemas": [SEARCH_REQUEST_SCHEMA],
+        "cursor": "abc+def"
+    }))?;
+    let error = request
+        .validate()
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected invalid cursor error"))?;
+
+    assert_eq!(error.scim_type(), Some(ScimType::InvalidCursor));
+    Ok(())
+}
+
+#[test]
+fn tolerant_search_request_validation_rejects_cursor_with_start_index(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let request: TolerantSearchRequest = serde_json::from_value(json!({
+        "schemas": [SEARCH_REQUEST_SCHEMA],
+        "cursor": "abc",
+        "startIndex": 2
+    }))?;
+    let error = request
+        .validate()
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected ambiguous pagination error"))?;
+
+    assert_eq!(error.scim_type(), Some(ScimType::InvalidCursor));
+    Ok(())
+}
+
+#[test]
 fn search_request_validate_rejects_invalid_sort_by() -> Result<(), Box<dyn std::error::Error>> {
     let request = SearchRequest {
         sort_by: Some("name.family.given".to_owned()),
@@ -587,8 +740,8 @@ fn list_response_page_validates_shape() -> Result<(), Box<dyn std::error::Error>
     let response = ListResponse::page(vec![json!({"id": "usr_123"})], 5, 2)?;
 
     response.validate()?;
-    assert_eq!(response.total_results, 5);
-    assert_eq!(response.start_index, 2);
+    assert_eq!(response.total_results, Some(5));
+    assert_eq!(response.start_index, Some(2));
     assert_eq!(response.items_per_page, 1);
     Ok(())
 }
@@ -630,9 +783,114 @@ fn list_response_validation_allows_empty_page_beyond_total_results(
     let response = ListResponse::page(Vec::<serde_json::Value>::new(), 3, 10)?;
 
     response.validate()?;
-    assert_eq!(response.total_results, 3);
-    assert_eq!(response.start_index, 10);
+    assert_eq!(response.total_results, Some(3));
+    assert_eq!(response.start_index, Some(10));
     assert_eq!(response.items_per_page, 0);
+    Ok(())
+}
+
+#[test]
+fn list_response_serializes_cursor_fields_without_total_results(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let response = ListResponse::new(vec![json!({"id": "usr_123"})])
+        .total_results_unknown()
+        .next_cursor("abc._~-09");
+
+    response.validate()?;
+    let value = serde_json::to_value(response)?;
+
+    assert!(value.get("totalResults").is_none());
+    assert_eq!(value["nextCursor"], "abc._~-09");
+    assert!(value.get("previousCursor").is_none());
+    Ok(())
+}
+
+#[test]
+fn list_response_deserializes_cursor_response_without_total_results(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let response: ListResponse<serde_json::Value> = serde_json::from_value(json!({
+        "schemas": [LIST_RESPONSE_SCHEMA],
+        "itemsPerPage": 1,
+        "Resources": [{"id": "usr_123"}],
+        "nextCursor": "next_1"
+    }))?;
+
+    response.validate()?;
+    assert_eq!(response.total_results, None);
+    assert_eq!(response.start_index, None);
+    assert_eq!(response.next_cursor.as_deref(), Some("next_1"));
+    Ok(())
+}
+
+#[test]
+fn list_response_deserializes_cursor_response_without_start_index_with_total_results(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let response: ListResponse<serde_json::Value> = serde_json::from_value(json!({
+        "schemas": [LIST_RESPONSE_SCHEMA],
+        "totalResults": 10,
+        "itemsPerPage": 1,
+        "Resources": [{"id": "usr_123"}],
+        "nextCursor": "next_1"
+    }))?;
+
+    response.validate()?;
+    assert_eq!(response.total_results, Some(10));
+    assert_eq!(response.start_index, None);
+    assert_eq!(response.next_cursor.as_deref(), Some("next_1"));
+    Ok(())
+}
+
+#[test]
+fn list_response_validation_allows_unknown_total_without_cursor_fields(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let response = ListResponse::new(vec![json!({"id": "usr_123"})]).total_results_unknown();
+
+    response.validate()?;
+    assert_eq!(response.total_results, None);
+    Ok(())
+}
+
+#[test]
+fn list_response_validation_rejects_index_shape_without_start_index(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let response: ListResponse<serde_json::Value> = serde_json::from_value(json!({
+        "schemas": [LIST_RESPONSE_SCHEMA],
+        "totalResults": 1,
+        "itemsPerPage": 1,
+        "Resources": [{"id": "usr_123"}]
+    }))?;
+    let error = response
+        .validate()
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected missing startIndex error"))?;
+
+    assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
+    Ok(())
+}
+
+#[test]
+fn list_response_validation_rejects_invalid_cursor_field() -> Result<(), Box<dyn std::error::Error>>
+{
+    let response = ListResponse::new(Vec::<serde_json::Value>::new()).next_cursor("abc/def");
+    let error = response
+        .validate()
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected invalid cursor error"))?;
+
+    assert_eq!(error.scim_type(), Some(ScimType::InvalidCursor));
+    Ok(())
+}
+
+#[test]
+fn list_response_validation_rejects_previous_cursor_on_first_page(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let response = ListResponse::new(Vec::<serde_json::Value>::new()).previous_cursor("prev_1");
+    let error = response
+        .validate()
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected previousCursor error"))?;
+
+    assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
     Ok(())
 }
 

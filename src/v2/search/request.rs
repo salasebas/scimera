@@ -3,8 +3,10 @@
 use serde::Deserialize;
 
 use crate::v2::{
-    resource::schemas::validate_message_schema, Filter, InvalidFilter, MaybeFilter, Pagination,
-    Projection, ScimError, ScimLimits, SortOrder, SortSpec, SEARCH_REQUEST_SCHEMA,
+    resource::schemas::validate_message_schema,
+    search::pagination::{invalid_cursor, validate_optional_cursor},
+    Filter, InvalidFilter, MaybeFilter, Pagination, Projection, ScimError, ScimLimits, SortOrder,
+    SortSpec, SEARCH_REQUEST_SCHEMA,
 };
 
 /// Standard SCIM SearchRequest body.
@@ -35,6 +37,9 @@ pub struct SearchRequest {
     /// Requested count.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub count: Option<usize>,
+    /// Opaque cursor token for RFC 9865 cursor pagination.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cursor: Option<String>,
 }
 
 impl SearchRequest {
@@ -50,7 +55,12 @@ impl SearchRequest {
             &self.attributes,
             &self.excluded_attributes,
         )?;
-        validate_pagination_fields(self.start_index, self.count, limits.max_search_results)?;
+        validate_pagination_fields(
+            self.start_index,
+            self.count,
+            self.cursor.as_deref(),
+            limits.max_search_results,
+        )?;
         self.sort_spec()?;
         Ok(())
     }
@@ -66,6 +76,15 @@ impl SearchRequest {
         default_count: usize,
         max_count: usize,
     ) -> Result<Option<Pagination>, ScimError> {
+        validate_pagination_fields(
+            self.start_index,
+            self.count,
+            self.cursor.as_deref(),
+            max_count,
+        )?;
+        if self.cursor.is_some() {
+            return Ok(None);
+        }
         if self.start_index.is_none() && self.count.is_none() {
             return Ok(None);
         }
@@ -115,6 +134,7 @@ impl Default for SearchRequest {
             sort_order: None,
             start_index: None,
             count: None,
+            cursor: None,
         }
     }
 }
@@ -132,8 +152,9 @@ impl<'de> serde::Deserialize<'de> for SearchRequest {
             filter: raw.filter,
             sort_by: raw.sort_by,
             sort_order: raw.sort_order,
-            start_index: normalized_start_index(raw.start_index, raw.count),
+            start_index: normalized_start_index(raw.start_index, raw.count, raw.cursor.as_deref()),
             count: raw.count,
+            cursor: raw.cursor,
         })
     }
 }
@@ -154,6 +175,7 @@ struct RawSearchRequest {
     start_index: Option<usize>,
     #[serde(default, deserialize_with = "deserialize_count")]
     count: Option<usize>,
+    cursor: Option<String>,
 }
 
 /// SearchRequest variant that captures malformed filters.
@@ -175,6 +197,8 @@ pub struct TolerantSearchRequest {
     pub start_index: Option<usize>,
     /// Requested count.
     pub count: Option<usize>,
+    /// Opaque cursor token for RFC 9865 cursor pagination.
+    pub cursor: Option<String>,
 }
 
 impl TolerantSearchRequest {
@@ -192,7 +216,12 @@ impl TolerantSearchRequest {
             &self.attributes,
             &self.excluded_attributes,
         )?;
-        validate_pagination_fields(self.start_index, self.count, limits.max_search_results)?;
+        validate_pagination_fields(
+            self.start_index,
+            self.count,
+            self.cursor.as_deref(),
+            limits.max_search_results,
+        )?;
         self.sort_spec()?;
         Ok(())
     }
@@ -213,6 +242,15 @@ impl TolerantSearchRequest {
         default_count: usize,
         max_count: usize,
     ) -> Result<Option<Pagination>, ScimError> {
+        validate_pagination_fields(
+            self.start_index,
+            self.count,
+            self.cursor.as_deref(),
+            max_count,
+        )?;
+        if self.cursor.is_some() {
+            return Ok(None);
+        }
         if self.start_index.is_none() && self.count.is_none() {
             return Ok(None);
         }
@@ -262,6 +300,7 @@ impl Default for TolerantSearchRequest {
             sort_order: None,
             start_index: None,
             count: None,
+            cursor: None,
         }
     }
 }
@@ -279,8 +318,9 @@ impl<'de> serde::Deserialize<'de> for TolerantSearchRequest {
             filter: raw.filter,
             sort_by: raw.sort_by,
             sort_order: raw.sort_order,
-            start_index: normalized_start_index(raw.start_index, raw.count),
+            start_index: normalized_start_index(raw.start_index, raw.count, raw.cursor.as_deref()),
             count: raw.count,
+            cursor: raw.cursor,
         })
     }
 }
@@ -301,6 +341,7 @@ struct RawTolerantSearchRequest {
     start_index: Option<usize>,
     #[serde(default, deserialize_with = "deserialize_count")]
     count: Option<usize>,
+    cursor: Option<String>,
 }
 
 impl TryFrom<TolerantSearchRequest> for SearchRequest {
@@ -321,6 +362,7 @@ impl TryFrom<TolerantSearchRequest> for SearchRequest {
             sort_order: request.sort_order,
             start_index: request.start_index,
             count: request.count,
+            cursor: request.cursor,
         })
     }
 }
@@ -332,8 +374,19 @@ fn default_search_request_schemas() -> Vec<String> {
 fn validate_pagination_fields(
     start_index: Option<usize>,
     count: Option<usize>,
+    cursor: Option<&str>,
     max_count: usize,
 ) -> Result<(), ScimError> {
+    validate_optional_cursor(cursor)?;
+    if cursor.is_some() && start_index.is_some() {
+        return Err(invalid_cursor("cursor cannot be combined with startIndex"));
+    }
+    if cursor.is_some() && start_index.is_none() {
+        if let Some(count) = count {
+            Pagination::with_max_count(1, count, max_count)?;
+        }
+        return Ok(());
+    }
     if start_index.is_none() && count.is_none() {
         return Ok(());
     }
@@ -341,8 +394,12 @@ fn validate_pagination_fields(
     Ok(())
 }
 
-fn normalized_start_index(start_index: Option<usize>, count: Option<usize>) -> Option<usize> {
-    if start_index.is_none() && count.is_some() {
+fn normalized_start_index(
+    start_index: Option<usize>,
+    count: Option<usize>,
+    cursor: Option<&str>,
+) -> Option<usize> {
+    if start_index.is_none() && count.is_some() && cursor.is_none() {
         return Some(1);
     }
     start_index

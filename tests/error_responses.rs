@@ -122,6 +122,25 @@ fn error_response_skips_missing_detail_when_serializing() -> Result<(), Box<dyn 
 }
 
 #[test]
+fn cursor_scim_types_map_to_error_response() -> Result<(), Box<dyn std::error::Error>> {
+    let cases = [
+        (ScimType::InvalidCursor, "cursor has invalid characters"),
+        (ScimType::ExpiredCursor, "cursor has expired"),
+    ];
+
+    for (scim_type, detail) in cases {
+        let response =
+            ScimError::new(ScimStatus::BAD_REQUEST, Some(scim_type), detail).to_error_response();
+
+        assert_eq!(response.status, "400");
+        assert_eq!(response.scim_type.as_deref(), Some(scim_type.as_str()));
+        assert_eq!(response.detail.as_deref(), Some(detail));
+        response.validate()?;
+    }
+    Ok(())
+}
+
+#[test]
 fn scim_error_constructors_map_to_status_type_and_detail() -> Result<(), Box<dyn std::error::Error>>
 {
     let cases = [

@@ -172,6 +172,28 @@ pub(in crate::v2::schema) fn service_provider_config_schema() -> Schema {
             supported_config_attribute("changePassword"),
             supported_config_attribute("sort"),
             supported_config_attribute("etag"),
+            read_only_attribute("pagination", AttributeType::Complex)
+                .sub_attribute(
+                    read_only_attribute("cursor", AttributeType::Boolean)
+                        .required(true)
+                        .build(),
+                )
+                .sub_attribute(
+                    read_only_attribute("index", AttributeType::Boolean)
+                        .required(true)
+                        .build(),
+                )
+                .sub_attribute(
+                    read_only_attribute("defaultPaginationMethod", AttributeType::String)
+                        .canonical_values(["cursor", "index"])
+                        .build(),
+                )
+                .sub_attribute(
+                    read_only_attribute("defaultPageSize", AttributeType::Integer).build(),
+                )
+                .sub_attribute(read_only_attribute("maxPageSize", AttributeType::Integer).build())
+                .sub_attribute(read_only_attribute("cursorTimeout", AttributeType::Integer).build())
+                .build(),
             read_only_attribute("authenticationSchemes", AttributeType::Complex)
                 .multi_valued(true)
                 .required(true)

@@ -1,6 +1,7 @@
 //! SCIM GET query helpers.
 
 use crate::v2::{
+    search::pagination::{invalid_cursor, validate_optional_cursor},
     Filter, InvalidFilter, MaybeFilter, Pagination, Projection, ScimError, ScimLimits, SortOrder,
     SortSpec,
 };
@@ -22,6 +23,8 @@ pub struct ListQuery {
     pub start_index: Option<usize>,
     /// Requested count.
     pub count: Option<usize>,
+    /// Opaque cursor token for RFC 9865 cursor pagination.
+    pub cursor: Option<String>,
 }
 
 impl ListQuery {
@@ -55,11 +58,21 @@ impl ListQuery {
                 "count" => {
                     query.count = Some(parse_count(value)?);
                 }
+                "cursor" => query.cursor = Some(value.to_owned()),
                 _ => {}
             }
         }
-        normalize_start_index_when_paginating(&mut query.start_index, query.count);
-        validate_pagination_fields(query.start_index, query.count, limits.max_search_results)?;
+        normalize_start_index_when_index_paginating(
+            &mut query.start_index,
+            query.count,
+            query.cursor.as_deref(),
+        );
+        validate_pagination_fields(
+            query.start_index,
+            query.count,
+            query.cursor.as_deref(),
+            limits.max_search_results,
+        )?;
         query.sort_spec()?;
         Ok(query)
     }
@@ -75,6 +88,15 @@ impl ListQuery {
         default_count: usize,
         max_count: usize,
     ) -> Result<Option<Pagination>, ScimError> {
+        validate_pagination_fields(
+            self.start_index,
+            self.count,
+            self.cursor.as_deref(),
+            max_count,
+        )?;
+        if self.cursor.is_some() {
+            return Ok(None);
+        }
         if self.start_index.is_none() && self.count.is_none() {
             return Ok(None);
         }
@@ -138,6 +160,8 @@ pub struct TolerantListQuery {
     pub start_index: Option<usize>,
     /// Requested count.
     pub count: Option<usize>,
+    /// Opaque cursor token for RFC 9865 cursor pagination.
+    pub cursor: Option<String>,
 }
 
 impl TolerantListQuery {
@@ -171,11 +195,21 @@ impl TolerantListQuery {
                 "count" => {
                     query.count = Some(parse_count(value)?);
                 }
+                "cursor" => query.cursor = Some(value.to_owned()),
                 _ => {}
             }
         }
-        normalize_start_index_when_paginating(&mut query.start_index, query.count);
-        validate_pagination_fields(query.start_index, query.count, limits.max_search_results)?;
+        normalize_start_index_when_index_paginating(
+            &mut query.start_index,
+            query.count,
+            query.cursor.as_deref(),
+        );
+        validate_pagination_fields(
+            query.start_index,
+            query.count,
+            query.cursor.as_deref(),
+            limits.max_search_results,
+        )?;
         query.sort_spec()?;
         Ok(query)
     }
@@ -196,6 +230,15 @@ impl TolerantListQuery {
         default_count: usize,
         max_count: usize,
     ) -> Result<Option<Pagination>, ScimError> {
+        validate_pagination_fields(
+            self.start_index,
+            self.count,
+            self.cursor.as_deref(),
+            max_count,
+        )?;
+        if self.cursor.is_some() {
+            return Ok(None);
+        }
         if self.start_index.is_none() && self.count.is_none() {
             return Ok(None);
         }
@@ -259,6 +302,7 @@ impl TryFrom<TolerantListQuery> for ListQuery {
             sort_order: query.sort_order,
             start_index: query.start_index,
             count: query.count,
+            cursor: query.cursor,
         })
     }
 }
@@ -302,8 +346,12 @@ fn parse_i128(value: &str, field: &str) -> Result<i128, ScimError> {
         .map_err(|_| ScimError::invalid_value(format!("{field} must be an integer")))
 }
 
-fn normalize_start_index_when_paginating(start_index: &mut Option<usize>, count: Option<usize>) {
-    if start_index.is_none() && count.is_some() {
+fn normalize_start_index_when_index_paginating(
+    start_index: &mut Option<usize>,
+    count: Option<usize>,
+    cursor: Option<&str>,
+) {
+    if start_index.is_none() && count.is_some() && cursor.is_none() {
         *start_index = Some(1);
     }
 }
@@ -311,8 +359,19 @@ fn normalize_start_index_when_paginating(start_index: &mut Option<usize>, count:
 fn validate_pagination_fields(
     start_index: Option<usize>,
     count: Option<usize>,
+    cursor: Option<&str>,
     max_count: usize,
 ) -> Result<(), ScimError> {
+    validate_optional_cursor(cursor)?;
+    if cursor.is_some() && start_index.is_some() {
+        return Err(invalid_cursor("cursor cannot be combined with startIndex"));
+    }
+    if cursor.is_some() && start_index.is_none() {
+        if let Some(count) = count {
+            Pagination::with_max_count(1, count, max_count)?;
+        }
+        return Ok(());
+    }
     if start_index.is_none() && count.is_none() {
         return Ok(());
     }

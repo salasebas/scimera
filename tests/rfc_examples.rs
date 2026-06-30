@@ -1,7 +1,8 @@
 use scim_rs::v2::{
-    AuthenticationScheme, BulkRequest, ErrorResponse, Group, ListResponse, Meta, PatchRequest,
-    ResourceType, Schema, SchemaRegistry, ScimError, ScimLimits, SearchRequest,
-    ServiceProviderConfig, User, ValidationMode, CORE_GROUP_SCHEMA, CORE_USER_SCHEMA,
+    AttributeType, AuthenticationScheme, BulkRequest, ErrorResponse, Group, ListResponse, Meta,
+    PaginationConfig, PaginationMethod, PatchRequest, ResourceType, Schema, SchemaRegistry,
+    ScimError, ScimLimits, SearchRequest, ServiceProviderConfig, User, ValidationMode,
+    CORE_GROUP_SCHEMA, CORE_USER_SCHEMA, SERVICE_PROVIDER_CONFIG_SCHEMA,
 };
 use serde_json::json;
 
@@ -73,6 +74,7 @@ fn service_provider_config_serializes() -> Result<(), Box<dyn std::error::Error>
     );
     assert_eq!(value["patch"]["supported"], true);
     assert_eq!(value["bulk"]["maxPayloadSize"], 1_048_576);
+    assert!(value.get("pagination").is_none());
     Ok(())
 }
 
@@ -121,6 +123,55 @@ fn service_provider_config_builder_sets_capabilities() -> Result<(), Box<dyn std
 }
 
 #[test]
+fn service_provider_config_builder_enables_cursor_pagination(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let config = ServiceProviderConfig::builder()
+        .pagination(
+            PaginationConfig::cursor_and_index()
+                .default_pagination_method(PaginationMethod::Cursor)
+                .default_page_size(25)
+                .max_page_size(200)
+                .cursor_timeout(600),
+        )
+        .build();
+
+    let value = serde_json::to_value(config)?;
+
+    assert_eq!(value["pagination"]["cursor"], true);
+    assert_eq!(value["pagination"]["index"], true);
+    assert_eq!(value["pagination"]["defaultPaginationMethod"], "cursor");
+    assert_eq!(value["pagination"]["defaultPageSize"], 25);
+    assert_eq!(value["pagination"]["maxPageSize"], 200);
+    assert_eq!(value["pagination"]["cursorTimeout"], 600);
+    Ok(())
+}
+
+#[test]
+fn service_provider_config_schema_includes_pagination_metadata(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let registry = SchemaRegistry::scim_v2();
+    let schema = registry
+        .get(SERVICE_PROVIDER_CONFIG_SCHEMA)
+        .ok_or_else(|| std::io::Error::other("missing ServiceProviderConfig schema"))?;
+    let pagination = schema
+        .attributes
+        .iter()
+        .find(|attribute| attribute.name == "pagination")
+        .ok_or_else(|| std::io::Error::other("missing pagination metadata"))?;
+
+    assert_eq!(pagination.attribute_type, AttributeType::Complex);
+    assert!(pagination
+        .sub_attributes
+        .iter()
+        .any(|attribute| attribute.name == "cursor" && attribute.required));
+    assert!(pagination
+        .sub_attributes
+        .iter()
+        .any(|attribute| attribute.name == "index" && attribute.required));
+    Ok(())
+}
+
+#[test]
 fn service_provider_config_from_limits_sets_search_limit() -> Result<(), Box<dyn std::error::Error>>
 {
     let limits = ScimLimits {
@@ -161,7 +212,7 @@ fn discovery_list_helpers_return_valid_list_responses() -> Result<(), Box<dyn st
 
     let resource_types = ResourceType::standard_list_response();
     resource_types.validate()?;
-    assert_eq!(resource_types.total_results, 2);
+    assert_eq!(resource_types.total_results, Some(2));
     assert_eq!(resource_types.resources[0].id, "User");
     assert_eq!(resource_types.resources[1].id, "Group");
     Ok(())

@@ -7,7 +7,7 @@ pub mod request;
 pub mod sort;
 
 pub use list_response::ListResponse;
-pub use pagination::Pagination;
+pub use pagination::{Pagination, PaginationMethod};
 pub use query::{ListQuery, TolerantListQuery};
 pub use request::{SearchRequest, TolerantSearchRequest};
 pub use sort::{sort_json_values, sort_json_values_with_registry, SortOrder, SortSpec};

@@ -42,13 +42,13 @@ pub use resource::{
 #[cfg(feature = "json-schema")]
 pub use schema::{json_schema_for_schema, JSON_SCHEMA_DIALECT};
 pub use schema::{
-    AttributeType, AuthenticationScheme, BulkConfig, FilterConfig, ResourceOperation, ResourceType,
-    ResourceTypeExtension, Schema, SchemaAttribute, SchemaRegistry, ServiceProviderConfig,
-    ServiceProviderConfigBuilder, Supported, ValidationMode,
+    AttributeType, AuthenticationScheme, BulkConfig, FilterConfig, PaginationConfig,
+    ResourceOperation, ResourceType, ResourceTypeExtension, Schema, SchemaAttribute,
+    SchemaRegistry, ServiceProviderConfig, ServiceProviderConfigBuilder, Supported, ValidationMode,
 };
 pub use search::{
     sort_json_values, sort_json_values_with_registry, ListQuery, ListResponse, Pagination,
-    SearchRequest, SortOrder, SortSpec, TolerantListQuery, TolerantSearchRequest,
+    PaginationMethod, SearchRequest, SortOrder, SortSpec, TolerantListQuery, TolerantSearchRequest,
 };
 #[cfg(feature = "testkit")]
 pub use testkit::{ConformanceCase, ConformanceCaseKind};

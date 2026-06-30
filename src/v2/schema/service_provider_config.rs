@@ -1,6 +1,6 @@
 //! SCIM ServiceProviderConfig document.
 
-use crate::v2::{Meta, ScimLimits};
+use crate::v2::{search::PaginationMethod, Meta, ScimLimits};
 
 /// SCIM ServiceProviderConfig document.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
@@ -23,6 +23,9 @@ pub struct ServiceProviderConfig {
     pub sort: Supported,
     /// ETag support.
     pub etag: Supported,
+    /// RFC 9865 pagination capability advertisement.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pagination: Option<PaginationConfig>,
     /// Authentication schemes.
     #[serde(default)]
     pub authentication_schemes: Vec<AuthenticationScheme>,
@@ -98,6 +101,97 @@ impl FilterConfig {
             supported,
             max_results,
         }
+    }
+}
+
+/// RFC 9865 pagination capability config.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PaginationConfig {
+    /// Whether cursor pagination is supported.
+    pub cursor: bool,
+    /// Whether index pagination is supported.
+    pub index: bool,
+    /// Default pagination method when a request supplies neither `startIndex` nor `cursor`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub default_pagination_method: Option<PaginationMethod>,
+    /// Default page size.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub default_page_size: Option<usize>,
+    /// Maximum page size.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub max_page_size: Option<usize>,
+    /// Cursor lifetime in seconds.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cursor_timeout: Option<usize>,
+}
+
+impl PaginationConfig {
+    /// Creates a pagination capability config.
+    #[must_use]
+    pub const fn new(cursor: bool, index: bool) -> Self {
+        Self {
+            cursor,
+            index,
+            default_pagination_method: None,
+            default_page_size: None,
+            max_page_size: None,
+            cursor_timeout: None,
+        }
+    }
+
+    /// Creates an index-only compatibility config.
+    #[must_use]
+    pub const fn index_only() -> Self {
+        Self {
+            cursor: false,
+            index: true,
+            default_pagination_method: Some(PaginationMethod::Index),
+            default_page_size: None,
+            max_page_size: None,
+            cursor_timeout: None,
+        }
+    }
+
+    /// Creates a config that supports both methods with index as the default.
+    #[must_use]
+    pub const fn cursor_and_index() -> Self {
+        Self {
+            cursor: true,
+            index: true,
+            default_pagination_method: Some(PaginationMethod::Index),
+            default_page_size: None,
+            max_page_size: None,
+            cursor_timeout: None,
+        }
+    }
+
+    /// Sets the default pagination method.
+    #[must_use]
+    pub const fn default_pagination_method(mut self, value: PaginationMethod) -> Self {
+        self.default_pagination_method = Some(value);
+        self
+    }
+
+    /// Sets the default page size.
+    #[must_use]
+    pub const fn default_page_size(mut self, value: usize) -> Self {
+        self.default_page_size = Some(value);
+        self
+    }
+
+    /// Sets the maximum page size.
+    #[must_use]
+    pub const fn max_page_size(mut self, value: usize) -> Self {
+        self.max_page_size = Some(value);
+        self
+    }
+
+    /// Sets the cursor lifetime in seconds.
+    #[must_use]
+    pub const fn cursor_timeout(mut self, value: usize) -> Self {
+        self.cursor_timeout = Some(value);
+        self
     }
 }
 
@@ -249,6 +343,13 @@ impl ServiceProviderConfigBuilder {
         self
     }
 
+    /// Sets RFC 9865 pagination capability advertisement.
+    #[must_use]
+    pub const fn pagination(mut self, pagination: PaginationConfig) -> Self {
+        self.config.pagination = Some(pagination);
+        self
+    }
+
     /// Adds an authentication scheme.
     #[must_use]
     pub fn authentication_scheme(mut self, scheme: AuthenticationScheme) -> Self {
@@ -285,6 +386,7 @@ impl Default for ServiceProviderConfig {
             change_password: Supported { supported: false },
             sort: Supported { supported: true },
             etag: Supported { supported: true },
+            pagination: None,
             authentication_schemes: Vec::new(),
             meta: None,
         }

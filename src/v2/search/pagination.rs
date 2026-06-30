@@ -2,6 +2,16 @@
 
 use crate::v2::{ScimError, ScimLimits, ScimStatus, ScimType};
 
+/// SCIM pagination method advertised by ServiceProviderConfig.
+#[derive(Debug, Clone, Copy, Eq, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum PaginationMethod {
+    /// RFC 7644 index pagination with `startIndex`.
+    Index,
+    /// RFC 9865 cursor pagination with `cursor`.
+    Cursor,
+}
+
 /// Validated SCIM pagination.
 #[derive(Debug, Clone, Copy, Eq, PartialEq)]
 pub struct Pagination {
@@ -60,5 +70,37 @@ pub(crate) fn invalid_count(detail: impl Into<String>) -> ScimError {
         ScimStatus::BAD_REQUEST,
         Some(ScimType::InvalidCount),
         detail,
+    )
+}
+
+pub(crate) fn validate_cursor(value: &str) -> Result<(), ScimError> {
+    if value.bytes().all(is_unreserved_uri_byte) {
+        Ok(())
+    } else {
+        Err(invalid_cursor(
+            "cursor may only contain RFC 3986 unreserved characters",
+        ))
+    }
+}
+
+pub(crate) fn validate_optional_cursor(value: Option<&str>) -> Result<(), ScimError> {
+    if let Some(value) = value {
+        validate_cursor(value)?;
+    }
+    Ok(())
+}
+
+pub(crate) fn invalid_cursor(detail: impl Into<String>) -> ScimError {
+    ScimError::new(
+        ScimStatus::BAD_REQUEST,
+        Some(ScimType::InvalidCursor),
+        detail,
+    )
+}
+
+const fn is_unreserved_uri_byte(value: u8) -> bool {
+    matches!(
+        value,
+        b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'.' | b'_' | b'~'
     )
 }
