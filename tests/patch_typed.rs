@@ -63,7 +63,7 @@ fn typed_group_patch_rolls_back_when_patched_shape_cannot_deserialize(
     let original = group.clone();
     let patch: PatchRequest = serde_json::from_value(json!({
         "Operations": [
-            {"op": "replace", "path": "members", "value": "not-an-array"}
+            {"op": "replace", "path": "displayName", "value": ["not-a-string"]}
         ]
     }))?;
 

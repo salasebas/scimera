@@ -15,7 +15,10 @@ use crate::v2::{
 use self::{
     filtered::{remove_filtered_path, set_filtered_path},
     json_value::{merge_value_object, parent_object_mut, value_as_array},
-    mutability::{ensure_mutable_object_entry, ensure_mutable_path},
+    mutability::{
+        ensure_mutable_added_value, ensure_mutable_merged_value, ensure_mutable_object_entry,
+        ensure_mutable_path, ensure_mutable_replaced_value,
+    },
     primary::{clear_primary_flags, incoming_primary_count, supports_primary_normalization},
     schema_lookup::attribute_for_patch_path,
 };
@@ -118,13 +121,18 @@ fn apply_pathless_object_entry(
     op: PatchOp,
     registry: Option<&SchemaRegistry>,
 ) -> Result<(), ScimError> {
-    if matches!(op, PatchOp::Add) && !key.starts_with("urn:") {
+    if !key.starts_with("urn:") && (matches!(op, PatchOp::Add) || registry.is_some()) {
         let path = PatchPath {
             base: ScimPath::parse(key)?,
             filter: None,
             sub_attr: None,
         };
-        return set_path(target, &path, value, SetMode::Add, registry);
+        let mode = if matches!(op, PatchOp::Add) {
+            SetMode::Add
+        } else {
+            SetMode::Replace
+        };
+        return set_path(target, &path, value, mode, registry);
     }
 
     if key.starts_with("urn:") {
@@ -209,8 +217,14 @@ fn set_path(
     let multi_valued = attribute.is_some_and(|attribute| attribute.multi_valued);
     let normalizes_primary = attribute.is_some_and(supports_primary_normalization);
     let (parent, last) = parent_object_mut(target, &components, true)?;
-    match (mode, parent.get_mut(&last)) {
-        (SetMode::Add, Some(Value::Array(values))) => {
+    match set_action(mode, parent.get(&last), multi_valued, value.is_object()) {
+        SetAction::AppendArray => {
+            ensure_mutable_added_value(attribute, &value, path.base.as_str())?;
+            let Some(Value::Array(values)) = parent.get_mut(&last) else {
+                return Err(ScimError::internal(
+                    "PATCH append target changed unexpectedly",
+                ));
+            };
             if normalizes_primary && incoming_primary_count(&value) == 1 {
                 clear_primary_flags(values);
             }
@@ -220,13 +234,31 @@ fn set_path(
                 values.push(value);
             }
         }
-        (SetMode::Add, Some(existing)) if existing.is_object() && value.is_object() => {
+        SetAction::MergeObject => {
+            let Some(existing) = parent.get(&last) else {
+                return Err(ScimError::internal(
+                    "PATCH merge target changed unexpectedly",
+                ));
+            };
+            ensure_mutable_merged_value(attribute, existing, &value, path.base.as_str())?;
+            let Some(existing) = parent.get_mut(&last) else {
+                return Err(ScimError::internal(
+                    "PATCH merge target changed unexpectedly",
+                ));
+            };
             merge_value_object(existing, &value)?;
         }
-        (SetMode::Add, None) if multi_valued => {
+        SetAction::InsertWrappedArray => {
+            ensure_mutable_added_value(attribute, &value, path.base.as_str())?;
             parent.insert(last, value_as_array(value));
         }
-        _ => {
+        SetAction::InsertValue => {
+            ensure_mutable_replaced_value(
+                attribute,
+                parent.get(&last),
+                &value,
+                path.base.as_str(),
+            )?;
             parent.insert(last, value);
         }
     }
@@ -251,4 +283,28 @@ fn remove_path(
         )));
     }
     Ok(())
+}
+
+#[derive(Debug, Clone, Copy)]
+enum SetAction {
+    AppendArray,
+    MergeObject,
+    InsertWrappedArray,
+    InsertValue,
+}
+
+fn set_action(
+    mode: SetMode,
+    existing: Option<&Value>,
+    multi_valued: bool,
+    incoming_is_object: bool,
+) -> SetAction {
+    match (mode, existing) {
+        (SetMode::Add, Some(Value::Array(_))) => SetAction::AppendArray,
+        (SetMode::Add, Some(existing)) if existing.is_object() && incoming_is_object => {
+            SetAction::MergeObject
+        }
+        (SetMode::Add, None) if multi_valued => SetAction::InsertWrappedArray,
+        (SetMode::Add | SetMode::Replace, Some(_) | None) => SetAction::InsertValue,
+    }
 }
