@@ -229,7 +229,22 @@ fn resource_schemas(value: &Value, registry: &SchemaRegistry) -> Result<Vec<Stri
             "unknown schema in resource schemas: {schema}"
         )));
     }
+    reject_inactive_extension_objects(value, &schemas)?;
     Ok(schemas)
+}
+
+fn reject_inactive_extension_objects(value: &Value, schemas: &[String]) -> Result<(), ScimError> {
+    let Some(object) = value.as_object() else {
+        return Ok(());
+    };
+    for urn in object.keys().filter(|key| key.starts_with("urn:")) {
+        if !schemas.iter().any(|schema| schema == urn) {
+            return Err(ScimError::invalid_value(format!(
+                "extension data requires schema URN in schemas: {urn}"
+            )));
+        }
+    }
+    Ok(())
 }
 
 fn validate_projection_paths(
