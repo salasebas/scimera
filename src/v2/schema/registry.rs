@@ -317,7 +317,6 @@ fn user_schema() -> Schema {
                 .mutability(Mutability::ReadOnly)
                 .sub_attribute(
                     SchemaAttribute::builder("value", AttributeType::String)
-                        .case_exact(true)
                         .mutability(Mutability::ReadOnly)
                         .build(),
                 )
@@ -381,7 +380,6 @@ fn group_schema() -> Schema {
                 .multi_valued(true)
                 .sub_attribute(
                     SchemaAttribute::builder("value", AttributeType::String)
-                        .case_exact(true)
                         .mutability(Mutability::Immutable)
                         .build(),
                 )

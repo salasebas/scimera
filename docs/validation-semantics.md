@@ -20,6 +20,15 @@ validation treats User, Group, Schema, ResourceType, and ServiceProviderConfig
 as top-level resource schemas; EnterpriseUser and custom extension schemas are
 validated as extension containers.
 
+The standard registry metadata is parity-tested against RFC7643 fixture records
+for high-signal attributes across all six standard schemas. That fixture checks
+metadata that affects validation, projection, sorting, filtering, and PATCH
+behavior, including `caseExact`, `mutability`, `returned`, `uniqueness`,
+`canonicalValues`, and `referenceTypes`. Resource identifier values such as
+`User.groups[].value` and `Group.members[].value` are intentionally
+case-insensitive (`caseExact: false`), while their `$ref` sub-attributes retain
+the standard `User` and `Group` reference types.
+
 In strict mode, the `schemas` array must contain known unique URNs, exactly one
 top-level resource schema, and any extension schema must be paired with the
 appropriate top-level resource schema. The standard EnterpriseUser extension

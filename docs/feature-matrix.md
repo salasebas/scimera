@@ -45,7 +45,7 @@ Status values:
 | Error | ErrorResponse | IMPLEMENTED | YES | YES | Status serialized as string with exact schema/status/scimType validation helper |
 | Meta | Meta | IMPLEMENTED | YES | YES | RFC3339 time support |
 | Meta | ETag | IMPLEMENTED | YES | YES | Strong/weak parser and weak SHA-256 helper |
-| Schema | SchemaRegistry | IMPLEMENTED | YES | YES | User, Group, EnterpriseUser, Schema, ResourceType, ServiceProviderConfig, custom schemas/extensions, ResourceType-required extension validation, specialized reference/binary/canonical/caseExact metadata, and `/Schemas` ListResponse helper |
+| Schema | SchemaRegistry | IMPLEMENTED | YES | YES | User, Group, EnterpriseUser, Schema, ResourceType, ServiceProviderConfig, custom schemas/extensions, ResourceType-required extension validation, RFC7643 metadata parity coverage for high-signal attributes, specialized reference/binary/canonical/caseExact metadata, and `/Schemas` ListResponse helper |
 | Schema | ServiceProviderConfig builders | IMPLEMENTED | YES | YES | Capability flags, limits, docs URI, metadata, auth schemes |
 | Extension | Custom extension | IMPLEMENTED | YES | YES | Registry validation and flattened User extensions |
 | Compat | Vendor fixture normalization | IMPLEMENTED | YES | YES | JumpCloud null arrays, strict no-op behavior, and Entra-only string `primary` coercion covered |

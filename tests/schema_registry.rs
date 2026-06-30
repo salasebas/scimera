@@ -4,6 +4,128 @@ use scim_rs::v2::{
     ServiceProviderConfig, CORE_GROUP_SCHEMA, CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA,
     RESOURCE_TYPE_SCHEMA, SCHEMA_SCHEMA, SERVICE_PROVIDER_CONFIG_SCHEMA,
 };
+use std::collections::BTreeMap;
+
+#[derive(Debug, Clone, Eq, PartialEq)]
+struct AttributeMetadata {
+    schema_id: String,
+    path: String,
+    attribute_type: &'static str,
+    multi_valued: bool,
+    required: bool,
+    case_exact: bool,
+    mutability: &'static str,
+    returned: &'static str,
+    uniqueness: &'static str,
+    canonical_values: Vec<String>,
+    reference_types: Vec<String>,
+}
+
+impl AttributeMetadata {
+    fn from_attribute(schema_id: &str, path: String, attribute: &SchemaAttribute) -> Self {
+        Self {
+            schema_id: schema_id.to_owned(),
+            path,
+            attribute_type: attribute_type_name(attribute.attribute_type),
+            multi_valued: attribute.multi_valued,
+            required: attribute.required,
+            case_exact: attribute.case_exact,
+            mutability: mutability_name(attribute.mutability),
+            returned: returned_name(attribute.returned),
+            uniqueness: uniqueness_name(attribute.uniqueness),
+            canonical_values: attribute.canonical_values.clone(),
+            reference_types: attribute.reference_types.clone(),
+        }
+    }
+}
+
+fn attribute_type_name(attribute_type: AttributeType) -> &'static str {
+    match attribute_type {
+        AttributeType::String => "string",
+        AttributeType::Boolean => "boolean",
+        AttributeType::Decimal => "decimal",
+        AttributeType::Integer => "integer",
+        AttributeType::DateTime => "dateTime",
+        AttributeType::Binary => "binary",
+        AttributeType::Reference => "reference",
+        AttributeType::Complex => "complex",
+    }
+}
+
+fn mutability_name(mutability: Mutability) -> &'static str {
+    match mutability {
+        Mutability::ReadOnly => "readOnly",
+        Mutability::ReadWrite => "readWrite",
+        Mutability::Immutable => "immutable",
+        Mutability::WriteOnly => "writeOnly",
+    }
+}
+
+fn returned_name(returned: Returned) -> &'static str {
+    match returned {
+        Returned::Always => "always",
+        Returned::Never => "never",
+        Returned::Default => "default",
+        Returned::Request => "request",
+    }
+}
+
+fn uniqueness_name(uniqueness: Uniqueness) -> &'static str {
+    match uniqueness {
+        Uniqueness::None => "none",
+        Uniqueness::Server => "server",
+        Uniqueness::Global => "global",
+    }
+}
+
+fn flatten_schema_metadata(schema: &Schema) -> Vec<AttributeMetadata> {
+    let mut records = Vec::new();
+    for attribute in &schema.attributes {
+        flatten_attribute_metadata(&schema.id, attribute.name.clone(), attribute, &mut records);
+    }
+    records
+}
+
+fn flatten_attribute_metadata(
+    schema_id: &str,
+    path: String,
+    attribute: &SchemaAttribute,
+    records: &mut Vec<AttributeMetadata>,
+) {
+    records.push(AttributeMetadata::from_attribute(
+        schema_id,
+        path.clone(),
+        attribute,
+    ));
+    for sub_attribute in &attribute.sub_attributes {
+        flatten_attribute_metadata(
+            schema_id,
+            format!("{path}.{}", sub_attribute.name),
+            sub_attribute,
+            records,
+        );
+    }
+}
+
+fn metadata_by_key(
+    schemas: impl IntoIterator<Item = Schema>,
+) -> BTreeMap<(String, String), AttributeMetadata> {
+    schemas
+        .into_iter()
+        .flat_map(|schema| flatten_schema_metadata(&schema))
+        .map(|record| ((record.schema_id.clone(), record.path.clone()), record))
+        .collect()
+}
+
+fn borrowed_metadata_by_key<'a>(
+    schemas: impl IntoIterator<Item = &'a Schema>,
+) -> BTreeMap<(String, String), AttributeMetadata> {
+    schemas
+        .into_iter()
+        .flat_map(flatten_schema_metadata)
+        .map(|record| ((record.schema_id.clone(), record.path.clone()), record))
+        .collect()
+}
 
 fn schema<'a>(
     registry: &'a SchemaRegistry,
@@ -223,6 +345,7 @@ fn standard_registry_preserves_key_schema_characteristics() -> Result<(), Box<dy
 
     let user_groups = attribute(user, "groups")?;
     assert_eq!(user_groups.mutability, Mutability::ReadOnly);
+    assert!(!sub_attribute(user_groups, "value")?.case_exact);
     let user_group_ref = sub_attribute(user_groups, "$ref")?;
     assert_eq!(
         user_group_ref.reference_types,
@@ -236,6 +359,7 @@ fn standard_registry_preserves_key_schema_characteristics() -> Result<(), Box<dy
     let group = schema(&registry, CORE_GROUP_SCHEMA)?;
     let members = attribute(group, "members")?;
     assert!(members.multi_valued);
+    assert!(!sub_attribute(members, "value")?.case_exact);
     assert_eq!(
         sub_attribute(members, "value")?.mutability,
         Mutability::Immutable
@@ -255,6 +379,27 @@ fn standard_registry_preserves_key_schema_characteristics() -> Result<(), Box<dy
         sub_attribute(manager, "displayName")?.mutability,
         Mutability::ReadOnly
     );
+    Ok(())
+}
+
+#[test]
+fn standard_registry_matches_rfc7643_metadata_fixture() -> Result<(), Box<dyn std::error::Error>> {
+    let fixture_schemas: Vec<Schema> = serde_json::from_str(include_str!(
+        "../fixtures/rfc7643/schema_metadata_parity.json"
+    ))?;
+    let expected = metadata_by_key(fixture_schemas);
+    let actual = borrowed_metadata_by_key(SchemaRegistry::scim_v2().schemas());
+
+    for (key, expected_record) in expected {
+        let actual_record = actual.get(&key).ok_or_else(|| {
+            std::io::Error::other(format!("missing registry metadata for {}.{}", key.0, key.1))
+        })?;
+        assert_eq!(
+            actual_record, &expected_record,
+            "metadata drift for {}.{}",
+            key.0, key.1
+        );
+    }
     Ok(())
 }
 

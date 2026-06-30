@@ -1,0 +1,580 @@
+[
+  {
+    "schemas": ["urn:ietf:params:scim:schemas:core:2.0:Schema"],
+    "id": "urn:ietf:params:scim:schemas:core:2.0:User",
+    "name": "User",
+    "attributes": [
+      {
+        "name": "id",
+        "type": "string",
+        "multiValued": false,
+        "required": false,
+        "caseExact": true,
+        "mutability": "readOnly",
+        "returned": "always",
+        "uniqueness": "none"
+      },
+      {
+        "name": "externalId",
+        "type": "string",
+        "multiValued": false,
+        "required": false,
+        "caseExact": true,
+        "mutability": "readWrite",
+        "returned": "default",
+        "uniqueness": "none"
+      },
+      {
+        "name": "userName",
+        "type": "string",
+        "multiValued": false,
+        "required": true,
+        "caseExact": false,
+        "mutability": "readWrite",
+        "returned": "default",
+        "uniqueness": "server"
+      },
+      {
+        "name": "password",
+        "type": "string",
+        "multiValued": false,
+        "required": false,
+        "caseExact": false,
+        "mutability": "writeOnly",
+        "returned": "never",
+        "uniqueness": "none"
+      },
+      {
+        "name": "emails",
+        "type": "complex",
+        "multiValued": true,
+        "required": false,
+        "caseExact": false,
+        "mutability": "readWrite",
+        "returned": "default",
+        "uniqueness": "none",
+        "subAttributes": [
+          {
+            "name": "type",
+            "type": "string",
+            "multiValued": false,
+            "required": false,
+            "caseExact": false,
+            "mutability": "readWrite",
+            "returned": "default",
+            "uniqueness": "none",
+            "canonicalValues": ["work", "home", "other"]
+          },
+          {
+            "name": "primary",
+            "type": "boolean",
+            "multiValued": false,
+            "required": false,
+            "caseExact": false,
+            "mutability": "readWrite",
+            "returned": "default",
+            "uniqueness": "none"
+          }
+        ]
+      },
+      {
+        "name": "photos",
+        "type": "complex",
+        "multiValued": true,
+        "required": false,
+        "caseExact": false,
+        "mutability": "readWrite",
+        "returned": "default",
+        "uniqueness": "none",
+        "subAttributes": [
+          {
+            "name": "value",
+            "type": "reference",
+            "multiValued": false,
+            "required": false,
+            "caseExact": false,
+            "mutability": "readWrite",
+            "returned": "default",
+            "uniqueness": "none",
+            "referenceTypes": ["external"]
+          }
+        ]
+      },
+      {
+        "name": "x509Certificates",
+        "type": "complex",
+        "multiValued": true,
+        "required": false,
+        "caseExact": false,
+        "mutability": "readWrite",
+        "returned": "default",
+        "uniqueness": "none",
+        "subAttributes": [
+          {
+            "name": "value",
+            "type": "binary",
+            "multiValued": false,
+            "required": false,
+            "caseExact": true,
+            "mutability": "readWrite",
+            "returned": "default",
+            "uniqueness": "none"
+          }
+        ]
+      },
+      {
+        "name": "groups",
+        "type": "complex",
+        "multiValued": true,
+        "required": false,
+        "caseExact": false,
+        "mutability": "readOnly",
+        "returned": "default",
+        "uniqueness": "none",
+        "subAttributes": [
+          {
+            "name": "value",
+            "type": "string",
+            "multiValued": false,
+            "required": false,
+            "caseExact": false,
+            "mutability": "readOnly",
+            "returned": "default",
+            "uniqueness": "none"
+          },
+          {
+            "name": "$ref",
+            "type": "reference",
+            "multiValued": false,
+            "required": false,
+            "caseExact": false,
+            "mutability": "readOnly",
+            "returned": "default",
+            "uniqueness": "none",
+            "referenceTypes": ["User", "Group"]
+          },
+          {
+            "name": "type",
+            "type": "string",
+            "multiValued": false,
+            "required": false,
+            "caseExact": false,
+            "mutability": "readOnly",
+            "returned": "default",
+            "uniqueness": "none",
+            "canonicalValues": ["direct", "indirect"]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "schemas": ["urn:ietf:params:scim:schemas:core:2.0:Schema"],
+    "id": "urn:ietf:params:scim:schemas:core:2.0:Group",
+    "name": "Group",
+    "attributes": [
+      {
+        "name": "displayName",
+        "type": "string",
+        "multiValued": false,
+        "required": true,
+        "caseExact": false,
+        "mutability": "readWrite",
+        "returned": "default",
+        "uniqueness": "none"
+      },
+      {
+        "name": "members",
+        "type": "complex",
+        "multiValued": true,
+        "required": false,
+        "caseExact": false,
+        "mutability": "readWrite",
+        "returned": "default",
+        "uniqueness": "none",
+        "subAttributes": [
+          {
+            "name": "value",
+            "type": "string",
+            "multiValued": false,
+            "required": false,
+            "caseExact": false,
+            "mutability": "immutable",
+            "returned": "default",
+            "uniqueness": "none"
+          },
+          {
+            "name": "$ref",
+            "type": "reference",
+            "multiValued": false,
+            "required": false,
+            "caseExact": false,
+            "mutability": "immutable",
+            "returned": "default",
+            "uniqueness": "none",
+            "referenceTypes": ["User", "Group"]
+          },
+          {
+            "name": "type",
+            "type": "string",
+            "multiValued": false,
+            "required": false,
+            "caseExact": false,
+            "mutability": "immutable",
+            "returned": "default",
+            "uniqueness": "none",
+            "canonicalValues": ["User", "Group"]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "schemas": ["urn:ietf:params:scim:schemas:core:2.0:Schema"],
+    "id": "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User",
+    "name": "EnterpriseUser",
+    "attributes": [
+      {
+        "name": "employeeNumber",
+        "type": "string",
+        "multiValued": false,
+        "required": false,
+        "caseExact": false,
+        "mutability": "readWrite",
+        "returned": "default",
+        "uniqueness": "none"
+      },
+      {
+        "name": "manager",
+        "type": "complex",
+        "multiValued": false,
+        "required": false,
+        "caseExact": false,
+        "mutability": "readWrite",
+        "returned": "default",
+        "uniqueness": "none",
+        "subAttributes": [
+          {
+            "name": "value",
+            "type": "string",
+            "multiValued": false,
+            "required": false,
+            "caseExact": false,
+            "mutability": "readWrite",
+            "returned": "default",
+            "uniqueness": "none"
+          },
+          {
+            "name": "$ref",
+            "type": "reference",
+            "multiValued": false,
+            "required": false,
+            "caseExact": false,
+            "mutability": "readWrite",
+            "returned": "default",
+            "uniqueness": "none",
+            "referenceTypes": ["User"]
+          },
+          {
+            "name": "displayName",
+            "type": "string",
+            "multiValued": false,
+            "required": false,
+            "caseExact": false,
+            "mutability": "readOnly",
+            "returned": "default",
+            "uniqueness": "none"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "schemas": ["urn:ietf:params:scim:schemas:core:2.0:Schema"],
+    "id": "urn:ietf:params:scim:schemas:core:2.0:Schema",
+    "name": "Schema",
+    "attributes": [
+      {
+        "name": "id",
+        "type": "string",
+        "multiValued": false,
+        "required": true,
+        "caseExact": false,
+        "mutability": "readOnly",
+        "returned": "default",
+        "uniqueness": "none"
+      },
+      {
+        "name": "attributes",
+        "type": "complex",
+        "multiValued": true,
+        "required": true,
+        "caseExact": false,
+        "mutability": "readOnly",
+        "returned": "default",
+        "uniqueness": "none",
+        "subAttributes": [
+          {
+            "name": "name",
+            "type": "string",
+            "multiValued": false,
+            "required": true,
+            "caseExact": true,
+            "mutability": "readOnly",
+            "returned": "default",
+            "uniqueness": "none"
+          },
+          {
+            "name": "type",
+            "type": "string",
+            "multiValued": false,
+            "required": true,
+            "caseExact": false,
+            "mutability": "readOnly",
+            "returned": "default",
+            "uniqueness": "none",
+            "canonicalValues": [
+              "string",
+              "complex",
+              "boolean",
+              "decimal",
+              "integer",
+              "dateTime",
+              "reference",
+              "binary"
+            ]
+          },
+          {
+            "name": "multiValued",
+            "type": "boolean",
+            "multiValued": false,
+            "required": true,
+            "caseExact": false,
+            "mutability": "readOnly",
+            "returned": "default",
+            "uniqueness": "none"
+          },
+          {
+            "name": "referenceTypes",
+            "type": "string",
+            "multiValued": true,
+            "required": false,
+            "caseExact": true,
+            "mutability": "readOnly",
+            "returned": "default",
+            "uniqueness": "none"
+          },
+          {
+            "name": "subAttributes",
+            "type": "complex",
+            "multiValued": true,
+            "required": false,
+            "caseExact": false,
+            "mutability": "readOnly",
+            "returned": "default",
+            "uniqueness": "none"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "schemas": ["urn:ietf:params:scim:schemas:core:2.0:Schema"],
+    "id": "urn:ietf:params:scim:schemas:core:2.0:ResourceType",
+    "name": "ResourceType",
+    "attributes": [
+      {
+        "name": "name",
+        "type": "string",
+        "multiValued": false,
+        "required": true,
+        "caseExact": false,
+        "mutability": "readOnly",
+        "returned": "default",
+        "uniqueness": "none"
+      },
+      {
+        "name": "endpoint",
+        "type": "reference",
+        "multiValued": false,
+        "required": true,
+        "caseExact": false,
+        "mutability": "readOnly",
+        "returned": "default",
+        "uniqueness": "none",
+        "referenceTypes": ["uri"]
+      },
+      {
+        "name": "schema",
+        "type": "reference",
+        "multiValued": false,
+        "required": true,
+        "caseExact": true,
+        "mutability": "readOnly",
+        "returned": "default",
+        "uniqueness": "none",
+        "referenceTypes": ["uri"]
+      },
+      {
+        "name": "schemaExtensions",
+        "type": "complex",
+        "multiValued": true,
+        "required": false,
+        "caseExact": false,
+        "mutability": "readOnly",
+        "returned": "default",
+        "uniqueness": "none",
+        "subAttributes": [
+          {
+            "name": "schema",
+            "type": "reference",
+            "multiValued": false,
+            "required": true,
+            "caseExact": true,
+            "mutability": "readOnly",
+            "returned": "default",
+            "uniqueness": "none",
+            "referenceTypes": ["uri"]
+          },
+          {
+            "name": "required",
+            "type": "boolean",
+            "multiValued": false,
+            "required": true,
+            "caseExact": false,
+            "mutability": "readOnly",
+            "returned": "default",
+            "uniqueness": "none"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "schemas": ["urn:ietf:params:scim:schemas:core:2.0:Schema"],
+    "id": "urn:ietf:params:scim:schemas:core:2.0:ServiceProviderConfig",
+    "name": "Service Provider Configuration",
+    "attributes": [
+      {
+        "name": "documentationUri",
+        "type": "reference",
+        "multiValued": false,
+        "required": false,
+        "caseExact": false,
+        "mutability": "readOnly",
+        "returned": "default",
+        "uniqueness": "none",
+        "referenceTypes": ["external"]
+      },
+      {
+        "name": "patch",
+        "type": "complex",
+        "multiValued": false,
+        "required": true,
+        "caseExact": false,
+        "mutability": "readOnly",
+        "returned": "default",
+        "uniqueness": "none",
+        "subAttributes": [
+          {
+            "name": "supported",
+            "type": "boolean",
+            "multiValued": false,
+            "required": true,
+            "caseExact": false,
+            "mutability": "readOnly",
+            "returned": "default",
+            "uniqueness": "none"
+          }
+        ]
+      },
+      {
+        "name": "bulk",
+        "type": "complex",
+        "multiValued": false,
+        "required": true,
+        "caseExact": false,
+        "mutability": "readOnly",
+        "returned": "default",
+        "uniqueness": "none",
+        "subAttributes": [
+          {
+            "name": "maxOperations",
+            "type": "integer",
+            "multiValued": false,
+            "required": true,
+            "caseExact": false,
+            "mutability": "readOnly",
+            "returned": "default",
+            "uniqueness": "none"
+          }
+        ]
+      },
+      {
+        "name": "filter",
+        "type": "complex",
+        "multiValued": false,
+        "required": true,
+        "caseExact": false,
+        "mutability": "readOnly",
+        "returned": "default",
+        "uniqueness": "none",
+        "subAttributes": [
+          {
+            "name": "maxResults",
+            "type": "integer",
+            "multiValued": false,
+            "required": true,
+            "caseExact": false,
+            "mutability": "readOnly",
+            "returned": "default",
+            "uniqueness": "none"
+          }
+        ]
+      },
+      {
+        "name": "authenticationSchemes",
+        "type": "complex",
+        "multiValued": true,
+        "required": true,
+        "caseExact": false,
+        "mutability": "readOnly",
+        "returned": "default",
+        "uniqueness": "none",
+        "subAttributes": [
+          {
+            "name": "type",
+            "type": "string",
+            "multiValued": false,
+            "required": true,
+            "caseExact": false,
+            "mutability": "readOnly",
+            "returned": "default",
+            "uniqueness": "none"
+          },
+          {
+            "name": "specUri",
+            "type": "reference",
+            "multiValued": false,
+            "required": false,
+            "caseExact": false,
+            "mutability": "readOnly",
+            "returned": "default",
+            "uniqueness": "none",
+            "referenceTypes": ["external"]
+          },
+          {
+            "name": "primary",
+            "type": "boolean",
+            "multiValued": false,
+            "required": false,
+            "caseExact": false,
+            "mutability": "readOnly",
+            "returned": "default",
+            "uniqueness": "none"
+          }
+        ]
+      }
+    ]
+  }
+]
