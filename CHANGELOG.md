@@ -2,6 +2,47 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.2.0](https://github.com/salasebas/scim-rs/compare/v0.1.0...v0.2.0) - 2026-06-30
+
+### Added
+
+- *(patch)* add validated applier entry points
+- *(schema)* design json-schema export
+- *(http)* add neutral SCIM request helpers
+- *(validation)* add operation-aware resource checks
+- *(compat)* add vendor compatibility fixtures
+
+### Fixed
+
+- *(search)* bound projection query parsing
+- *(projection)* reject inactive extension data
+- *(patch)* validate low-level JSON results
+- *(patch)* normalize schema-qualified core paths
+- *(bulk)* reject non-resource operation paths
+- *(etag)* enforce version semantics at protocol boundaries
+- *(etag)* reject invalid opaque tag values
+- *(user)* omit write-only password serialization
+- validate ETag opaque values
+- canonicalize core schema-qualified paths
+- enforce descendant patch mutability
+- *(patch)* enforce schema-aware default applier
+- *(search)* bound pagination count
+- restrict bulk operation path validation
+- *(projection)* enforce returned metadata for typed resources
+- enforce strong etag comparison for if-match
+- *(bulk)* validate response statuses before failOnErrors
+- *(projection)* add strict attributes exclusivity validation
+
+### Other
+
+- *(patch)* split JSON applier helpers and tests
+- refresh SCIM engine status
+- *(schema)* split standard registry builders
+- *(conformance)* add SCIM corpus runner
+- *(features)* align feature flags with public API
+- *(schema)* add SCIM metadata parity coverage
+- changes
+
 ## [0.1.0] - 2026-06-29
 
 ### Added
