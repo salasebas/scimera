@@ -9,11 +9,15 @@ pub use hash::weak_sha256;
 
 /// Parsed SCIM entity tag.
 #[derive(Debug, Clone, Eq, PartialEq, Hash)]
-pub enum ETag {
-    /// Strong ETag.
-    Strong(String),
-    /// Weak ETag.
-    Weak(String),
+pub struct ETag {
+    kind: ETagKind,
+    value: String,
+}
+
+#[derive(Debug, Clone, Copy, Eq, PartialEq, Hash)]
+enum ETagKind {
+    Strong,
+    Weak,
 }
 
 impl ETag {
@@ -23,15 +27,25 @@ impl ETag {
     }
 
     /// Creates a weak ETag from an opaque value.
-    #[must_use]
-    pub fn weak(value: impl Into<String>) -> Self {
-        Self::Weak(value.into())
+    pub fn weak(value: impl Into<String>) -> Result<Self, crate::v2::ScimError> {
+        let value = value.into();
+        parser::validate_opaque_tag(&value)?;
+
+        Ok(Self {
+            kind: ETagKind::Weak,
+            value,
+        })
     }
 
     /// Creates a strong ETag from an opaque value.
-    #[must_use]
-    pub fn strong(value: impl Into<String>) -> Self {
-        Self::Strong(value.into())
+    pub fn strong(value: impl Into<String>) -> Result<Self, crate::v2::ScimError> {
+        let value = value.into();
+        parser::validate_opaque_tag(&value)?;
+
+        Ok(Self {
+            kind: ETagKind::Strong,
+            value,
+        })
     }
 
     /// Builds a stable weak SHA-256 ETag from a serializable value.
@@ -42,23 +56,21 @@ impl ETag {
     /// Returns the opaque tag value without quotes.
     #[must_use]
     pub fn value(&self) -> &str {
-        match self {
-            Self::Strong(value) | Self::Weak(value) => value,
-        }
+        &self.value
     }
 
     /// Returns true when this is a weak ETag.
     #[must_use]
     pub const fn is_weak(&self) -> bool {
-        matches!(self, Self::Weak(_))
+        matches!(self.kind, ETagKind::Weak)
     }
 }
 
 impl std::fmt::Display for ETag {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::Strong(value) => write!(formatter, "\"{value}\""),
-            Self::Weak(value) => write!(formatter, "W/\"{value}\""),
+        match self.kind {
+            ETagKind::Strong => write!(formatter, "\"{}\"", self.value),
+            ETagKind::Weak => write!(formatter, "W/\"{}\"", self.value),
         }
     }
 }

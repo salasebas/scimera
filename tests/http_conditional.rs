@@ -11,7 +11,7 @@ use serde_json::json;
 
 #[test]
 fn if_match_with_current_etag_allows_request() -> Result<(), Box<dyn std::error::Error>> {
-    let current = ETag::weak("v1");
+    let current = ETag::weak("v1")?;
     let decision = evaluate_conditional_headers(Some(r#"W/"v1""#), None, Some(&current))?;
 
     assert_eq!(decision, ConditionalRequestDecision::Proceed);
@@ -21,7 +21,7 @@ fn if_match_with_current_etag_allows_request() -> Result<(), Box<dyn std::error:
 
 #[test]
 fn if_match_mismatch_fails_precondition() -> Result<(), Box<dyn std::error::Error>> {
-    let current = ETag::weak("v2");
+    let current = ETag::weak("v2")?;
     let decision = evaluate_conditional_headers(Some(r#"W/"v1""#), None, Some(&current))?;
 
     assert_eq!(decision, ConditionalRequestDecision::PreconditionFailed);
@@ -34,7 +34,7 @@ fn if_match_mismatch_fails_precondition() -> Result<(), Box<dyn std::error::Erro
 
 #[test]
 fn if_match_wildcard_requires_existing_resource() -> Result<(), Box<dyn std::error::Error>> {
-    let current = ETag::strong("v1");
+    let current = ETag::strong("v1")?;
 
     assert_eq!(
         evaluate_conditional_headers(Some("*"), None, Some(&current))?,
@@ -50,7 +50,7 @@ fn if_match_wildcard_requires_existing_resource() -> Result<(), Box<dyn std::err
 #[test]
 fn if_none_match_with_current_etag_returns_not_modified() -> Result<(), Box<dyn std::error::Error>>
 {
-    let current = ETag::weak("v1");
+    let current = ETag::weak("v1")?;
     let decision = evaluate_conditional_headers(None, Some(r#""other", W/"v1""#), Some(&current))?;
 
     assert_eq!(decision, ConditionalRequestDecision::NotModified);
@@ -59,10 +59,12 @@ fn if_none_match_with_current_etag_returns_not_modified() -> Result<(), Box<dyn 
 }
 
 #[test]
-fn malformed_conditional_header_is_rejected() {
-    let result = evaluate_conditional_headers(Some("not-an-etag"), None, Some(&ETag::weak("v1")));
+fn malformed_conditional_header_is_rejected() -> Result<(), Box<dyn std::error::Error>> {
+    let current = ETag::weak("v1")?;
+    let result = evaluate_conditional_headers(Some("not-an-etag"), None, Some(&current));
 
     assert!(result.is_err());
+    Ok(())
 }
 
 #[test]
