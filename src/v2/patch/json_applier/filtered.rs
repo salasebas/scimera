@@ -6,8 +6,11 @@ use crate::v2::{schema::SchemaAttribute, Filter, PatchPath, SchemaRegistry, Scim
 
 use super::{
     json_value::{merge_value_object, value_at_components_mut},
+    mutability::{
+        ensure_mutable_added_value, ensure_mutable_merged_value, ensure_mutable_replaced_value,
+    },
     primary::{clear_primary_flags, filtered_update_sets_primary_true},
-    schema_lookup::attribute_for_scim_path,
+    schema_lookup::{attribute_for_patch_path, attribute_for_scim_path},
     SetMode,
 };
 
@@ -21,6 +24,10 @@ pub(super) fn set_filtered_path(
 ) -> Result<(), ScimError> {
     let attribute = match registry {
         Some(registry) => Some(attribute_for_scim_path(target, registry, &path.base)?),
+        None => None,
+    };
+    let patch_attribute = match registry {
+        Some(registry) => Some(attribute_for_patch_path(target, registry, path)?),
         None => None,
     };
     let should_clear_primary = filtered_update_sets_primary_true(attribute, path, &value, mode);
@@ -43,6 +50,28 @@ pub(super) fn set_filtered_path(
             "no target for path {}",
             path.base
         )));
+    }
+
+    let path_label = path.to_string();
+    for index in &matched {
+        let item = &items[*index];
+        if let Some(sub_attr) = &path.sub_attr {
+            let existing = item
+                .as_object()
+                .and_then(|object| object.get(sub_attr))
+                .filter(|value| !value.is_null());
+            if matches!(mode, SetMode::Add) && existing.is_none() {
+                ensure_mutable_added_value(patch_attribute, &value, &path_label)?;
+            } else {
+                ensure_mutable_replaced_value(patch_attribute, existing, &value, &path_label)?;
+            }
+        } else if matches!(mode, SetMode::Replace) {
+            ensure_mutable_replaced_value(attribute, Some(item), &value, &path_label)?;
+        } else if item.is_object() && value.is_object() {
+            ensure_mutable_merged_value(attribute, item, &value, &path_label)?;
+        } else {
+            ensure_mutable_replaced_value(attribute, Some(item), &value, &path_label)?;
+        }
     }
 
     if should_clear_primary {
