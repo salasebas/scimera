@@ -317,6 +317,7 @@ fn standard_registry_covers_scim_v2_reference_schema_attributes(
             "changePassword",
             "sort",
             "etag",
+            "securityEvents",
             "meta",
             "authenticationSchemes",
         ],
@@ -450,6 +451,26 @@ fn standard_registry_preserves_key_schema_characteristics() -> Result<(), Box<dy
         sub_attribute(manager, "displayName")?.mutability,
         Mutability::ReadOnly
     );
+    Ok(())
+}
+
+#[test]
+fn standard_registry_includes_security_events_metadata() -> Result<(), Box<dyn std::error::Error>> {
+    let registry = SchemaRegistry::scim_v2();
+    let service_provider_config = schema(&registry, SERVICE_PROVIDER_CONFIG_SCHEMA)?;
+    let security_events = attribute(service_provider_config, "securityEvents")?;
+    assert_eq!(security_events.attribute_type, AttributeType::Complex);
+    assert_eq!(security_events.mutability, Mutability::ReadOnly);
+
+    let async_request = sub_attribute(security_events, "asyncRequest")?;
+    assert!(async_request.required);
+    assert_eq!(async_request.canonical_values, ["none", "long", "request"]);
+
+    let event_uris = sub_attribute(security_events, "eventUris")?;
+    assert!(event_uris.required);
+    assert!(event_uris.multi_valued);
+    assert!(event_uris.case_exact);
+    assert_eq!(event_uris.mutability, Mutability::ReadOnly);
     Ok(())
 }
 

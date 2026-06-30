@@ -199,6 +199,21 @@ pub(in crate::v2::schema) fn service_provider_config_schema() -> Schema {
                 .sub_attribute(read_only_attribute("maxPageSize", AttributeType::Integer).build())
                 .sub_attribute(read_only_attribute("cursorTimeout", AttributeType::Integer).build())
                 .build(),
+            read_only_attribute("securityEvents", AttributeType::Complex)
+                .sub_attribute(
+                    read_only_attribute("asyncRequest", AttributeType::String)
+                        .required(true)
+                        .canonical_values(["none", "long", "request"])
+                        .build(),
+                )
+                .sub_attribute(
+                    read_only_attribute("eventUris", AttributeType::String)
+                        .multi_valued(true)
+                        .required(true)
+                        .case_exact(true)
+                        .build(),
+                )
+                .build(),
             read_only_attribute("authenticationSchemes", AttributeType::Complex)
                 .multi_valued(true)
                 .required(true)

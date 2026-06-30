@@ -33,7 +33,11 @@ ResourceType keeps EnterpriseUser optional;
 required-extension shape for services that need it.
 
 `ServiceProviderConfig` includes neutral builders for capability flags, Bulk
-limits, filter limits, metadata, documentation URI, and authentication schemes.
+limits, filter limits, RFC 9865 pagination advertisement, RFC 9967 security
+events advertisement, metadata, documentation URI, and authentication schemes.
+The RFC 9967 surface is discovery/configuration only: adapters own Security
+Event Token generation, JWT signing and verification, stream registration,
+storage, routing, authentication, and authorization.
 
 ## 0.2 API Migration Note
 

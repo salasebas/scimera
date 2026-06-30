@@ -26,6 +26,9 @@ pub struct ServiceProviderConfig {
     /// RFC 9865 pagination capability advertisement.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub pagination: Option<PaginationConfig>,
+    /// RFC 9967 SCIM security event capability advertisement.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub security_events: Option<SecurityEventsConfig>,
     /// Authentication schemes.
     #[serde(default)]
     pub authentication_schemes: Vec<AuthenticationScheme>,
@@ -195,6 +198,92 @@ impl PaginationConfig {
     }
 }
 
+/// RFC 9967 SCIM security event async request support.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum SecurityEventsAsyncRequest {
+    /// The service provider does not support asynchronous SCIM requests.
+    None,
+    /// The service provider supports long-running asynchronous HTTP requests.
+    Long,
+    /// The service provider supports asynchronous requests when requested by the client.
+    Request,
+}
+
+impl SecurityEventsAsyncRequest {
+    /// Returns the RFC 9967 wire string.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::None => "none",
+            Self::Long => "long",
+            Self::Request => "request",
+        }
+    }
+}
+
+impl std::fmt::Display for SecurityEventsAsyncRequest {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str(self.as_str())
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for SecurityEventsAsyncRequest {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        let value = <String as serde::Deserialize>::deserialize(deserializer)?;
+        match value.to_ascii_lowercase().as_str() {
+            "none" => Ok(Self::None),
+            "long" => Ok(Self::Long),
+            "request" => Ok(Self::Request),
+            _ => Err(serde::de::Error::custom(format!(
+                "unsupported RFC 9967 asyncRequest value: {value}"
+            ))),
+        }
+    }
+}
+
+/// RFC 9967 SCIM security event capability config.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SecurityEventsConfig {
+    /// Async request support mode.
+    pub async_request: SecurityEventsAsyncRequest,
+    /// SET Event URIs the service provider can generate.
+    pub event_uris: Vec<String>,
+}
+
+impl SecurityEventsConfig {
+    /// Creates a security events capability config.
+    #[must_use]
+    pub fn new(async_request: SecurityEventsAsyncRequest) -> Self {
+        Self {
+            async_request,
+            event_uris: Vec::new(),
+        }
+    }
+
+    /// Adds a supported SET Event URI.
+    #[must_use]
+    pub fn event_uri(mut self, value: impl Into<String>) -> Self {
+        self.event_uris.push(value.into());
+        self
+    }
+
+    /// Adds supported SET Event URIs.
+    #[must_use]
+    pub fn event_uris<I, S>(mut self, values: I) -> Self
+    where
+        I: IntoIterator<Item = S>,
+        S: Into<String>,
+    {
+        self.event_uris.extend(values.into_iter().map(Into::into));
+        self
+    }
+}
+
 /// Authentication scheme descriptor.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -350,6 +439,13 @@ impl ServiceProviderConfigBuilder {
         self
     }
 
+    /// Sets RFC 9967 SCIM security event capability advertisement.
+    #[must_use]
+    pub fn security_events(mut self, security_events: SecurityEventsConfig) -> Self {
+        self.config.security_events = Some(security_events);
+        self
+    }
+
     /// Adds an authentication scheme.
     #[must_use]
     pub fn authentication_scheme(mut self, scheme: AuthenticationScheme) -> Self {
@@ -387,6 +483,7 @@ impl Default for ServiceProviderConfig {
             sort: Supported { supported: true },
             etag: Supported { supported: true },
             pagination: None,
+            security_events: None,
             authentication_schemes: Vec::new(),
             meta: None,
         }

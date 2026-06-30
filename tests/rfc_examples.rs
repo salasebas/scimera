@@ -1,8 +1,10 @@
 use scim_rs::v2::{
     AttributeType, AuthenticationScheme, BulkRequest, ErrorResponse, Group, ListResponse, Meta,
     PaginationConfig, PaginationMethod, PatchRequest, ResourceType, Schema, SchemaRegistry,
-    ScimError, ScimLimits, SearchRequest, ServiceProviderConfig, User, ValidationMode,
-    CORE_GROUP_SCHEMA, CORE_USER_SCHEMA, RESOURCE_TYPE_SCHEMA, SCHEMA_SCHEMA,
+    ScimError, ScimLimits, SearchRequest, SecurityEventsAsyncRequest, SecurityEventsConfig,
+    ServiceProviderConfig, User, ValidationMode, CORE_GROUP_SCHEMA, CORE_USER_SCHEMA,
+    RESOURCE_TYPE_SCHEMA, SCHEMA_SCHEMA, SCIM_EVENT_URI_MISC_ASYNC_RESPONSE,
+    SCIM_EVENT_URI_PROVISIONING_CREATE_FULL, SCIM_EVENT_URI_PROVISIONING_PATCH_NOTICE,
     SERVICE_PROVIDER_CONFIG_SCHEMA,
 };
 use serde_json::json;
@@ -76,6 +78,7 @@ fn service_provider_config_serializes() -> Result<(), Box<dyn std::error::Error>
     assert_eq!(value["patch"]["supported"], true);
     assert_eq!(value["bulk"]["maxPayloadSize"], 1_048_576);
     assert!(value.get("pagination").is_none());
+    assert!(value.get("securityEvents").is_none());
     Ok(())
 }
 
@@ -148,7 +151,76 @@ fn service_provider_config_builder_enables_cursor_pagination(
 }
 
 #[test]
-fn service_provider_config_schema_includes_pagination_metadata(
+fn service_provider_config_builder_enables_security_events(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let config = ServiceProviderConfig::builder()
+        .security_events(
+            SecurityEventsConfig::new(SecurityEventsAsyncRequest::Request).event_uris([
+                SCIM_EVENT_URI_PROVISIONING_CREATE_FULL,
+                SCIM_EVENT_URI_PROVISIONING_PATCH_NOTICE,
+                SCIM_EVENT_URI_MISC_ASYNC_RESPONSE,
+            ]),
+        )
+        .build();
+
+    let value = serde_json::to_value(&config)?;
+
+    assert_eq!(value["securityEvents"]["asyncRequest"], "request");
+    assert_eq!(
+        value["securityEvents"]["eventUris"],
+        json!([
+            "urn:ietf:params:scim:event:prov:create:full",
+            "urn:ietf:params:scim:event:prov:patch:notice",
+            "urn:ietf:params:scim:event:misc:asyncresp"
+        ])
+    );
+
+    let roundtrip: ServiceProviderConfig = serde_json::from_value(value.clone())?;
+    assert_eq!(
+        roundtrip
+            .security_events
+            .as_ref()
+            .map(|security_events| security_events.async_request),
+        Some(SecurityEventsAsyncRequest::Request)
+    );
+
+    let mixed_case: SecurityEventsConfig = serde_json::from_value(json!({
+        "asyncRequest": "REQUEST",
+        "eventUris": [SCIM_EVENT_URI_PROVISIONING_CREATE_FULL]
+    }))?;
+    assert_eq!(
+        mixed_case.async_request,
+        SecurityEventsAsyncRequest::Request
+    );
+
+    SchemaRegistry::scim_v2()
+        .validator()
+        .mode(ValidationMode::Strict)
+        .validate_resource(&value)?;
+
+    let raw_mixed_case = json!({
+        "schemas": [SERVICE_PROVIDER_CONFIG_SCHEMA],
+        "patch": {"supported": true},
+        "bulk": {"supported": true, "maxOperations": 1000, "maxPayloadSize": 1048576},
+        "filter": {"supported": true, "maxResults": 200},
+        "changePassword": {"supported": false},
+        "sort": {"supported": true},
+        "etag": {"supported": true},
+        "securityEvents": {
+            "asyncRequest": "REQUEST",
+            "eventUris": [SCIM_EVENT_URI_MISC_ASYNC_RESPONSE]
+        },
+        "authenticationSchemes": []
+    });
+    SchemaRegistry::scim_v2()
+        .validator()
+        .mode(ValidationMode::Strict)
+        .validate_resource(&raw_mixed_case)?;
+    Ok(())
+}
+
+#[test]
+fn service_provider_config_schema_includes_pagination_and_security_events_metadata(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let registry = SchemaRegistry::scim_v2();
     let schema = registry
@@ -169,6 +241,26 @@ fn service_provider_config_schema_includes_pagination_metadata(
         .sub_attributes
         .iter()
         .any(|attribute| attribute.name == "index" && attribute.required));
+
+    let security_events = schema
+        .attributes
+        .iter()
+        .find(|attribute| attribute.name == "securityEvents")
+        .ok_or_else(|| std::io::Error::other("missing securityEvents metadata"))?;
+    assert_eq!(security_events.attribute_type, AttributeType::Complex);
+    assert!(security_events
+        .sub_attributes
+        .iter()
+        .any(|attribute| attribute.name == "asyncRequest"
+            && attribute.required
+            && attribute.canonical_values == ["none", "long", "request"]));
+    assert!(security_events
+        .sub_attributes
+        .iter()
+        .any(|attribute| attribute.name == "eventUris"
+            && attribute.multi_valued
+            && attribute.required
+            && attribute.case_exact));
     Ok(())
 }
 

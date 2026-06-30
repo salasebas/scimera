@@ -17,7 +17,9 @@ Security-sensitive crate behavior includes schema URNs, extension handling,
 required attribute validation, operation-aware validation, projection,
 writeOnly/returned-never handling, filter parsing/evaluation, PATCH path
 resolution and rollback, Bulk limits/failOnErrors handling, ETag helpers, and
-opt-in vendor compatibility normalization.
+opt-in vendor compatibility normalization. RFC 9967 Security Events support in
+this crate is limited to discovery DTOs and schema metadata; it is not a
+Security Event Token server or JWT validation boundary.
 
 ETag helpers validate HTTP entity-tag syntax before values can be represented as
 `ETag`. HTTP adapters should emit ETags through the typed helpers, such as
@@ -26,5 +28,6 @@ raw strings to response headers.
 
 Adapters remain responsible for authentication, bearer-token handling, tenant
 isolation, route authorization, request body extraction, storage uniqueness,
-rate limits, and any authorization decision involving caller identity or
-directory state. `scim-rs` is a protocol engine, not a server boundary.
+rate limits, SET generation/signing/verification, event delivery, and any
+authorization decision involving caller identity or directory state. `scim-rs`
+is a protocol engine, not a server boundary.

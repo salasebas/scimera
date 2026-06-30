@@ -748,18 +748,23 @@ fn validate_canonical(
     value: &str,
     schema_id: &str,
 ) -> Result<(), ScimError> {
-    if !attribute.canonical_values.is_empty()
-        && !attribute
-            .canonical_values
-            .iter()
-            .any(|candidate| candidate == value)
-    {
+    if !attribute.canonical_values.is_empty() && !matches_canonical_value(attribute, value) {
         return Err(ScimError::invalid_value(format!(
             "{schema_id}.{} has non-canonical value: {value}",
             attribute.name
         )));
     }
     Ok(())
+}
+
+fn matches_canonical_value(attribute: &SchemaAttribute, value: &str) -> bool {
+    attribute.canonical_values.iter().any(|candidate| {
+        if attribute.case_exact {
+            candidate == value
+        } else {
+            candidate.eq_ignore_ascii_case(value)
+        }
+    })
 }
 
 fn validate_base64(

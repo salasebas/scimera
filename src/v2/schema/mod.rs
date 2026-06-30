@@ -21,8 +21,8 @@ pub use registry::SchemaRegistry;
 pub use resource_type::{ResourceType, ResourceTypeExtension};
 pub use returned::Returned;
 pub use service_provider_config::{
-    AuthenticationScheme, BulkConfig, FilterConfig, PaginationConfig, ServiceProviderConfig,
-    ServiceProviderConfigBuilder, Supported,
+    AuthenticationScheme, BulkConfig, FilterConfig, PaginationConfig, SecurityEventsAsyncRequest,
+    SecurityEventsConfig, ServiceProviderConfig, ServiceProviderConfigBuilder, Supported,
 };
 pub use uniqueness::Uniqueness;
 pub use validation::{ResourceOperation, ValidationMode, Validator};

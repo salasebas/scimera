@@ -44,7 +44,8 @@ pub use schema::{json_schema_for_schema, JSON_SCHEMA_DIALECT};
 pub use schema::{
     AttributeType, AuthenticationScheme, BulkConfig, FilterConfig, PaginationConfig,
     ResourceOperation, ResourceType, ResourceTypeExtension, Schema, SchemaAttribute,
-    SchemaRegistry, ServiceProviderConfig, ServiceProviderConfigBuilder, Supported, ValidationMode,
+    SchemaRegistry, SecurityEventsAsyncRequest, SecurityEventsConfig, ServiceProviderConfig,
+    ServiceProviderConfigBuilder, Supported, ValidationMode,
 };
 pub use search::{
     sort_json_values, sort_json_values_with_registry, ListQuery, ListResponse, Pagination,

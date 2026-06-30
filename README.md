@@ -17,11 +17,13 @@ It provides the protocol pieces needed to build SCIM integrations:
 - Bulk request planning
 - meta/version/ETag helpers
 - custom extension registry
+- RFC 9967 security events discovery configuration
 - vendor compatibility profiles
 
 Use it inside your own SCIM server, RustAuth plugin, Axum handler, Actix
 service, test suite, or provisioning integration. The core crate does not
-depend on a web framework, database, tenant model, or auth system.
+depend on a web framework, database, tenant model, JWT/SET signing, or auth
+system.
 
 ## Install
 
