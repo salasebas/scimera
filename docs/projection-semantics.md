@@ -6,10 +6,17 @@ When `attributes` is present, `schemas` and `id` are preserved if available.
 In schema-free projection, `excludedAttributes` also cannot remove structural
 `schemas` or `id`.
 
-When both `attributes` and `excludedAttributes` are present, the projection
-first narrows to the requested attributes and then removes excluded paths. In
-registry-aware projection, `returned: always` still wins and is restored when it
-was present on the source resource.
+`Projection::from_query` is the compatibility constructor. When both
+`attributes` and `excludedAttributes` are present, it first narrows to the
+requested attributes and then removes excluded paths. In registry-aware
+projection, `returned: always` still wins and is restored when it was present on
+the source resource.
+
+`Projection::from_query_strict` and request validation are fail-closed for SCIM
+HTTP boundaries: if both parsed lists are non-empty, validation returns
+`invalidValue`. Adapters should use strict validation for inbound protocol
+requests and reserve compatibility projection for explicitly tolerated payloads
+or internal tests.
 
 Path projection preserves multi-valued complex shape. For example,
 `attributes=emails.value,emails.type` returns `emails` as an array of objects

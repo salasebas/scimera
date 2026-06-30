@@ -107,6 +107,35 @@ fn excluded_attributes_take_precedence_over_requested_attributes(
 }
 
 #[test]
+fn strict_projection_rejects_attributes_and_excluded_attributes(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let error = Projection::from_query_strict(Some("userName"), Some("emails"))
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected strict projection error"))?;
+
+    assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
+    Ok(())
+}
+
+#[test]
+fn compatibility_projection_allows_attributes_and_excluded_attributes(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let value = serde_json::json!({
+        "schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
+        "userName": "sebas@example.com",
+        "password": "secret"
+    });
+    let projection = Projection::from_query(Some("userName"), Some("password"))?;
+    let projected = projection.apply_json(&value)?;
+
+    assert_eq!(projection.attributes(), ["userName"]);
+    assert_eq!(projection.excluded_attributes(), ["password"]);
+    assert_eq!(projected["userName"], "sebas@example.com");
+    assert!(projected.get("password").is_none());
+    Ok(())
+}
+
+#[test]
 fn registry_projection_handles_rfc_user_and_group_fixtures(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let registry = SchemaRegistry::scim_v2();

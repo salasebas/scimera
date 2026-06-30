@@ -97,7 +97,6 @@ fn search_request_defaults_schema_and_exposes_query_helpers(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let mut request = SearchRequest {
         attributes: vec!["userName".to_owned()],
-        excluded_attributes: vec!["groups".to_owned()],
         start_index: Some(2),
         count: Some(10),
         ..SearchRequest::default()
@@ -191,7 +190,6 @@ fn tolerant_search_request_preserves_fields_when_filter_is_invalid(
     let request: TolerantSearchRequest = serde_json::from_value(json!({
         "schemas": [SEARCH_REQUEST_SCHEMA],
         "attributes": ["userName"],
-        "excludedAttributes": ["groups"],
         "filter": "emails[type eq",
         "sortBy": "userName",
         "sortOrder": "ascending",
@@ -201,7 +199,7 @@ fn tolerant_search_request_preserves_fields_when_filter_is_invalid(
 
     request.validate()?;
     assert_eq!(request.attributes, vec!["userName"]);
-    assert_eq!(request.excluded_attributes, vec!["groups"]);
+    assert!(request.excluded_attributes.is_empty());
     assert_eq!(request.sort_by.as_deref(), Some("userName"));
     assert_eq!(request.sort_order, Some(SortOrder::Ascending));
     assert_eq!(
@@ -225,6 +223,89 @@ fn tolerant_search_request_preserves_fields_when_filter_is_invalid(
         .ok_or_else(|| std::io::Error::other("expected invalid filter error"))?;
     let scim_error: ScimError = error.into();
     assert_eq!(scim_error.scim_type(), Some(ScimType::InvalidFilter));
+    Ok(())
+}
+
+#[test]
+fn search_request_validation_rejects_attributes_and_excluded_attributes(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let request = SearchRequest {
+        attributes: vec!["userName".to_owned()],
+        excluded_attributes: vec!["emails".to_owned()],
+        ..SearchRequest::default()
+    };
+    let error = request
+        .validate()
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected strict projection error"))?;
+
+    assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
+    assert!(request.projection().is_ok());
+    Ok(())
+}
+
+#[test]
+fn tolerant_search_request_validation_rejects_projection_without_losing_invalid_filter(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let request: TolerantSearchRequest = serde_json::from_value(json!({
+        "schemas": [SEARCH_REQUEST_SCHEMA],
+        "attributes": ["userName"],
+        "excludedAttributes": ["emails"],
+        "filter": "emails[type eq"
+    }))?;
+    let error = request
+        .validate()
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected strict projection error"))?;
+
+    assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
+    let invalid = match request.filter.as_ref() {
+        Some(MaybeFilter::Invalid(invalid)) => invalid,
+        other => {
+            return Err(
+                std::io::Error::other(format!("expected invalid filter, got {other:?}")).into(),
+            );
+        }
+    };
+    assert_eq!(invalid.raw, "emails[type eq");
+    assert!(request.projection().is_ok());
+    Ok(())
+}
+
+#[test]
+fn list_query_strict_projection_helper_rejects_attributes_and_excluded_attributes(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let query =
+        ListQuery::from_pairs([("attributes", "userName"), ("excludedAttributes", "emails")])?;
+    let error = query
+        .validate_strict_projection()
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected strict projection error"))?;
+
+    assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
+    assert!(query.projection().is_ok());
+    Ok(())
+}
+
+#[test]
+fn tolerant_list_query_strict_projection_helper_rejects_attributes_and_excluded_attributes(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let query = TolerantListQuery::from_pairs([
+        ("attributes", "userName"),
+        ("excludedAttributes", "emails"),
+        ("filter", r#"userName eq "sebas"#),
+    ])?;
+    let error = query
+        .validate_strict_projection()
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected strict projection error"))?;
+
+    assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
+    assert!(matches!(
+        query.filter.as_ref(),
+        Some(MaybeFilter::Invalid(_))
+    ));
+    assert!(query.projection().is_ok());
     Ok(())
 }
 

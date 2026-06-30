@@ -13,6 +13,18 @@ pub fn parse_projection(
     Ok(Projection::new(attributes, excluded_attributes))
 }
 
+pub(crate) fn validate_strict_projection_lists(
+    attributes: &[String],
+    excluded_attributes: &[String],
+) -> Result<(), ScimError> {
+    if !attributes.is_empty() && !excluded_attributes.is_empty() {
+        return Err(ScimError::invalid_value(
+            "`attributes` and `excludedAttributes` cannot both be supplied",
+        ));
+    }
+    Ok(())
+}
+
 fn parse_list(value: Option<&str>, limits: ScimLimits) -> Result<Vec<String>, ScimError> {
     let Some(value) = value else {
         return Ok(Vec::new());

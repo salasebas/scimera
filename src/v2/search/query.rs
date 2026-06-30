@@ -77,6 +77,14 @@ impl ListQuery {
         )
     }
 
+    /// Validates projection controls using strict SCIM request semantics.
+    pub fn validate_strict_projection(&self) -> Result<(), ScimError> {
+        crate::v2::projection::parser::validate_strict_projection_lists(
+            &self.attributes,
+            &self.excluded_attributes,
+        )
+    }
+
     /// Returns a parsed sort directive when `sortBy` is present.
     pub fn sort_spec(&self) -> Result<Option<SortSpec>, ScimError> {
         SortSpec::from_options(self.sort_by.as_deref(), self.sort_order)
@@ -158,6 +166,14 @@ impl TolerantListQuery {
             (!self.excluded_attributes.is_empty())
                 .then(|| self.excluded_attributes.join(","))
                 .as_deref(),
+        )
+    }
+
+    /// Validates projection controls using strict SCIM request semantics.
+    pub fn validate_strict_projection(&self) -> Result<(), ScimError> {
+        crate::v2::projection::parser::validate_strict_projection_lists(
+            &self.attributes,
+            &self.excluded_attributes,
         )
     }
 

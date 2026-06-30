@@ -22,6 +22,28 @@ impl Projection {
         )
     }
 
+    /// Parses projection query values and rejects ambiguous SCIM requests.
+    ///
+    /// RFC 7644 defines `attributes` and `excludedAttributes` as separate
+    /// projection controls. This strict constructor fails closed when both
+    /// lists contain values. Use [`Projection::from_query`] when compatibility
+    /// behavior with explicit exclusion precedence is desired.
+    pub fn from_query_strict(
+        attributes: Option<&str>,
+        excluded_attributes: Option<&str>,
+    ) -> Result<Self, ScimError> {
+        let projection = crate::v2::projection::parser::parse_projection(
+            attributes,
+            excluded_attributes,
+            crate::v2::ScimLimits::default(),
+        )?;
+        crate::v2::projection::parser::validate_strict_projection_lists(
+            &projection.attributes,
+            &projection.excluded_attributes,
+        )?;
+        Ok(projection)
+    }
+
     /// Returns requested attributes.
     #[must_use]
     pub fn attributes(&self) -> &[String] {

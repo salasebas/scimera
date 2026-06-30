@@ -39,6 +39,10 @@ impl SearchRequest {
     /// Validates protocol-level SearchRequest invariants.
     pub fn validate(&self) -> Result<(), ScimError> {
         validate_message_schema(&self.schemas, SEARCH_REQUEST_SCHEMA, "SearchRequest")?;
+        crate::v2::projection::parser::validate_strict_projection_lists(
+            &self.attributes,
+            &self.excluded_attributes,
+        )?;
         if let Some(start_index) = self.start_index {
             Pagination::new(start_index, self.count.unwrap_or(0))?;
         }
@@ -120,6 +124,10 @@ impl TolerantSearchRequest {
     /// invalid filter captured in [`MaybeFilter`].
     pub fn validate(&self) -> Result<(), ScimError> {
         validate_message_schema(&self.schemas, SEARCH_REQUEST_SCHEMA, "SearchRequest")?;
+        crate::v2::projection::parser::validate_strict_projection_lists(
+            &self.attributes,
+            &self.excluded_attributes,
+        )?;
         if let Some(start_index) = self.start_index {
             Pagination::new(start_index, self.count.unwrap_or(0))?;
         }
