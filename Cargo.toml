@@ -28,13 +28,10 @@ resolver = "2"
 members = ["."]
 
 [features]
-default = ["std"]
-std = []
+default = []
 http = ["dep:http"]
-compat = []
 testkit = []
 json-schema = []
-strict = []
 
 [dependencies]
 http = { version = "1", optional = true }

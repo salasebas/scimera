@@ -70,8 +70,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 ## Features
 
 - `http`: enables HTTP-neutral response/content-type helpers using the `http` crate.
-- `compat`: reserved for vendor compatibility profile behavior.
-- `testkit`, `json-schema`, `strict`: reserved for future expansion.
+- `testkit`: reserved for the conformance corpus runner API in this implementation batch.
+- `json-schema`: reserved for dependency-free JSON Schema export in this implementation batch.
+
+Vendor compatibility profiles are part of the core protocol surface and are not
+feature-gated. This crate currently does not advertise no-std support or a
+feature that changes default validation strictness.
 
 ## Acknowledgements
 

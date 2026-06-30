@@ -16,7 +16,6 @@ pub mod projection;
 pub mod resource;
 pub mod schema;
 pub mod search;
-pub mod serde_ext;
 pub mod user;
 
 pub use bulk::{
