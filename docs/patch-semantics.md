@@ -16,21 +16,23 @@ URN.
 framework-neutral message checks for handlers that want to enforce the PatchOp
 message schema exactly once, non-empty `Operations`, operation count limits,
 required operation values, and required remove paths before applying a patch.
-The JSON applier remains tolerant of omitted `schemas` when callers
-intentionally accept vendor payloads and call the applier directly.
+`PatchApplier::new()` creates a schema-aware applier backed by the standard
+SCIM v2 registry. Use `schema_registry` when custom extension schemas are
+needed, or `PatchApplier::schema_free()` when callers intentionally accept
+partial/vendor JSON resources and enforce equivalent schema controls elsewhere.
 
-When a `SchemaRegistry` is configured, the applier checks schema mutability,
-rejects resource `schemas` entries that are not registered, rejects PATCH paths
-and pathless object attributes that are not registered for the target resource
-schemas, validates filtered PATCH sub-attributes against the multi-valued
-complex attribute schema, evaluates filtered PATCH matches with relative schema
+In schema-aware mode, the applier checks schema mutability, rejects resource
+`schemas` entries that are not registered, rejects PATCH paths and pathless
+object attributes that are not registered for the target resource schemas,
+validates filtered PATCH sub-attributes against the multi-valued complex
+attribute schema, evaluates filtered PATCH matches with relative schema
 metadata, coerces single `add` values for absent multi-valued attributes into
 arrays, appends pathless `add` values to existing multi-valued attributes,
 applies pathless `add` and `replace` to registered extension attributes without
 replacing the whole extension container, normalizes existing sibling `primary`
 flags when an incoming multi-valued value is marked `primary: true`, and
-validates the patched resource before committing the mutation. If validation
-or any operation fails, the input JSON is left unchanged; multi-operation PATCH
+validates the patched resource before committing the mutation. If validation or
+any operation fails, the input JSON is left unchanged; multi-operation PATCH
 requests are committed atomically through `PatchApplier`.
 
 The applier rejects mutation of read-only protocol attributes such as `id`,

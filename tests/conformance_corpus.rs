@@ -129,7 +129,7 @@ fn run_patch_apply(input: &Value, expect: &Value) -> Result<(), Box<dyn std::err
     let mut target = input.target;
     let original = target.clone();
     let patch = patch_request(input.patch, input.patch_fixture.as_deref())?;
-    let result = PatchApplier::new()
+    let result = PatchApplier::schema_free()
         .apply_json(&mut target, patch)
         .map(|_| ());
     if expected_scim_type(expect)?.is_some() {

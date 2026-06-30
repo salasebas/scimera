@@ -3,7 +3,7 @@ use serde_json::{json, Value};
 
 fn apply_fixture(fixture: &str, target: &mut Value) -> Result<(), Box<dyn std::error::Error>> {
     let patch: PatchRequest = serde_json::from_str(fixture)?;
-    PatchApplier::new().apply_json(target, patch)?;
+    PatchApplier::schema_free().apply_json(target, patch)?;
     Ok(())
 }
 
@@ -245,7 +245,7 @@ fn applies_scim_v2_operation_10_pathless_replace() -> Result<(), Box<dyn std::er
 
 #[test]
 fn typed_group_applies_scim_v2_group_patch_fixtures() -> Result<(), Box<dyn std::error::Error>> {
-    let applier = PatchApplier::new();
+    let applier = PatchApplier::schema_free();
 
     let mut add_member_group: Group = serde_json::from_value(json!({
         "schemas": ["urn:ietf:params:scim:schemas:core:2.0:Group"],
@@ -319,7 +319,7 @@ fn typed_group_applies_scim_v2_group_patch_fixtures() -> Result<(), Box<dyn std:
 
 #[test]
 fn typed_user_applies_scim_v2_user_patch_fixtures() -> Result<(), Box<dyn std::error::Error>> {
-    let applier = PatchApplier::new();
+    let applier = PatchApplier::schema_free();
 
     let mut pathless_add_user: User = serde_json::from_value(json!({
         "schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],

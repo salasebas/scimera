@@ -11,7 +11,7 @@ It provides the protocol pieces needed to build SCIM integrations:
 - serde JSON support
 - schema-driven validation
 - SCIM filter parser, evaluator, and query compiler
-- PATCH parser and JSON/typed PATCH applier
+- PATCH parser and schema-aware JSON/typed PATCH applier
 - `attributes` / `excludedAttributes` projection and `sortBy` / `sortOrder` sorting
 - ListResponse, SearchRequest, and ErrorResponse builders
 - Bulk request planning
@@ -77,6 +77,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 Vendor compatibility profiles are part of the core protocol surface and are not
 feature-gated. This crate currently does not advertise no-std support or a
 feature that changes default validation strictness.
+
+`PatchApplier::new()` uses the standard SCIM v2 schema registry by default.
+Call `PatchApplier::schema_free()` only for intentionally tolerant JSON flows
+that enforce equivalent schema controls elsewhere.
 
 ## Acknowledgements
 

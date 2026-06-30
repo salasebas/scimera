@@ -10,9 +10,23 @@ pub struct PatchApplier {
 }
 
 impl PatchApplier {
-    /// Creates a PATCH applier.
+    /// Creates a schema-aware PATCH applier with the standard SCIM v2 registry.
     #[must_use]
     pub fn new() -> Self {
+        Self {
+            limits: crate::v2::ScimLimits::default(),
+            registry: Some(crate::v2::SchemaRegistry::scim_v2()),
+        }
+    }
+
+    /// Creates a PATCH applier without schema registry checks.
+    ///
+    /// Prefer [`PatchApplier::new`] for standard SCIM User and Group resources.
+    /// This mode is for callers that intentionally accept partial or
+    /// vendor-specific JSON resources and enforce equivalent schema controls
+    /// elsewhere.
+    #[must_use]
+    pub fn schema_free() -> Self {
         Self {
             limits: crate::v2::ScimLimits::default(),
             registry: None,
