@@ -15,7 +15,8 @@ SCIM `tooMany` error when `max_bulk_payload_size` is exceeded.
 validation for exactly one BulkRequest schema URN, non-empty `Operations`,
 operation count limits, unique non-empty `bulkId` values, method-specific
 operation paths, required `bulkId` on POST, required `data` on POST/PUT/PATCH,
-no `data` on DELETE, and `version` only on PUT/PATCH/DELETE. This lets adapters
+no `data` on DELETE, and `version` only on PUT/PATCH/DELETE. When `version` is
+present on PUT/PATCH/DELETE, it must parse as a SCIM ETag. This lets adapters
 enforce SCIM message shape without tying the core crate to a router or request
 type. `BulkPlanner::resolve_dependencies` runs the same request validation
 before dependency analysis.
@@ -35,4 +36,5 @@ count malformed statuses as failures instead of successes.
 
 `BulkResponse::validate` checks that the response carries exactly one
 BulkResponse schema URN and that each operation response has a non-empty method
-and a string HTTP status code.
+and a string HTTP status code. Optional operation response `version` values
+must also parse as SCIM ETags.

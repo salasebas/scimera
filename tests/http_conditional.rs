@@ -11,11 +11,25 @@ use serde_json::json;
 
 #[test]
 fn if_match_with_current_etag_allows_request() -> Result<(), Box<dyn std::error::Error>> {
-    let current = ETag::weak("v1")?;
-    let decision = evaluate_conditional_headers(Some(r#"W/"v1""#), None, Some(&current))?;
+    let current = ETag::strong("v1")?;
+    let decision = evaluate_conditional_headers(Some(r#""v1""#), None, Some(&current))?;
 
     assert_eq!(decision, ConditionalRequestDecision::Proceed);
     assert_eq!(decision.status(), None);
+    Ok(())
+}
+
+#[test]
+fn weak_if_match_with_same_opaque_value_fails_precondition(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let current = ETag::strong("v1")?;
+    let decision = evaluate_conditional_headers(Some(r#"W/"v1""#), None, Some(&current))?;
+
+    assert_eq!(decision, ConditionalRequestDecision::PreconditionFailed);
+    assert_eq!(
+        decision.status(),
+        Some(http::StatusCode::PRECONDITION_FAILED)
+    );
     Ok(())
 }
 
@@ -59,9 +73,29 @@ fn if_none_match_with_current_etag_returns_not_modified() -> Result<(), Box<dyn 
 }
 
 #[test]
+fn weak_if_none_match_matches_strong_current_etag() -> Result<(), Box<dyn std::error::Error>> {
+    let current = ETag::strong("v1")?;
+    let decision = evaluate_conditional_headers(None, Some(r#"W/"v1""#), Some(&current))?;
+
+    assert_eq!(decision, ConditionalRequestDecision::NotModified);
+    assert_eq!(decision.status(), Some(http::StatusCode::NOT_MODIFIED));
+    Ok(())
+}
+
+#[test]
 fn malformed_conditional_header_is_rejected() -> Result<(), Box<dyn std::error::Error>> {
     let current = ETag::weak("v1")?;
     let result = evaluate_conditional_headers(Some("not-an-etag"), None, Some(&current));
+
+    assert!(result.is_err());
+    Ok(())
+}
+
+#[test]
+fn conditional_header_with_control_character_is_rejected() -> Result<(), Box<dyn std::error::Error>>
+{
+    let current = ETag::strong("v1")?;
+    let result = evaluate_conditional_headers(Some("\"v\x01\""), None, Some(&current));
 
     assert!(result.is_err());
     Ok(())

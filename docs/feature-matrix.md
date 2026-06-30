@@ -42,7 +42,7 @@ Status values:
 | Bulk | Planner | IMPLEMENTED | YES | YES | Validates BulkRequest shape before planning, then handles `bulkId:` ordering, unknown-reference rejection, cycle detection, payload-size checks, `failOnErrors` response limiting, and fail-closed malformed response statuses through fallible planning helpers |
 | Error | ErrorResponse | IMPLEMENTED | YES | YES | Status serialized as string with exact schema/status/scimType validation helper |
 | Meta | Meta | IMPLEMENTED | YES | YES | RFC3339 time support |
-| Meta | ETag | IMPLEMENTED | YES | YES | Strong/weak parser and weak SHA-256 helper |
+| Meta | ETag | IMPLEMENTED | YES | YES | Strong/weak parser, validated opaque values, weak SHA-256 helper, and Bulk/meta.version field validation |
 | Schema | SchemaRegistry | IMPLEMENTED | YES | YES | User, Group, EnterpriseUser, Schema, ResourceType, ServiceProviderConfig, custom schemas/extensions, ResourceType-required extension validation, RFC7643 metadata parity coverage for high-signal attributes, specialized reference/binary/canonical/caseExact metadata, and `/Schemas` ListResponse helper |
 | Schema | ServiceProviderConfig builders | IMPLEMENTED | YES | YES | Capability flags, limits, docs URI, metadata, auth schemes |
 | Extension | Custom extension | IMPLEMENTED | YES | YES | Registry validation and flattened User extensions |

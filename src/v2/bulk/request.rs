@@ -1,8 +1,8 @@
 //! SCIM BulkRequest.
 
 use crate::v2::{
-    resource::schemas::validate_message_schema, BulkMethod, BulkOperation, ScimError, ScimLimits,
-    BULK_REQUEST_SCHEMA,
+    resource::schemas::validate_message_schema, BulkMethod, BulkOperation, ETag, ScimError,
+    ScimLimits, BULK_REQUEST_SCHEMA,
 };
 
 /// Standard SCIM BulkRequest body.
@@ -148,10 +148,16 @@ fn validate_bulk_data(operation: &BulkOperation) -> Result<(), ScimError> {
 }
 
 fn validate_version(operation: &BulkOperation) -> Result<(), ScimError> {
-    if operation.version.is_some() && operation.method == BulkMethod::Post {
-        return Err(ScimError::invalid_value(
+    match (operation.method, operation.version.as_deref()) {
+        (BulkMethod::Post, Some(_)) => Err(ScimError::invalid_value(
             "BulkRequest POST operation must not include version",
-        ));
+        )),
+        (BulkMethod::Put | BulkMethod::Patch | BulkMethod::Delete, Some(version)) => {
+            ETag::parse(version)?;
+            Ok(())
+        }
+        (BulkMethod::Post | BulkMethod::Put | BulkMethod::Patch | BulkMethod::Delete, None) => {
+            Ok(())
+        }
     }
-    Ok(())
 }

@@ -12,6 +12,8 @@ a specific request or response boundary. `ResourceOperation::CreateRequest` and
 as `id`, `meta`, and `groups`. `ResourceOperation::Response` and
 `ResourceOperation::PatchResult` reject `writeOnly` or `returned: never`
 attributes such as `password` before a resource is sent to a client.
+Structural resource validation also checks top-level `meta.version` values as
+SCIM ETags when present.
 
 Adapters should use operation-aware response validation before returning
 resources assembled from storage, especially when custom extensions may include
