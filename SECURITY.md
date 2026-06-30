@@ -18,8 +18,9 @@ required attribute validation, operation-aware validation, projection,
 writeOnly/returned-never handling, filter parsing/evaluation, PATCH path
 resolution and rollback, Bulk limits/failOnErrors handling, ETag helpers, and
 opt-in vendor compatibility normalization. RFC 9967 Security Events support in
-this crate is limited to discovery DTOs and schema metadata; it is not a
-Security Event Token server or JWT validation boundary.
+this crate is limited to discovery DTOs, schema metadata, and decoded claim and
+event payload models; it is not a Security Event Token server or JWT validation
+boundary.
 
 ETag helpers validate HTTP entity-tag syntax before values can be represented as
 `ETag`. HTTP adapters should emit ETags through the typed helpers, such as

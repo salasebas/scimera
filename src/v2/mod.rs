@@ -16,6 +16,7 @@ pub mod projection;
 pub mod resource;
 pub mod schema;
 pub mod search;
+pub mod security_event;
 #[cfg(feature = "testkit")]
 pub mod testkit;
 pub mod user;
@@ -50,6 +51,10 @@ pub use schema::{
 pub use search::{
     sort_json_values, sort_json_values_with_registry, ListQuery, ListResponse, Pagination,
     PaginationMethod, SearchRequest, SortOrder, SortSpec, TolerantListQuery, TolerantSearchRequest,
+};
+pub use security_event::{
+    EmptyEventPayload, ProvisioningEventPayload, ScimSubjectId, SecurityEventAudience,
+    SecurityEventClaims, SecurityEventMap, SecurityEventPayload,
 };
 #[cfg(feature = "testkit")]
 pub use testkit::{ConformanceCase, ConformanceCaseKind};
