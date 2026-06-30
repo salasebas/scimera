@@ -137,13 +137,9 @@ fn ensure_relative_patch_filter_path<'a>(
     attribute: &'a SchemaAttribute,
     path: &ScimPath,
 ) -> Result<&'a SchemaAttribute, ScimError> {
-    if path
-        .json_components()
-        .first()
-        .is_some_and(|component| component.starts_with("urn:"))
-    {
+    if path.is_schema_qualified() {
         return Err(ScimError::invalid_filter(format!(
-            "PATCH value filter cannot reference extension path: {path}"
+            "PATCH value filter cannot reference schema-qualified path: {path}"
         )));
     }
     sub_attribute_for_path(attribute, path.as_str())

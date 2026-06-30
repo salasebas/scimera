@@ -180,22 +180,17 @@ impl<'a> EvaluationContext<'a> {
 }
 
 fn path_is_extension(path: &ScimPath) -> bool {
-    path.json_components()
-        .first()
-        .is_some_and(|component| component.starts_with("urn:"))
+    path.is_schema_qualified()
 }
 
 fn attribute_for_relative_path<'a>(
     attribute: &'a SchemaAttribute,
     path: &ScimPath,
 ) -> Option<&'a SchemaAttribute> {
-    let components = path.json_components();
-    if components
-        .first()
-        .is_some_and(|component| component.starts_with("urn:"))
-    {
+    if path.is_schema_qualified() {
         return None;
     }
+    let components = path.json_components();
     find_sub_attribute(attribute, &components)
 }
 

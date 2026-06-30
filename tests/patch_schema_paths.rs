@@ -1,6 +1,6 @@
 use scim_rs::v2::{
-    PatchApplier, PatchRequest, SchemaRegistry, ScimType, CORE_GROUP_SCHEMA, CORE_USER_SCHEMA,
-    ENTERPRISE_USER_SCHEMA,
+    PatchApplier, PatchRequest, Projection, SchemaRegistry, ScimType, CORE_GROUP_SCHEMA,
+    CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA,
 };
 use serde_json::json;
 #[test]
@@ -447,6 +447,44 @@ fn schema_aware_add_primary_multi_valued_value_clears_existing_primary(
     assert_eq!(user["emails"].as_array().map(Vec::len), Some(2));
     assert_eq!(user["emails"][0]["primary"], false);
     assert_eq!(user["emails"][1]["primary"], true);
+    Ok(())
+}
+
+#[test]
+fn schema_aware_core_schema_qualified_patch_path_does_not_create_shadow_attributes(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let mut user = json!({
+        "schemas": [CORE_USER_SCHEMA],
+        "userName": "bjensen@example.com"
+    });
+    let patch: PatchRequest = serde_json::from_value(json!({
+        "Operations": [
+            {
+                "op": "replace",
+                "path": format!("{CORE_USER_SCHEMA}:password"),
+                "value": "secret"
+            },
+            {
+                "op": "replace",
+                "path": format!("{CORE_USER_SCHEMA}:displayName"),
+                "value": "Barbara Jensen"
+            }
+        ]
+    }))?;
+
+    PatchApplier::new()
+        .schema_registry(SchemaRegistry::scim_v2())
+        .apply_json(&mut user, patch)?;
+
+    assert_eq!(user["password"], "secret");
+    assert_eq!(user["displayName"], "Barbara Jensen");
+    assert!(user.get(CORE_USER_SCHEMA).is_none());
+
+    let projected = Projection::from_query(None, None)?.apply_json(&user)?;
+
+    assert!(projected.get("password").is_none());
+    assert_eq!(projected["displayName"], "Barbara Jensen");
+    assert!(projected.get(CORE_USER_SCHEMA).is_none());
     Ok(())
 }
 

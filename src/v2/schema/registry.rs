@@ -175,7 +175,7 @@ impl SchemaRegistry {
         resource_schemas: &[String],
         path: &ScimPath,
     ) -> Option<&'a SchemaAttribute> {
-        let components = path.json_components();
+        let components = path.schema_components();
         let (schema_ids, attribute_components): (Vec<&str>, &[String]) = if components
             .first()
             .is_some_and(|component| component.starts_with("urn:"))
