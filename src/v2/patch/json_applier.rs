@@ -1,21 +1,23 @@
 //! JSON PATCH applier for SCIM PatchOp semantics.
 
+mod filtered;
 mod json_value;
+mod mutability;
 mod primary;
+mod schema_lookup;
 
 use serde_json::Value;
 
 use crate::v2::{
-    schema::{AttributeType, Mutability, SchemaAttribute},
-    Filter, PatchOp, PatchPath, PatchRequest, SchemaRegistry, ScimError, ScimLimits, ScimPath,
+    PatchOp, PatchPath, PatchRequest, SchemaRegistry, ScimError, ScimLimits, ScimPath,
 };
 
 use self::{
-    json_value::{merge_value_object, parent_object_mut, value_as_array, value_at_components_mut},
-    primary::{
-        clear_primary_flags, filtered_update_sets_primary_true, incoming_primary_count,
-        supports_primary_normalization,
-    },
+    filtered::{remove_filtered_path, set_filtered_path},
+    json_value::{merge_value_object, parent_object_mut, value_as_array},
+    mutability::{ensure_mutable_object_entry, ensure_mutable_path},
+    primary::{clear_primary_flags, incoming_primary_count, supports_primary_normalization},
+    schema_lookup::attribute_for_patch_path,
 };
 
 /// Applies a PATCH request to JSON.
@@ -43,47 +45,6 @@ pub fn apply_json(
         }
     }
 
-    Ok(())
-}
-
-fn ensure_mutable_path(
-    target: &Value,
-    path: &PatchPath,
-    op: PatchOp,
-    registry: Option<&SchemaRegistry>,
-) -> Result<(), ScimError> {
-    let first = path
-        .base
-        .as_str()
-        .split('.')
-        .next()
-        .unwrap_or_else(|| path.base.as_str())
-        .trim();
-    if matches!(first, "id" | "meta" | "schemas" | "groups") {
-        return Err(ScimError::mutability(format!(
-            "{first} cannot be mutated by PATCH"
-        )));
-    }
-    if let Some(registry) = registry {
-        let attribute = attribute_for_patch_path(target, registry, path)?;
-        match attribute.mutability {
-            Mutability::ReadOnly => {
-                return Err(ScimError::mutability(format!(
-                    "{} is readOnly and cannot be mutated by PATCH",
-                    path.base
-                )));
-            }
-            Mutability::Immutable
-                if !matches!(op, PatchOp::Add) || values_at_patch_path(target, path).is_some() =>
-            {
-                return Err(ScimError::mutability(format!(
-                    "{} is immutable and cannot be modified by PATCH",
-                    path.base
-                )));
-            }
-            Mutability::ReadWrite | Mutability::WriteOnly | Mutability::Immutable => {}
-        }
-    }
     Ok(())
 }
 
@@ -229,64 +190,6 @@ fn merge_top_level_object_entry(
     }
 }
 
-fn ensure_mutable_object_entry(
-    target: &Value,
-    key: &str,
-    value: &Value,
-    op: PatchOp,
-    registry: Option<&SchemaRegistry>,
-) -> Result<(), ScimError> {
-    if matches!(key, "id" | "meta" | "schemas" | "groups") {
-        return Err(ScimError::mutability(format!(
-            "{key} cannot be mutated by PATCH"
-        )));
-    }
-
-    let Some(registry) = registry else {
-        return Ok(());
-    };
-
-    if key.starts_with("urn:") {
-        let Some(object) = value.as_object() else {
-            return Ok(());
-        };
-        for attribute_name in object.keys() {
-            let path = ScimPath::parse(&format!("{key}:{attribute_name}"))?;
-            let attribute = attribute_for_scim_path(target, registry, &path)?;
-            let exists = target
-                .get(key)
-                .and_then(Value::as_object)
-                .is_some_and(|extension| extension.contains_key(attribute_name));
-            enforce_attribute_mutability(attribute, path.as_str(), op, exists)?;
-        }
-        return Ok(());
-    }
-
-    let path = ScimPath::parse(key)?;
-    let attribute = attribute_for_scim_path(target, registry, &path)?;
-    enforce_attribute_mutability(attribute, key, op, target.get(key).is_some())?;
-    Ok(())
-}
-
-fn enforce_attribute_mutability(
-    attribute: &SchemaAttribute,
-    path: &str,
-    op: PatchOp,
-    exists: bool,
-) -> Result<(), ScimError> {
-    match attribute.mutability {
-        Mutability::ReadOnly => Err(ScimError::mutability(format!(
-            "{path} is readOnly and cannot be mutated by PATCH"
-        ))),
-        Mutability::Immutable if !matches!(op, PatchOp::Add) || exists => {
-            Err(ScimError::mutability(format!(
-                "{path} is immutable and cannot be modified by PATCH"
-            )))
-        }
-        Mutability::ReadWrite | Mutability::WriteOnly | Mutability::Immutable => Ok(()),
-    }
-}
-
 fn set_path(
     target: &mut Value,
     path: &PatchPath,
@@ -330,218 +233,6 @@ fn set_path(
     Ok(())
 }
 
-fn attribute_for_patch_path<'a>(
-    target: &Value,
-    registry: &'a SchemaRegistry,
-    path: &PatchPath,
-) -> Result<&'a SchemaAttribute, ScimError> {
-    let attribute = attribute_for_scim_path(target, registry, &path.base)?;
-    if let Some(filter) = &path.filter {
-        ensure_filterable_patch_attribute(attribute, &path.base)?;
-        ensure_patch_filter_known_attributes(attribute, filter)?;
-    }
-    if let Some(sub_attr) = &path.sub_attr {
-        return sub_attribute_for_path(attribute, sub_attr).ok_or_else(|| {
-            ScimError::invalid_path(format!(
-                "unknown PATCH sub-attribute {}.{}",
-                path.base, sub_attr
-            ))
-        });
-    }
-    Ok(attribute)
-}
-
-fn attribute_for_scim_path<'a>(
-    target: &Value,
-    registry: &'a SchemaRegistry,
-    path: &ScimPath,
-) -> Result<&'a SchemaAttribute, ScimError> {
-    let schemas = resource_schemas_for_patch(target, registry)?;
-    registry
-        .attribute_for_path(&schemas, path)
-        .ok_or_else(|| ScimError::invalid_path(format!("unknown PATCH path: {path}")))
-}
-
-fn resource_schemas_for_patch(
-    target: &Value,
-    registry: &SchemaRegistry,
-) -> Result<Vec<String>, ScimError> {
-    let schemas = target
-        .get("schemas")
-        .and_then(Value::as_array)
-        .ok_or_else(|| ScimError::invalid_path("schema-aware PATCH requires resource schemas"))?;
-    let schemas = schemas
-        .iter()
-        .map(|schema| {
-            schema.as_str().map(ToOwned::to_owned).ok_or_else(|| {
-                ScimError::invalid_path("schemas entries must be strings for schema-aware PATCH")
-            })
-        })
-        .collect::<Result<Vec<_>, _>>()?;
-    if let Some(schema) = registry.unknown_schema_id(&schemas) {
-        return Err(ScimError::invalid_value(format!(
-            "unknown schema in resource schemas: {schema}"
-        )));
-    }
-    Ok(schemas)
-}
-
-fn values_at_patch_path<'a>(target: &'a Value, path: &PatchPath) -> Option<&'a Value> {
-    let mut current = target;
-    for component in path.base.json_components() {
-        current = current.as_object()?.get(&component)?;
-    }
-    Some(current)
-}
-
-fn sub_attribute_for_path<'a>(
-    attribute: &'a SchemaAttribute,
-    sub_attr: &str,
-) -> Option<&'a SchemaAttribute> {
-    let mut current = attribute;
-    for component in sub_attr.split('.') {
-        current = current
-            .sub_attributes
-            .iter()
-            .find(|candidate| candidate.name == component)?;
-    }
-    Some(current)
-}
-
-fn ensure_filterable_patch_attribute(
-    attribute: &SchemaAttribute,
-    path: &ScimPath,
-) -> Result<(), ScimError> {
-    if attribute.multi_valued && attribute.attribute_type == AttributeType::Complex {
-        return Ok(());
-    }
-    Err(ScimError::invalid_path(format!(
-        "filtered PATCH path requires a multi-valued complex attribute: {path}"
-    )))
-}
-
-fn ensure_patch_filter_known_attributes(
-    attribute: &SchemaAttribute,
-    filter: &Filter,
-) -> Result<(), ScimError> {
-    match filter {
-        Filter::Compare { path, .. } | Filter::Present { path } => {
-            ensure_relative_patch_filter_path(attribute, path).map(|_| ())
-        }
-        Filter::And(left, right) | Filter::Or(left, right) => {
-            ensure_patch_filter_known_attributes(attribute, left)?;
-            ensure_patch_filter_known_attributes(attribute, right)
-        }
-        Filter::Not(inner) => ensure_patch_filter_known_attributes(attribute, inner),
-        Filter::ValuePath {
-            path,
-            filter,
-            sub_attr,
-        } => {
-            let nested = ensure_relative_patch_filter_path(attribute, path)?;
-            ensure_filterable_patch_attribute(nested, path)?;
-            ensure_patch_filter_known_attributes(nested, filter)?;
-            if let Some(sub_attr) = sub_attr {
-                sub_attribute_for_path(nested, sub_attr)
-                    .map(|_| ())
-                    .ok_or_else(|| {
-                        ScimError::invalid_filter(format!(
-                            "unknown PATCH filter sub-attribute {}.{}",
-                            path, sub_attr
-                        ))
-                    })?;
-            }
-            Ok(())
-        }
-    }
-}
-
-fn ensure_relative_patch_filter_path<'a>(
-    attribute: &'a SchemaAttribute,
-    path: &ScimPath,
-) -> Result<&'a SchemaAttribute, ScimError> {
-    if path
-        .json_components()
-        .first()
-        .is_some_and(|component| component.starts_with("urn:"))
-    {
-        return Err(ScimError::invalid_filter(format!(
-            "PATCH value filter cannot reference extension path: {path}"
-        )));
-    }
-    sub_attribute_for_path(attribute, path.as_str())
-        .ok_or_else(|| ScimError::invalid_filter(format!("unknown PATCH filter attribute: {path}")))
-}
-
-fn set_filtered_path(
-    target: &mut Value,
-    path: &PatchPath,
-    filter: &Filter,
-    value: Value,
-    mode: SetMode,
-    registry: Option<&SchemaRegistry>,
-) -> Result<(), ScimError> {
-    let attribute = match registry {
-        Some(registry) => Some(attribute_for_scim_path(target, registry, &path.base)?),
-        None => None,
-    };
-    let should_clear_primary = filtered_update_sets_primary_true(attribute, path, &value, mode);
-    let components = path.base.json_components();
-    let base = value_at_components_mut(target, &components)
-        .ok_or_else(|| ScimError::no_target(format!("no target for path {}", path.base)))?;
-    let items = base
-        .as_array_mut()
-        .ok_or_else(|| ScimError::invalid_path("filtered PATCH path must target an array"))?;
-
-    let mut matched = Vec::new();
-    for (index, item) in items.iter().enumerate() {
-        if filtered_patch_item_matches(filter, item, attribute)? {
-            matched.push(index);
-        }
-    }
-
-    if matched.is_empty() {
-        return Err(ScimError::no_target(format!(
-            "no target for path {}",
-            path.base
-        )));
-    }
-
-    if should_clear_primary {
-        clear_primary_flags(items);
-    }
-
-    for index in matched {
-        let item = &mut items[index];
-        if let Some(sub_attr) = &path.sub_attr {
-            let object = item
-                .as_object_mut()
-                .ok_or_else(|| ScimError::invalid_path("filtered item must be an object"))?;
-            object.insert(sub_attr.clone(), value.clone());
-        } else if matches!(mode, SetMode::Replace) {
-            *item = value.clone();
-        } else if item.is_object() && value.is_object() {
-            merge_value_object(item, &value)?;
-        } else {
-            *item = value.clone();
-        }
-    }
-    Ok(())
-}
-
-fn filtered_patch_item_matches(
-    filter: &Filter,
-    item: &Value,
-    attribute: Option<&SchemaAttribute>,
-) -> Result<bool, ScimError> {
-    if let Some(attribute) = attribute {
-        return crate::v2::filter::evaluate::evaluate_json_with_relative_attribute(
-            filter, item, attribute,
-        );
-    }
-    filter.evaluate_json(item)
-}
-
 fn remove_path(
     target: &mut Value,
     path: &PatchPath,
@@ -558,58 +249,6 @@ fn remove_path(
             "no target for path {}",
             path.base
         )));
-    }
-    Ok(())
-}
-
-fn remove_filtered_path(
-    target: &mut Value,
-    path: &PatchPath,
-    filter: &Filter,
-    registry: Option<&SchemaRegistry>,
-) -> Result<(), ScimError> {
-    let attribute = match registry {
-        Some(registry) => Some(attribute_for_scim_path(target, registry, &path.base)?),
-        None => None,
-    };
-    let components = path.base.json_components();
-    let base = value_at_components_mut(target, &components)
-        .ok_or_else(|| ScimError::no_target(format!("no target for path {}", path.base)))?;
-    let items = base
-        .as_array_mut()
-        .ok_or_else(|| ScimError::invalid_path("filtered PATCH path must target an array"))?;
-
-    let before = items.len();
-    if let Some(sub_attr) = &path.sub_attr {
-        let mut removed = false;
-        for item in items {
-            if filtered_patch_item_matches(filter, item, attribute)? {
-                if let Some(object) = item.as_object_mut() {
-                    removed |= object.remove(sub_attr).is_some();
-                }
-            }
-        }
-        if !removed {
-            return Err(ScimError::no_target(format!(
-                "no target for path {}",
-                path.base
-            )));
-        }
-    } else {
-        let mut kept = Vec::with_capacity(items.len());
-        for item in std::mem::take(items) {
-            if filtered_patch_item_matches(filter, &item, attribute)? {
-                continue;
-            }
-            kept.push(item);
-        }
-        *items = kept;
-        if items.len() == before {
-            return Err(ScimError::no_target(format!(
-                "no target for path {}",
-                path.base
-            )));
-        }
     }
     Ok(())
 }
