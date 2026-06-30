@@ -63,18 +63,12 @@ impl PatchApplier {
         target: &mut serde_json::Value,
         patch: PatchRequest,
     ) -> Result<(), ScimError> {
-        let mut patched = target.clone();
         crate::v2::patch::json_applier::apply_json(
-            &mut patched,
+            target,
             patch,
             self.limits,
             self.registry.as_ref(),
-        )?;
-        if let Some(registry) = &self.registry {
-            registry.validate_resource(&patched)?;
-        }
-        *target = patched;
-        Ok(())
+        )
     }
 
     /// Validates and applies a PATCH request to JSON.

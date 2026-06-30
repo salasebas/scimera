@@ -23,8 +23,26 @@ use self::{
     schema_lookup::attribute_for_patch_path,
 };
 
-/// Applies a PATCH request to JSON.
+/// Applies a PATCH request to JSON atomically.
+///
+/// When a schema registry is supplied, the patched resource is validated before
+/// it is committed back to the target.
 pub fn apply_json(
+    target: &mut Value,
+    patch: PatchRequest,
+    limits: ScimLimits,
+    registry: Option<&SchemaRegistry>,
+) -> Result<(), ScimError> {
+    let mut patched = target.clone();
+    apply_json_operations(&mut patched, patch, limits, registry)?;
+    if let Some(registry) = registry {
+        registry.validate_resource(&patched)?;
+    }
+    *target = patched;
+    Ok(())
+}
+
+fn apply_json_operations(
     target: &mut Value,
     patch: PatchRequest,
     limits: ScimLimits,
