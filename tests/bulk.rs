@@ -63,6 +63,81 @@ fn bulk_request_validation_accepts_standard_resource_targets(
 }
 
 #[test]
+fn rejects_non_exact_bulk_operation_paths() -> Result<(), Box<dyn std::error::Error>> {
+    for body in [
+        json!({
+            "Operations": [
+                {"method": "POST", "bulkId": "user1", "path": "/Users//", "data": {"userName": "sebas@example.com"}}
+            ]
+        }),
+        json!({
+            "Operations": [
+                {"method": "PUT", "path": "/Users/1/extra", "data": {"userName": "updated@example.com"}}
+            ]
+        }),
+        json!({
+            "Operations": [
+                {"method": "PATCH", "path": "/Users/1/extra", "data": {"Operations": [{"op": "replace", "path": "active", "value": true}]}}
+            ]
+        }),
+        json!({
+            "Operations": [
+                {"method": "DELETE", "path": "/Users/1/extra"}
+            ]
+        }),
+        json!({
+            "Operations": [
+                {"method": "DELETE", "path": "/Bulk/../../Users/1"}
+            ]
+        }),
+        json!({
+            "Operations": [
+                {"method": "DELETE", "path": "/Users//1"}
+            ]
+        }),
+        json!({
+            "Operations": [
+                {"method": "DELETE", "path": "/Users/./1"}
+            ]
+        }),
+        json!({
+            "Operations": [
+                {"method": "DELETE", "path": "/Users/../Groups/1"}
+            ]
+        }),
+        json!({
+            "Operations": [
+                {"method": "PUT", "path": "/Users/1/", "data": {"userName": "updated@example.com"}}
+            ]
+        }),
+        json!({
+            "Operations": [
+                {"method": "DELETE", "path": "/Users/1 "}
+            ]
+        }),
+        json!({
+            "Operations": [
+                {"method": "DELETE", "path": "/Users/."}
+            ]
+        }),
+        json!({
+            "Operations": [
+                {"method": "DELETE", "path": "/Users/.."}
+            ]
+        }),
+    ] {
+        let request: BulkRequest = serde_json::from_value(body)?;
+        let error = request
+            .validate()
+            .err()
+            .ok_or_else(|| std::io::Error::other("expected invalid BulkRequest path error"))?;
+
+        assert_eq!(error.scim_type(), Some(ScimType::InvalidPath));
+    }
+    Ok(())
+}
+
+#[test]
 fn bulk_request_validation_rejects_wrong_schema_empty_operations_and_empty_path(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let wrong_schema: BulkRequest = serde_json::from_value(json!({

@@ -78,10 +78,16 @@ fn default_bulk_request_schemas() -> Vec<String> {
 }
 
 fn validate_operation(operation: &BulkOperation) -> Result<(), ScimError> {
-    let path = operation.path.trim();
-    if path.is_empty() {
+    let path = operation.path.as_str();
+    let trimmed_path = path.trim();
+    if trimmed_path.is_empty() {
         return Err(ScimError::invalid_path(
             "BulkRequest operation path must not be empty",
+        ));
+    }
+    if path != trimmed_path {
+        return Err(ScimError::invalid_path(
+            "BulkRequest operation path must not include leading or trailing whitespace",
         ));
     }
     validate_bulk_path(operation.method, path)?;
@@ -107,9 +113,12 @@ fn validate_bulk_path(method: BulkMethod, path: &str) -> Result<(), ScimError> {
         .unwrap_or_default()
         .split('/')
         .collect::<Vec<_>>();
-    if segments.iter().any(|segment| segment.is_empty()) {
+    if segments
+        .iter()
+        .any(|segment| matches!(*segment, "" | "." | ".."))
+    {
         return Err(ScimError::invalid_path(
-            "BulkRequest operation path must not include empty path segments",
+            "BulkRequest operation path must not include empty or dot segments",
         ));
     }
     match (method, segments.as_slice()) {
