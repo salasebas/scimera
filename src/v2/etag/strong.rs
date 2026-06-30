@@ -1,3 +1,3 @@
 //! Strong ETag helpers.
 
-pub use super::ETag;
+pub use super::{ETag, ETagStrength};

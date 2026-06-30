@@ -11,7 +11,7 @@ use serde_json::json;
 
 #[test]
 fn if_match_with_strong_current_etag_allows_request() -> Result<(), Box<dyn std::error::Error>> {
-    let current = ETag::strong("v1");
+    let current = ETag::strong("v1")?;
     let decision = evaluate_conditional_headers(Some(r#""v1""#), None, Some(&current))?;
 
     assert_eq!(decision, ConditionalRequestDecision::Proceed);
@@ -21,7 +21,7 @@ fn if_match_with_strong_current_etag_allows_request() -> Result<(), Box<dyn std:
 
 #[test]
 fn if_match_weak_etag_fails_precondition() -> Result<(), Box<dyn std::error::Error>> {
-    let current = ETag::weak("v1");
+    let current = ETag::weak("v1")?;
     let decision = evaluate_conditional_headers(Some(r#"W/"v1""#), None, Some(&current))?;
 
     assert_eq!(decision, ConditionalRequestDecision::PreconditionFailed);
@@ -34,7 +34,7 @@ fn if_match_weak_etag_fails_precondition() -> Result<(), Box<dyn std::error::Err
 
 #[test]
 fn if_match_mismatch_fails_precondition() -> Result<(), Box<dyn std::error::Error>> {
-    let current = ETag::weak("v2");
+    let current = ETag::weak("v2")?;
     let decision = evaluate_conditional_headers(Some(r#"W/"v1""#), None, Some(&current))?;
 
     assert_eq!(decision, ConditionalRequestDecision::PreconditionFailed);
@@ -47,7 +47,7 @@ fn if_match_mismatch_fails_precondition() -> Result<(), Box<dyn std::error::Erro
 
 #[test]
 fn if_match_wildcard_requires_existing_resource() -> Result<(), Box<dyn std::error::Error>> {
-    let current = ETag::strong("v1");
+    let current = ETag::strong("v1")?;
 
     assert_eq!(
         evaluate_conditional_headers(Some("*"), None, Some(&current))?,
@@ -63,7 +63,7 @@ fn if_match_wildcard_requires_existing_resource() -> Result<(), Box<dyn std::err
 #[test]
 fn if_none_match_with_current_etag_returns_not_modified() -> Result<(), Box<dyn std::error::Error>>
 {
-    let current = ETag::weak("v1");
+    let current = ETag::weak("v1")?;
     let decision = evaluate_conditional_headers(None, Some(r#""other", W/"v1""#), Some(&current))?;
 
     assert_eq!(decision, ConditionalRequestDecision::NotModified);
@@ -73,7 +73,7 @@ fn if_none_match_with_current_etag_returns_not_modified() -> Result<(), Box<dyn 
 
 #[test]
 fn if_none_match_uses_weak_etag_comparison() -> Result<(), Box<dyn std::error::Error>> {
-    let current = ETag::strong("v1");
+    let current = ETag::strong("v1")?;
     let decision = evaluate_conditional_headers(None, Some(r#"W/"v1""#), Some(&current))?;
 
     assert_eq!(decision, ConditionalRequestDecision::NotModified);
@@ -82,10 +82,44 @@ fn if_none_match_uses_weak_etag_comparison() -> Result<(), Box<dyn std::error::E
 }
 
 #[test]
-fn malformed_conditional_header_is_rejected() {
-    let result = evaluate_conditional_headers(Some("not-an-etag"), None, Some(&ETag::weak("v1")));
+fn malformed_conditional_header_is_rejected() -> Result<(), Box<dyn std::error::Error>> {
+    let current = ETag::weak("v1")?;
+    let result = evaluate_conditional_headers(Some("not-an-etag"), None, Some(&current));
 
     assert!(result.is_err());
+    Ok(())
+}
+
+#[test]
+fn conditional_headers_reject_control_characters() -> Result<(), Box<dyn std::error::Error>> {
+    let current = ETag::weak("v1")?;
+
+    for value in [
+        "W/\"v1\rbad\"",
+        "W/\"v1\nbad\"",
+        "W/\"v1\r\nX: yes\"",
+        "\rW/\"v1\"",
+        "W/\"v1\"\n",
+    ] {
+        assert!(
+            evaluate_conditional_headers(Some(value), None, Some(&current)).is_err(),
+            "{value:?} should be rejected"
+        );
+        assert!(
+            evaluate_conditional_headers(None, Some(value), Some(&current)).is_err(),
+            "{value:?} should be rejected"
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn etag_builds_header_value() -> Result<(), Box<dyn std::error::Error>> {
+    let etag = ETag::weak("v1")?;
+    let header = etag.to_header_value()?;
+
+    assert_eq!(header, http::HeaderValue::from_static(r#"W/"v1""#));
+    Ok(())
 }
 
 #[test]

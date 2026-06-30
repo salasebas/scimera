@@ -1,6 +1,6 @@
 //! Conditional request helpers for ETag-based SCIM operations.
 
-use crate::v2::{ETag, ScimError};
+use crate::v2::{ETag, ETagStrength, ScimError};
 
 /// Decision produced by evaluating HTTP conditional request headers.
 #[derive(Debug, Clone, Copy, Eq, PartialEq, Hash)]
@@ -76,18 +76,15 @@ impl ConditionalTag {
 }
 
 fn etags_match_strong(expected: &ETag, current: &ETag) -> bool {
-    match (expected, current) {
-        (ETag::Strong(expected), ETag::Strong(current)) => expected == current,
-        (ETag::Strong(_), ETag::Weak(_))
-        | (ETag::Weak(_), ETag::Strong(_))
-        | (ETag::Weak(_), ETag::Weak(_)) => false,
-    }
+    expected.strength() == ETagStrength::Strong
+        && current.strength() == ETagStrength::Strong
+        && expected.value() == current.value()
 }
 
 fn parse_conditional_tags(value: &str) -> Result<Vec<ConditionalTag>, ScimError> {
     let mut tags = Vec::new();
     for item in value.split(',') {
-        let item = item.trim();
+        let item = trim_ows(item);
         if item.is_empty() {
             continue;
         }
@@ -103,4 +100,8 @@ fn parse_conditional_tags(value: &str) -> Result<Vec<ConditionalTag>, ScimError>
         ));
     }
     Ok(tags)
+}
+
+fn trim_ows(input: &str) -> &str {
+    input.trim_matches(|character| matches!(character, ' ' | '\t'))
 }

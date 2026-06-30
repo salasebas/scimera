@@ -27,7 +27,7 @@ pub use bulk::{
 pub use compat::{normalize_resource_for_profile, CompatibilityProfile, ScimConfig};
 pub use constants::*;
 pub use error::{ErrorResponse, ScimError, ScimStatus, ScimType};
-pub use etag::ETag;
+pub use etag::{ETag, ETagStrength};
 pub use extension::{DynamicExtension, ExtensionRegistry};
 pub use filter::{
     CompareOp, Filter, InvalidFilter, MappedQueryFilter, MaybeFilter, QueryExpr, QueryFieldMapping,
