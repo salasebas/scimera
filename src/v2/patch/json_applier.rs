@@ -1,10 +1,21 @@
 //! JSON PATCH applier for SCIM PatchOp semantics.
 
-use serde_json::{Map, Value};
+mod json_value;
+mod primary;
+
+use serde_json::Value;
 
 use crate::v2::{
     schema::{AttributeType, Mutability, SchemaAttribute},
     Filter, PatchOp, PatchPath, PatchRequest, SchemaRegistry, ScimError, ScimLimits, ScimPath,
+};
+
+use self::{
+    json_value::{merge_value_object, parent_object_mut, value_as_array, value_at_components_mut},
+    primary::{
+        clear_primary_flags, filtered_update_sets_primary_true, incoming_primary_count,
+        supports_primary_normalization,
+    },
 };
 
 /// Applies a PATCH request to JSON.
@@ -462,13 +473,6 @@ fn ensure_relative_patch_filter_path<'a>(
         .ok_or_else(|| ScimError::invalid_filter(format!("unknown PATCH filter attribute: {path}")))
 }
 
-fn value_as_array(value: Value) -> Value {
-    match value {
-        Value::Array(_) => value,
-        value => Value::Array(vec![value]),
-    }
-}
-
 fn set_filtered_path(
     target: &mut Value,
     path: &PatchPath,
@@ -525,23 +529,6 @@ fn set_filtered_path(
     Ok(())
 }
 
-fn filtered_update_sets_primary_true(
-    attribute: Option<&SchemaAttribute>,
-    path: &PatchPath,
-    value: &Value,
-    mode: SetMode,
-) -> bool {
-    attribute.is_some_and(supports_primary_normalization)
-        && match path.sub_attr.as_deref() {
-            Some("primary") => value.as_bool() == Some(true),
-            Some(_) => false,
-            None if matches!(mode, SetMode::Add | SetMode::Replace) => {
-                object_has_primary_true(value)
-            }
-            None => false,
-        }
-}
-
 fn filtered_patch_item_matches(
     filter: &Filter,
     item: &Value,
@@ -553,39 +540,6 @@ fn filtered_patch_item_matches(
         );
     }
     filter.evaluate_json(item)
-}
-
-fn supports_primary_normalization(attribute: &SchemaAttribute) -> bool {
-    attribute.multi_valued
-        && attribute
-            .sub_attributes
-            .iter()
-            .any(|sub_attribute| sub_attribute.name == "primary")
-}
-
-fn incoming_primary_count(value: &Value) -> usize {
-    match value {
-        Value::Array(values) => values
-            .iter()
-            .filter(|value| object_has_primary_true(value))
-            .count(),
-        value if object_has_primary_true(value) => 1,
-        Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) | Value::Object(_) => 0,
-    }
-}
-
-fn object_has_primary_true(value: &Value) -> bool {
-    value.get("primary").and_then(Value::as_bool) == Some(true)
-}
-
-fn clear_primary_flags(values: &mut [Value]) {
-    for value in values {
-        if object_has_primary_true(value) {
-            if let Some(object) = value.as_object_mut() {
-                object.insert("primary".to_owned(), Value::Bool(false));
-            }
-        }
-    }
 }
 
 fn remove_path(
@@ -656,78 +610,6 @@ fn remove_filtered_path(
                 path.base
             )));
         }
-    }
-    Ok(())
-}
-
-fn parent_object_mut<'a>(
-    value: &'a mut Value,
-    components: &[String],
-    create: bool,
-) -> Result<(&'a mut Map<String, Value>, String), ScimError> {
-    if components.is_empty() {
-        return Err(ScimError::invalid_path("path cannot be empty"));
-    }
-
-    let (parents, last) = components.split_at(components.len() - 1);
-    let mut current = value;
-    for component in parents {
-        if create {
-            ensure_object(current)?;
-            let object = current
-                .as_object_mut()
-                .ok_or_else(|| ScimError::invalid_path("path parent is not an object"))?;
-            current = object
-                .entry(component.clone())
-                .or_insert_with(|| Value::Object(Map::new()));
-        } else {
-            current = current
-                .as_object_mut()
-                .and_then(|object| object.get_mut(component))
-                .ok_or_else(|| ScimError::no_target(format!("no target for path {component}")))?;
-        }
-    }
-
-    let object = current
-        .as_object_mut()
-        .ok_or_else(|| ScimError::invalid_path("path parent is not an object"))?;
-    Ok((object, last[0].clone()))
-}
-
-fn value_at_components_mut<'a>(
-    value: &'a mut Value,
-    components: &[String],
-) -> Option<&'a mut Value> {
-    if components.is_empty() {
-        return Some(value);
-    }
-    let mut current = value;
-    for component in components {
-        current = current.as_object_mut()?.get_mut(component)?;
-    }
-    Some(current)
-}
-
-fn ensure_object(value: &mut Value) -> Result<(), ScimError> {
-    if value.is_null() {
-        *value = Value::Object(Map::new());
-    }
-    if value.is_object() {
-        Ok(())
-    } else {
-        Err(ScimError::invalid_path("path parent is not an object"))
-    }
-}
-
-fn merge_value_object(target: &mut Value, value: &Value) -> Result<(), ScimError> {
-    let target = target
-        .as_object_mut()
-        .ok_or_else(|| ScimError::invalid_value("target value is not an object"))?;
-    let value = value
-        .as_object()
-        .ok_or_else(|| ScimError::invalid_value("PATCH value is not an object"))?;
-    for (key, value) in value {
-        target.insert(key.clone(), value.clone());
     }
     Ok(())
 }

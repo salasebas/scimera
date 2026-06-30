@@ -9,6 +9,7 @@ pub mod registry;
 pub mod resource_type;
 pub mod returned;
 pub mod service_provider_config;
+mod standard;
 pub mod uniqueness;
 pub mod validation;
 
