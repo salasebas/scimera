@@ -36,14 +36,14 @@ pub fn evaluate_conditional_headers(
 ) -> Result<ConditionalRequestDecision, ScimError> {
     if let Some(value) = if_match {
         let tags = parse_conditional_tags(value)?;
-        if !tags.iter().any(|tag| tag.matches(current)) {
+        if !tags.iter().any(|tag| tag.matches_strong(current)) {
             return Ok(ConditionalRequestDecision::PreconditionFailed);
         }
     }
 
     if let Some(value) = if_none_match {
         let tags = parse_conditional_tags(value)?;
-        if tags.iter().any(|tag| tag.matches(current)) {
+        if tags.iter().any(|tag| tag.matches_weak(current)) {
             return Ok(ConditionalRequestDecision::NotModified);
         }
     }
@@ -58,12 +58,29 @@ enum ConditionalTag {
 }
 
 impl ConditionalTag {
-    fn matches(&self, current: Option<&ETag>) -> bool {
+    fn matches_strong(&self, current: Option<&ETag>) -> bool {
         match (self, current) {
             (Self::Any, Some(_)) => true,
-            (Self::Entity(expected), Some(current)) => expected == current,
+            (Self::Entity(expected), Some(current)) => etags_match_strong(expected, current),
             (Self::Any | Self::Entity(_), None) => false,
         }
+    }
+
+    fn matches_weak(&self, current: Option<&ETag>) -> bool {
+        match (self, current) {
+            (Self::Any, Some(_)) => true,
+            (Self::Entity(expected), Some(current)) => expected.value() == current.value(),
+            (Self::Any | Self::Entity(_), None) => false,
+        }
+    }
+}
+
+fn etags_match_strong(expected: &ETag, current: &ETag) -> bool {
+    match (expected, current) {
+        (ETag::Strong(expected), ETag::Strong(current)) => expected == current,
+        (ETag::Strong(_), ETag::Weak(_))
+        | (ETag::Weak(_), ETag::Strong(_))
+        | (ETag::Weak(_), ETag::Weak(_)) => false,
     }
 }
 
