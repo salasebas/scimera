@@ -10,12 +10,25 @@ use scim_rs::v2::{
 use serde_json::json;
 
 #[test]
-fn if_match_with_current_etag_allows_request() -> Result<(), Box<dyn std::error::Error>> {
-    let current = ETag::weak("v1");
-    let decision = evaluate_conditional_headers(Some(r#"W/"v1""#), None, Some(&current))?;
+fn if_match_with_strong_current_etag_allows_request() -> Result<(), Box<dyn std::error::Error>> {
+    let current = ETag::strong("v1");
+    let decision = evaluate_conditional_headers(Some(r#""v1""#), None, Some(&current))?;
 
     assert_eq!(decision, ConditionalRequestDecision::Proceed);
     assert_eq!(decision.status(), None);
+    Ok(())
+}
+
+#[test]
+fn if_match_weak_etag_fails_precondition() -> Result<(), Box<dyn std::error::Error>> {
+    let current = ETag::weak("v1");
+    let decision = evaluate_conditional_headers(Some(r#"W/"v1""#), None, Some(&current))?;
+
+    assert_eq!(decision, ConditionalRequestDecision::PreconditionFailed);
+    assert_eq!(
+        decision.status(),
+        Some(http::StatusCode::PRECONDITION_FAILED)
+    );
     Ok(())
 }
 
@@ -52,6 +65,16 @@ fn if_none_match_with_current_etag_returns_not_modified() -> Result<(), Box<dyn 
 {
     let current = ETag::weak("v1");
     let decision = evaluate_conditional_headers(None, Some(r#""other", W/"v1""#), Some(&current))?;
+
+    assert_eq!(decision, ConditionalRequestDecision::NotModified);
+    assert_eq!(decision.status(), Some(http::StatusCode::NOT_MODIFIED));
+    Ok(())
+}
+
+#[test]
+fn if_none_match_uses_weak_etag_comparison() -> Result<(), Box<dyn std::error::Error>> {
+    let current = ETag::strong("v1");
+    let decision = evaluate_conditional_headers(None, Some(r#"W/"v1""#), Some(&current))?;
 
     assert_eq!(decision, ConditionalRequestDecision::NotModified);
     assert_eq!(decision.status(), Some(http::StatusCode::NOT_MODIFIED));
