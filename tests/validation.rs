@@ -192,6 +192,29 @@ fn strict_generic_validation_rejects_unknown_core_attribute() {
 }
 
 #[test]
+fn strict_generic_validation_rejects_top_level_core_schema_object(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let resource = serde_json::json!({
+        "schemas": [CORE_USER_SCHEMA],
+        "userName": "sebas@example.com",
+        CORE_USER_SCHEMA: {
+            "password": "shadow-secret"
+        }
+    });
+
+    let error = SchemaRegistry::scim_v2()
+        .validator()
+        .mode(ValidationMode::Strict)
+        .validate_resource(&resource)
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected invalidValue error"))?;
+
+    assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
+    assert!(error.detail().contains("top-level resource schema"));
+    Ok(())
+}
+
+#[test]
 fn strict_generic_validation_rejects_duplicate_schema_urns(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let resource = serde_json::json!({

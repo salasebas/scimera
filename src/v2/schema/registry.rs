@@ -126,6 +126,33 @@ impl SchemaRegistry {
             .find(|schema| !self.contains(schema))
     }
 
+    pub(crate) fn is_top_level_resource_schema(&self, schema: &str) -> bool {
+        matches!(
+            schema,
+            crate::v2::CORE_USER_SCHEMA
+                | crate::v2::CORE_GROUP_SCHEMA
+                | crate::v2::SCHEMA_SCHEMA
+                | crate::v2::RESOURCE_TYPE_SCHEMA
+                | crate::v2::SERVICE_PROVIDER_CONFIG_SCHEMA
+        ) || self.resource_types.contains_key(schema)
+    }
+
+    pub(crate) fn json_components_for_path(
+        &self,
+        resource_schemas: &[String],
+        path: &ScimPath,
+    ) -> Vec<String> {
+        let components = path.json_components();
+        if components.first().is_some_and(|component| {
+            resource_schemas.iter().any(|schema| schema == component)
+                && self.is_top_level_resource_schema(component)
+        }) {
+            components.into_iter().skip(1).collect()
+        } else {
+            components
+        }
+    }
+
     /// Returns a schema by URN.
     #[must_use]
     pub fn get(&self, urn: &str) -> Option<&Schema> {

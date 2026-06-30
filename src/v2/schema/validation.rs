@@ -161,6 +161,11 @@ impl<'a> Validator<'a> {
                     "extension data requires schema URN in schemas: {key}"
                 )));
             }
+            if self.registry.is_top_level_resource_schema(key) {
+                return Err(ScimError::invalid_value(format!(
+                    "top-level resource schema must use top-level attributes, not a schema URN object: {key}"
+                )));
+            }
         }
 
         let mut allowed_top_level = std::collections::BTreeSet::new();
@@ -169,7 +174,7 @@ impl<'a> Validator<'a> {
                 .registry
                 .get(schema_id)
                 .ok_or_else(|| ScimError::invalid_value(format!("unknown schema: {schema_id}")))?;
-            if is_top_level_resource_schema(self.registry, schema_id) {
+            if self.registry.is_top_level_resource_schema(schema_id) {
                 validate_schema_object(
                     schema,
                     value,
@@ -256,7 +261,7 @@ impl<'a> Validator<'a> {
                 .registry
                 .get(schema_id)
                 .ok_or_else(|| ScimError::invalid_value(format!("unknown schema: {schema_id}")))?;
-            if is_top_level_resource_schema(self.registry, schema_id) {
+            if self.registry.is_top_level_resource_schema(schema_id) {
                 validate_schema_operation_object(schema, value, schema_id, operation)?;
             } else if let Some(extension_value) = resource.get(schema_id) {
                 validate_schema_operation_object(schema, extension_value, schema_id, operation)?;
@@ -404,7 +409,7 @@ fn validate_schema_set(registry: &SchemaRegistry, schema_ids: &[&str]) -> Result
     let top_level_schemas = schema_ids
         .iter()
         .copied()
-        .filter(|schema_id| is_top_level_resource_schema(registry, schema_id))
+        .filter(|schema_id| registry.is_top_level_resource_schema(schema_id))
         .collect::<Vec<_>>();
 
     if top_level_schemas.is_empty() {
@@ -436,11 +441,10 @@ fn validate_declared_extensions(
     let top_level_schema = schema_ids
         .iter()
         .copied()
-        .find(|schema_id| is_top_level_resource_schema(registry, schema_id));
+        .find(|schema_id| registry.is_top_level_resource_schema(schema_id));
 
     for schema_id in schema_ids {
-        if !is_top_level_resource_schema(registry, schema_id) && !resource.contains_key(*schema_id)
-        {
+        if !registry.is_top_level_resource_schema(schema_id) && !resource.contains_key(*schema_id) {
             return Err(ScimError::invalid_value(format!(
                 "schemas declares extension but extension object is missing: {schema_id}"
             )));
@@ -473,17 +477,6 @@ fn validate_declared_extensions(
     }
 
     Ok(())
-}
-
-fn is_top_level_resource_schema(registry: &SchemaRegistry, schema_id: &str) -> bool {
-    matches!(
-        schema_id,
-        crate::v2::CORE_USER_SCHEMA
-            | crate::v2::CORE_GROUP_SCHEMA
-            | crate::v2::SCHEMA_SCHEMA
-            | crate::v2::RESOURCE_TYPE_SCHEMA
-            | crate::v2::SERVICE_PROVIDER_CONFIG_SCHEMA
-    ) || registry.resource_type_for_schema(schema_id).is_some()
 }
 
 fn validate_schema_object(

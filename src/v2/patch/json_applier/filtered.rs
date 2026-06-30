@@ -10,7 +10,9 @@ use super::{
         ensure_mutable_added_value, ensure_mutable_merged_value, ensure_mutable_replaced_value,
     },
     primary::{clear_primary_flags, filtered_update_sets_primary_true},
-    schema_lookup::{attribute_for_patch_path, attribute_for_scim_path},
+    schema_lookup::{
+        attribute_for_patch_path, attribute_for_scim_path, json_components_for_patch_path,
+    },
     SetMode,
 };
 
@@ -31,7 +33,7 @@ pub(super) fn set_filtered_path(
         None => None,
     };
     let should_clear_primary = filtered_update_sets_primary_true(attribute, path, &value, mode);
-    let components = path.base.json_components();
+    let components = json_components_for_patch_path(target, registry, path)?;
     let base = value_at_components_mut(target, &components)
         .ok_or_else(|| ScimError::no_target(format!("no target for path {}", path.base)))?;
     let items = base
@@ -106,7 +108,7 @@ pub(super) fn remove_filtered_path(
         Some(registry) => Some(attribute_for_scim_path(target, registry, &path.base)?),
         None => None,
     };
-    let components = path.base.json_components();
+    let components = json_components_for_patch_path(target, registry, path)?;
     let base = value_at_components_mut(target, &components)
         .ok_or_else(|| ScimError::no_target(format!("no target for path {}", path.base)))?;
     let items = base
