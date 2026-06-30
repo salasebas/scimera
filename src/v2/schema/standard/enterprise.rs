@@ -6,6 +6,7 @@ pub(in crate::v2::schema) fn enterprise_user_schema() -> Schema {
         id: crate::v2::ENTERPRISE_USER_SCHEMA.to_owned(),
         name: "EnterpriseUser".to_owned(),
         description: Some("Enterprise User extension".to_owned()),
+        meta: Some(schema_meta()),
         attributes: vec![
             SchemaAttribute::builder("employeeNumber", AttributeType::String).build(),
             SchemaAttribute::builder("costCenter", AttributeType::String).build(),

@@ -383,6 +383,7 @@ fn strict_generic_validation_accepts_registered_custom_resource_type(
         endpoint: "/Devices".to_owned(),
         schema: schema_urn.to_owned(),
         description: Some("Managed device".to_owned()),
+        meta: None,
         schema_extensions: Vec::new(),
     })?;
 

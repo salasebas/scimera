@@ -7,7 +7,10 @@ cover `/ServiceProviderConfig`, `/ResourceTypes`, and `/Schemas`, and
 `SchemaRegistry::scim_v2()` registers the corresponding discovery schemas.
 `SchemaRegistry::schemas_list_response()` and
 `ResourceType::standard_list_response()` build framework-neutral discovery
-payloads for `/Schemas` and `/ResourceTypes`.
+payloads for `/Schemas` and `/ResourceTypes`. `Schema`, `ResourceType`, and
+`ServiceProviderConfig` preserve optional `meta` objects, including caller-owned
+`location` and `version` values, so discovery resources can round-trip the RFC
+7643 metadata shape.
 `AnyResource` provides framework-neutral heterogeneous resource dispatch for
 `ListResponse<AnyResource>` and similar protocol payloads. It selects built-in
 resources from recognized top-level schema URNs, rejects ambiguous User/Group
@@ -23,7 +26,9 @@ plumbing.
 `SchemaRegistry` also stores ResourceType metadata for strict validation. A
 registered ResourceType can mark schema extensions as required, and strict
 resource validation rejects extension URNs in `schemas` when the corresponding
-extension object is absent.
+extension object is absent. The default User ResourceType keeps EnterpriseUser
+optional; `ResourceType::user_with_required_enterprise_extension()` exposes the
+standard required-extension shape for services that need it.
 
 `ServiceProviderConfig` includes neutral builders for capability flags, Bulk
 limits, filter limits, metadata, documentation URI, and authentication schemes.

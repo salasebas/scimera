@@ -1,5 +1,7 @@
 //! SCIM ResourceType document.
 
+use crate::v2::{Meta, ResourceKind};
+
 /// SCIM ResourceType document.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -17,6 +19,9 @@ pub struct ResourceType {
     /// Optional description.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
+    /// Resource metadata.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Meta>,
     /// Extension descriptors.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub schema_extensions: Vec<ResourceTypeExtension>,
@@ -55,6 +60,7 @@ impl ResourceType {
             endpoint: "/Users".to_owned(),
             schema: crate::v2::CORE_USER_SCHEMA.to_owned(),
             description: Some("User Account".to_owned()),
+            meta: Some(Meta::for_kind(ResourceKind::ResourceType)),
             schema_extensions: vec![ResourceTypeExtension {
                 schema: crate::v2::ENTERPRISE_USER_SCHEMA.to_owned(),
                 required: false,
@@ -72,7 +78,27 @@ impl ResourceType {
             endpoint: "/Groups".to_owned(),
             schema: crate::v2::CORE_GROUP_SCHEMA.to_owned(),
             description: Some("Group".to_owned()),
+            meta: Some(Meta::for_kind(ResourceKind::ResourceType)),
             schema_extensions: Vec::new(),
         }
+    }
+
+    /// Standard User resource type with the EnterpriseUser extension marked required.
+    #[must_use]
+    pub fn user_with_required_enterprise_extension() -> Self {
+        let mut resource_type = Self::user();
+        for extension in &mut resource_type.schema_extensions {
+            if extension.schema == crate::v2::ENTERPRISE_USER_SCHEMA {
+                extension.required = true;
+            }
+        }
+        resource_type
+    }
+
+    /// Sets resource metadata.
+    #[must_use]
+    pub fn meta(mut self, meta: Meta) -> Self {
+        self.meta = Some(meta);
+        self
     }
 }

@@ -57,6 +57,35 @@ fn password_exports_sensitive_scim_annotations() -> Result<(), Box<dyn std::erro
 }
 
 #[test]
+fn common_meta_exports_read_only_annotations() -> Result<(), Box<dyn std::error::Error>> {
+    let schema = user_json_schema()?;
+
+    assert_eq!(
+        string_at(&schema, "/properties/meta/x-scim-mutability")?,
+        "readOnly"
+    );
+    assert_eq!(
+        string_at(
+            &schema,
+            "/properties/meta/properties/resourceType/x-scim-mutability"
+        )?,
+        "readOnly"
+    );
+    assert_eq!(
+        string_at(
+            &schema,
+            "/properties/meta/properties/version/x-scim-mutability"
+        )?,
+        "readOnly"
+    );
+    assert!(bool_at(
+        &schema,
+        "/properties/meta/properties/version/x-scim-caseExact"
+    )?);
+    Ok(())
+}
+
+#[test]
 fn enterprise_user_exports_nested_manager() -> Result<(), Box<dyn std::error::Error>> {
     let registry = SchemaRegistry::scim_v2();
     let schema = registry
@@ -98,6 +127,13 @@ fn string_at<'a>(value: &'a Value, pointer: &str) -> Result<&'a str, Box<dyn std
         .pointer(pointer)
         .and_then(Value::as_str)
         .ok_or_else(|| std::io::Error::other(format!("missing string at {pointer}")).into())
+}
+
+fn bool_at(value: &Value, pointer: &str) -> Result<bool, Box<dyn std::error::Error>> {
+    value
+        .pointer(pointer)
+        .and_then(Value::as_bool)
+        .ok_or_else(|| std::io::Error::other(format!("missing bool at {pointer}")).into())
 }
 
 fn assert_array_contains(

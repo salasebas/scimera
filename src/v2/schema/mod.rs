@@ -27,6 +27,8 @@ pub use service_provider_config::{
 pub use uniqueness::Uniqueness;
 pub use validation::{ResourceOperation, ValidationMode, Validator};
 
+use crate::v2::Meta;
+
 /// SCIM schema document.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -40,6 +42,9 @@ pub struct Schema {
     /// Optional description.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
+    /// Resource metadata.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Meta>,
     /// Attribute definitions.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub attributes: Vec<SchemaAttribute>,
@@ -56,6 +61,7 @@ impl Schema {
                 name: id.rsplit(':').next().unwrap_or(id.as_str()).to_owned(),
                 id,
                 description: None,
+                meta: None,
                 attributes: Vec::new(),
             },
         }
@@ -80,6 +86,13 @@ impl SchemaBuilder {
     #[must_use]
     pub fn description(mut self, description: impl Into<String>) -> Self {
         self.schema.description = Some(description.into());
+        self
+    }
+
+    /// Sets resource metadata.
+    #[must_use]
+    pub fn meta(mut self, meta: Meta) -> Self {
+        self.schema.meta = Some(meta);
         self
     }
 

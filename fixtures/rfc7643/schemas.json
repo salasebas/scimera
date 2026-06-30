@@ -2,6 +2,11 @@
   "schemas": ["urn:ietf:params:scim:schemas:core:2.0:Schema"],
   "id": "urn:ietf:params:scim:schemas:core:2.0:User",
   "name": "User",
+  "meta": {
+    "resourceType": "Schema",
+    "location": "https://example.com/scim/v2/Schemas/User",
+    "version": "W/\"schema-user\""
+  },
   "attributes": [
     {
       "name": "userName",

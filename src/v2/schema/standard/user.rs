@@ -6,6 +6,7 @@ pub(in crate::v2::schema) fn user_schema() -> Schema {
         id: crate::v2::CORE_USER_SCHEMA.to_owned(),
         name: "User".to_owned(),
         description: Some("User Account".to_owned()),
+        meta: Some(schema_meta()),
         attributes: vec![
             schemas_attribute(),
             SchemaAttribute::builder("id", AttributeType::String)
@@ -16,22 +17,7 @@ pub(in crate::v2::schema) fn user_schema() -> Schema {
             SchemaAttribute::builder("externalId", AttributeType::String)
                 .case_exact(true)
                 .build(),
-            SchemaAttribute::builder("meta", AttributeType::Complex)
-                .mutability(Mutability::ReadOnly)
-                .sub_attribute(
-                    SchemaAttribute::builder("resourceType", AttributeType::String).build(),
-                )
-                .sub_attribute(SchemaAttribute::builder("created", AttributeType::DateTime).build())
-                .sub_attribute(
-                    SchemaAttribute::builder("lastModified", AttributeType::DateTime).build(),
-                )
-                .sub_attribute(
-                    SchemaAttribute::builder("location", AttributeType::Reference)
-                        .reference_type("uri")
-                        .build(),
-                )
-                .sub_attribute(SchemaAttribute::builder("version", AttributeType::String).build())
-                .build(),
+            meta_attribute(),
             SchemaAttribute::builder("userName", AttributeType::String)
                 .required(true)
                 .uniqueness(Uniqueness::Server)

@@ -1,9 +1,10 @@
 use scim_rs::v2::{
     schema::{Mutability, Returned, Uniqueness},
     AttributeType, AuthenticationScheme, ResourceType, Schema, SchemaAttribute, SchemaRegistry,
-    ServiceProviderConfig, CORE_GROUP_SCHEMA, CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA,
+    ScimType, ServiceProviderConfig, CORE_GROUP_SCHEMA, CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA,
     RESOURCE_TYPE_SCHEMA, SCHEMA_SCHEMA, SERVICE_PROVIDER_CONFIG_SCHEMA,
 };
+use serde_json::json;
 use std::collections::BTreeMap;
 
 #[derive(Debug, Clone, Eq, PartialEq)]
@@ -219,6 +220,12 @@ fn standard_registry_registers_resource_type_metadata() -> Result<(), Box<dyn st
         .resource_type_for_schema(CORE_USER_SCHEMA)
         .ok_or_else(|| std::io::Error::other("missing User ResourceType"))?;
     assert_eq!(user.endpoint, "/Users");
+    assert_eq!(
+        user.meta
+            .as_ref()
+            .and_then(|meta| meta.resource_type.as_deref()),
+        Some("ResourceType")
+    );
     assert_eq!(user.schema_extensions.len(), 1);
     assert_eq!(user.schema_extensions[0].schema, ENTERPRISE_USER_SCHEMA);
     assert!(!user.schema_extensions[0].required);
@@ -227,6 +234,13 @@ fn standard_registry_registers_resource_type_metadata() -> Result<(), Box<dyn st
         .resource_type_for_schema(CORE_GROUP_SCHEMA)
         .ok_or_else(|| std::io::Error::other("missing Group ResourceType"))?;
     assert_eq!(group.endpoint, "/Groups");
+    assert_eq!(
+        group
+            .meta
+            .as_ref()
+            .and_then(|meta| meta.resource_type.as_deref()),
+        Some("ResourceType")
+    );
     assert!(group.schema_extensions.is_empty());
     Ok(())
 }
@@ -279,7 +293,7 @@ fn standard_registry_covers_scim_v2_reference_schema_attributes(
     );
     assert_attributes(
         schema(&registry, SCHEMA_SCHEMA)?,
-        &["id", "name", "description", "attributes"],
+        &["id", "name", "description", "meta", "attributes"],
     );
     assert_attributes(
         schema(&registry, RESOURCE_TYPE_SCHEMA)?,
@@ -289,6 +303,7 @@ fn standard_registry_covers_scim_v2_reference_schema_attributes(
             "description",
             "endpoint",
             "schema",
+            "meta",
             "schemaExtensions",
         ],
     );
@@ -302,9 +317,65 @@ fn standard_registry_covers_scim_v2_reference_schema_attributes(
             "changePassword",
             "sort",
             "etag",
+            "meta",
             "authenticationSchemes",
         ],
     );
+    Ok(())
+}
+
+#[test]
+fn standard_registry_marks_common_meta_metadata_read_only() -> Result<(), Box<dyn std::error::Error>>
+{
+    let registry = SchemaRegistry::scim_v2();
+
+    for schema_id in [
+        CORE_USER_SCHEMA,
+        CORE_GROUP_SCHEMA,
+        SCHEMA_SCHEMA,
+        RESOURCE_TYPE_SCHEMA,
+        SERVICE_PROVIDER_CONFIG_SCHEMA,
+    ] {
+        let meta = attribute(schema(&registry, schema_id)?, "meta")?;
+        assert_eq!(meta.mutability, Mutability::ReadOnly);
+
+        for sub_attribute_name in [
+            "resourceType",
+            "created",
+            "lastModified",
+            "location",
+            "version",
+        ] {
+            assert_eq!(
+                sub_attribute(meta, sub_attribute_name)?.mutability,
+                Mutability::ReadOnly,
+                "{schema_id}.meta.{sub_attribute_name} should be readOnly"
+            );
+        }
+        assert!(sub_attribute(meta, "resourceType")?.case_exact);
+        assert!(sub_attribute(meta, "version")?.case_exact);
+    }
+
+    Ok(())
+}
+
+#[test]
+fn resource_type_helper_can_require_enterprise_user_extension(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let default_user = ResourceType::user();
+    assert!(default_user
+        .schema_extensions
+        .iter()
+        .any(|extension| extension.schema == ENTERPRISE_USER_SCHEMA && !extension.required));
+
+    let required_user = ResourceType::user_with_required_enterprise_extension();
+    assert!(required_user
+        .schema_extensions
+        .iter()
+        .any(|extension| extension.schema == ENTERPRISE_USER_SCHEMA && extension.required));
+
+    let value = serde_json::to_value(required_user)?;
+    assert_eq!(value["schemaExtensions"][0]["required"], true);
     Ok(())
 }
 
@@ -428,6 +499,65 @@ fn strict_validation_accepts_serialized_discovery_resources(
         .validator()
         .mode(scim_rs::v2::ValidationMode::Strict)
         .validate_resource(&serde_json::to_value(config)?)?;
+
+    Ok(())
+}
+
+#[test]
+fn strict_validation_accepts_discovery_common_attributes() -> Result<(), Box<dyn std::error::Error>>
+{
+    let registry = SchemaRegistry::scim_v2();
+    let strict = registry
+        .validator()
+        .mode(scim_rs::v2::ValidationMode::Strict);
+
+    let schema_resource = json!({
+        "schemas": [SCHEMA_SCHEMA],
+        "id": CORE_USER_SCHEMA,
+        "externalId": "schema-user-reference",
+        "name": "User",
+        "meta": {
+            "resourceType": "Schema",
+            "location": "https://example.com/scim/v2/Schemas/User",
+            "version": "W/\"schema-user\""
+        },
+        "attributes": []
+    });
+    strict.validate_resource(&schema_resource)?;
+
+    let config_resource = json!({
+        "schemas": [SERVICE_PROVIDER_CONFIG_SCHEMA],
+        "id": "ServiceProviderConfig",
+        "externalId": "config-reference",
+        "patch": {"supported": true},
+        "bulk": {"supported": true, "maxOperations": 1000, "maxPayloadSize": 1048576},
+        "filter": {"supported": true, "maxResults": 200},
+        "changePassword": {"supported": false},
+        "sort": {"supported": true},
+        "etag": {"supported": true},
+        "authenticationSchemes": [],
+        "meta": {
+            "resourceType": "ServiceProviderConfig",
+            "location": "https://example.com/scim/v2/ServiceProviderConfig",
+            "version": "W/\"config\""
+        }
+    });
+    strict.validate_resource(&config_resource)?;
+
+    let unknown = json!({
+        "schemas": [RESOURCE_TYPE_SCHEMA],
+        "id": "User",
+        "name": "User",
+        "endpoint": "/Users",
+        "schema": CORE_USER_SCHEMA,
+        "unsupported": true
+    });
+    let error = strict
+        .validate_resource(&unknown)
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected unknown discovery attribute error"))?;
+    assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
+    assert!(error.detail().contains("unsupported"));
 
     Ok(())
 }

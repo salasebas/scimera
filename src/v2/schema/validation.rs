@@ -202,8 +202,16 @@ impl<'a> Validator<'a> {
         }
 
         if matches!(self.mode, ValidationMode::Strict) {
+            let accepts_discovery_common_attributes =
+                schema_ids.iter().copied().any(is_discovery_schema);
             for key in resource.keys() {
                 if key.starts_with("urn:") {
+                    continue;
+                }
+                if accepts_discovery_common_attributes && is_common_resource_attribute(key) {
+                    if let Some(value) = resource.get(key) {
+                        validate_common_resource_attribute(key, value)?;
+                    }
                     continue;
                 }
                 if !allowed_top_level.contains(key) {
@@ -301,6 +309,40 @@ fn resource_schema_ids(value: &serde_json::Value) -> Result<Vec<&str>, ScimError
                 .ok_or_else(|| ScimError::invalid_value("schemas entries must be strings"))
         })
         .collect()
+}
+
+fn is_discovery_schema(schema_id: &str) -> bool {
+    matches!(
+        schema_id,
+        crate::v2::SCHEMA_SCHEMA
+            | crate::v2::RESOURCE_TYPE_SCHEMA
+            | crate::v2::SERVICE_PROVIDER_CONFIG_SCHEMA
+    )
+}
+
+fn is_common_resource_attribute(attribute: &str) -> bool {
+    matches!(attribute, "id" | "externalId" | "schemas" | "meta")
+}
+
+fn validate_common_resource_attribute(
+    attribute: &str,
+    value: &serde_json::Value,
+) -> Result<(), ScimError> {
+    match attribute {
+        "id" | "externalId" if value.is_string() => Ok(()),
+        "schemas" if value.is_array() => Ok(()),
+        "meta" if value.is_object() => Ok(()),
+        "id" | "externalId" => Err(ScimError::invalid_value(format!(
+            "common attribute {attribute} must be a string"
+        ))),
+        "schemas" => Err(ScimError::invalid_value(
+            "common attribute schemas must be an array",
+        )),
+        "meta" => Err(ScimError::invalid_value(
+            "common attribute meta must be an object",
+        )),
+        _ => Ok(()),
+    }
 }
 
 fn validate_schema_operation_object(

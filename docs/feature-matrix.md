@@ -9,7 +9,7 @@ Status values:
 | Models | User | IMPLEMENTED | YES | YES | Core and common complex attributes |
 | Models | Group | IMPLEMENTED | YES | YES | Members included |
 | Models | EnterpriseUser | IMPLEMENTED | YES | YES | Typed extension attached through extension map |
-| Models | Discovery resource kinds | IMPLEMENTED | YES | YES | ServiceProviderConfig plus `/ResourceTypes` and `/Schemas` ListResponse helpers |
+| Models | Discovery resource kinds | IMPLEMENTED | YES | YES | ServiceProviderConfig plus `/ResourceTypes` and `/Schemas` ListResponse helpers; discovery resources preserve optional RFC7643 `meta` |
 | Serde | User roundtrip | IMPLEMENTED | YES | YES | Preserves extension container |
 | Serde | Group roundtrip | IMPLEMENTED | YES | YES | SCIM casing covered |
 | Serde | Heterogeneous resource dispatch | IMPLEMENTED | YES | YES | `AnyResource` dispatches built-in resources by top-level schema URN, supports discovery fallbacks, and rejects ambiguous or missing discriminators |
@@ -43,7 +43,7 @@ Status values:
 | Error | ErrorResponse | IMPLEMENTED | YES | YES | Status serialized as string with exact schema/status/scimType validation helper |
 | Meta | Meta | IMPLEMENTED | YES | YES | RFC3339 time support |
 | Meta | ETag | IMPLEMENTED | YES | YES | Strong/weak parser, validated opaque values, weak SHA-256 helper, and Bulk/meta.version field validation |
-| Schema | SchemaRegistry | IMPLEMENTED | YES | YES | User, Group, EnterpriseUser, Schema, ResourceType, ServiceProviderConfig, custom schemas/extensions, ResourceType-required extension validation, RFC7643 metadata parity coverage for high-signal attributes, specialized reference/binary/canonical/caseExact metadata, and `/Schemas` ListResponse helper |
+| Schema | SchemaRegistry | IMPLEMENTED | YES | YES | User, Group, EnterpriseUser, Schema, ResourceType, ServiceProviderConfig, custom schemas/extensions, ResourceType-required extension validation, RFC7643 metadata parity coverage for high-signal attributes and discovery `meta`, specialized reference/binary/canonical/caseExact metadata, and `/Schemas` ListResponse helper |
 | Schema | ServiceProviderConfig builders | IMPLEMENTED | YES | YES | Capability flags, limits, RFC 9865 pagination advertisement, docs URI, metadata, auth schemes |
 | Extension | Custom extension | IMPLEMENTED | YES | YES | Registry validation and flattened User extensions |
 | Compat | Vendor fixture normalization | IMPLEMENTED | YES | YES | `StrictRfc`, `Custom`, `MicrosoftEntra`, `Okta`, `OneLogin`, and `GoogleWorkspace` behavior documented; JumpCloud null arrays, Entra string `primary` coercion, Entra PATCH variants, Okta User/Group/PATCH fixtures, OneLogin User/Group fixtures, no-op profiles, and negative leakage tests covered |

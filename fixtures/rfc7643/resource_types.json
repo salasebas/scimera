@@ -4,6 +4,11 @@
   "name": "User",
   "endpoint": "/Users",
   "schema": "urn:ietf:params:scim:schemas:core:2.0:User",
+  "meta": {
+    "resourceType": "ResourceType",
+    "location": "https://example.com/scim/v2/ResourceTypes/User",
+    "version": "W/\"resource-type-user\""
+  },
   "schemaExtensions": [
     {
       "schema": "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User",

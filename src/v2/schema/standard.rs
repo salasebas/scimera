@@ -2,7 +2,7 @@
 
 use crate::v2::{
     schema::{AttributeType, Mutability, Returned, SchemaAttribute, Uniqueness},
-    Schema,
+    Meta, ResourceKind, Schema,
 };
 
 mod discovery;
@@ -45,16 +45,28 @@ fn supported_sub_attribute() -> SchemaAttribute {
 
 fn meta_attribute() -> SchemaAttribute {
     read_only_attribute("meta", AttributeType::Complex)
-        .sub_attribute(SchemaAttribute::builder("resourceType", AttributeType::String).build())
-        .sub_attribute(SchemaAttribute::builder("created", AttributeType::DateTime).build())
-        .sub_attribute(SchemaAttribute::builder("lastModified", AttributeType::DateTime).build())
         .sub_attribute(
-            SchemaAttribute::builder("location", AttributeType::Reference)
+            read_only_attribute("resourceType", AttributeType::String)
+                .case_exact(true)
+                .build(),
+        )
+        .sub_attribute(read_only_attribute("created", AttributeType::DateTime).build())
+        .sub_attribute(read_only_attribute("lastModified", AttributeType::DateTime).build())
+        .sub_attribute(
+            read_only_attribute("location", AttributeType::Reference)
                 .reference_type("uri")
                 .build(),
         )
-        .sub_attribute(SchemaAttribute::builder("version", AttributeType::String).build())
+        .sub_attribute(
+            read_only_attribute("version", AttributeType::String)
+                .case_exact(true)
+                .build(),
+        )
         .build()
+}
+
+fn schema_meta() -> Meta {
+    Meta::for_kind(ResourceKind::Schema)
 }
 
 fn multi_valued_typed_attribute(name: &str, canonical_types: &[&str]) -> SchemaAttribute {

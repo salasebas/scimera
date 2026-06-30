@@ -2,7 +2,8 @@ use scim_rs::v2::{
     AttributeType, AuthenticationScheme, BulkRequest, ErrorResponse, Group, ListResponse, Meta,
     PaginationConfig, PaginationMethod, PatchRequest, ResourceType, Schema, SchemaRegistry,
     ScimError, ScimLimits, SearchRequest, ServiceProviderConfig, User, ValidationMode,
-    CORE_GROUP_SCHEMA, CORE_USER_SCHEMA, SERVICE_PROVIDER_CONFIG_SCHEMA,
+    CORE_GROUP_SCHEMA, CORE_USER_SCHEMA, RESOURCE_TYPE_SCHEMA, SCHEMA_SCHEMA,
+    SERVICE_PROVIDER_CONFIG_SCHEMA,
 };
 use serde_json::json;
 
@@ -190,10 +191,64 @@ fn resource_type_serializes() -> Result<(), Box<dyn std::error::Error>> {
 
     assert_eq!(value["id"], "User");
     assert_eq!(value["endpoint"], "/Users");
+    assert_eq!(value["meta"]["resourceType"], "ResourceType");
     assert_eq!(
         value["schemaExtensions"][0]["schema"],
         "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User"
     );
+    Ok(())
+}
+
+#[test]
+fn discovery_resource_meta_roundtrips() -> Result<(), Box<dyn std::error::Error>> {
+    let schema: Schema = serde_json::from_value(json!({
+        "schemas": [SCHEMA_SCHEMA],
+        "id": CORE_USER_SCHEMA,
+        "name": "User",
+        "meta": {
+            "resourceType": "Schema",
+            "location": "https://example.com/scim/v2/Schemas/User",
+            "version": "W/\"schema-user\""
+        },
+        "attributes": []
+    }))?;
+    assert_eq!(
+        schema
+            .meta
+            .as_ref()
+            .and_then(|meta| meta.location.as_deref()),
+        Some("https://example.com/scim/v2/Schemas/User")
+    );
+    assert_eq!(
+        serde_json::to_value(&schema)?["meta"]["version"],
+        "W/\"schema-user\""
+    );
+
+    let resource_type: ResourceType = serde_json::from_value(json!({
+        "schemas": [RESOURCE_TYPE_SCHEMA],
+        "id": "User",
+        "name": "User",
+        "endpoint": "/Users",
+        "schema": CORE_USER_SCHEMA,
+        "meta": {
+            "resourceType": "ResourceType",
+            "location": "https://example.com/scim/v2/ResourceTypes/User",
+            "version": "W/\"resource-type-user\""
+        },
+        "schemaExtensions": []
+    }))?;
+    assert_eq!(
+        resource_type
+            .meta
+            .as_ref()
+            .and_then(|meta| meta.version.as_deref()),
+        Some("W/\"resource-type-user\"")
+    );
+    assert_eq!(
+        serde_json::to_value(&resource_type)?["meta"]["location"],
+        "https://example.com/scim/v2/ResourceTypes/User"
+    );
+
     Ok(())
 }
 
@@ -209,12 +264,25 @@ fn discovery_list_helpers_return_valid_list_responses() -> Result<(), Box<dyn st
         .resources
         .iter()
         .any(|schema| schema.id == CORE_GROUP_SCHEMA));
+    assert!(schema_list.resources.iter().all(|schema| schema
+        .meta
+        .as_ref()
+        .and_then(|meta| meta.resource_type.as_deref())
+        == Some("Schema")));
 
     let resource_types = ResourceType::standard_list_response();
     resource_types.validate()?;
     assert_eq!(resource_types.total_results, Some(2));
     assert_eq!(resource_types.resources[0].id, "User");
     assert_eq!(resource_types.resources[1].id, "Group");
+    assert!(resource_types
+        .resources
+        .iter()
+        .all(|resource_type| resource_type
+            .meta
+            .as_ref()
+            .and_then(|meta| meta.resource_type.as_deref())
+            == Some("ResourceType")));
     Ok(())
 }
 

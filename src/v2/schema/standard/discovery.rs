@@ -6,6 +6,7 @@ pub(in crate::v2::schema) fn schema_schema() -> Schema {
         id: crate::v2::SCHEMA_SCHEMA.to_owned(),
         name: "Schema".to_owned(),
         description: Some("Specifies the schema that describes a SCIM schema".to_owned()),
+        meta: Some(schema_meta()),
         attributes: vec![
             schemas_attribute(),
             read_only_attribute("id", AttributeType::String)
@@ -15,6 +16,7 @@ pub(in crate::v2::schema) fn schema_schema() -> Schema {
                 .required(true)
                 .build(),
             read_only_attribute("description", AttributeType::String).build(),
+            meta_attribute(),
             read_only_attribute("attributes", AttributeType::Complex)
                 .multi_valued(true)
                 .required(true)
@@ -97,6 +99,7 @@ pub(in crate::v2::schema) fn resource_type_schema() -> Schema {
         id: crate::v2::RESOURCE_TYPE_SCHEMA.to_owned(),
         name: "ResourceType".to_owned(),
         description: Some("Specifies the schema that describes a SCIM resource type".to_owned()),
+        meta: Some(schema_meta()),
         attributes: vec![
             schemas_attribute(),
             read_only_attribute("id", AttributeType::String).build(),
@@ -113,6 +116,7 @@ pub(in crate::v2::schema) fn resource_type_schema() -> Schema {
                 .case_exact(true)
                 .reference_type("uri")
                 .build(),
+            meta_attribute(),
             read_only_attribute("schemaExtensions", AttributeType::Complex)
                 .multi_valued(true)
                 .sub_attribute(
@@ -140,6 +144,7 @@ pub(in crate::v2::schema) fn service_provider_config_schema() -> Schema {
         description: Some(
             "Schema for representing the service provider's configuration".to_owned(),
         ),
+        meta: Some(schema_meta()),
         attributes: vec![
             schemas_attribute(),
             read_only_attribute("documentationUri", AttributeType::Reference)

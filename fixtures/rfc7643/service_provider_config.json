@@ -6,5 +6,10 @@
   "changePassword": {"supported": false},
   "sort": {"supported": true},
   "etag": {"supported": true},
-  "authenticationSchemes": []
+  "authenticationSchemes": [],
+  "meta": {
+    "resourceType": "ServiceProviderConfig",
+    "location": "https://example.com/scim/v2/ServiceProviderConfig",
+    "version": "W/\"service-provider-config\""
+  }
 }
