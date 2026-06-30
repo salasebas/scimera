@@ -50,7 +50,7 @@ Status values:
 | Schema | ServiceProviderConfig builders | IMPLEMENTED | YES | YES | Capability flags, limits, docs URI, metadata, auth schemes |
 | Extension | Custom extension | IMPLEMENTED | YES | YES | Registry validation and flattened User extensions |
 | Compat | Vendor fixture normalization | IMPLEMENTED | YES | YES | `StrictRfc`, `Custom`, `MicrosoftEntra`, `Okta`, `OneLogin`, and `GoogleWorkspace` behavior documented; JumpCloud null arrays, Entra string `primary` coercion, Entra PATCH variants, Okta User/Group/PATCH fixtures, OneLogin User/Group fixtures, no-op profiles, and negative leakage tests covered |
-| HTTP | Optional helpers | IMPLEMENTED | YES | YES | Behind `http`; content type, response shape, typed/fallible status helpers, and conditional ETag helpers |
+| HTTP | Optional helpers | IMPLEMENTED | YES | YES | Behind `http`; framework-neutral request target parsing, GET ListQuery parsing, SCIM Content-Type and Accept validation, response shape, typed/fallible status helpers, and conditional ETag helpers. Adapters still own routing, auth, tenancy, body extraction, and execution |
 | Docs | README | IMPLEMENTED | N/A | YES | Positioning and example |
 | Docs | Comparison | IMPLEMENTED | N/A | YES | `docs/comparison.md` |
 | References | `scim_v2` fixture and model parity audit | IMPLEMENTED | YES | YES | All `scim_v2` JSON `test_data` fixtures are covered through vendor and PATCH-operation tests; model/schema surface is audited through registry, serde, heterogeneous resource dispatch, tolerant filter, and compatibility tests |

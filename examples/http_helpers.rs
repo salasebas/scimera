@@ -1,9 +1,22 @@
 #[cfg(feature = "http")]
-fn main() {
+fn main() -> Result<(), Box<dyn std::error::Error>> {
     use scim_rs::v2::{
-        http::{evaluate_conditional_headers, ConditionalRequestDecision, ScimHttpResponse},
+        http::{
+            evaluate_conditional_headers, validate_request_content_type, validate_scim_accept,
+            ConditionalRequestDecision, ScimHttpMethod, ScimHttpRequest, ScimHttpResponse,
+        },
         ETag,
     };
+
+    let request = ScimHttpRequest::from_parts(
+        ScimHttpMethod::Get,
+        "/Users",
+        Some("attributes=userName&startIndex=1&count=10".to_owned()),
+    )?;
+    assert!(request.list_query.is_some());
+
+    validate_request_content_type(ScimHttpMethod::Patch, Some("application/scim+json"))?;
+    validate_scim_accept("application/scim+json, application/json")?;
 
     let response = scim_rs::v2::http::ScimHttpResponse::json(serde_json::json!({"ok": true}))
         .status(http::StatusCode::OK)
@@ -19,6 +32,7 @@ fn main() {
     let conflict =
         ScimHttpResponse::json(serde_json::json!({})).status(http::StatusCode::PRECONDITION_FAILED);
     assert_eq!(conflict.status, http::StatusCode::PRECONDITION_FAILED);
+    Ok(())
 }
 
 #[cfg(not(feature = "http"))]

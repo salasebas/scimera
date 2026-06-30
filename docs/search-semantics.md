@@ -38,3 +38,12 @@ uses schema-URN dispatch for built-in User, Group, Schema, ResourceType, and
 ServiceProviderConfig resources. User/Group payloads require an explicit
 top-level schema URN; structural fallbacks are limited to discovery resources
 that commonly omit `schemas`.
+
+When the optional `http` feature is enabled, `ScimHttpRequest::from_parts`
+normalizes framework-owned method, path, and query data into SCIM request
+targets such as collection, resource, search, Bulk, and discovery endpoints.
+GET collection requests expose the same `ListQuery` parser described above.
+The helper deliberately does not mount routes, extract bodies, authenticate
+callers, resolve tenants, or execute storage operations; adapters keep those
+responsibilities. Resource identifiers are preserved as raw path segments, so
+URL decoding remains adapter-owned.
