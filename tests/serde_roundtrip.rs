@@ -34,6 +34,24 @@ fn user_roundtrips_with_scim_field_names() -> Result<(), Box<dyn std::error::Err
 }
 
 #[test]
+fn user_serialization_omits_write_only_password_but_deserializes_input(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let user: User = serde_json::from_value(json!({
+        "schemas": [CORE_USER_SCHEMA],
+        "id": "usr_123",
+        "userName": "sebas@example.com",
+        "password": "secret"
+    }))?;
+
+    assert_eq!(user.password.as_deref(), Some("secret"));
+
+    let value = serde_json::to_value(user)?;
+    assert_eq!(value["userName"], "sebas@example.com");
+    assert!(value.get("password").is_none());
+    Ok(())
+}
+
+#[test]
 fn group_roundtrips_with_members() -> Result<(), Box<dyn std::error::Error>> {
     let group = Group::builder()
         .id("grp_123")

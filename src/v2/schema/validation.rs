@@ -3,7 +3,7 @@
 use crate::v2::{
     group,
     schema::{AttributeType, Mutability, Returned, Schema, SchemaAttribute},
-    user, Group, SchemaRegistry, ScimError, User,
+    user, ETag, Group, SchemaRegistry, ScimError, User, CORE_USER_SCHEMA,
 };
 
 /// Validation mode.
@@ -92,6 +92,7 @@ impl<'a> Validator<'a> {
         operation: ResourceOperation,
     ) -> Result<(), ScimError> {
         self.validate_user(value)?;
+        validate_user_operation_constraints(value, operation)?;
         let value = serde_json::to_value(value)
             .map_err(|error| ScimError::internal(format!("failed to serialize user: {error}")))?;
         self.validate_operation_constraints(&value, operation)
@@ -176,6 +177,7 @@ impl<'a> Validator<'a> {
                     matches!(self.mode, ValidationMode::Strict),
                     false,
                 )?;
+                validate_meta_version(value, schema_id)?;
                 allowed_top_level.extend(
                     schema
                         .attributes
@@ -261,6 +263,23 @@ impl<'a> Validator<'a> {
             }
         }
         Ok(())
+    }
+}
+
+fn validate_user_operation_constraints(
+    value: &User,
+    operation: ResourceOperation,
+) -> Result<(), ScimError> {
+    match operation {
+        ResourceOperation::CreateRequest | ResourceOperation::ReplaceRequest => Ok(()),
+        ResourceOperation::PatchResult | ResourceOperation::Response => {
+            if value.password.is_some() {
+                return Err(ScimError::sensitive(format!(
+                    "{CORE_USER_SCHEMA}.password must not be returned in a {operation:?}"
+                )));
+            }
+            Ok(())
+        }
     }
 }
 
@@ -505,6 +524,26 @@ fn validate_schema_object(
         }
     }
 
+    Ok(())
+}
+
+fn validate_meta_version(value: &serde_json::Value, schema_id: &str) -> Result<(), ScimError> {
+    let Some(version) = value
+        .get("meta")
+        .and_then(serde_json::Value::as_object)
+        .and_then(|meta| meta.get("version"))
+        .filter(|version| !version.is_null())
+    else {
+        return Ok(());
+    };
+
+    let Some(version) = version.as_str() else {
+        return Ok(());
+    };
+
+    ETag::parse(version).map_err(|_| {
+        ScimError::invalid_value(format!("{schema_id}.meta.version must be a valid ETag"))
+    })?;
     Ok(())
 }
 

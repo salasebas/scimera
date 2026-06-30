@@ -138,6 +138,36 @@ fn rejects_non_exact_bulk_operation_paths() -> Result<(), Box<dyn std::error::Er
 }
 
 #[test]
+fn bulk_request_validation_rejects_invalid_versions() -> Result<(), Box<dyn std::error::Error>> {
+    for body in [
+        json!({
+            "Operations": [
+                {"method": "PUT", "path": "/Users/1", "version": "not-an-etag", "data": {"userName": "updated@example.com"}}
+            ]
+        }),
+        json!({
+            "Operations": [
+                {"method": "PATCH", "path": "/Users/1", "version": "\"bad\u{0001}\"", "data": {"Operations": [{"op": "replace", "path": "active", "value": true}]}}
+            ]
+        }),
+        json!({
+            "Operations": [
+                {"method": "DELETE", "path": "/Users/2", "version": "W/not-quoted"}
+            ]
+        }),
+    ] {
+        let request: BulkRequest = serde_json::from_value(body)?;
+        let error = request
+            .validate()
+            .err()
+            .ok_or_else(|| std::io::Error::other("expected invalid BulkRequest version error"))?;
+
+        assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
+    }
+    Ok(())
+}
+
+#[test]
 fn bulk_request_validation_rejects_wrong_schema_empty_operations_and_empty_path(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let wrong_schema: BulkRequest = serde_json::from_value(json!({
@@ -569,6 +599,10 @@ fn fail_on_errors_ignores_standard_success_statuses() -> Result<(), Box<dyn std:
 fn bulk_response_validation_rejects_bad_shape() -> Result<(), Box<dyn std::error::Error>> {
     BulkResponse::new(vec![response("POST", "201")]).validate()?;
 
+    let mut valid_version = response("PUT", "200");
+    valid_version.version = Some("W/\"abc\"".to_owned());
+    BulkResponse::new(vec![valid_version]).validate()?;
+
     let mut extra_schema = BulkResponse::new(vec![response("POST", "201")]);
     extra_schema.schemas = vec![
         BULK_RESPONSE_SCHEMA.to_owned(),
@@ -599,6 +633,18 @@ fn bulk_response_validation_rejects_bad_shape() -> Result<(), Box<dyn std::error
             .validate()
             .err()
             .ok_or_else(|| std::io::Error::other("expected bad status error"))?
+            .scim_type(),
+        Some(ScimType::InvalidValue)
+    );
+
+    let mut bad_version_response = response("PUT", "200");
+    bad_version_response.version = Some("not-an-etag".to_owned());
+    let bad_version = BulkResponse::new(vec![bad_version_response]);
+    assert_eq!(
+        bad_version
+            .validate()
+            .err()
+            .ok_or_else(|| std::io::Error::other("expected bad version error"))?
             .scim_type(),
         Some(ScimType::InvalidValue)
     );

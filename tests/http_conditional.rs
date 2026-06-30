@@ -33,6 +33,20 @@ fn if_match_weak_etag_fails_precondition() -> Result<(), Box<dyn std::error::Err
 }
 
 #[test]
+fn weak_if_match_with_same_opaque_value_fails_precondition(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let current = ETag::strong("v1")?;
+    let decision = evaluate_conditional_headers(Some(r#"W/"v1""#), None, Some(&current))?;
+
+    assert_eq!(decision, ConditionalRequestDecision::PreconditionFailed);
+    assert_eq!(
+        decision.status(),
+        Some(http::StatusCode::PRECONDITION_FAILED)
+    );
+    Ok(())
+}
+
+#[test]
 fn if_match_mismatch_fails_precondition() -> Result<(), Box<dyn std::error::Error>> {
     let current = ETag::weak("v2")?;
     let decision = evaluate_conditional_headers(Some(r#"W/"v1""#), None, Some(&current))?;

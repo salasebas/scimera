@@ -1,5 +1,6 @@
 //! ETag parser.
 
+use super::validate_opaque_tag;
 use crate::v2::{ETag, ETagStrength, ScimError};
 
 /// Parses a strong or weak ETag value.
@@ -22,9 +23,7 @@ fn parse_quoted(input: &str) -> Result<String, ScimError> {
         .and_then(|value| value.strip_suffix('"'))
         .ok_or_else(|| ScimError::invalid_value("ETag must be a quoted string"))?;
 
-    if value.contains('"') {
-        return Err(ScimError::invalid_value("ETag contains an invalid quote"));
-    }
+    validate_opaque_tag(value)?;
 
     Ok(value.to_owned())
 }

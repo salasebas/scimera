@@ -1,7 +1,7 @@
 use scim_rs::v2::{
     canonical_email_identity, is_usable_email_address,
     schema::{Mutability, Returned},
-    validate_email_identity, AttributeType, Group, ResourceOperation, ResourceType, Schema,
+    validate_email_identity, AttributeType, Group, Meta, ResourceOperation, ResourceType, Schema,
     SchemaAttribute, SchemaRegistry, ScimType, User, ValidationMode, CORE_GROUP_SCHEMA,
     CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA, RESOURCE_TYPE_SCHEMA,
 };
@@ -592,6 +592,78 @@ fn structural_validation_accepts_rfc_response_server_managed_fields(
     SchemaRegistry::scim_v2()
         .validator()
         .validate_resource(&resource)?;
+    Ok(())
+}
+
+#[test]
+fn structural_validation_accepts_valid_meta_version() -> Result<(), Box<dyn std::error::Error>> {
+    let resource = serde_json::json!({
+        "schemas": [CORE_USER_SCHEMA],
+        "userName": "sebas@example.com",
+        "meta": {
+            "resourceType": "User",
+            "version": "W/\"abc\""
+        }
+    });
+
+    SchemaRegistry::scim_v2()
+        .validator()
+        .validate_resource(&resource)?;
+    Ok(())
+}
+
+#[test]
+fn structural_validation_rejects_invalid_meta_version() -> Result<(), Box<dyn std::error::Error>> {
+    let resource = serde_json::json!({
+        "schemas": [CORE_USER_SCHEMA],
+        "userName": "sebas@example.com",
+        "meta": {
+            "resourceType": "User",
+            "version": "not-an-etag"
+        }
+    });
+
+    let error = SchemaRegistry::scim_v2()
+        .validator()
+        .validate_resource(&resource)
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected invalid meta.version error"))?;
+
+    assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
+    assert!(error.detail().contains("meta.version"));
+    assert!(!error.detail().contains("not-an-etag"));
+    Ok(())
+}
+
+#[test]
+fn typed_user_validation_rejects_invalid_meta_version() -> Result<(), Box<dyn std::error::Error>> {
+    let mut user = User::builder().user_name("sebas@example.com").build()?;
+    user.meta = Some(Meta::user().version("not-an-etag"));
+
+    let error = SchemaRegistry::scim_v2()
+        .validator()
+        .validate_user(&user)
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected invalid user meta.version error"))?;
+
+    assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
+    assert!(error.detail().contains("meta.version"));
+    Ok(())
+}
+
+#[test]
+fn typed_group_validation_rejects_invalid_meta_version() -> Result<(), Box<dyn std::error::Error>> {
+    let mut group = Group::builder().display_name("Admins").build()?;
+    group.meta = Some(Meta::group().version("not-an-etag"));
+
+    let error = SchemaRegistry::scim_v2()
+        .validator()
+        .validate_group(&group)
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected invalid group meta.version error"))?;
+
+    assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
+    assert!(error.detail().contains("meta.version"));
     Ok(())
 }
 
