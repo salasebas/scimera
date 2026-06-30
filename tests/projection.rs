@@ -1,6 +1,6 @@
 use scim_rs::v2::{
     schema::{Returned, SchemaAttribute},
-    AttributeType, Projection, Schema, SchemaRegistry, ScimType, User, CORE_USER_SCHEMA,
+    AttributeType, Group, Projection, Schema, SchemaRegistry, ScimType, User, CORE_USER_SCHEMA,
     ENTERPRISE_USER_SCHEMA,
 };
 
@@ -373,6 +373,97 @@ fn registry_projection_removes_returned_never_custom_attribute(
     let projected = projection.apply_json_with_registry(&value, &registry)?;
 
     assert_eq!(projected["userName"], "sebas@example.com");
+    assert!(projected.get(urn).is_none());
+    Ok(())
+}
+
+#[test]
+fn typed_user_projection_rejects_custom_extension_without_registry(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let urn = "urn:example:params:scim:schemas:extension:privacy:2.0:User";
+    let user = User::builder()
+        .id("usr_123")
+        .user_name("sebas@example.com")
+        .extension(
+            urn,
+            serde_json::json!({
+                "internalNote": "do not return"
+            }),
+        )?
+        .build()?;
+    let projection = Projection::from_query(Some(&format!("{urn}:internalNote,userName")), None)?;
+
+    let error = projection
+        .apply_to_user(&user)
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected unknown extension projection error"))?;
+
+    assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
+    Ok(())
+}
+
+#[test]
+fn typed_user_projection_with_registry_removes_returned_never_custom_attribute(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let urn = "urn:example:params:scim:schemas:extension:privacy:2.0:User";
+    let mut registry = SchemaRegistry::scim_v2();
+    registry.register_extension(
+        Schema::builder(urn)
+            .schema_attribute(
+                SchemaAttribute::builder("internalNote", AttributeType::String)
+                    .returned(Returned::Never)
+                    .build(),
+            )
+            .build()?,
+    )?;
+    let user = User::builder()
+        .id("usr_123")
+        .user_name("sebas@example.com")
+        .extension(
+            urn,
+            serde_json::json!({
+                "internalNote": "do not return"
+            }),
+        )?
+        .build()?;
+    let projection = Projection::from_query(Some(&format!("{urn}:internalNote,userName")), None)?;
+    let projected = projection.apply_to_user_with_registry(&user, &registry)?;
+
+    assert_eq!(projected["userName"], "sebas@example.com");
+    assert!(projected.get(urn).is_none());
+    Ok(())
+}
+
+#[test]
+fn typed_group_projection_with_registry_removes_returned_never_custom_attribute(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let urn = "urn:example:params:scim:schemas:extension:privacy:2.0:Group";
+    let mut registry = SchemaRegistry::scim_v2();
+    registry.register_extension(
+        Schema::builder(urn)
+            .schema_attribute(
+                SchemaAttribute::builder("internalNote", AttributeType::String)
+                    .returned(Returned::Never)
+                    .build(),
+            )
+            .build()?,
+    )?;
+    let mut group = Group::builder()
+        .id("grp_123")
+        .display_name("Engineering")
+        .build()?;
+    group.schemas.push(urn.to_owned());
+    group.extensions.insert(
+        urn.to_owned(),
+        serde_json::json!({
+            "internalNote": "do not return"
+        }),
+    );
+    let projection =
+        Projection::from_query(Some(&format!("{urn}:internalNote,displayName")), None)?;
+    let projected = projection.apply_to_group_with_registry(&group, &registry)?;
+
+    assert_eq!(projected["displayName"], "Engineering");
     assert!(projected.get(urn).is_none());
     Ok(())
 }

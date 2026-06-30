@@ -35,6 +35,13 @@ unknown `attributes`/`excludedAttributes` paths with `invalidPath`:
   descendants, is explicitly requested. Requesting a parent complex attribute
   does not leak request-only sub-attributes.
 
+Typed resource helpers use registry-aware projection. `Projection::apply_to_user`
+and `Projection::apply_to_group` use the built-in SCIM 2.0 registry, so custom
+extension schemas fail closed unless the caller uses
+`Projection::apply_to_user_with_registry` or
+`Projection::apply_to_group_with_registry` with a registry that contains those
+extensions.
+
 `returned: always` is restored recursively for complex sub-attributes,
 including attributes inside multi-valued extension arrays. If a caller excludes
 the whole containing attribute, the returned payload is rebuilt with the
