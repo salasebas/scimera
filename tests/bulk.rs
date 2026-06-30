@@ -49,6 +49,20 @@ fn bulk_request_validation_accepts_valid_message() -> Result<(), Box<dyn std::er
 }
 
 #[test]
+fn bulk_request_validation_accepts_standard_resource_targets(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let request: BulkRequest = serde_json::from_value(json!({
+        "Operations": [
+            {"method": "POST", "bulkId": "schema1", "path": "/Schemas", "data": {"id": "urn:example:schemas:Custom"}},
+            {"method": "PUT", "path": "/ResourceTypes/Custom", "data": {"name": "Custom"}}
+        ]
+    }))?;
+
+    request.validate()?;
+    Ok(())
+}
+
+#[test]
 fn bulk_request_validation_rejects_wrong_schema_empty_operations_and_empty_path(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let wrong_schema: BulkRequest = serde_json::from_value(json!({
@@ -202,6 +216,59 @@ fn bulk_request_validation_rejects_invalid_operation_shapes(
 }
 
 #[test]
+fn bulk_request_validation_rejects_non_standard_operation_paths(
+) -> Result<(), Box<dyn std::error::Error>> {
+    for body in [
+        json!({
+            "Operations": [
+                {"method": "POST", "bulkId": "internal", "path": "/internal", "data": {"userName": "sebas@example.com"}}
+            ]
+        }),
+        json!({
+            "Operations": [
+                {"method": "DELETE", "path": "/internal/admin/reset/all"}
+            ]
+        }),
+        json!({
+            "Operations": [
+                {"method": "PATCH", "path": "/internal/admin", "data": {"Operations": [{"op": "replace", "path": "active", "value": true}]}}
+            ]
+        }),
+        json!({
+            "Operations": [
+                {"method": "DELETE", "path": "/Users/1/roles"}
+            ]
+        }),
+        json!({
+            "Operations": [
+                {"method": "PUT", "path": "/Users/.search", "data": {"userName": "updated@example.com"}}
+            ]
+        }),
+        json!({
+            "Operations": [
+                {"method": "DELETE", "path": "/ServiceProviderConfig"}
+            ]
+        }),
+        json!({
+            "Operations": [
+                {"method": "PUT", "path": "/Users/1/", "data": {"userName": "updated@example.com"}}
+            ]
+        }),
+    ] {
+        let request: BulkRequest = serde_json::from_value(body)?;
+        assert_eq!(
+            request
+                .validate()
+                .err()
+                .ok_or_else(|| std::io::Error::other("expected invalid BulkRequest path"))?
+                .scim_type(),
+            Some(ScimType::InvalidPath)
+        );
+    }
+    Ok(())
+}
+
+#[test]
 fn bulk_request_validation_enforces_operation_limit() -> Result<(), Box<dyn std::error::Error>> {
     let request: BulkRequest = serde_json::from_value(json!({
         "Operations": [
@@ -234,6 +301,23 @@ fn rejects_bulk_cycles() -> Result<(), Box<dyn std::error::Error>> {
 
     let result = BulkPlanner::new(request).resolve_dependencies();
     assert!(result.is_err());
+    Ok(())
+}
+
+#[test]
+fn planner_accepts_bulk_id_reference_in_standard_resource_path(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let request: BulkRequest = serde_json::from_value(json!({
+        "Operations": [
+            {"method": "POST", "bulkId": "user1", "path": "/Users", "data": {"userName": "sebas@example.com"}},
+            {"method": "PATCH", "path": "/Users/bulkId:user1", "data": {"Operations": [{"op": "replace", "path": "active", "value": true}]}}
+        ]
+    }))?;
+
+    let plan = BulkPlanner::new(request).resolve_dependencies()?;
+
+    assert_eq!(plan.dependencies().len(), 1);
+    assert_eq!(plan.dependencies()[0].bulk_id, "user1");
     Ok(())
 }
 
