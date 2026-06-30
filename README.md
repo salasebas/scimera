@@ -47,11 +47,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     assert!(filter.evaluate_user(&user)?);
 
     let patch: PatchRequest = serde_json::from_value(serde_json::json!({
+        "schemas": ["urn:ietf:params:scim:api:messages:2.0:PatchOp"],
         "Operations": [
             {"op": "replace", "path": "userName", "value": "new@example.com"}
         ]
     }))?;
-    PatchApplier::new().apply_to_user(&mut user, patch)?;
+    PatchApplier::new().apply_validated_to_user(&mut user, patch)?;
 
     assert_eq!(user.user_name(), Some("new@example.com"));
     Ok(())

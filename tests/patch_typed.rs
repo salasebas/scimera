@@ -23,6 +23,32 @@ fn applies_replace_to_typed_user() -> Result<(), Box<dyn std::error::Error>> {
 }
 
 #[test]
+fn apply_validated_to_user_rejects_wrong_message_schema_without_mutating_user(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let mut user = User::builder()
+        .id("usr_123")
+        .user_name("old@example.com")
+        .active(true)
+        .build()?;
+    let original = user.clone();
+    let patch: PatchRequest = serde_json::from_value(json!({
+        "schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
+        "Operations": [
+            {"op": "replace", "path": "userName", "value": "new@example.com"}
+        ]
+    }))?;
+
+    let error = PatchApplier::new()
+        .apply_validated_to_user(&mut user, patch)
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected invalid schema error"))?;
+
+    assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
+    assert_eq!(user, original);
+    Ok(())
+}
+
+#[test]
 fn typed_user_patch_rolls_back_when_patched_shape_cannot_deserialize(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let mut user = User::builder()
@@ -71,6 +97,32 @@ fn typed_group_patch_rolls_back_when_patched_shape_cannot_deserialize(
         .apply_to_group(&mut group, patch)
         .err()
         .ok_or_else(|| std::io::Error::other("expected typed deserialization error"))?;
+
+    assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
+    assert_eq!(group, original);
+    Ok(())
+}
+
+#[test]
+fn apply_validated_to_group_rejects_wrong_message_schema_without_mutating_group(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let mut group = Group::builder()
+        .id("grp_123")
+        .display_name("Admins")
+        .member("usr_123")
+        .build()?;
+    let original = group.clone();
+    let patch: PatchRequest = serde_json::from_value(json!({
+        "schemas": ["urn:ietf:params:scim:schemas:core:2.0:Group"],
+        "Operations": [
+            {"op": "replace", "path": "displayName", "value": "Operators"}
+        ]
+    }))?;
+
+    let error = PatchApplier::new()
+        .apply_validated_to_group(&mut group, patch)
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected invalid schema error"))?;
 
     assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
     assert_eq!(group, original);
