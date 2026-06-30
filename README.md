@@ -17,7 +17,7 @@ It provides the protocol pieces needed to build SCIM integrations:
 - Bulk request planning
 - meta/version/ETag helpers
 - custom extension registry
-- RFC 9967 security events discovery configuration and decoded event DTOs
+- RFC 9967 security events discovery, decoded event DTOs, and async HTTP metadata helpers
 - vendor compatibility profiles
 
 Use it inside your own SCIM server, RustAuth plugin, Axum handler, Actix

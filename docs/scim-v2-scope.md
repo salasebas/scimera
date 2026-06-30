@@ -20,8 +20,8 @@ commonly omit `schemas`.
 Protocol helpers include filter parsing/evaluation/query compilation, tolerant
 invalid-filter request ingestion, mapped single-field filter pushdown,
 registry-aware sorting, PATCH application, projection, ETags, extension
-registration, optional HTTP conditional ETag checks, and compatibility profile
-plumbing.
+registration, optional HTTP conditional ETag checks, optional RFC 9967 async
+HTTP metadata helpers, and compatibility profile plumbing.
 
 `SchemaRegistry` also stores ResourceType metadata for strict validation. A
 registered ResourceType lists the extensions allowed for that resource and can
@@ -37,8 +37,12 @@ limits, filter limits, RFC 9865 pagination advertisement, RFC 9967 security
 events advertisement, metadata, documentation URI, and authentication schemes.
 The RFC 9967 surface also includes decoded event claim and payload DTOs for
 `sub_id`, feed events, provisioning events, and asynchronous response events.
-Adapters still own Security Event Token generation, JWT signing and
-verification, stream registration, storage, routing, authentication, and
+When the `http` feature is enabled, it includes helpers for parsing
+`Prefer: respond-async`, building 202 Accepted response metadata with
+`Set-Txn`, `Preference-Applied`, and `Location`, and deriving async Bulk
+operation transaction suffixes. Adapters still own Security Event Token
+generation, JWT signing and verification, stream registration, async job
+execution, polling endpoints, storage, routing, authentication, and
 authorization.
 
 ## 0.2 API Migration Note

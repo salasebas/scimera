@@ -2,8 +2,10 @@
 
 use scim_rs::v2::{
     http::{
-        validate_request_content_type, validate_scim_accept, validate_scim_json_content_type,
+        bulk_async_transaction_id, validate_request_content_type, validate_scim_accept,
+        validate_scim_json_content_type, ScimAsyncAcceptedResponse, ScimAsyncPreference,
         ScimHttpMethod, ScimHttpRequest, ScimRequestTarget, ScimResourceEndpoint,
+        PREFERENCE_APPLIED_HEADER, RESPOND_ASYNC_PREFERENCE, SET_TXN_HEADER,
     },
     ScimLimits, ScimType,
 };
@@ -151,4 +153,91 @@ fn validates_accept_header_compatibility() {
     assert!(validate_scim_accept("application/json; q=0.5").is_ok());
     assert!(validate_scim_accept("text/plain, */*").is_ok());
     assert!(validate_scim_accept("text/plain").is_err());
+}
+
+#[test]
+fn parses_async_prefer_header_values() -> Result<(), Box<dyn std::error::Error>> {
+    let absent = ScimAsyncPreference::parse(None)?;
+    assert!(!absent.is_async_requested());
+
+    let preference = ScimAsyncPreference::parse(Some("respond-async, wait=30, handling=lenient"))?;
+    assert!(preference.is_async_requested());
+    assert_eq!(preference.wait, Some(30));
+    assert_eq!(preference.extensions, ["handling=lenient"]);
+    Ok(())
+}
+
+#[test]
+fn parses_async_prefer_values_from_header_map() -> Result<(), Box<dyn std::error::Error>> {
+    let mut headers = http::HeaderMap::new();
+    headers.append(
+        http::HeaderName::from_static("prefer"),
+        http::HeaderValue::from_static("RESPOND-ASYNC"),
+    );
+    headers.append(
+        http::HeaderName::from_static("prefer"),
+        http::HeaderValue::from_static("wait=5"),
+    );
+
+    let preference = ScimAsyncPreference::from_headers(&headers)?;
+
+    assert!(preference.is_async_requested());
+    assert_eq!(preference.wait, Some(5));
+    Ok(())
+}
+
+#[test]
+fn rejects_invalid_async_prefer_headers() {
+    assert!(ScimAsyncPreference::parse(Some("wait=soon")).is_err());
+    assert!(ScimAsyncPreference::parse(Some("respond-async\r\nSet-Txn: bad")).is_err());
+    assert!(ScimAsyncPreference::parse(Some("handling=lenient\u{0000}")).is_err());
+}
+
+#[test]
+fn builds_async_accepted_response_metadata() -> Result<(), Box<dyn std::error::Error>> {
+    let response = ScimAsyncAcceptedResponse::new(
+        "734f0614e3274f288f93ac74119dcf78",
+        "/Users/2819c223-7f76-453a-919d-413861904646",
+    )?;
+    let headers = response.headers()?;
+
+    assert_eq!(response.status, http::StatusCode::ACCEPTED);
+    assert_eq!(response.body(), b"");
+    assert_eq!(
+        headers
+            .get(SET_TXN_HEADER)
+            .and_then(|value| value.to_str().ok()),
+        Some("734f0614e3274f288f93ac74119dcf78")
+    );
+    assert_eq!(
+        headers
+            .get(PREFERENCE_APPLIED_HEADER)
+            .and_then(|value| value.to_str().ok()),
+        Some(RESPOND_ASYNC_PREFERENCE)
+    );
+    assert_eq!(
+        headers
+            .get(http::header::LOCATION)
+            .and_then(|value| value.to_str().ok()),
+        Some("/Users/2819c223-7f76-453a-919d-413861904646")
+    );
+    Ok(())
+}
+
+#[test]
+fn rejects_invalid_async_accepted_response_metadata() {
+    assert!(ScimAsyncAcceptedResponse::new("", "/Users/123").is_err());
+    assert!(ScimAsyncAcceptedResponse::new("txn", "").is_err());
+    assert!(ScimAsyncAcceptedResponse::new("txn\r\nbad", "/Users/123").is_err());
+}
+
+#[test]
+fn builds_bulk_async_transaction_suffixes() -> Result<(), Box<dyn std::error::Error>> {
+    let first = bulk_async_transaction_id("2d80e537a3f64622b0347b641ebc8f44", 0)?;
+    let third = bulk_async_transaction_id("2d80e537a3f64622b0347b641ebc8f44", 2)?;
+
+    assert_eq!(first, "2d80e537a3f64622b0347b641ebc8f44:0");
+    assert_eq!(third, "2d80e537a3f64622b0347b641ebc8f44:2");
+    assert!(bulk_async_transaction_id("", 0).is_err());
+    Ok(())
 }
