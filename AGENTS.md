@@ -80,8 +80,14 @@ say so in the final note.
   prefer method references over redundant closures.
 - In tests, return `Result<(), Box<dyn std::error::Error>>` and use `?` instead
   of `.unwrap()` / `.expect()` when fallible setup is needed.
-- Prefer focused behavior tests. Compare whole objects when practical, and
-  avoid test-only helpers in implementation modules.
+- Prefer focused integration tests for public API behavior. Compare whole
+  objects when practical, and avoid test-only helpers in implementation
+  modules.
+- Add unit tests inside `src/` only when they make private logic materially
+  clearer to verify, such as lexer/parser edge cases, normalization helpers, or
+  fail-closed validation branches that are awkward to reach through the public
+  API. Keep those tests close to the module and avoid duplicating integration
+  coverage.
 - Keep SCIM parsing structured. Avoid ad hoc string parsing when a schema,
   filter, path, patch, or resource helper can express the behavior.
 - Keep security-sensitive validation fail-closed. Missing, malformed, unknown,
