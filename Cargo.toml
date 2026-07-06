@@ -2,7 +2,7 @@
 name = "scim-rs"
 version = "0.1.0"
 edition = "2021"
-rust-version = "1.81"
+rust-version = "1.88"
 license = "MIT"
 description = "Framework-agnostic SCIM 2.0 protocol engine for Rust."
 repository = "https://github.com/salasebas/scim-rs"

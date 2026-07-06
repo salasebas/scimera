@@ -824,7 +824,7 @@ pub(crate) fn is_base64_or_base64url(value: &str) -> bool {
     if has_standard_chars && has_url_safe_chars {
         return false;
     }
-    if padding_count > 0 && value.len() % 4 != 0 {
+    if padding_count > 0 && !value.len().is_multiple_of(4) {
         return false;
     }
     data_count % 4 != 1

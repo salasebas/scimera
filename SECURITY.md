@@ -33,3 +33,7 @@ rate limits, async job execution, queues, polling endpoints, SET
 generation/signing/verification, event delivery, and any authorization decision
 involving caller identity or directory state. `scim-rs` is a protocol engine,
 not a server boundary.
+
+For the public support boundary and standards evidence, see
+[`docs/support-matrix.md`](docs/support-matrix.md) and
+[`docs/standards-traceability.md`](docs/standards-traceability.md).

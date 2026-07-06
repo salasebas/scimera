@@ -1,0 +1,10 @@
+{
+  "name": "patch path rejects value-filter suffix without dot",
+  "kind": "patch-path-parse",
+  "input": {
+    "path": "emails[type eq \"work\"]value"
+  },
+  "expect": {
+    "scimType": "invalidPath"
+  }
+}

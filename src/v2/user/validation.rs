@@ -25,7 +25,7 @@ where
 
 /// Performs lightweight User validation.
 pub fn validate_user(user: &User, require_user_name: bool) -> Result<(), ScimError> {
-    if require_user_name && user.user_name.as_deref().map_or(true, str::is_empty) {
+    if require_user_name && user.user_name.as_deref().is_none_or(str::is_empty) {
         return Err(ScimError::invalid_value("User.userName is required"));
     }
     validate_primary_count(&user.emails, |value| value.primary, "emails")?;

@@ -5,6 +5,9 @@ attributes currently modeled by the registry. Lax mode accepts common partial
 payloads while still rejecting structurally unsafe data, such as unknown
 registered extension URNs during resource validation.
 
+For the public support boundary and adapter-owned security behavior, see
+[Support Matrix](support-matrix.md).
+
 Structural validation answers whether a resource matches registered SCIM schema
 metadata. Operation-aware validation answers whether a payload is appropriate at
 a specific request or response boundary. `ResourceOperation::CreateRequest` and

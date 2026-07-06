@@ -4,6 +4,10 @@ Status values:
 
 - `IMPLEMENTED`: code and focused tests exist in this pass.
 
+For public support boundaries, adapter-owned behavior, and optional feature
+scope, see [Support Matrix](support-matrix.md) and
+[Dependency Policy](dependency-policy.md).
+
 | Area | Feature | Status | Tests | Docs | Notes |
 |---|---|---:|---:|---:|---|
 | Models | User | IMPLEMENTED | YES | YES | Core and common complex attributes |
@@ -51,12 +55,13 @@ Status values:
 | HTTP | Optional helpers | IMPLEMENTED | YES | YES | Behind `http`; framework-neutral request target parsing, GET ListQuery parsing, SCIM Content-Type and Accept validation, response shape, typed/fallible status helpers, conditional ETag helpers, and RFC 9967 async request/accepted-response metadata. Adapters still own routing, auth, tenancy, body extraction, async execution, queues, storage, polling, and event delivery |
 | Testkit | Conformance corpus | IMPLEMENTED | YES | YES | Feature-gated `testkit` case metadata plus an internal corpus runner cover projection strictness, schema-aware filter case behavior, Bulk fail-closed responses, vendor normalization, Okta PATCH, PATCH rollback, and tolerant invalid-filter ingestion |
 | JSON Schema | Export helper | IMPLEMENTED | YES | YES | Behind `json-schema`; exports Draft 2020-12 `serde_json::Value` documents from SCIM schema metadata with `x-scim-*` annotations for mutability, returned, uniqueness, caseExact, canonicalValues, and referenceTypes |
-| Features | Public flags | IMPLEMENTED | YES | YES | Active flags are `http`, `testkit`, and `json-schema`; compatibility is always available, and inert `compat`, `strict`, and `std` placeholders were removed |
+| Features | Public flags | IMPLEMENTED | YES | YES | Active flags are `http`, `testkit`, and `json-schema`; `default = []`; compatibility is always available, and inert `compat`, `strict`, and `std` placeholders were removed |
 | Docs | README | IMPLEMENTED | N/A | YES | Positioning and example |
 | Docs | Comparison | IMPLEMENTED | N/A | YES | `docs/comparison.md` |
-| References | `scim_v2` fixture and model parity audit | IMPLEMENTED | YES | YES | All `scim_v2` JSON `test_data` fixtures are covered through vendor and PATCH-operation tests; model/schema surface is audited through registry, serde, heterogeneous resource dispatch, tolerant filter, and compatibility tests |
+| References | `scim_v2` fixture and model parity audit | IMPLEMENTED | YES | YES | `docs/scim-v2-parity.md` records the `scim_v2` 0.4.0 audit; all JSON `test_data` fixtures are covered through vendor and PATCH-operation tests, and model/schema surface is audited through registry, serde, heterogeneous resource dispatch, tolerant filter, and compatibility tests |
 | References | `rustauth-scim` generic extraction audit | IMPLEMENTED | YES | YES | Protocol-level resources, errors, filters, pushdown, PATCH, metadata, limits, search/query parsing, projection, sorting, conditional ETags, Bulk response limiting, and validation were audited; RustAuth routes, storage, tokens, provider scope, org isolation, and audit hooks are out of scope |
 | References | `scim-server` protocol relevance audit | IMPLEMENTED | YES | YES | Protocol-level schema/discovery, PATCH, filters, sorting, Bulk, conditional ETags, capability data, schema validation, and relationship `$ref` handling were audited; provider traits, async storage, tenancy, auth, routing, and MCP are out of scope |
+| References | standards traceability | IMPLEMENTED | YES | YES | `docs/standards-traceability.md` maps RFC 7642, RFC 7643, RFC 7644, RFC 9865, RFC 9967, and RFC 9944 support to code, tests, fixtures, adapter boundaries, and open gaps |
 | License | THIRD_PARTY_NOTICES | IMPLEMENTED | N/A | YES | Reference licenses recorded |
 
 ## JSON Schema Export Design

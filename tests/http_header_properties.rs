@@ -1,0 +1,140 @@
+#![cfg(feature = "http")]
+
+use proptest::prelude::*;
+use proptest::test_runner::TestCaseError;
+use scim_rs::v2::http::{
+    evaluate_conditional_headers, validate_scim_accept, validate_scim_json_content_type,
+    ScimAsyncPreference,
+};
+
+fn ows() -> impl Strategy<Value = &'static str> {
+    prop_oneof![Just(""), Just(" "), Just("\t"), Just(" \t")]
+}
+
+fn etag_opaque_value() -> impl Strategy<Value = String> {
+    "[A-Za-z0-9_-]{1,12}"
+}
+
+fn etag_header_item() -> impl Strategy<Value = String> {
+    (any::<bool>(), etag_opaque_value(), ows(), ows()).prop_map(
+        |(weak, value, leading, trailing)| {
+            let tag = if weak {
+                format!("W/\"{value}\"")
+            } else {
+                format!("\"{value}\"")
+            };
+            format!("{leading}{tag}{trailing}")
+        },
+    )
+}
+
+fn conditional_header_list() -> impl Strategy<Value = String> {
+    prop::collection::vec(etag_header_item(), 1..6).prop_map(|items| items.join(","))
+}
+
+fn valid_content_type() -> impl Strategy<Value = &'static str> {
+    prop_oneof![
+        Just("application/scim+json"),
+        Just("Application/Scim+Json"),
+        Just("application/scim+json; charset=utf-8"),
+        Just("application/scim+json; charset=UTF-8"),
+        Just(" application/scim+json ; charset = utf-8 "),
+    ]
+}
+
+fn unsupported_media_range() -> impl Strategy<Value = &'static str> {
+    prop_oneof![
+        Just("text/plain"),
+        Just("application/xml"),
+        Just("application/scim+xml"),
+        Just("image/png"),
+        Just("application/octet-stream; q=0.5"),
+    ]
+}
+
+fn to_test_error(error: impl std::fmt::Display) -> TestCaseError {
+    TestCaseError::fail(error.to_string())
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(64))]
+
+    #[test]
+    fn conditional_etag_lists_accept_valid_strong_and_weak_tags(header in conditional_header_list()) {
+        evaluate_conditional_headers(Some(&header), None, None).map_err(to_test_error)?;
+        evaluate_conditional_headers(None, Some(&header), None).map_err(to_test_error)?;
+    }
+
+    #[test]
+    fn scim_content_type_accepts_supported_application_scim_json_forms(value in valid_content_type()) {
+        validate_scim_json_content_type(value).map_err(to_test_error)?;
+    }
+
+    #[test]
+    fn accept_header_rejects_unsupported_only_media_ranges(values in prop::collection::vec(unsupported_media_range(), 1..5)) {
+        let header = values.join(", ");
+
+        prop_assert!(validate_scim_accept(&header).is_err(), "{header:?} should be rejected");
+    }
+
+    #[test]
+    fn respond_async_prefer_accepts_valid_wait_values(wait in 0u64..600) {
+        let header = format!("respond-async, wait={wait}");
+        let preference = ScimAsyncPreference::parse(Some(&header)).map_err(to_test_error)?;
+
+        prop_assert!(preference.is_async_requested());
+        prop_assert_eq!(preference.wait, Some(wait));
+    }
+}
+
+#[test]
+fn conditional_headers_reject_control_characters() {
+    for value in [
+        "W/\"v1\rbad\"",
+        "W/\"v1\nbad\"",
+        "W/\"v1\r\nX: yes\"",
+        "\rW/\"v1\"",
+        "W/\"v1\"\n",
+    ] {
+        assert!(
+            evaluate_conditional_headers(Some(value), None, None).is_err(),
+            "{value:?} should be rejected"
+        );
+        assert!(
+            evaluate_conditional_headers(None, Some(value), None).is_err(),
+            "{value:?} should be rejected"
+        );
+    }
+}
+
+#[test]
+fn scim_content_type_rejects_unsupported_forms() {
+    for value in [
+        "application/json",
+        "text/plain",
+        "application/scim+json; boundary=x",
+        "application/scim+xml",
+    ] {
+        assert!(
+            validate_scim_json_content_type(value).is_err(),
+            "{value:?} should be rejected"
+        );
+    }
+}
+
+#[test]
+fn prefer_rejects_control_characters_and_invalid_wait_values() {
+    for value in [
+        "respond-async\r\nSet-Txn: bad",
+        "handling=lenient\u{0000}",
+        "wait=",
+        "wait=-1",
+        "wait=1.5",
+        "wait=soon",
+    ] {
+        assert!(
+            ScimAsyncPreference::parse(Some(value)).is_err(),
+            "{value:?} should be rejected"
+        );
+    }
+}

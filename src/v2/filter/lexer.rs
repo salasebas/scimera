@@ -38,7 +38,7 @@ pub fn lex(input: &str) -> Result<Vec<Token>, ScimError> {
     let mut leading_space = false;
     while let Some((_, ch)) = chars.peek().copied() {
         match ch {
-            ' ' | '\t' | '\r' | '\n' => {
+            ch if ch.is_whitespace() => {
                 chars.next();
                 leading_space = true;
             }

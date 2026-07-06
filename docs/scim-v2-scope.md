@@ -17,6 +17,10 @@ resources from recognized top-level schema URNs, rejects ambiguous User/Group
 schema sets, and only uses structural fallbacks for discovery resources that
 commonly omit `schemas`.
 
+For the public support boundary across standards, optional features, adapters,
+and vendor validation, see [Support Matrix](support-matrix.md) and
+[Standards Traceability](standards-traceability.md).
+
 Protocol helpers include filter parsing/evaluation/query compilation, tolerant
 invalid-filter request ingestion, mapped single-field filter pushdown,
 registry-aware sorting, PATCH application, projection, ETags, extension
@@ -70,22 +74,23 @@ where they preserve wire compatibility without hiding the new typed fields.
 Callers should migrate direct field access to the newtypes and use
 `as_str()`/`to_string()` at adapter boundaries.
 
-Reference coverage includes all ten copied `scim_v2` PATCH operation fixtures
-against JSON resources and typed `User`/`Group` application, RFC7643/RFC7644
-resource and message fixtures, selected JumpCloud and Microsoft Entra payloads,
-and semantic coverage of the standard `scim_v2` schema attribute sets,
-including specialized value types and reference metadata such as photo URLs,
-X.509 certificate values, and User group references. X.509 certificate values
-are treated as case-exact base64/base64url binary values during schema
-validation. It also covers the reusable part of `scim_v2` heterogeneous
-resource dispatch while keeping non-conformant extension-only User
-classification out of the default path. Non-strict
+Reference coverage is tracked in `docs/scim-v2-parity.md`. It includes all ten
+copied `scim_v2` 0.4.0 PATCH operation fixtures against JSON resources and
+typed `User`/`Group` application, RFC7643/RFC7644 resource and message fixtures,
+selected JumpCloud and Microsoft Entra payloads, and semantic coverage of the
+standard `scim_v2` schema attribute sets, including specialized value types and
+reference metadata such as photo URLs, X.509 certificate values, and User group
+references. X.509 certificate values are treated as case-exact base64/base64url
+binary values during schema validation. It also covers the reusable part of
+`scim_v2` heterogeneous resource dispatch while keeping non-conformant
+extension-only User classification out of the default path. Non-strict
 compatibility normalization is explicit and documented in
 `docs/compatibility-semantics.md`.
 
-The remaining `scim_v2` model surface has been audited against the reference
-source. `scim-rs` intentionally keeps its own native schema registry rather than
-copying `scim_v2` schema JSON wholesale; registry tests compare the relevant
-attribute names, canonical values, reference types, mutability, returned, and
-binary metadata. Public serde tests cover SCIM field casing and `$ref` fields on
-`User.groups`, `Group.members`, and Enterprise User manager references.
+The remaining `scim_v2` 0.4.0 model surface has been audited against the
+reference source in `docs/scim-v2-parity.md`. `scim-rs` intentionally keeps its
+own native schema registry rather than copying `scim_v2` schema JSON wholesale;
+registry tests compare the relevant attribute names, canonical values, reference
+types, mutability, returned, and binary metadata. Public serde tests cover SCIM
+field casing and `$ref` fields on `User.groups`, `Group.members`, and Enterprise
+User manager references.

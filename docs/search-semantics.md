@@ -6,6 +6,9 @@ to `urn:ietf:params:scim:api:messages:2.0:SearchRequest`. Callers can use
 duplicate or extra message schemas, validate `sortBy`, and enforce pagination
 limits.
 
+For the public support boundary and adapter-owned backend search behavior, see
+[Support Matrix](support-matrix.md).
+
 `SearchRequest::pagination` mirrors the GET `ListQuery` helper: when either
 `startIndex` or `count` is present and no cursor is present, it returns a
 validated index `Pagination` value with a zero-based offset helper for storage

@@ -3,6 +3,10 @@
 Filters are parsed into a public AST and can be evaluated against
 `serde_json::Value`, `User`, or `Group`. The evaluator supports comparison,
 presence, boolean logic, parentheses, and value-path filters over arrays.
+
+For the public support boundary and adapter-owned search behavior, see
+[Support Matrix](support-matrix.md).
+
 `Filter::parse` is strict RFC 7644 filter parsing: comparison and logical
 operators must use the required whitespace, boolean and null literals are the
 lowercase JSON forms, and numbers must be valid JSON numbers. String literals

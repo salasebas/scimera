@@ -21,6 +21,7 @@ const CASES: &[&str] = &[
     include_str!("../fixtures/conformance/filter_parse_invalid_plus_number.json"),
     include_str!("../fixtures/conformance/filter_parse_invalid_decimal_without_integer.json"),
     include_str!("../fixtures/conformance/filter_parse_invalid_post_bracket_suffix.json"),
+    include_str!("../fixtures/conformance/filter_parse_invalid_raw_control_string.json"),
     include_str!("../fixtures/conformance/filter_parse_pending_missing_operator_whitespace.json"),
     include_str!("../fixtures/conformance/filter_parse_pending_not_parenthesis_spacing.json"),
     include_str!("../fixtures/conformance/filter_parse_pending_digit_attr_name.json"),
@@ -40,6 +41,7 @@ const CASES: &[&str] = &[
     include_str!("../fixtures/conformance/patch_path_parse_attr_path.json"),
     include_str!("../fixtures/conformance/patch_path_parse_invalid_unterminated_bracket.json"),
     include_str!("../fixtures/conformance/patch_path_parse_invalid_multiple_sub_attrs.json"),
+    include_str!("../fixtures/conformance/patch_path_parse_invalid_suffix_without_dot.json"),
     include_str!("../fixtures/conformance/patch_path_parse_pending_quoted_bracket.json"),
     include_str!("../fixtures/conformance/tolerant_query_preserves_invalid_filter.json"),
 ];

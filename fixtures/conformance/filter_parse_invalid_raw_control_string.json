@@ -1,0 +1,10 @@
+{
+  "name": "filter rejects raw control character in string literal",
+  "kind": "filter-parse",
+  "input": {
+    "filter": "userName eq \"a\u000bb\""
+  },
+  "expect": {
+    "scimType": "invalidFilter"
+  }
+}

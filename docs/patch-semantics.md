@@ -5,6 +5,9 @@ operation names. JSON application supports simple paths, sub-attributes,
 extension paths, and filtered multi-valued paths such as
 `emails[type eq "work"].value`.
 
+For the public support boundary and adapter-owned persistence behavior, see
+[Support Matrix](support-matrix.md).
+
 `PatchPath` is a parsed protocol type and serializes/deserializes as the SCIM
 path string used in each PATCH operation. Parsed paths follow SCIM `attrPath`
 shape: a path can target a top-level attribute or one sub-attribute, and the

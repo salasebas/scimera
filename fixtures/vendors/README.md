@@ -32,4 +32,14 @@ Selected vendor fixtures are also referenced by the conformance corpus under
 `fixtures/conformance/` to keep cross-feature protocol regressions in one
 runner.
 
+Future real-flow fixtures must be minimized to the smallest payload that proves
+a provider quirk. Remove bearer tokens, API tokens, tenant identifiers, customer
+identifiers, private URLs, email addresses tied to real people, trace IDs, and
+service-owned secrets. Replace identifiers with stable synthetic examples.
+
+When adding a fixture, record provider, flow, endpoint shape, source type, and
+capture or source date in this file. Opt-in compatibility hooks also need a
+negative leakage test proving strict RFC behavior or unaffected profiles do not
+receive the normalization.
+
 See `THIRD_PARTY_NOTICES.md` for the MIT license text.

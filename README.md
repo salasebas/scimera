@@ -20,6 +20,10 @@ It provides the protocol pieces needed to build SCIM integrations:
 - RFC 9967 security events discovery, decoded event DTOs, and async HTTP metadata helpers
 - vendor compatibility profiles
 
+For current support boundaries, see the public
+[Support Matrix](docs/support-matrix.md). Standards evidence is tracked in
+[Standards Traceability](docs/standards-traceability.md).
+
 Use it inside your own SCIM server, RustAuth plugin, Axum handler, Actix
 service, test suite, or provisioning integration. The core crate does not
 depend on a web framework, database, tenant model, JWT/SET signing, or auth
@@ -70,7 +74,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 | `scim-server` | Full SCIM server library with storage/server abstractions |
 | `rustauth-scim` | RustAuth SCIM plugin/adapter |
 
+## What this crate is not
+
+`scim-rs` does not provide route mounting, request authentication, tenant
+isolation, storage, directory lifecycle workflows, async job execution,
+JWT/SET signing or verification, provider onboarding, or marketplace/gallery
+publication. Those responsibilities belong to the application, adapter, or
+deployment that uses the crate.
+
 ## Features
+
+Default features are empty (`default = []`).
 
 - `http`: enables HTTP-neutral response/content-type helpers using the `http` crate.
 - `testkit`: enables conformance corpus case metadata used by the fixture runner.

@@ -4,6 +4,8 @@
 systems so adapters can use it in Axum, Actix, Rocket, Lambda handlers, custom
 services, RustAuth plugins, or test suites.
 
+For the public claim boundary, see [Support Matrix](support-matrix.md).
+
 | Crate | Scope |
 |---|---|
 | `scim-rs` | Protocol pieces: models, serde, validation, filters, query AST, PATCH application, projection, errors, bulk planning, metadata, ETags, extensions |
@@ -16,6 +18,9 @@ framework-neutral protocol crate: typed SCIM identifiers, direct typed
 EnterpriseUser access, and explicit model JSON helpers. It does not adopt
 generic resource ID parameters, storage traits, server routing, or provider
 authorization behavior.
+
+See `docs/scim-v2-parity.md` for the audited `scim_v2` 0.4.0 fixture and model
+coverage.
 
 `scim-rs` should not grow framework routes, database abstractions, tenant
 models, provider-token storage, or RustAuth dependencies.

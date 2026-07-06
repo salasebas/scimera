@@ -1,7 +1,12 @@
 # Compatibility Semantics
 
-Compatibility normalization is explicit. Strict RFC parsing and validation do
-not silently rewrite provider payloads.
+Compatibility hooks are explicit. Strict RFC parsing and validation do not
+silently rewrite provider payloads, and fixture-backed normalization is not
+provider-approved interoperability.
+
+See [Vendor Flow Validation](vendor-flow-validation.md) for real-flow validation
+status, fixture intake rules, and provider approval boundaries. See
+[Support Matrix](support-matrix.md) for the public support summary.
 
 `normalize_resource_for_profile` and `ScimConfig::normalize_resource` use the
 selected profile only. Behavior is intentionally small and fixture-backed:
