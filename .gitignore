@@ -4,6 +4,7 @@
 
 # Local scratch files and caches.
 .cache/
+__pycache__/
 .references/
 .tmp/
 tmp/
