@@ -381,6 +381,74 @@ fn resource_type_helper_can_require_enterprise_user_extension(
 }
 
 #[test]
+fn register_extension_for_resource_attaches_resource_type_metadata(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let mut registry = SchemaRegistry::scim_v2();
+    let urn = "urn:example:params:scim:schemas:extension:payroll:2.0:User";
+
+    registry.register_extension_for_resource(
+        CORE_USER_SCHEMA,
+        Schema::builder(urn)
+            .attribute("employeeClass", AttributeType::String)
+            .build()?,
+        true,
+    )?;
+
+    assert!(registry.contains(urn));
+    let user = registry
+        .resource_type_for_schema(CORE_USER_SCHEMA)
+        .ok_or_else(|| std::io::Error::other("missing User ResourceType"))?;
+    let extension = user
+        .schema_extensions
+        .iter()
+        .find(|extension| extension.schema == urn)
+        .ok_or_else(|| std::io::Error::other("missing payroll extension metadata"))?;
+    assert!(extension.required);
+
+    registry.register_extension_for_resource(
+        CORE_USER_SCHEMA,
+        Schema::builder(urn)
+            .attribute("employeeClass", AttributeType::String)
+            .build()?,
+        false,
+    )?;
+    let user = registry
+        .resource_type_for_schema(CORE_USER_SCHEMA)
+        .ok_or_else(|| std::io::Error::other("missing User ResourceType"))?;
+    assert_eq!(
+        user.schema_extensions
+            .iter()
+            .filter(|extension| extension.schema == urn)
+            .count(),
+        1
+    );
+    assert!(user
+        .schema_extensions
+        .iter()
+        .any(|extension| extension.schema == urn && !extension.required));
+    Ok(())
+}
+
+#[test]
+fn register_extension_for_resource_rejects_missing_resource_type_without_registering_schema(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let mut registry = SchemaRegistry::new();
+    let urn = "urn:example:params:scim:schemas:extension:payroll:2.0:User";
+    let schema = Schema::builder(urn)
+        .attribute("employeeClass", AttributeType::String)
+        .build()?;
+
+    let error = registry
+        .register_extension_for_resource(CORE_USER_SCHEMA, schema, false)
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected missing ResourceType error"))?;
+
+    assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
+    assert!(!registry.contains(urn));
+    Ok(())
+}
+
+#[test]
 fn standard_registry_preserves_key_schema_characteristics() -> Result<(), Box<dyn std::error::Error>>
 {
     let registry = SchemaRegistry::scim_v2();

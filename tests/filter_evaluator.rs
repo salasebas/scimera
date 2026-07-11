@@ -22,7 +22,7 @@ fn evaluates_typed_user_filter() -> Result<(), Box<dyn std::error::Error>> {
     let user = User::builder()
         .user_name("sebas@example.com")
         .active(true)
-        .build()?;
+        .build();
     let filter = Filter::parse(r#"active eq true"#)?;
 
     assert!(filter.evaluate_user(&user)?);

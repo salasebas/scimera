@@ -1,6 +1,6 @@
 use scim_rs::v2::{
-    patch::json_applier, PatchApplier, PatchRequest, Projection, SchemaRegistry, ScimLimits,
-    ScimType, CORE_GROUP_SCHEMA, CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA,
+    PatchApplier, PatchRequest, Projection, SchemaRegistry, ScimType, CORE_GROUP_SCHEMA,
+    CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA,
 };
 use serde_json::json;
 #[test]
@@ -695,27 +695,28 @@ fn schema_free_patch_still_allows_unknown_attribute_path() -> Result<(), Box<dyn
 }
 
 #[test]
-fn direct_json_applier_applies_schema_valid_result() -> Result<(), Box<dyn std::error::Error>> {
+fn patch_applier_applies_schema_valid_result() -> Result<(), Box<dyn std::error::Error>> {
     let mut user = json!({
         "schemas": [CORE_USER_SCHEMA],
         "userName": "bjensen@example.com",
         "active": true
     });
-    let registry = SchemaRegistry::scim_v2();
     let patch: PatchRequest = serde_json::from_value(json!({
         "Operations": [
             {"op": "replace", "path": "active", "value": false}
         ]
     }))?;
 
-    json_applier::apply_json(&mut user, patch, ScimLimits::default(), Some(&registry))?;
+    PatchApplier::new()
+        .schema_registry(SchemaRegistry::scim_v2())
+        .apply_json(&mut user, patch)?;
 
     assert_eq!(user["active"], false);
     Ok(())
 }
 
 #[test]
-fn direct_json_applier_rejects_schema_invalid_result_and_rolls_back(
+fn patch_applier_rejects_schema_invalid_result_and_rolls_back(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let mut user = json!({
         "schemas": [CORE_USER_SCHEMA],
@@ -723,14 +724,15 @@ fn direct_json_applier_rejects_schema_invalid_result_and_rolls_back(
         "active": true
     });
     let original = user.clone();
-    let registry = SchemaRegistry::scim_v2();
     let patch: PatchRequest = serde_json::from_value(json!({
         "Operations": [
             {"op": "replace", "path": "active", "value": "not-a-boolean"}
         ]
     }))?;
 
-    let error = json_applier::apply_json(&mut user, patch, ScimLimits::default(), Some(&registry))
+    let error = PatchApplier::new()
+        .schema_registry(SchemaRegistry::scim_v2())
+        .apply_json(&mut user, patch)
         .err()
         .ok_or_else(|| std::io::Error::other("expected schema validation error"))?;
 

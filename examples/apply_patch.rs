@@ -5,7 +5,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .id("usr_123")
         .user_name("old@example.com")
         .active(true)
-        .build()?;
+        .build();
 
     let patch_json = serde_json::json!({
         "schemas": ["urn:ietf:params:scim:api:messages:2.0:PatchOp"],

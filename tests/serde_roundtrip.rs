@@ -12,7 +12,7 @@ fn user_roundtrips_with_scim_field_names() -> Result<(), Box<dyn std::error::Err
         .active(true)
         .email("sebas@example.com")
         .enterprise_user(EnterpriseUser::builder().department("Engineering").build())
-        .build()?;
+        .build();
 
     let value = serde_json::to_value(&user)?;
     assert_eq!(value["schemas"][0], CORE_USER_SCHEMA);
@@ -39,7 +39,7 @@ fn user_uses_typed_ids_and_enterprise_user_storage() -> Result<(), Box<dyn std::
         .id(ScimId::new("usr_123"))
         .user_name("sebas@example.com")
         .enterprise_user(EnterpriseUser::builder().department("Engineering").build())
-        .build()?;
+        .build();
     user.extensions.insert(
         ENTERPRISE_USER_SCHEMA.to_owned(),
         json!({"department": "Shadow"}),
@@ -90,7 +90,7 @@ fn group_roundtrips_with_members() -> Result<(), Box<dyn std::error::Error>> {
         .id("grp_123")
         .display_name("Admins")
         .member("usr_123")
-        .build()?;
+        .build();
 
     let value = serde_json::to_value(&group)?;
     assert_eq!(value["schemas"][0], CORE_GROUP_SCHEMA);
@@ -107,7 +107,7 @@ fn relationship_references_serialize_ref_fields() -> Result<(), Box<dyn std::err
     let mut user = User::builder()
         .id("usr_123")
         .user_name("sebas@example.com")
-        .build()?;
+        .build();
     user.groups.push(GroupMembership {
         value: Some(ScimId::from("grp_123")),
         ref_: Some("https://example.com/scim/v2/Groups/grp_123".to_owned()),
@@ -118,7 +118,7 @@ fn relationship_references_serialize_ref_fields() -> Result<(), Box<dyn std::err
     let mut group = Group::builder()
         .id("grp_123")
         .display_name("Admins")
-        .build()?;
+        .build();
     group.members.push(Member {
         value: Some(ScimId::from("usr_123")),
         ref_: Some("https://example.com/scim/v2/Users/usr_123".to_owned()),

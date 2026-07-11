@@ -1,6 +1,6 @@
 //! Projection query parser.
 
-use crate::v2::{Projection, ScimError, ScimLimits};
+use crate::v2::{Projection, ScimError, ScimLimits, ScimPath};
 
 /// Parses `attributes` and `excludedAttributes` query strings.
 pub fn parse_projection(
@@ -35,10 +35,11 @@ fn parse_list(value: Option<&str>, limits: ScimLimits) -> Result<Vec<String>, Sc
         if item.is_empty() {
             continue;
         }
-        paths.push(item.to_owned());
-        if paths.len() > limits.max_projection_paths {
+        if paths.len() >= limits.max_projection_paths {
             return Err(ScimError::too_many("projection path limit exceeded"));
         }
+        ScimPath::parse(item)?;
+        paths.push(item.to_owned());
     }
     Ok(paths)
 }

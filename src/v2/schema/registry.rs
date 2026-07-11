@@ -3,7 +3,7 @@
 use indexmap::IndexMap;
 
 use crate::v2::{
-    schema::{ResourceType, SchemaAttribute, Validator},
+    schema::{ResourceType, ResourceTypeExtension, SchemaAttribute, Validator},
     Schema, ScimError, ScimPath,
 };
 
@@ -68,6 +68,47 @@ impl SchemaRegistry {
     /// Registers a custom extension schema.
     pub fn register_extension(&mut self, schema: Schema) -> Result<(), ScimError> {
         self.register_schema(schema)
+    }
+
+    /// Registers an extension schema and attaches it to a resource type.
+    ///
+    /// The `core_schema` must already have a registered [`ResourceType`]. This
+    /// keeps strict validation from accepting extension schemas that cannot be
+    /// applied to any resource type.
+    pub fn register_extension_for_resource(
+        &mut self,
+        core_schema: &str,
+        schema: Schema,
+        required: bool,
+    ) -> Result<(), ScimError> {
+        if !self.resource_types.contains_key(core_schema) {
+            return Err(ScimError::invalid_value(format!(
+                "resource type is not registered for core schema: {core_schema}"
+            )));
+        }
+
+        let schema_id = schema.id.clone();
+        self.register_schema(schema)?;
+        let resource_type = self.resource_types.get_mut(core_schema).ok_or_else(|| {
+            ScimError::invalid_value(format!(
+                "resource type is not registered for core schema: {core_schema}"
+            ))
+        })?;
+
+        if let Some(extension) = resource_type
+            .schema_extensions
+            .iter_mut()
+            .find(|extension| extension.schema == schema_id)
+        {
+            extension.required = required;
+        } else {
+            resource_type.schema_extensions.push(ResourceTypeExtension {
+                schema: schema_id,
+                required,
+            });
+        }
+
+        Ok(())
     }
 
     /// Registers a custom schema.

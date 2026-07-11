@@ -235,6 +235,28 @@ impl User {
         Ok(())
     }
 
+    /// Returns a custom extension container by schema URN.
+    #[must_use]
+    pub fn extension(&self, urn: &str) -> Option<&serde_json::Value> {
+        self.extensions.get(urn)
+    }
+
+    /// Removes an extension container by schema URN.
+    pub fn remove_extension(&mut self, urn: &str) -> Option<serde_json::Value> {
+        if urn == ENTERPRISE_USER_SCHEMA {
+            let typed_extension = self
+                .enterprise_user
+                .take()
+                .and_then(|extension| serde_json::to_value(extension).ok());
+            let raw_extension = self.extensions.shift_remove(ENTERPRISE_USER_SCHEMA);
+            self.schemas
+                .retain(|schema| schema != ENTERPRISE_USER_SCHEMA);
+            return typed_extension.or(raw_extension);
+        }
+        self.schemas.retain(|schema| schema != urn);
+        self.extensions.shift_remove(urn)
+    }
+
     /// Returns the standard EnterpriseUser extension when present.
     #[must_use]
     pub fn enterprise_user(&self) -> Option<&EnterpriseUser> {

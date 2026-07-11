@@ -24,7 +24,32 @@ fn scim_type_wire_strings_roundtrip() -> Result<(), Box<dyn std::error::Error>> 
             .ok_or_else(|| std::io::Error::other(format!("missing scimType {wire_value}")))?;
         assert_eq!(actual, expected);
         assert_eq!(actual.as_str(), wire_value);
+        assert_eq!(actual.to_string(), wire_value);
+        assert_eq!(wire_value.parse::<ScimType>()?, expected);
+        assert_eq!(
+            serde_json::from_value::<ScimType>(json!(wire_value))?,
+            expected
+        );
     }
+    Ok(())
+}
+
+#[test]
+fn scim_type_rejects_unknown_wire_string() {
+    assert!(ScimType::parse("notAType").is_none());
+    assert!("notAType".parse::<ScimType>().is_err());
+    assert!(serde_json::from_value::<ScimType>(json!("notAType")).is_err());
+}
+
+#[test]
+fn scim_status_try_from_accepts_only_error_statuses() -> Result<(), Box<dyn std::error::Error>> {
+    assert_eq!(ScimStatus::try_from_u16(404)?, ScimStatus::NOT_FOUND);
+    assert_eq!(
+        ScimStatus::try_from(500)?,
+        ScimStatus::INTERNAL_SERVER_ERROR
+    );
+    assert!(ScimStatus::try_from_u16(200).is_err());
+    assert!(ScimStatus::try_from(600).is_err());
     Ok(())
 }
 
@@ -36,6 +61,15 @@ fn serializes_status_as_string() -> Result<(), Box<dyn std::error::Error>> {
     assert_eq!(value["status"], "400");
     assert_eq!(value["scimType"], "invalidFilter");
     assert_eq!(value["detail"], "Invalid filter syntax");
+    Ok(())
+}
+
+#[test]
+fn error_response_try_new_rejects_success_status() -> Result<(), Box<dyn std::error::Error>> {
+    let response = ErrorResponse::try_new(400, Some(ScimType::InvalidFilter), "bad filter")?;
+    assert_eq!(response.status, "400");
+
+    assert!(ErrorResponse::try_new(200, None, "not an error").is_err());
     Ok(())
 }
 
@@ -71,6 +105,21 @@ fn error_response_validation_rejects_bad_shape() -> Result<(), Box<dyn std::erro
             .validate()
             .err()
             .ok_or_else(|| std::io::Error::other("expected bad status error"))?
+            .scim_type(),
+        Some(ScimType::InvalidValue)
+    );
+
+    let success_status = ErrorResponse {
+        schemas: vec![ERROR_SCHEMA.to_owned()],
+        status: "200".to_owned(),
+        scim_type: None,
+        detail: Some("not an error".to_owned()),
+    };
+    assert_eq!(
+        success_status
+            .validate()
+            .err()
+            .ok_or_else(|| std::io::Error::other("expected success status error"))?
             .scim_type(),
         Some(ScimType::InvalidValue)
     );

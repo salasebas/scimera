@@ -9,7 +9,7 @@ fn applies_replace_to_typed_user() -> Result<(), Box<dyn std::error::Error>> {
         .id("usr_123")
         .user_name("old@example.com")
         .active(true)
-        .build()?;
+        .build();
     let patch: PatchRequest = serde_json::from_value(json!({
         "schemas": ["urn:ietf:params:scim:api:messages:2.0:PatchOp"],
         "Operations": [
@@ -29,7 +29,7 @@ fn apply_validated_to_user_rejects_wrong_message_schema_without_mutating_user(
         .id("usr_123")
         .user_name("old@example.com")
         .active(true)
-        .build()?;
+        .build();
     let original = user.clone();
     let patch: PatchRequest = serde_json::from_value(json!({
         "schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
@@ -60,7 +60,7 @@ fn typed_user_patch_rolls_back_when_patched_shape_cannot_deserialize(
             type_: Some("work".to_owned()),
             primary: Some(true),
         })
-        .build()?;
+        .build();
     let original = user.clone();
     let patch: PatchRequest = serde_json::from_value(json!({
         "Operations": [
@@ -85,7 +85,7 @@ fn typed_group_patch_rolls_back_when_patched_shape_cannot_deserialize(
         .id("grp_123")
         .display_name("Admins")
         .member("usr_123")
-        .build()?;
+        .build();
     let original = group.clone();
     let patch: PatchRequest = serde_json::from_value(json!({
         "Operations": [
@@ -110,7 +110,7 @@ fn apply_validated_to_group_rejects_wrong_message_schema_without_mutating_group(
         .id("grp_123")
         .display_name("Admins")
         .member("usr_123")
-        .build()?;
+        .build();
     let original = group.clone();
     let patch: PatchRequest = serde_json::from_value(json!({
         "schemas": ["urn:ietf:params:scim:schemas:core:2.0:Group"],
@@ -136,7 +136,7 @@ fn typed_user_schema_aware_patch_preserves_extension_map() -> Result<(), Box<dyn
     let mut user = User::builder()
         .id("usr_123")
         .user_name("typed@example.com")
-        .extension(
+        .try_extension(
             urn,
             json!({
                 "status": "active",
@@ -145,7 +145,7 @@ fn typed_user_schema_aware_patch_preserves_extension_map() -> Result<(), Box<dyn
                 ]
             }),
         )?
-        .build()?;
+        .build();
     let patch: PatchRequest = serde_json::from_value(json!({
         "Operations": [
             {
@@ -188,7 +188,7 @@ fn typed_user_schema_aware_pathless_add_appends_and_normalizes_primary(
             type_: Some("home".to_owned()),
             primary: Some(true),
         })
-        .build()?;
+        .build();
     let patch: PatchRequest = serde_json::from_value(json!({
         "Operations": [
             {
@@ -221,7 +221,7 @@ fn typed_group_default_rejects_immutable_member_value_and_rolls_back(
         .id("grp_123")
         .display_name("Admins")
         .member("usr_123")
-        .build()?;
+        .build();
     let original = group.clone();
     let patch: PatchRequest = serde_json::from_value(json!({
         "Operations": [

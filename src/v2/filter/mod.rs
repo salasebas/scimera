@@ -4,11 +4,12 @@ pub mod ast;
 pub mod compile;
 pub mod error;
 pub mod evaluate;
-pub mod lexer;
+mod lexer;
 pub mod mapped;
-pub mod parser;
+pub(crate) mod parser;
 pub mod path;
-pub mod tests;
+#[cfg(test)]
+mod tests;
 pub mod tolerant;
 pub mod value;
 

@@ -3,7 +3,8 @@
 use indexmap::IndexMap;
 
 use crate::v2::{
-    constants::CORE_GROUP_SCHEMA, group::GroupBuilder, group::Member, ExternalId, Meta, ScimId,
+    constants::CORE_GROUP_SCHEMA, group::GroupBuilder, group::Member, ExternalId, Meta, ScimError,
+    ScimId,
 };
 
 /// SCIM 2.0 Group resource.
@@ -94,5 +95,31 @@ impl Group {
     #[must_use]
     pub fn display_name(&self) -> Option<&str> {
         self.display_name.as_deref()
+    }
+
+    /// Adds an extension container to this resource.
+    pub fn set_extension(
+        &mut self,
+        urn: impl Into<String>,
+        value: serde_json::Value,
+    ) -> Result<(), ScimError> {
+        let urn = urn.into();
+        if !self.schemas.iter().any(|schema| schema == &urn) {
+            self.schemas.push(urn.clone());
+        }
+        self.extensions.insert(urn, value);
+        Ok(())
+    }
+
+    /// Returns an extension container by schema URN.
+    #[must_use]
+    pub fn extension(&self, urn: &str) -> Option<&serde_json::Value> {
+        self.extensions.get(urn)
+    }
+
+    /// Removes an extension container by schema URN.
+    pub fn remove_extension(&mut self, urn: &str) -> Option<serde_json::Value> {
+        self.schemas.retain(|schema| schema != urn);
+        self.extensions.shift_remove(urn)
     }
 }

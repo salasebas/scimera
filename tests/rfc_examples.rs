@@ -1,11 +1,11 @@
 use scim_rs::v2::{
-    AttributeType, AuthenticationScheme, BulkRequest, ErrorResponse, Group, ListResponse, Meta,
-    PaginationConfig, PaginationMethod, PatchRequest, ResourceType, Schema, SchemaRegistry,
-    ScimError, ScimLimits, SearchRequest, SecurityEventsAsyncRequest, SecurityEventsConfig,
-    ServiceProviderConfig, User, ValidationMode, CORE_GROUP_SCHEMA, CORE_USER_SCHEMA,
-    RESOURCE_TYPE_SCHEMA, SCHEMA_SCHEMA, SCIM_EVENT_URI_MISC_ASYNC_RESPONSE,
-    SCIM_EVENT_URI_PROVISIONING_CREATE_FULL, SCIM_EVENT_URI_PROVISIONING_PATCH_NOTICE,
-    SERVICE_PROVIDER_CONFIG_SCHEMA,
+    AttributeType, AuthenticationScheme, BulkConfig, BulkRequest, ErrorResponse, FilterConfig,
+    Group, ListResponse, Meta, PaginationConfig, PaginationMethod, PatchRequest, ResourceType,
+    Schema, SchemaRegistry, ScimError, ScimLimits, SearchRequest, SecurityEventsAsyncRequest,
+    SecurityEventsConfig, ServiceProviderConfig, Supported, User, ValidationMode,
+    CORE_GROUP_SCHEMA, CORE_USER_SCHEMA, RESOURCE_TYPE_SCHEMA, SCHEMA_SCHEMA,
+    SCIM_EVENT_URI_MISC_ASYNC_RESPONSE, SCIM_EVENT_URI_PROVISIONING_CREATE_FULL,
+    SCIM_EVENT_URI_PROVISIONING_PATCH_NOTICE, SERVICE_PROVIDER_CONFIG_SCHEMA,
 };
 use serde_json::json;
 
@@ -92,10 +92,10 @@ fn service_provider_config_builder_sets_capabilities() -> Result<(), Box<dyn std
     let config = ServiceProviderConfig::builder()
         .documentation_uri("https://example.com/scim/docs")
         .bulk_from_limits(limits)
-        .filter(true, 100)
-        .change_password_supported(false)
-        .sort_supported(false)
-        .etag_supported(true)
+        .filter_supported(100)
+        .change_password_unsupported()
+        .sort_unsupported()
+        .etag_supported()
         .authentication_scheme(
             AuthenticationScheme::oauth_bearer()
                 .documentation_uri("https://example.com/scim/auth")
@@ -124,6 +124,32 @@ fn service_provider_config_builder_sets_capabilities() -> Result<(), Box<dyn std
     assert_eq!(value["authenticationSchemes"][0]["primary"], true);
     assert_eq!(value["meta"]["resourceType"], "ServiceProviderConfig");
     Ok(())
+}
+
+#[test]
+fn service_provider_config_named_constructors_are_self_documenting() {
+    assert!(Supported::enabled().supported);
+    assert!(!Supported::disabled().supported);
+
+    let bulk = BulkConfig::enabled(10, 4096);
+    assert_eq!(bulk.max_operations, 10);
+    assert!(!BulkConfig::disabled().supported);
+
+    let filter = FilterConfig::enabled(50);
+    assert_eq!(filter.max_results, 50);
+    assert!(!FilterConfig::disabled().supported);
+
+    let cursor = PaginationConfig::cursor_only();
+    assert!(cursor.cursor);
+    assert!(!cursor.index);
+
+    let index = PaginationConfig::index_only();
+    assert!(!index.cursor);
+    assert!(index.index);
+
+    let both = PaginationConfig::cursor_and_index();
+    assert!(both.cursor);
+    assert!(both.index);
 }
 
 #[test]

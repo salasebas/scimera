@@ -147,12 +147,13 @@ fn run_filter_evaluate(input: &Value, expect: &Value) -> Result<(), Box<dyn std:
 fn run_bulk_response(input: &Value, expect: &Value) -> Result<(), Box<dyn std::error::Error>> {
     #[derive(Deserialize)]
     struct Input {
-        request: BulkRequest,
+        request: Value,
         responses: Vec<BulkOperationResponse>,
     }
 
     let input: Input = serde_json::from_value(input.clone())?;
-    let plan = BulkPlanner::new(input.request).resolve_dependencies()?;
+    let request = BulkRequest::from_json_value_tolerant(input.request)?;
+    let plan = BulkPlanner::new(request).resolve_dependencies()?;
     let result = plan.try_build_response(input.responses).map(|_| ());
     assert_scim_result(result, expect)
 }

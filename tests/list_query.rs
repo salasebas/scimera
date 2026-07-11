@@ -45,6 +45,26 @@ fn list_query_rejects_projection_path_overflow_during_parse(
 }
 
 #[test]
+fn list_query_projection_with_limits_rejects_path_overflow(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let limits = ScimLimits {
+        max_projection_paths: 1,
+        ..ScimLimits::default()
+    };
+    let query = ListQuery {
+        attributes: vec!["userName".to_owned(), "emails".to_owned()],
+        ..ListQuery::default()
+    };
+    let error = query
+        .projection_with_limits(limits)
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected projection path limit error"))?;
+
+    assert_eq!(error.scim_type(), Some(ScimType::TooMany));
+    Ok(())
+}
+
+#[test]
 fn list_query_normalizes_zero_start_index_to_one() -> Result<(), Box<dyn std::error::Error>> {
     let query = ListQuery::from_pairs([("startIndex", "0"), ("count", "5")])?;
 
@@ -299,6 +319,22 @@ fn search_request_defaults_schema_and_exposes_query_helpers(
 
     request.start_index = None;
     assert_eq!(request.pagination(100)?.map(|value| value.count), Some(10));
+    Ok(())
+}
+
+#[test]
+fn search_request_projection_with_limits_rejects_invalid_path(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let request = SearchRequest {
+        attributes: vec!["name.family.given".to_owned()],
+        ..SearchRequest::default()
+    };
+    let error = request
+        .projection_with_limits(ScimLimits::default())
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected invalid projection path error"))?;
+
+    assert_eq!(error.scim_type(), Some(ScimType::InvalidPath));
     Ok(())
 }
 

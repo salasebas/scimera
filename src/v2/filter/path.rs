@@ -1,5 +1,7 @@
 //! SCIM attribute path representation.
 
+use std::str::FromStr;
+
 /// Parsed SCIM path.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct ScimPath {
@@ -7,7 +9,7 @@ pub struct ScimPath {
 }
 
 impl ScimPath {
-    /// Creates a path from its raw representation.
+    /// Parses a SCIM path from its raw representation.
     pub fn parse(input: &str) -> Result<Self, crate::v2::ScimError> {
         let raw = input.trim();
         if raw.is_empty() {
@@ -38,12 +40,6 @@ impl ScimPath {
         }
         validate_segment(value)?;
         Ok(value.to_owned())
-    }
-
-    /// Creates a path without additional validation.
-    #[must_use]
-    pub fn new(input: impl Into<String>) -> Self {
-        Self { raw: input.into() }
     }
 
     /// Returns the raw path.
@@ -109,6 +105,14 @@ impl ScimPath {
 impl std::fmt::Display for ScimPath {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         formatter.write_str(&self.raw)
+    }
+}
+
+impl FromStr for ScimPath {
+    type Err = crate::v2::ScimError;
+
+    fn from_str(input: &str) -> Result<Self, Self::Err> {
+        Self::parse(input)
     }
 }
 

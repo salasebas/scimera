@@ -47,7 +47,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .user_name("old@example.com")
         .active(true)
         .email("old@example.com")
-        .build()?;
+        .build();
 
     let filter = Filter::parse(r#"active eq true and userName co "@example.com""#)?;
     assert!(filter.evaluate_user(&user)?);

@@ -45,10 +45,16 @@ pub struct Supported {
 }
 
 impl Supported {
-    /// Creates a support flag.
+    /// Creates an enabled support flag.
     #[must_use]
-    pub const fn new(supported: bool) -> Self {
-        Self { supported }
+    pub const fn enabled() -> Self {
+        Self { supported: true }
+    }
+
+    /// Creates a disabled support flag.
+    #[must_use]
+    pub const fn disabled() -> Self {
+        Self { supported: false }
     }
 }
 
@@ -65,11 +71,21 @@ pub struct BulkConfig {
 }
 
 impl BulkConfig {
-    /// Creates a bulk capability config.
+    /// Creates a disabled bulk capability config.
     #[must_use]
-    pub const fn new(supported: bool, max_operations: usize, max_payload_size: usize) -> Self {
+    pub const fn disabled() -> Self {
         Self {
-            supported,
+            supported: false,
+            max_operations: 0,
+            max_payload_size: 0,
+        }
+    }
+
+    /// Creates an enabled bulk capability config.
+    #[must_use]
+    pub const fn enabled(max_operations: usize, max_payload_size: usize) -> Self {
+        Self {
+            supported: true,
             max_operations,
             max_payload_size,
         }
@@ -78,11 +94,7 @@ impl BulkConfig {
     /// Creates a bulk config from protocol limits.
     #[must_use]
     pub const fn from_limits(limits: ScimLimits) -> Self {
-        Self::new(
-            true,
-            limits.max_bulk_operations,
-            limits.max_bulk_payload_size,
-        )
+        Self::enabled(limits.max_bulk_operations, limits.max_bulk_payload_size)
     }
 }
 
@@ -97,11 +109,20 @@ pub struct FilterConfig {
 }
 
 impl FilterConfig {
-    /// Creates a filter capability config.
+    /// Creates a disabled filter capability config.
     #[must_use]
-    pub const fn new(supported: bool, max_results: usize) -> Self {
+    pub const fn disabled() -> Self {
         Self {
-            supported,
+            supported: false,
+            max_results: 0,
+        }
+    }
+
+    /// Creates an enabled filter capability config.
+    #[must_use]
+    pub const fn enabled(max_results: usize) -> Self {
+        Self {
+            supported: true,
             max_results,
         }
     }
@@ -130,13 +151,13 @@ pub struct PaginationConfig {
 }
 
 impl PaginationConfig {
-    /// Creates a pagination capability config.
+    /// Creates a cursor-only pagination capability config.
     #[must_use]
-    pub const fn new(cursor: bool, index: bool) -> Self {
+    pub const fn cursor_only() -> Self {
         Self {
-            cursor,
-            index,
-            default_pagination_method: None,
+            cursor: true,
+            index: false,
+            default_pagination_method: Some(PaginationMethod::Cursor),
             default_page_size: None,
             max_page_size: None,
             cursor_timeout: None,
@@ -373,20 +394,29 @@ impl ServiceProviderConfigBuilder {
 
     /// Sets PATCH support.
     #[must_use]
-    pub const fn patch_supported(mut self, supported: bool) -> Self {
-        self.config.patch = Supported::new(supported);
+    pub const fn patch_supported(mut self) -> Self {
+        self.config.patch = Supported::enabled();
+        self
+    }
+
+    /// Sets PATCH as unsupported.
+    #[must_use]
+    pub const fn patch_unsupported(mut self) -> Self {
+        self.config.patch = Supported::disabled();
         self
     }
 
     /// Sets Bulk support and limits.
     #[must_use]
-    pub const fn bulk(
-        mut self,
-        supported: bool,
-        max_operations: usize,
-        max_payload_size: usize,
-    ) -> Self {
-        self.config.bulk = BulkConfig::new(supported, max_operations, max_payload_size);
+    pub const fn bulk_supported(mut self, max_operations: usize, max_payload_size: usize) -> Self {
+        self.config.bulk = BulkConfig::enabled(max_operations, max_payload_size);
+        self
+    }
+
+    /// Sets Bulk as unsupported.
+    #[must_use]
+    pub const fn bulk_unsupported(mut self) -> Self {
+        self.config.bulk = BulkConfig::disabled();
         self
     }
 
@@ -400,35 +430,63 @@ impl ServiceProviderConfigBuilder {
     /// Sets filter maximum result count from protocol limits.
     #[must_use]
     pub const fn filter_from_limits(mut self, limits: ScimLimits) -> Self {
-        self.config.filter = FilterConfig::new(true, limits.max_search_results);
+        self.config.filter = FilterConfig::enabled(limits.max_search_results);
         self
     }
 
     /// Sets filter support and maximum result count.
     #[must_use]
-    pub const fn filter(mut self, supported: bool, max_results: usize) -> Self {
-        self.config.filter = FilterConfig::new(supported, max_results);
+    pub const fn filter_supported(mut self, max_results: usize) -> Self {
+        self.config.filter = FilterConfig::enabled(max_results);
+        self
+    }
+
+    /// Sets filter as unsupported.
+    #[must_use]
+    pub const fn filter_unsupported(mut self) -> Self {
+        self.config.filter = FilterConfig::disabled();
         self
     }
 
     /// Sets change password support.
     #[must_use]
-    pub const fn change_password_supported(mut self, supported: bool) -> Self {
-        self.config.change_password = Supported::new(supported);
+    pub const fn change_password_supported(mut self) -> Self {
+        self.config.change_password = Supported::enabled();
+        self
+    }
+
+    /// Sets change password as unsupported.
+    #[must_use]
+    pub const fn change_password_unsupported(mut self) -> Self {
+        self.config.change_password = Supported::disabled();
         self
     }
 
     /// Sets sort support.
     #[must_use]
-    pub const fn sort_supported(mut self, supported: bool) -> Self {
-        self.config.sort = Supported::new(supported);
+    pub const fn sort_supported(mut self) -> Self {
+        self.config.sort = Supported::enabled();
+        self
+    }
+
+    /// Sets sort as unsupported.
+    #[must_use]
+    pub const fn sort_unsupported(mut self) -> Self {
+        self.config.sort = Supported::disabled();
         self
     }
 
     /// Sets ETag support.
     #[must_use]
-    pub const fn etag_supported(mut self, supported: bool) -> Self {
-        self.config.etag = Supported::new(supported);
+    pub const fn etag_supported(mut self) -> Self {
+        self.config.etag = Supported::enabled();
+        self
+    }
+
+    /// Sets ETag as unsupported.
+    #[must_use]
+    pub const fn etag_unsupported(mut self) -> Self {
+        self.config.etag = Supported::disabled();
         self
     }
 
@@ -473,15 +531,12 @@ impl Default for ServiceProviderConfig {
         Self {
             schemas: vec![crate::v2::SERVICE_PROVIDER_CONFIG_SCHEMA.to_owned()],
             documentation_uri: None,
-            patch: Supported { supported: true },
+            patch: Supported::enabled(),
             bulk: BulkConfig::from_limits(limits),
-            filter: FilterConfig {
-                supported: true,
-                max_results: limits.max_search_results,
-            },
-            change_password: Supported { supported: false },
-            sort: Supported { supported: true },
-            etag: Supported { supported: true },
+            filter: FilterConfig::enabled(limits.max_search_results),
+            change_password: Supported::disabled(),
+            sort: Supported::enabled(),
+            etag: Supported::enabled(),
             pagination: None,
             security_events: None,
             authentication_schemes: Vec::new(),

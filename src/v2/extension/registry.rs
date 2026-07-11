@@ -22,6 +22,19 @@ impl ExtensionRegistry {
         self.registry.register_extension(schema)
     }
 
+    /// Registers an extension schema and attaches it to a resource type.
+    ///
+    /// This delegates to [`SchemaRegistry::register_extension_for_resource`].
+    pub fn register_extension_for_resource(
+        &mut self,
+        core_schema: &str,
+        schema: Schema,
+        required: bool,
+    ) -> Result<(), ScimError> {
+        self.registry
+            .register_extension_for_resource(core_schema, schema, required)
+    }
+
     /// Returns true when an extension is registered.
     #[must_use]
     pub fn contains(&self, urn: &str) -> bool {

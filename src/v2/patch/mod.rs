@@ -1,13 +1,14 @@
 //! SCIM PATCH request parsing and application.
 
-pub mod applier;
+mod applier;
 pub mod error;
-pub mod json_applier;
+mod json_applier;
 pub mod operation;
 pub mod path;
 pub mod request;
-pub mod tests;
-pub mod typed_applier;
+#[cfg(test)]
+mod tests;
+mod typed_applier;
 
 pub use applier::PatchApplier;
 pub use operation::{PatchOp, PatchOperation};

@@ -1,7 +1,8 @@
 //! Standard SCIM ErrorResponse body.
 
 use crate::v2::{
-    constants::ERROR_SCHEMA, resource::schemas::validate_message_schema, ScimError, ScimType,
+    constants::ERROR_SCHEMA, resource::schemas::validate_message_schema, ScimError, ScimStatus,
+    ScimType,
 };
 
 /// Serializable SCIM error response.
@@ -22,17 +23,31 @@ pub struct ErrorResponse {
 impl ErrorResponse {
     /// Creates an error response.
     #[must_use]
-    pub fn new(
-        status: impl ToString,
-        scim_type: Option<ScimType>,
-        detail: impl Into<String>,
-    ) -> Self {
+    pub fn new(status: ScimStatus, scim_type: Option<ScimType>, detail: impl Into<String>) -> Self {
         Self {
             schemas: vec![ERROR_SCHEMA.to_owned()],
             status: status.to_string(),
             scim_type: scim_type.map(|value| value.as_str().to_owned()),
             detail: Some(detail.into()),
         }
+    }
+
+    /// Creates an error response from a numeric HTTP status code.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when `status` is not in the HTTP error status range
+    /// `400..=599`.
+    pub fn try_new(
+        status: u16,
+        scim_type: Option<ScimType>,
+        detail: impl Into<String>,
+    ) -> Result<Self, ScimError> {
+        Ok(Self::new(
+            ScimStatus::try_from_u16(status)?,
+            scim_type,
+            detail,
+        ))
     }
 
     /// Parses an ErrorResponse from a JSON string without running protocol validation.
@@ -63,24 +78,33 @@ impl ErrorResponse {
     /// Validates protocol-level ErrorResponse shape.
     pub fn validate(&self) -> Result<(), ScimError> {
         validate_message_schema(&self.schemas, ERROR_SCHEMA, "ErrorResponse")?;
-        validate_status_string(&self.status)?;
+        validate_error_status_string(&self.status)?;
         if let Some(scim_type) = &self.scim_type {
-            ScimType::parse(scim_type).ok_or_else(|| {
-                ScimError::invalid_value(format!("unknown SCIM error type: {scim_type}"))
-            })?;
+            scim_type.parse::<ScimType>()?;
         }
         Ok(())
     }
 }
 
+fn validate_error_status_string(status: &str) -> Result<(), ScimError> {
+    let value = parse_status_string(status)?;
+    ScimStatus::try_from_u16(value)?;
+    Ok(())
+}
+
 pub(crate) fn validate_status_string(status: &str) -> Result<(), ScimError> {
-    let value = status
-        .parse::<u16>()
-        .map_err(|_| ScimError::invalid_value(format!("invalid status code: {status}")))?;
+    let value = parse_status_string(status)?;
     if !(100..=599).contains(&value) {
         return Err(ScimError::invalid_value(format!(
             "invalid status code: {status}"
         )));
     }
     Ok(())
+}
+
+fn parse_status_string(status: &str) -> Result<u16, ScimError> {
+    let value = status
+        .parse::<u16>()
+        .map_err(|_| ScimError::invalid_value(format!("invalid status code: {status}")))?;
+    Ok(value)
 }

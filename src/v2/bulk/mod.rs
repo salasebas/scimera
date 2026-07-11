@@ -6,7 +6,8 @@ pub mod operation;
 pub mod planner;
 pub mod request;
 pub mod response;
-pub mod tests;
+#[cfg(test)]
+mod tests;
 
 pub use dependency::BulkDependency;
 pub use operation::{BulkMethod, BulkOperation};

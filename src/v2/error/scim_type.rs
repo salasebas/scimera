@@ -1,5 +1,9 @@
 //! Standard SCIM error type identifiers.
 
+use serde::de::Error as _;
+
+use super::scim_error::ScimError;
+
 /// Standard SCIM `scimType` values.
 #[derive(Debug, Clone, Copy, Eq, PartialEq, Hash)]
 pub enum ScimType {
@@ -74,11 +78,36 @@ impl ScimType {
     }
 }
 
+impl std::fmt::Display for ScimType {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str(self.as_str())
+    }
+}
+
+impl std::str::FromStr for ScimType {
+    type Err = ScimError;
+
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
+        Self::parse(value)
+            .ok_or_else(|| ScimError::invalid_value(format!("unknown SCIM error type: {value}")))
+    }
+}
+
 impl serde::Serialize for ScimType {
     fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
     where
         S: serde::Serializer,
     {
         serializer.serialize_str(self.as_str())
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for ScimType {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        let value = <String as serde::Deserialize>::deserialize(deserializer)?;
+        value.parse().map_err(D::Error::custom)
     }
 }

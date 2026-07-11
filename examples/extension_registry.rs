@@ -1,27 +1,32 @@
-use scim_rs::v2::{AttributeType, Schema, SchemaRegistry, User};
+use scim_rs::v2::{AttributeType, Schema, SchemaRegistry, User, ValidationMode, CORE_USER_SCHEMA};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut registry = SchemaRegistry::scim_v2();
     let urn = "urn:example:params:scim:schemas:extension:billing:2.0:User";
 
-    registry.register_extension(
+    registry.register_extension_for_resource(
+        CORE_USER_SCHEMA,
         Schema::builder(urn)
             .attribute("plan", AttributeType::String)
             .attribute("customerId", AttributeType::String)
             .build()?,
+        false,
     )?;
 
     let user = User::builder()
         .user_name("sebas@example.com")
-        .extension(
+        .try_extension(
             urn,
             serde_json::json!({
                 "plan": "enterprise",
                 "customerId": "cus_123"
             }),
         )?
-        .build()?;
+        .build();
 
-    registry.validator().validate_user(&user)?;
+    registry
+        .validator()
+        .mode(ValidationMode::Strict)
+        .validate_user(&user)?;
     Ok(())
 }

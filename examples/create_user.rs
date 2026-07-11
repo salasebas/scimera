@@ -6,7 +6,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .user_name("sebas@example.com")
         .active(true)
         .email("sebas@example.com")
-        .build()?;
+        .build();
 
     let json = serde_json::to_string_pretty(&user)?;
     println!("{json}");

@@ -11,7 +11,7 @@ fn applies_attributes_projection() -> Result<(), Box<dyn std::error::Error>> {
         .user_name("sebas@example.com")
         .active(true)
         .email("sebas@example.com")
-        .build()?;
+        .build();
     let projection = Projection::from_query(Some("userName,emails"), None)?;
     let projected = projection.apply_to_user(&user)?;
 
@@ -444,13 +444,13 @@ fn typed_user_projection_rejects_custom_extension_without_registry(
     let user = User::builder()
         .id("usr_123")
         .user_name("sebas@example.com")
-        .extension(
+        .try_extension(
             urn,
             serde_json::json!({
                 "internalNote": "do not return"
             }),
         )?
-        .build()?;
+        .build();
     let projection = Projection::from_query(Some(&format!("{urn}:internalNote,userName")), None)?;
 
     let error = projection
@@ -479,13 +479,13 @@ fn typed_user_projection_with_registry_removes_returned_never_custom_attribute(
     let user = User::builder()
         .id("usr_123")
         .user_name("sebas@example.com")
-        .extension(
+        .try_extension(
             urn,
             serde_json::json!({
                 "internalNote": "do not return"
             }),
         )?
-        .build()?;
+        .build();
     let projection = Projection::from_query(Some(&format!("{urn}:internalNote,userName")), None)?;
     let projected = projection.apply_to_user_with_registry(&user, &registry)?;
 
@@ -511,7 +511,7 @@ fn typed_group_projection_with_registry_removes_returned_never_custom_attribute(
     let mut group = Group::builder()
         .id("grp_123")
         .display_name("Engineering")
-        .build()?;
+        .build();
     group.schemas.push(urn.to_owned());
     group.extensions.insert(
         urn.to_owned(),

@@ -1,5 +1,7 @@
 //! HTTP status code wrapper for SCIM errors.
 
+use super::scim_error::ScimError;
+
 /// HTTP status associated with a SCIM response.
 #[derive(Debug, Clone, Copy, Eq, PartialEq, Hash)]
 pub struct ScimStatus(u16);
@@ -18,16 +20,38 @@ impl ScimStatus {
     /// 500 Internal Server Error.
     pub const INTERNAL_SERVER_ERROR: Self = Self(500);
 
-    /// Creates a status from a code.
-    #[must_use]
-    pub const fn from_u16(value: u16) -> Self {
+    pub(crate) const fn new_unchecked(value: u16) -> Self {
         Self(value)
+    }
+
+    /// Creates a SCIM error status from a numeric status code.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when `value` is not in the HTTP error status range
+    /// `400..=599`.
+    pub fn try_from_u16(value: u16) -> Result<Self, ScimError> {
+        if (400..=599).contains(&value) {
+            Ok(Self::new_unchecked(value))
+        } else {
+            Err(ScimError::invalid_value(format!(
+                "SCIM error status must be in range 400..=599: {value}"
+            )))
+        }
     }
 
     /// Returns the numeric status code.
     #[must_use]
     pub const fn as_u16(self) -> u16 {
         self.0
+    }
+}
+
+impl TryFrom<u16> for ScimStatus {
+    type Error = ScimError;
+
+    fn try_from(value: u16) -> Result<Self, Self::Error> {
+        Self::try_from_u16(value)
     }
 }
 

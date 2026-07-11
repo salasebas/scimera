@@ -1,7 +1,7 @@
 //! Schema-driven validation entrypoints.
 
 use crate::v2::{
-    group,
+    enterprise_user, group,
     schema::{AttributeType, Mutability, Returned, Schema, SchemaAttribute},
     user, ETag, Group, SchemaRegistry, ScimError, User, CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA,
 };
@@ -13,8 +13,6 @@ pub enum ValidationMode {
     Lax,
     /// Enforce standard required fields and registered schemas.
     Strict,
-    /// Use a compatibility profile.
-    Compatibility(crate::v2::CompatibilityProfile),
 }
 
 /// Boundary-specific resource validation context.
@@ -68,6 +66,11 @@ impl<'a> Validator<'a> {
             ));
         }
         user::validation::validate_user(value, matches!(self.mode, ValidationMode::Strict))?;
+        if matches!(self.mode, ValidationMode::Strict) {
+            if let Some(enterprise_user) = value.enterprise_user() {
+                enterprise_user::validation::validate_enterprise_user(enterprise_user)?;
+            }
+        }
         if value.extensions.contains_key(ENTERPRISE_USER_SCHEMA) {
             return Err(ScimError::invalid_value(
                 "EnterpriseUser extension must use User.enterprise_user",

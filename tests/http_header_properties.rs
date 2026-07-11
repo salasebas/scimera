@@ -4,7 +4,7 @@ use proptest::prelude::*;
 use proptest::test_runner::TestCaseError;
 use scim_rs::v2::http::{
     evaluate_conditional_headers, validate_scim_accept, validate_scim_json_content_type,
-    ScimAsyncPreference,
+    ScimAsyncPreference, ScimHttpMethod,
 };
 
 fn ows() -> impl Strategy<Value = &'static str> {
@@ -61,8 +61,8 @@ proptest! {
 
     #[test]
     fn conditional_etag_lists_accept_valid_strong_and_weak_tags(header in conditional_header_list()) {
-        evaluate_conditional_headers(Some(&header), None, None).map_err(to_test_error)?;
-        evaluate_conditional_headers(None, Some(&header), None).map_err(to_test_error)?;
+        evaluate_conditional_headers(ScimHttpMethod::Get, Some(&header), None, None).map_err(to_test_error)?;
+        evaluate_conditional_headers(ScimHttpMethod::Get, None, Some(&header), None).map_err(to_test_error)?;
     }
 
     #[test]
@@ -97,11 +97,11 @@ fn conditional_headers_reject_control_characters() {
         "W/\"v1\"\n",
     ] {
         assert!(
-            evaluate_conditional_headers(Some(value), None, None).is_err(),
+            evaluate_conditional_headers(ScimHttpMethod::Get, Some(value), None, None).is_err(),
             "{value:?} should be rejected"
         );
         assert!(
-            evaluate_conditional_headers(None, Some(value), None).is_err(),
+            evaluate_conditional_headers(ScimHttpMethod::Get, None, Some(value), None).is_err(),
             "{value:?} should be rejected"
         );
     }

@@ -119,14 +119,12 @@ impl ListQuery {
 
     /// Returns a projection built from query attributes.
     pub fn projection(&self) -> Result<Projection, ScimError> {
-        Projection::from_query(
-            (!self.attributes.is_empty())
-                .then(|| self.attributes.join(","))
-                .as_deref(),
-            (!self.excluded_attributes.is_empty())
-                .then(|| self.excluded_attributes.join(","))
-                .as_deref(),
-        )
+        self.projection_with_limits(ScimLimits::default())
+    }
+
+    /// Returns a projection built from query attributes using explicit limits.
+    pub fn projection_with_limits(&self, limits: ScimLimits) -> Result<Projection, ScimError> {
+        projection_from_lists(&self.attributes, &self.excluded_attributes, limits)
     }
 
     /// Validates projection controls using strict SCIM request semantics.
@@ -261,14 +259,12 @@ impl TolerantListQuery {
 
     /// Returns a projection built from query attributes.
     pub fn projection(&self) -> Result<Projection, ScimError> {
-        Projection::from_query(
-            (!self.attributes.is_empty())
-                .then(|| self.attributes.join(","))
-                .as_deref(),
-            (!self.excluded_attributes.is_empty())
-                .then(|| self.excluded_attributes.join(","))
-                .as_deref(),
-        )
+        self.projection_with_limits(ScimLimits::default())
+    }
+
+    /// Returns a projection built from query attributes using explicit limits.
+    pub fn projection_with_limits(&self, limits: ScimLimits) -> Result<Projection, ScimError> {
+        projection_from_lists(&self.attributes, &self.excluded_attributes, limits)
     }
 
     /// Validates projection controls using strict SCIM request semantics.
@@ -320,6 +316,21 @@ fn parse_path_list(value: &str, limits: ScimLimits) -> Result<Vec<String>, ScimE
         paths.push(item.to_owned());
     }
     Ok(paths)
+}
+
+fn projection_from_lists(
+    attributes: &[String],
+    excluded_attributes: &[String],
+    limits: ScimLimits,
+) -> Result<Projection, ScimError> {
+    let attributes = (!attributes.is_empty()).then(|| attributes.join(","));
+    let excluded_attributes =
+        (!excluded_attributes.is_empty()).then(|| excluded_attributes.join(","));
+    Projection::from_query_with_limits(
+        attributes.as_deref(),
+        excluded_attributes.as_deref(),
+        limits,
+    )
 }
 
 fn parse_sort_order(value: &str) -> Result<SortOrder, ScimError> {

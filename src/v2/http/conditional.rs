@@ -1,5 +1,7 @@
 //! Conditional request helpers for ETag-based SCIM operations.
 
+use super::request::ScimHttpMethod;
+
 use crate::v2::{ETag, ScimError};
 
 /// Decision produced by evaluating HTTP conditional request headers.
@@ -30,6 +32,7 @@ impl ConditionalRequestDecision {
 /// Adapters pass header values as strings. This helper does not read HTTP
 /// requests directly and does not execute updates or deletes.
 pub fn evaluate_conditional_headers(
+    method: ScimHttpMethod,
     if_match: Option<&str>,
     if_none_match: Option<&str>,
     current: Option<&ETag>,
@@ -44,11 +47,21 @@ pub fn evaluate_conditional_headers(
     if let Some(value) = if_none_match {
         let tags = parse_conditional_tags(value)?;
         if tags.iter().any(|tag| tag.matches_if_none_match(current)) {
-            return Ok(ConditionalRequestDecision::NotModified);
+            return Ok(if_none_match_decision(method));
         }
     }
 
     Ok(ConditionalRequestDecision::Proceed)
+}
+
+const fn if_none_match_decision(method: ScimHttpMethod) -> ConditionalRequestDecision {
+    match method {
+        ScimHttpMethod::Get | ScimHttpMethod::Head => ConditionalRequestDecision::NotModified,
+        ScimHttpMethod::Post
+        | ScimHttpMethod::Put
+        | ScimHttpMethod::Patch
+        | ScimHttpMethod::Delete => ConditionalRequestDecision::PreconditionFailed,
+    }
 }
 
 #[derive(Debug, Clone, Eq, PartialEq)]

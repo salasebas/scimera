@@ -26,8 +26,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     assert_eq!(response.content_type, scim_rs::v2::SCIM_JSON_CONTENT_TYPE);
 
     let current = ETag::strong("v1")?;
-    let decision = evaluate_conditional_headers(Some(r#""v1""#), None, Some(&current))
-        .unwrap_or(ConditionalRequestDecision::PreconditionFailed);
+    let decision =
+        evaluate_conditional_headers(ScimHttpMethod::Get, Some(r#""v1""#), None, Some(&current))
+            .unwrap_or(ConditionalRequestDecision::PreconditionFailed);
     assert_eq!(decision, ConditionalRequestDecision::Proceed);
 
     let conflict =

@@ -132,14 +132,12 @@ impl SearchRequest {
 
     /// Returns a projection built from SearchRequest attributes.
     pub fn projection(&self) -> Result<Projection, ScimError> {
-        Projection::from_query(
-            (!self.attributes.is_empty())
-                .then(|| self.attributes.join(","))
-                .as_deref(),
-            (!self.excluded_attributes.is_empty())
-                .then(|| self.excluded_attributes.join(","))
-                .as_deref(),
-        )
+        self.projection_with_limits(ScimLimits::default())
+    }
+
+    /// Returns a projection built from SearchRequest attributes using explicit limits.
+    pub fn projection_with_limits(&self, limits: ScimLimits) -> Result<Projection, ScimError> {
+        projection_from_lists(&self.attributes, &self.excluded_attributes, limits)
     }
 
     /// Returns a parsed sort directive when `sortBy` is present.
@@ -298,14 +296,12 @@ impl TolerantSearchRequest {
 
     /// Returns a projection built from SearchRequest attributes.
     pub fn projection(&self) -> Result<Projection, ScimError> {
-        Projection::from_query(
-            (!self.attributes.is_empty())
-                .then(|| self.attributes.join(","))
-                .as_deref(),
-            (!self.excluded_attributes.is_empty())
-                .then(|| self.excluded_attributes.join(","))
-                .as_deref(),
-        )
+        self.projection_with_limits(ScimLimits::default())
+    }
+
+    /// Returns a projection built from SearchRequest attributes using explicit limits.
+    pub fn projection_with_limits(&self, limits: ScimLimits) -> Result<Projection, ScimError> {
+        projection_from_lists(&self.attributes, &self.excluded_attributes, limits)
     }
 
     /// Returns a parsed sort directive when `sortBy` is present.
@@ -394,6 +390,21 @@ impl TryFrom<TolerantSearchRequest> for SearchRequest {
 
 fn default_search_request_schemas() -> Vec<String> {
     vec![SEARCH_REQUEST_SCHEMA.to_owned()]
+}
+
+fn projection_from_lists(
+    attributes: &[String],
+    excluded_attributes: &[String],
+    limits: ScimLimits,
+) -> Result<Projection, ScimError> {
+    let attributes = (!attributes.is_empty()).then(|| attributes.join(","));
+    let excluded_attributes =
+        (!excluded_attributes.is_empty()).then(|| excluded_attributes.join(","));
+    Projection::from_query_with_limits(
+        attributes.as_deref(),
+        excluded_attributes.as_deref(),
+        limits,
+    )
 }
 
 fn validate_pagination_fields(

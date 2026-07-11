@@ -3,7 +3,7 @@
 use scim_rs::v2::{
     http::{
         evaluate_conditional_headers, scim_json_content_type, ConditionalRequestDecision,
-        ScimHttpResponse,
+        ScimHttpMethod, ScimHttpResponse,
     },
     ETag,
 };
@@ -12,7 +12,8 @@ use serde_json::json;
 #[test]
 fn if_match_with_strong_current_etag_allows_request() -> Result<(), Box<dyn std::error::Error>> {
     let current = ETag::strong("v1")?;
-    let decision = evaluate_conditional_headers(Some(r#""v1""#), None, Some(&current))?;
+    let decision =
+        evaluate_conditional_headers(ScimHttpMethod::Get, Some(r#""v1""#), None, Some(&current))?;
 
     assert_eq!(decision, ConditionalRequestDecision::Proceed);
     assert_eq!(decision.status(), None);
@@ -22,7 +23,8 @@ fn if_match_with_strong_current_etag_allows_request() -> Result<(), Box<dyn std:
 #[test]
 fn if_match_weak_etag_fails_precondition() -> Result<(), Box<dyn std::error::Error>> {
     let current = ETag::weak("v1")?;
-    let decision = evaluate_conditional_headers(Some(r#"W/"v1""#), None, Some(&current))?;
+    let decision =
+        evaluate_conditional_headers(ScimHttpMethod::Get, Some(r#"W/"v1""#), None, Some(&current))?;
 
     assert_eq!(decision, ConditionalRequestDecision::PreconditionFailed);
     assert_eq!(
@@ -36,7 +38,8 @@ fn if_match_weak_etag_fails_precondition() -> Result<(), Box<dyn std::error::Err
 fn weak_if_match_with_same_opaque_value_fails_precondition(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let current = ETag::strong("v1")?;
-    let decision = evaluate_conditional_headers(Some(r#"W/"v1""#), None, Some(&current))?;
+    let decision =
+        evaluate_conditional_headers(ScimHttpMethod::Get, Some(r#"W/"v1""#), None, Some(&current))?;
 
     assert_eq!(decision, ConditionalRequestDecision::PreconditionFailed);
     assert_eq!(
@@ -49,7 +52,8 @@ fn weak_if_match_with_same_opaque_value_fails_precondition(
 #[test]
 fn if_match_mismatch_fails_precondition() -> Result<(), Box<dyn std::error::Error>> {
     let current = ETag::weak("v2")?;
-    let decision = evaluate_conditional_headers(Some(r#"W/"v1""#), None, Some(&current))?;
+    let decision =
+        evaluate_conditional_headers(ScimHttpMethod::Get, Some(r#"W/"v1""#), None, Some(&current))?;
 
     assert_eq!(decision, ConditionalRequestDecision::PreconditionFailed);
     assert_eq!(
@@ -64,11 +68,11 @@ fn if_match_wildcard_requires_existing_resource() -> Result<(), Box<dyn std::err
     let current = ETag::strong("v1")?;
 
     assert_eq!(
-        evaluate_conditional_headers(Some("*"), None, Some(&current))?,
+        evaluate_conditional_headers(ScimHttpMethod::Get, Some("*"), None, Some(&current))?,
         ConditionalRequestDecision::Proceed
     );
     assert_eq!(
-        evaluate_conditional_headers(Some("*"), None, None)?,
+        evaluate_conditional_headers(ScimHttpMethod::Get, Some("*"), None, None)?,
         ConditionalRequestDecision::PreconditionFailed
     );
     Ok(())
@@ -78,7 +82,12 @@ fn if_match_wildcard_requires_existing_resource() -> Result<(), Box<dyn std::err
 fn if_none_match_with_current_etag_returns_not_modified() -> Result<(), Box<dyn std::error::Error>>
 {
     let current = ETag::weak("v1")?;
-    let decision = evaluate_conditional_headers(None, Some(r#""other", W/"v1""#), Some(&current))?;
+    let decision = evaluate_conditional_headers(
+        ScimHttpMethod::Get,
+        None,
+        Some(r#""other", W/"v1""#),
+        Some(&current),
+    )?;
 
     assert_eq!(decision, ConditionalRequestDecision::NotModified);
     assert_eq!(decision.status(), Some(http::StatusCode::NOT_MODIFIED));
@@ -88,7 +97,8 @@ fn if_none_match_with_current_etag_returns_not_modified() -> Result<(), Box<dyn 
 #[test]
 fn if_none_match_uses_weak_etag_comparison() -> Result<(), Box<dyn std::error::Error>> {
     let current = ETag::strong("v1")?;
-    let decision = evaluate_conditional_headers(None, Some(r#"W/"v1""#), Some(&current))?;
+    let decision =
+        evaluate_conditional_headers(ScimHttpMethod::Get, None, Some(r#"W/"v1""#), Some(&current))?;
 
     assert_eq!(decision, ConditionalRequestDecision::NotModified);
     assert_eq!(decision.status(), Some(http::StatusCode::NOT_MODIFIED));
@@ -96,9 +106,44 @@ fn if_none_match_uses_weak_etag_comparison() -> Result<(), Box<dyn std::error::E
 }
 
 #[test]
+fn if_none_match_matching_head_returns_not_modified() -> Result<(), Box<dyn std::error::Error>> {
+    let current = ETag::strong("v1")?;
+    let decision =
+        evaluate_conditional_headers(ScimHttpMethod::Head, None, Some(r#""v1""#), Some(&current))?;
+
+    assert_eq!(decision, ConditionalRequestDecision::NotModified);
+    Ok(())
+}
+
+#[test]
+fn if_none_match_matching_mutation_methods_fail_precondition(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let current = ETag::strong("v1")?;
+
+    for method in [
+        ScimHttpMethod::Post,
+        ScimHttpMethod::Put,
+        ScimHttpMethod::Patch,
+        ScimHttpMethod::Delete,
+    ] {
+        assert_eq!(
+            evaluate_conditional_headers(method, None, Some(r#""v1""#), Some(&current))?,
+            ConditionalRequestDecision::PreconditionFailed,
+            "{method:?}"
+        );
+    }
+    Ok(())
+}
+
+#[test]
 fn malformed_conditional_header_is_rejected() -> Result<(), Box<dyn std::error::Error>> {
     let current = ETag::weak("v1")?;
-    let result = evaluate_conditional_headers(Some("not-an-etag"), None, Some(&current));
+    let result = evaluate_conditional_headers(
+        ScimHttpMethod::Get,
+        Some("not-an-etag"),
+        None,
+        Some(&current),
+    );
 
     assert!(result.is_err());
     Ok(())
@@ -116,11 +161,13 @@ fn conditional_headers_reject_control_characters() -> Result<(), Box<dyn std::er
         "W/\"v1\"\n",
     ] {
         assert!(
-            evaluate_conditional_headers(Some(value), None, Some(&current)).is_err(),
+            evaluate_conditional_headers(ScimHttpMethod::Get, Some(value), None, Some(&current))
+                .is_err(),
             "{value:?} should be rejected"
         );
         assert!(
-            evaluate_conditional_headers(None, Some(value), Some(&current)).is_err(),
+            evaluate_conditional_headers(ScimHttpMethod::Get, None, Some(value), Some(&current))
+                .is_err(),
             "{value:?} should be rejected"
         );
     }

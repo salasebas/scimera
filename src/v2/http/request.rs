@@ -7,6 +7,8 @@ use crate::v2::{ListQuery, ScimError, ScimLimits};
 pub enum ScimHttpMethod {
     /// GET.
     Get,
+    /// HEAD.
+    Head,
     /// POST.
     Post,
     /// PUT.
@@ -187,7 +189,9 @@ pub fn validate_scim_accept(value: &str) -> Result<(), ScimError> {
         .split(',')
         .map(str::trim)
         .filter(|value| !value.is_empty())
-        .any(accept_item_allows_scim_json)
+        .try_fold(false, |accepted, value| {
+            accept_item_allows_scim_json(value).map(|item_accepted| accepted || item_accepted)
+        })?
     {
         return Ok(());
     }
@@ -196,10 +200,44 @@ pub fn validate_scim_accept(value: &str) -> Result<(), ScimError> {
     )))
 }
 
-fn accept_item_allows_scim_json(value: &str) -> bool {
-    let media_type = value.split(';').next().unwrap_or_default().trim();
+fn accept_item_allows_scim_json(value: &str) -> Result<bool, ScimError> {
+    let mut parts = value.split(';');
+    let media_type = parts.next().unwrap_or_default().trim();
+    let mut q = 1.0_f32;
+
+    for parameter in parts {
+        let parameter = parameter.trim();
+        if parameter.is_empty() {
+            continue;
+        }
+        let Some((name, value)) = parameter.split_once('=') else {
+            continue;
+        };
+        if name.trim().eq_ignore_ascii_case("q") {
+            q = parse_accept_q(value.trim())?;
+        }
+    }
+
+    Ok(q > 0.0 && media_type_allows_scim_json(media_type))
+}
+
+fn parse_accept_q(value: &str) -> Result<f32, ScimError> {
+    let q = value
+        .parse::<f32>()
+        .map_err(|_| ScimError::invalid_value(format!("invalid Accept q value: {value}")))?;
+    if (0.0..=1.0).contains(&q) {
+        Ok(q)
+    } else {
+        Err(ScimError::invalid_value(format!(
+            "invalid Accept q value: {value}"
+        )))
+    }
+}
+
+fn media_type_allows_scim_json(media_type: &str) -> bool {
     media_type.eq_ignore_ascii_case(crate::v2::SCIM_JSON_CONTENT_TYPE)
         || media_type.eq_ignore_ascii_case("application/json")
+        || media_type.eq_ignore_ascii_case("application/*")
         || media_type == "*/*"
 }
 

@@ -126,6 +126,7 @@ fn rejects_invalid_path_and_query_shapes() {
 fn validates_request_content_type_by_method() -> Result<(), Box<dyn std::error::Error>> {
     validate_request_content_type(ScimHttpMethod::Get, None)?;
     validate_request_content_type(ScimHttpMethod::Get, Some("application/scim+json"))?;
+    validate_request_content_type(ScimHttpMethod::Head, None)?;
     validate_request_content_type(
         ScimHttpMethod::Post,
         Some("application/scim+json; charset=utf-8"),
@@ -151,7 +152,14 @@ fn validates_scim_json_content_type_parameters() {
 fn validates_accept_header_compatibility() {
     assert!(validate_scim_accept("application/scim+json").is_ok());
     assert!(validate_scim_accept("application/json; q=0.5").is_ok());
+    assert!(validate_scim_accept("application/*; q=0.5").is_ok());
     assert!(validate_scim_accept("text/plain, */*").is_ok());
+    assert!(validate_scim_accept("application/json; charset=utf-8; q=0.5").is_ok());
+    assert!(validate_scim_accept("application/json; q=0.5; charset=utf-8").is_ok());
+    assert!(validate_scim_accept("application/scim+json; q=0").is_err());
+    assert!(validate_scim_accept("application/json; q=0, text/plain; q=1").is_err());
+    assert!(validate_scim_accept("application/scim+json; q=soon").is_err());
+    assert!(validate_scim_accept("application/scim+json; q=1.5").is_err());
     assert!(validate_scim_accept("text/plain").is_err());
 }
 

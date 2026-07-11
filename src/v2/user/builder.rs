@@ -81,8 +81,8 @@ impl UserBuilder {
         self
     }
 
-    /// Adds an arbitrary extension object.
-    pub fn extension(
+    /// Tries to add an arbitrary extension object.
+    pub fn try_extension(
         mut self,
         urn: impl Into<String>,
         value: serde_json::Value,
@@ -92,7 +92,8 @@ impl UserBuilder {
     }
 
     /// Builds the user.
-    pub fn build(self) -> Result<User, ScimError> {
-        Ok(self.user)
+    #[must_use]
+    pub fn build(self) -> User {
+        self.user
     }
 }

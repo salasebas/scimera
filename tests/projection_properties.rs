@@ -1,6 +1,6 @@
 use proptest::prelude::*;
 use proptest::test_runner::TestCaseError;
-use scim_rs::v2::{ListQuery, Projection, ScimLimits, ScimType};
+use scim_rs::v2::{ListQuery, Projection, ScimLimits, ScimPath, ScimType};
 
 fn projection_path() -> impl Strategy<Value = &'static str> {
     prop_oneof![
@@ -86,6 +86,31 @@ fn projection_enforces_default_path_limit() -> Result<(), Box<dyn std::error::Er
 }
 
 #[test]
+fn projection_with_limits_enforces_configured_path_limit() -> Result<(), Box<dyn std::error::Error>>
+{
+    let limits = ScimLimits {
+        max_projection_paths: 1,
+        ..ScimLimits::default()
+    };
+    let error = Projection::from_query_with_limits(Some("userName,emails"), None, limits)
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected configured projection path limit error"))?;
+
+    assert_eq!(error.scim_type(), Some(ScimType::TooMany));
+    Ok(())
+}
+
+#[test]
+fn projection_rejects_invalid_attribute_path() -> Result<(), Box<dyn std::error::Error>> {
+    let error = Projection::from_query(Some("name.family.given"), None)
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected invalid projection path error"))?;
+
+    assert_eq!(error.scim_type(), Some(ScimType::InvalidPath));
+    Ok(())
+}
+
+#[test]
 fn list_query_enforces_configured_projection_path_limit() -> Result<(), Box<dyn std::error::Error>>
 {
     let limits = ScimLimits {
@@ -109,6 +134,40 @@ fn strict_projection_rejects_non_empty_attributes_and_excluded_attributes(
         .ok_or_else(|| std::io::Error::other("expected strict projection error"))?;
 
     assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
+    Ok(())
+}
+
+#[test]
+fn strict_projection_with_limits_rejects_non_empty_both_lists(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let error = Projection::from_query_strict_with_limits(
+        Some(" userName "),
+        Some(" emails.value "),
+        ScimLimits::default(),
+    )
+    .err()
+    .ok_or_else(|| std::io::Error::other("expected strict projection error"))?;
+
+    assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
+    Ok(())
+}
+
+#[test]
+fn scim_path_from_str_accepts_valid_path() -> Result<(), Box<dyn std::error::Error>> {
+    let path = "emails.value".parse::<ScimPath>()?;
+
+    assert_eq!(path.as_str(), "emails.value");
+    Ok(())
+}
+
+#[test]
+fn scim_path_from_str_rejects_invalid_path() -> Result<(), Box<dyn std::error::Error>> {
+    let error = "emails.value.type"
+        .parse::<ScimPath>()
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected invalid SCIM path error"))?;
+
+    assert_eq!(error.scim_type(), Some(ScimType::InvalidPath));
     Ok(())
 }
 

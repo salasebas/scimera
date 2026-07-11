@@ -17,7 +17,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         ]
     });
 
-    let request: BulkRequest = serde_json::from_value(body)?;
+    let request = BulkRequest::from_json_value(body)?;
     let plan = BulkPlanner::new(request)
         .max_operations(100)
         .resolve_dependencies()?;

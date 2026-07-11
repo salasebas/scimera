@@ -49,8 +49,19 @@ impl GroupBuilder {
         self
     }
 
+    /// Tries to add an arbitrary extension object.
+    pub fn try_extension(
+        mut self,
+        urn: impl Into<String>,
+        value: serde_json::Value,
+    ) -> Result<Self, ScimError> {
+        self.group.set_extension(urn, value)?;
+        Ok(self)
+    }
+
     /// Builds the group.
-    pub fn build(self) -> Result<Group, ScimError> {
-        Ok(self.group)
+    #[must_use]
+    pub fn build(self) -> Group {
+        self.group
     }
 }

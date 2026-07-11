@@ -42,18 +42,39 @@ pub struct SecurityEventClaims {
 }
 
 impl SecurityEventClaims {
-    /// Parses decoded event claims from a JSON string.
+    /// Parses and validates decoded event claims from a JSON string.
     pub fn from_json_str(input: &str) -> Result<Self, ScimError> {
+        let claims = Self::from_json_str_raw(input)?;
+        claims.validate()?;
+        Ok(claims)
+    }
+
+    /// Parses and validates decoded event claims from JSON bytes.
+    pub fn from_json_slice(input: &[u8]) -> Result<Self, ScimError> {
+        let claims = Self::from_json_slice_raw(input)?;
+        claims.validate()?;
+        Ok(claims)
+    }
+
+    /// Parses and validates decoded event claims from a JSON value.
+    pub fn from_json_value(value: Value) -> Result<Self, ScimError> {
+        let claims = Self::from_json_value_raw(value)?;
+        claims.validate()?;
+        Ok(claims)
+    }
+
+    /// Parses decoded event claims from a JSON string without validation.
+    pub fn from_json_str_raw(input: &str) -> Result<Self, ScimError> {
         crate::v2::resource::json::from_json_str(input)
     }
 
-    /// Parses decoded event claims from JSON bytes.
-    pub fn from_json_slice(input: &[u8]) -> Result<Self, ScimError> {
+    /// Parses decoded event claims from JSON bytes without validation.
+    pub fn from_json_slice_raw(input: &[u8]) -> Result<Self, ScimError> {
         crate::v2::resource::json::from_json_slice(input)
     }
 
-    /// Parses decoded event claims from a JSON value.
-    pub fn from_json_value(value: Value) -> Result<Self, ScimError> {
+    /// Parses decoded event claims from a JSON value without validation.
+    pub fn from_json_value_raw(value: Value) -> Result<Self, ScimError> {
         crate::v2::resource::json::from_json_value(value)
     }
 
@@ -239,7 +260,7 @@ impl<'de> Deserialize<'de> for SecurityEventMap {
         let mut events = BTreeMap::new();
         for (uri, value) in raw {
             let payload =
-                SecurityEventPayload::from_uri_value(&uri, value).map_err(D::Error::custom)?;
+                SecurityEventPayload::from_uri_value_raw(&uri, value).map_err(D::Error::custom)?;
             events.insert(uri, payload);
         }
         Ok(Self(events))
@@ -278,8 +299,15 @@ pub enum SecurityEventPayload {
 }
 
 impl SecurityEventPayload {
-    /// Decodes an event payload from an event URI and JSON payload.
+    /// Decodes and validates an event payload from an event URI and JSON payload.
     pub fn from_uri_value(uri: &str, value: Value) -> Result<Self, ScimError> {
+        let payload = Self::from_uri_value_raw(uri, value)?;
+        payload.validate_for_uri(uri)?;
+        Ok(payload)
+    }
+
+    /// Decodes an event payload from an event URI and JSON payload without validation.
+    pub fn from_uri_value_raw(uri: &str, value: Value) -> Result<Self, ScimError> {
         match uri {
             SCIM_EVENT_URI_FEED_ADD => decode_payload(value).map(Self::FeedAdd),
             SCIM_EVENT_URI_FEED_REMOVE => decode_payload(value).map(Self::FeedRemove),

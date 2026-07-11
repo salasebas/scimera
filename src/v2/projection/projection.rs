@@ -1,6 +1,6 @@
 //! Projection API.
 
-use crate::v2::ScimError;
+use crate::v2::{ScimError, ScimLimits};
 
 /// Parsed SCIM projection request.
 #[derive(Debug, Clone, Default, Eq, PartialEq)]
@@ -10,19 +10,28 @@ pub struct Projection {
 }
 
 impl Projection {
-    /// Parses projection query values.
+    /// Parses projection query values with default protocol limits.
     pub fn from_query(
         attributes: Option<&str>,
         excluded_attributes: Option<&str>,
     ) -> Result<Self, ScimError> {
-        crate::v2::projection::parser::parse_projection(
+        Self::from_query_with_limits(
             attributes,
             excluded_attributes,
             crate::v2::ScimLimits::default(),
         )
     }
 
-    /// Parses projection query values and rejects ambiguous SCIM requests.
+    /// Parses projection query values with explicit protocol limits.
+    pub fn from_query_with_limits(
+        attributes: Option<&str>,
+        excluded_attributes: Option<&str>,
+        limits: ScimLimits,
+    ) -> Result<Self, ScimError> {
+        crate::v2::projection::parser::parse_projection(attributes, excluded_attributes, limits)
+    }
+
+    /// Parses projection query values with default limits and rejects ambiguous SCIM requests.
     ///
     /// RFC 7644 defines `attributes` and `excludedAttributes` as separate
     /// projection controls. This strict constructor fails closed when both
@@ -32,11 +41,20 @@ impl Projection {
         attributes: Option<&str>,
         excluded_attributes: Option<&str>,
     ) -> Result<Self, ScimError> {
-        let projection = crate::v2::projection::parser::parse_projection(
+        Self::from_query_strict_with_limits(
             attributes,
             excluded_attributes,
             crate::v2::ScimLimits::default(),
-        )?;
+        )
+    }
+
+    /// Parses projection query values with explicit limits and rejects ambiguous SCIM requests.
+    pub fn from_query_strict_with_limits(
+        attributes: Option<&str>,
+        excluded_attributes: Option<&str>,
+        limits: ScimLimits,
+    ) -> Result<Self, ScimError> {
+        let projection = Self::from_query_with_limits(attributes, excluded_attributes, limits)?;
         crate::v2::projection::parser::validate_strict_projection_lists(
             &projection.attributes,
             &projection.excluded_attributes,

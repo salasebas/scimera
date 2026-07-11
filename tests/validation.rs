@@ -1,8 +1,9 @@
+use scim_rs::v2::enterprise_user::Manager;
 use scim_rs::v2::{
     canonical_email_identity, is_usable_email_address,
     schema::{Mutability, Returned},
-    validate_email_identity, AttributeType, Group, Meta, ResourceOperation, ResourceType,
-    ResourceTypeExtension, Schema, SchemaAttribute, SchemaRegistry, ScimType, User, ValidationMode,
+    validate_email_identity, AttributeType, EnterpriseUser, Group, Meta, ResourceOperation,
+    ResourceType, Schema, SchemaAttribute, SchemaRegistry, ScimType, User, ValidationMode,
     CORE_GROUP_SCHEMA, CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA, RESOURCE_TYPE_SCHEMA,
 };
 
@@ -21,23 +22,9 @@ fn user_resource_with(
     Ok(resource)
 }
 
-fn allow_user_extension(
-    registry: &mut SchemaRegistry,
-    schema: impl Into<String>,
-    required: bool,
-) -> Result<(), Box<dyn std::error::Error>> {
-    let mut resource_type = ResourceType::user();
-    resource_type.schema_extensions.push(ResourceTypeExtension {
-        schema: schema.into(),
-        required,
-    });
-    registry.register_resource_type(resource_type)?;
-    Ok(())
-}
-
 #[test]
 fn strict_validation_requires_user_name() -> Result<(), Box<dyn std::error::Error>> {
-    let user = User::builder().active(true).build()?;
+    let user = User::builder().active(true).build();
     let result = SchemaRegistry::scim_v2()
         .validator()
         .mode(ValidationMode::Strict)
@@ -65,7 +52,7 @@ fn validates_primary_uniqueness() -> Result<(), Box<dyn std::error::Error>> {
 
 #[test]
 fn registry_validation_shortcut_accepts_valid_user() -> Result<(), Box<dyn std::error::Error>> {
-    let user = User::builder().user_name("sebas@example.com").build()?;
+    let user = User::builder().user_name("sebas@example.com").build();
     SchemaRegistry::scim_v2().validate_user(&user)?;
     Ok(())
 }
@@ -314,7 +301,7 @@ fn strict_generic_validation_accepts_user_with_enterprise_extension(
 #[test]
 fn typed_user_validation_rejects_raw_enterprise_extension_map(
 ) -> Result<(), Box<dyn std::error::Error>> {
-    let mut user = User::builder().user_name("sebas@example.com").build()?;
+    let mut user = User::builder().user_name("sebas@example.com").build();
     user.schemas.push(ENTERPRISE_USER_SCHEMA.to_owned());
     user.extensions.insert(
         ENTERPRISE_USER_SCHEMA.to_owned(),
@@ -330,6 +317,33 @@ fn typed_user_validation_rejects_raw_enterprise_extension_map(
 
     assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
     assert!(error.detail().contains("User.enterprise_user"));
+    Ok(())
+}
+
+#[test]
+fn strict_typed_user_validation_calls_enterprise_user_validator(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let user = User::builder()
+        .user_name("sebas@example.com")
+        .enterprise_user(
+            EnterpriseUser::builder()
+                .manager(Manager {
+                    value: Some(String::new()),
+                    ..Manager::default()
+                })
+                .build(),
+        )
+        .build();
+
+    let error = SchemaRegistry::scim_v2()
+        .validator()
+        .mode(ValidationMode::Strict)
+        .validate_user(&user)
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected EnterpriseUser validation error"))?;
+
+    assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
+    assert!(error.detail().contains("EnterpriseUser.manager.value"));
     Ok(())
 }
 
@@ -466,13 +480,14 @@ fn strict_generic_validation_validates_listed_custom_extension_schema(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let mut registry = SchemaRegistry::scim_v2();
     let urn = "urn:example:params:scim:schemas:extension:billing:2.0:User";
-    registry.register_extension(
+    registry.register_extension_for_resource(
+        CORE_USER_SCHEMA,
         Schema::builder(urn)
             .attribute("plan", AttributeType::String)
             .attribute("seats", AttributeType::Integer)
             .build()?,
+        false,
     )?;
-    allow_user_extension(&mut registry, urn, false)?;
 
     let resource = serde_json::json!({
         "schemas": [
@@ -766,7 +781,7 @@ fn structural_validation_rejects_invalid_meta_version() -> Result<(), Box<dyn st
 
 #[test]
 fn typed_user_validation_rejects_invalid_meta_version() -> Result<(), Box<dyn std::error::Error>> {
-    let mut user = User::builder().user_name("sebas@example.com").build()?;
+    let mut user = User::builder().user_name("sebas@example.com").build();
     user.meta = Some(Meta::user().version("not-an-etag"));
 
     let error = SchemaRegistry::scim_v2()
@@ -782,7 +797,7 @@ fn typed_user_validation_rejects_invalid_meta_version() -> Result<(), Box<dyn st
 
 #[test]
 fn typed_group_validation_rejects_invalid_meta_version() -> Result<(), Box<dyn std::error::Error>> {
-    let mut group = Group::builder().display_name("Admins").build()?;
+    let mut group = Group::builder().display_name("Admins").build();
     group.meta = Some(Meta::group().version("not-an-etag"));
 
     let error = SchemaRegistry::scim_v2()
@@ -822,7 +837,7 @@ fn email_identity_prefers_primary_then_first_then_user_name(
         "first@example.com".to_owned()
     );
 
-    let fallback_user_name = User::builder().user_name("USERNAME@EXAMPLE.COM").build()?;
+    let fallback_user_name = User::builder().user_name("USERNAME@EXAMPLE.COM").build();
     assert_eq!(
         canonical_email_identity(&fallback_user_name)?,
         "username@example.com".to_owned()
@@ -848,7 +863,7 @@ fn email_identity_policy_rejects_invalid_email_values() -> Result<(), Box<dyn st
 #[test]
 fn normal_scim_validation_does_not_require_email_identity() -> Result<(), Box<dyn std::error::Error>>
 {
-    let user = User::builder().user_name("non-email-user-name").build()?;
+    let user = User::builder().user_name("non-email-user-name").build();
 
     SchemaRegistry::scim_v2().validate_user(&user)?;
     assert!(validate_email_identity(&user).is_err());

@@ -64,7 +64,7 @@ fn parse_rejects_space_in_opaque_value() {
 
 #[test]
 fn hashes_weak_etag() -> Result<(), Box<dyn std::error::Error>> {
-    let user = User::builder().user_name("sebas@example.com").build()?;
+    let user = User::builder().user_name("sebas@example.com").build();
     let etag = ETag::weak_sha256(&user)?;
 
     assert!(etag.is_weak());
