@@ -15,6 +15,7 @@ let raw_body = r#"{
     "schemas": ["urn:ietf:params:scim:api:messages:2.0:BulkRequest"],
     "Operations": [{
         "method": "POST",
+        "bulkId": "ada",
         "path": "/Users",
         "data": {"userName": "ada@example.com"}
     }]
@@ -28,12 +29,15 @@ let plan = BulkPlanner::new(request)
 
 ## Primary entry points
 
-- `BulkRequest::from_json_*` is the strict message boundary and requires the
-  Bulk request schema. `from_json_str_with_limits` and
-  `from_json_slice_with_limits` enforce payload bytes before deserialization.
-- `from_json_*_tolerant` accepts a missing message schema only through an
-  explicitly named tolerant API; its limits-aware string and slice helpers
-  enforce the same payload-byte boundary.
+- `BulkRequest::from_json_str` and `from_json_slice` are strict message
+  boundaries and apply `ScimLimits::default()` to payload bytes before
+  deserialization. Their `*_with_limits` variants apply caller-supplied limits.
+- `from_json_str_tolerant` and `from_json_slice_tolerant` accept a missing
+  message schema only through explicitly named tolerant APIs. They apply the
+  same default payload bound, while their `*_with_limits` variants apply
+  caller-supplied limits.
+- `from_json_value` and `from_json_value_tolerant` cannot measure the original
+  encoded body and therefore do not apply a payload-byte limit.
 - `validate_with_limits` checks protocol invariants and the operation-count
   limit. It cannot measure the original transport body.
 - `BulkPlanner` resolves dependency order and exposes `BulkPlan`, dependencies,
@@ -53,6 +57,18 @@ parsers, or by supplying an externally measured body length to `BulkPlanner`.
 batch, authorize individual operations, persist changes, retry work, queue
 asynchronous tasks, or provide transaction isolation. Adapters execute planned
 operations and retain the resulting per-operation responses.
+
+Operation-count and payload-byte limit failures are HTTP 413 errors without a
+`scimType`; they are not SCIM `tooMany` errors. Diagnostic errors retain the
+observed and configured bounds, but wire detail identifies only the configured
+Bulk limit kind. Request-validation, duplicate-ID, unknown-reference, and cycle
+diagnostics use zero-based operation indices and never expose `bulkId` values.
+
+Bulk responses are adapter-owned output. Malformed response methods, statuses,
+versions, response counts, or response ordering map to a safe HTTP 500 response
+without `scimType`. The diagnostic source and zero-based response index remain
+available in the Rust error chain, while raw response values remain out of wire
+detail.
 
 ## Related docs
 

@@ -73,6 +73,7 @@ class InventoryRow:
     current_item: str
     kind: str
     feature_set: str
+    feature_gates: tuple[str, ...]
     signature_or_fields: str
     evidence: str
     current_convention: str
@@ -284,6 +285,35 @@ def render_function_signature(name: str, function: dict[str, Any]) -> str:
     return rendered
 
 
+def render_variant_signature(rustdoc: Rustdoc, item: dict[str, Any]) -> str:
+    name = item.get("name") or "<variant>"
+    kind = rustdoc.inner(item).get("kind")
+    if kind == "plain":
+        return name
+    if isinstance(kind, dict) and "tuple" in kind:
+        fields = []
+        for field_id in kind["tuple"]:
+            field = rustdoc.item(field_id)
+            fields.append(render_type(rustdoc.inner(field)) if field else "_")
+        return f"{name}({', '.join(fields)})"
+    if isinstance(kind, dict) and "struct" in kind:
+        fields = []
+        struct_kind = kind["struct"]
+        field_ids = (
+            struct_kind.get("fields", [])
+            if isinstance(struct_kind, dict)
+            else struct_kind
+        )
+        for field_id in field_ids:
+            field = rustdoc.item(field_id)
+            if not field:
+                continue
+            field_name = field.get("name") or "_"
+            fields.append(f"{field_name}: {render_type(rustdoc.inner(field))}")
+        return f"{name} {{ {', '.join(fields)} }}"
+    return name
+
+
 def render_signature(rustdoc: Rustdoc, item_id: str, item: dict[str, Any]) -> str:
     kind = rustdoc.inner_kind(item)
     inner = rustdoc.inner(item)
@@ -297,7 +327,7 @@ def render_signature(rustdoc: Rustdoc, item_id: str, item: dict[str, Any]) -> st
     if kind == "enum":
         return f"pub enum {name}"
     if kind == "variant":
-        return name
+        return render_variant_signature(rustdoc, item)
     if kind == "struct_field":
         return f"{name}: {render_type(inner)}"
     if kind == "constant":
@@ -315,6 +345,26 @@ def render_signature(rustdoc: Rustdoc, item_id: str, item: dict[str, Any]) -> st
             return f"pub use {source}::*"
         return f"pub use {source}" if source.endswith(use_name) else f"pub use {source}::{use_name}"
     return kind
+
+
+FEATURE_CFG_PATTERNS = (
+    re.compile(r'name:\s*"feature",\s*value:\s*Some\("([^"]+)"\)'),
+    re.compile(r'cfg\s*\(\s*feature\s*=\s*"([^"]+)"\s*\)'),
+)
+
+
+def item_feature_gates(item: dict[str, Any] | None) -> set[str]:
+    if not item:
+        return set()
+    attrs = " ".join(
+        attr.get("other", "") if isinstance(attr, dict) else str(attr)
+        for attr in item.get("attrs", [])
+    )
+    return {
+        match.group(1)
+        for pattern in FEATURE_CFG_PATTERNS
+        for match in pattern.finditer(attrs)
+    }
 
 
 def evidence(item: dict[str, Any], item_id: str) -> str:
@@ -373,12 +423,13 @@ def current_convention(current_item: str, kind: str, signature: str) -> str:
     return "public API item"
 
 
-def apply_override(row: dict[str, str], overrides: dict[str, dict[str, str]]) -> InventoryRow:
+def apply_override(row: dict[str, Any], overrides: dict[str, dict[str, str]]) -> InventoryRow:
     override = overrides.get(row["Current item"])
     return InventoryRow(
         current_item=row["Current item"],
         kind=row["Kind"],
         feature_set=row["Feature set"],
+        feature_gates=row["Feature gates"],
         signature_or_fields=row["Signature or fields"],
         evidence=row["Evidence"],
         current_convention=row["Current convention"],
@@ -391,14 +442,28 @@ def apply_override(row: dict[str, str], overrides: dict[str, dict[str, str]]) ->
 def collect_inventory(
     rustdoc: Rustdoc, feature_set: str, overrides: dict[str, dict[str, str]]
 ) -> list[InventoryRow]:
-    raw_rows: dict[tuple[str, str], dict[str, str]] = {}
+    raw_rows: dict[tuple[str, str], dict[str, Any]] = {}
 
-    def add_row(current_item: str, item_id: str, item: dict[str, Any], kind: str) -> None:
+    def add_row(
+        current_item: str,
+        item_id: str,
+        item: dict[str, Any],
+        kind: str,
+        *feature_sources: dict[str, Any],
+    ) -> None:
         signature = render_signature(rustdoc, item_id, item)
+        feature_gates = item_feature_gates(item)
+        parent_id = rustdoc.parent_by_child.get(item_id)
+        while parent_id:
+            feature_gates.update(item_feature_gates(rustdoc.item(parent_id)))
+            parent_id = rustdoc.parent_by_child.get(parent_id)
+        for source in feature_sources:
+            feature_gates.update(item_feature_gates(source))
         raw_rows[(current_item, kind)] = {
             "Current item": current_item,
             "Kind": kind,
             "Feature set": feature_set,
+            "Feature gates": tuple(sorted(feature_gates)),
             "Signature or fields": signature,
             "Evidence": evidence(item, item_id),
             "Current convention": current_convention(current_item, kind, signature),
@@ -474,7 +539,8 @@ def collect_inventory(
             else:
                 current_item = "::".join([*type_path, child["name"]])
                 kind = classify_kind(rustdoc, child, is_impl_item=True)
-            add_row(current_item, str(child_id), child, kind)
+            type_item = rustdoc.item(type_id)
+            add_row(current_item, str(child_id), child, kind, impl_item, type_item or {})
 
     for use_id, use_item in rustdoc.index.items():
         if rustdoc.inner_kind(use_item) != "use" or use_item.get("visibility") != "public":
@@ -517,7 +583,10 @@ def filename_for_namespace(namespace: str) -> str:
 def feature_gate_for(row: InventoryRow, namespace: str) -> str | None:
     if row.current_item in JSON_SCHEMA_ITEMS:
         return "json-schema"
-    return NAMESPACE_SPECS[namespace].feature_gate if namespace != "facade" else None
+    gates = set(row.feature_gates)
+    if namespace != "facade" and NAMESPACE_SPECS[namespace].feature_gate:
+        gates.add(NAMESPACE_SPECS[namespace].feature_gate)
+    return ", ".join(sorted(gates)) or None
 
 
 def heading_for_group(row: InventoryRow) -> str:

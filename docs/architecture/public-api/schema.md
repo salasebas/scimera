@@ -290,6 +290,7 @@ fn contains(canonical_values: &[String], value: &str) -> bool
 - Kind: `module`
 - Source: `src/v2/schema/json_schema.rs:1`
 - Feature set: `all-features`
+- Feature gate: `json-schema`
 - Convention: public module namespace
 
 ```rust
@@ -301,6 +302,7 @@ pub mod json_schema;
 - Kind: `constant`
 - Source: `src/v2/schema/json_schema.rs:11`
 - Feature set: `all-features`
+- Feature gate: `json-schema`
 - Convention: public API item
 
 ```rust
@@ -312,6 +314,7 @@ pub const JSON_SCHEMA_DIALECT: &str
 - Kind: `function`
 - Source: `src/v2/schema/json_schema.rs:15`
 - Feature set: `all-features`
+- Feature gate: `json-schema`
 - Convention: public API item
 
 ```rust
@@ -365,7 +368,7 @@ pub mod registry;
 ### `scim_rs::v2::schema::registry::SchemaRegistry`
 
 - Kind: `struct`
-- Source: `src/v2/schema/registry.rs:17`
+- Source: `src/v2/schema/registry.rs:18`
 - Feature set: `all-features`
 - Convention: public API item
 
@@ -376,48 +379,48 @@ pub struct SchemaRegistry
 #### Methods
 
 - `fn attribute_for_path(&self, resource_schemas: &[String], path: &ScimPath) -> Option<&SchemaAttribute>`
-  source: `src/v2/schema/registry.rs:255`; feature set: `all-features`; convention: public API item.
+  source: `src/v2/schema/registry.rs:265`; feature set: `all-features`; convention: public API item.
 - `fn contains(&self, urn: &str) -> bool`
-  source: `src/v2/schema/registry.rs:159`; feature set: `all-features`; convention: public API item.
+  source: `src/v2/schema/registry.rs:169`; feature set: `all-features`; convention: public API item.
 - `fn get(&self, urn: &str) -> Option<&Schema>`
-  source: `src/v2/schema/registry.rs:213`; feature set: `all-features`; convention: public API item.
+  source: `src/v2/schema/registry.rs:223`; feature set: `all-features`; convention: public API item.
 - `fn json_schema_for(&self, urn: &str) -> Option<serde_json::Value>`
-  source: `src/v2/schema/registry.rs:242`; feature set: `all-features`; convention: public API item.
+  source: `src/v2/schema/registry.rs:252`; feature set: `all-features`; convention: public API item; feature gate: `json-schema`.
 - `fn register_extension(&mut self, schema: Schema) -> Result<(), ScimError>`
-  source: `src/v2/schema/registry.rs:69`; feature set: `all-features`; convention: fallible public API; migration: `keep`.
+  source: `src/v2/schema/registry.rs:70`; feature set: `all-features`; convention: fallible public API; migration: `keep`.
   Target: schema-only registration; prefer register_extension_for_resource when strict validation should accept the extension on a resource type.
   Note: Plan 013 added SchemaRegistry::register_extension_for_resource for schema plus ResourceType applicability.
 - `fn register_extension_for_resource(&mut self, core_schema: &str, schema: Schema, required: bool) -> Result<(), ScimError>`
-  source: `src/v2/schema/registry.rs:78`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/schema/registry.rs:79`; feature set: `all-features`; convention: fallible public API.
 - `fn register_resource_type(&mut self, resource_type: ResourceType) -> Result<(), ScimError>`
-  source: `src/v2/schema/registry.rs:124`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/schema/registry.rs:129`; feature set: `all-features`; convention: fallible public API.
 - `fn register_schema(&mut self, schema: Schema) -> Result<(), ScimError>`
-  source: `src/v2/schema/registry.rs:115`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/schema/registry.rs:117`; feature set: `all-features`; convention: fallible public API.
 - `fn resource_type_for_schema(&self, schema: &str) -> Option<&ResourceType>`
-  source: `src/v2/schema/registry.rs:224`; feature set: `all-features`; convention: public API item.
+  source: `src/v2/schema/registry.rs:234`; feature set: `all-features`; convention: public API item.
 - `fn resource_types(&self) -> impl Iterator`
-  source: `src/v2/schema/registry.rs:229`; feature set: `all-features`; convention: public API item.
+  source: `src/v2/schema/registry.rs:239`; feature set: `all-features`; convention: public API item.
 - `fn schemas(&self) -> impl Iterator`
-  source: `src/v2/schema/registry.rs:218`; feature set: `all-features`; convention: public API item.
+  source: `src/v2/schema/registry.rs:228`; feature set: `all-features`; convention: public API item.
 - `fn schemas_json_schema_bundle(&self) -> serde_json::Value`
-  source: `src/v2/schema/registry.rs:249`; feature set: `all-features`; convention: public API item.
+  source: `src/v2/schema/registry.rs:259`; feature set: `all-features`; convention: public API item; feature gate: `json-schema`.
 - `fn schemas_list_response(&self) -> crate::v2::search::ListResponse<Schema>`
-  source: `src/v2/schema/registry.rs:235`; feature set: `all-features`; convention: public API item.
+  source: `src/v2/schema/registry.rs:245`; feature set: `all-features`; convention: public API item.
 - `fn validate_group(&self, group: &crate::v2::Group) -> Result<(), ScimError>`
-  source: `src/v2/schema/registry.rs:59`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/schema/registry.rs:60`; feature set: `all-features`; convention: fallible public API.
 - `fn validate_resource(&self, resource: &serde_json::Value) -> Result<(), ScimError>`
-  source: `src/v2/schema/registry.rs:64`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/schema/registry.rs:65`; feature set: `all-features`; convention: fallible public API.
 - `fn validate_user(&self, user: &crate::v2::User) -> Result<(), ScimError>`
-  source: `src/v2/schema/registry.rs:54`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/schema/registry.rs:55`; feature set: `all-features`; convention: fallible public API.
 - `fn validator(&self) -> Validator<'_>`
-  source: `src/v2/schema/registry.rs:49`; feature set: `all-features`; convention: public API item.
+  source: `src/v2/schema/registry.rs:50`; feature set: `all-features`; convention: public API item.
 
 #### Associated functions
 
 - `fn new() -> Self`
-  source: `src/v2/schema/registry.rs:25`; feature set: `all-features`; convention: constructor.
+  source: `src/v2/schema/registry.rs:26`; feature set: `all-features`; convention: constructor.
 - `fn scim_v2() -> Self`
-  source: `src/v2/schema/registry.rs:34`; feature set: `all-features`; convention: public API item.
+  source: `src/v2/schema/registry.rs:35`; feature set: `all-features`; convention: public API item.
 
 ### `scim_rs::v2::schema::resource_type`
 
@@ -927,7 +930,7 @@ pub mod validation;
 ### `scim_rs::v2::schema::validation::ResourceOperation`
 
 - Kind: `enum`
-- Source: `src/v2/schema/validation.rs:20`
+- Source: `src/v2/schema/validation.rs:42`
 - Feature set: `all-features`
 - Convention: public API item
 
@@ -938,18 +941,18 @@ pub enum ResourceOperation
 #### Variants
 
 - `CreateRequest`
-  source: `src/v2/schema/validation.rs:22`; feature set: `all-features`; convention: enum variant.
+  source: `src/v2/schema/validation.rs:44`; feature set: `all-features`; convention: enum variant.
 - `PatchResult`
-  source: `src/v2/schema/validation.rs:26`; feature set: `all-features`; convention: enum variant.
+  source: `src/v2/schema/validation.rs:48`; feature set: `all-features`; convention: enum variant.
 - `ReplaceRequest`
-  source: `src/v2/schema/validation.rs:24`; feature set: `all-features`; convention: enum variant.
+  source: `src/v2/schema/validation.rs:46`; feature set: `all-features`; convention: enum variant.
 - `Response`
-  source: `src/v2/schema/validation.rs:28`; feature set: `all-features`; convention: enum variant.
+  source: `src/v2/schema/validation.rs:50`; feature set: `all-features`; convention: enum variant.
 
 ### `scim_rs::v2::schema::validation::ValidationMode`
 
 - Kind: `enum`
-- Source: `src/v2/schema/validation.rs:11`
+- Source: `src/v2/schema/validation.rs:33`
 - Feature set: `all-features`
 - Convention: public API item
 
@@ -960,14 +963,14 @@ pub enum ValidationMode
 #### Variants
 
 - `Lax`
-  source: `src/v2/schema/validation.rs:13`; feature set: `all-features`; convention: enum variant.
+  source: `src/v2/schema/validation.rs:35`; feature set: `all-features`; convention: enum variant.
 - `Strict`
-  source: `src/v2/schema/validation.rs:15`; feature set: `all-features`; convention: enum variant.
+  source: `src/v2/schema/validation.rs:37`; feature set: `all-features`; convention: enum variant.
 
 ### `scim_rs::v2::schema::validation::Validator`
 
 - Kind: `struct`
-- Source: `src/v2/schema/validation.rs:33`
+- Source: `src/v2/schema/validation.rs:55`
 - Feature set: `all-features`
 - Convention: public API item
 
@@ -978,21 +981,21 @@ pub struct Validator
 #### Methods
 
 - `fn mode(self, mode: ValidationMode) -> Self`
-  source: `src/v2/schema/validation.rs:50`; feature set: `all-features`; convention: public API item.
+  source: `src/v2/schema/validation.rs:72`; feature set: `all-features`; convention: public API item.
 - `fn validate_group(&self, value: &Group) -> Result<(), ScimError>`
-  source: `src/v2/schema/validation.rs:110`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/schema/validation.rs:142`; feature set: `all-features`; convention: fallible public API.
 - `fn validate_group_for_operation(&self, value: &Group, operation: ResourceOperation) -> Result<(), ScimError>`
-  source: `src/v2/schema/validation.rs:129`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/schema/validation.rs:165`; feature set: `all-features`; convention: fallible public API.
 - `fn validate_resource(&self, value: &serde_json::Value) -> Result<(), ScimError>`
-  source: `src/v2/schema/validation.rs:141`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/schema/validation.rs:182`; feature set: `all-features`; convention: fallible public API.
 - `fn validate_resource_for_operation(&self, value: &serde_json::Value, operation: ResourceOperation) -> Result<(), ScimError>`
-  source: `src/v2/schema/validation.rs:236`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/schema/validation.rs:291`; feature set: `all-features`; convention: fallible public API.
 - `fn validate_user(&self, value: &User) -> Result<(), ScimError>`
-  source: `src/v2/schema/validation.rs:56`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/schema/validation.rs:78`; feature set: `all-features`; convention: fallible public API.
 - `fn validate_user_for_operation(&self, value: &User, operation: ResourceOperation) -> Result<(), ScimError>`
-  source: `src/v2/schema/validation.rs:97`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/schema/validation.rs:124`; feature set: `all-features`; convention: fallible public API.
 
 #### Associated functions
 
 - `fn new(registry: &SchemaRegistry) -> Self`
-  source: `src/v2/schema/validation.rs:41`; feature set: `all-features`; convention: constructor.
+  source: `src/v2/schema/validation.rs:63`; feature set: `all-features`; convention: constructor.

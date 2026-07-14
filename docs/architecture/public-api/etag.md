@@ -59,7 +59,7 @@ pub struct ETag
 - `const fn strength(&self) -> ETagStrength`
   source: `src/v2/etag/mod.rs:58`; feature set: `all-features`; convention: public API item.
 - `fn to_header_value(&self) -> Result<http::HeaderValue, ScimError>`
-  source: `src/v2/etag/mod.rs:76`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/etag/mod.rs:76`; feature set: `all-features`; convention: fallible public API; feature gate: `http`.
 - `fn value(&self) -> &str`
   source: `src/v2/etag/mod.rs:64`; feature set: `all-features`; convention: public API item.
 

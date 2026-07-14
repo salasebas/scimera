@@ -27,7 +27,7 @@ pub mod security_event;
 ### `scim_rs::v2::security_event::EmptyEventPayload`
 
 - Kind: `struct`
-- Source: `src/v2/security_event/mod.rs:445`
+- Source: `src/v2/security_event/mod.rs:505`
 - Feature set: `all-features`
 - Convention: public API item
 
@@ -38,12 +38,12 @@ pub struct EmptyEventPayload
 #### Fields
 
 - `extra: std::collections::BTreeMap<String, serde_json::Value>`
-  source: `src/v2/security_event/mod.rs:448`; feature set: `all-features`; convention: public DTO field.
+  source: `src/v2/security_event/mod.rs:508`; feature set: `all-features`; convention: public DTO field.
 
 ### `scim_rs::v2::security_event::ProvisioningEventPayload`
 
 - Kind: `struct`
-- Source: `src/v2/security_event/mod.rs:466`
+- Source: `src/v2/security_event/mod.rs:524`
 - Feature set: `all-features`
 - Convention: public API item
 
@@ -54,25 +54,25 @@ pub struct ProvisioningEventPayload
 #### Fields
 
 - `attributes: Option<Vec<String>>`
-  source: `src/v2/security_event/mod.rs:475`; feature set: `all-features`; convention: public DTO field.
+  source: `src/v2/security_event/mod.rs:533`; feature set: `all-features`; convention: public DTO field.
 - `data: Option<serde_json::Value>`
-  source: `src/v2/security_event/mod.rs:472`; feature set: `all-features`; convention: public DTO field.
+  source: `src/v2/security_event/mod.rs:530`; feature set: `all-features`; convention: public DTO field.
 - `extra: std::collections::BTreeMap<String, serde_json::Value>`
-  source: `src/v2/security_event/mod.rs:478`; feature set: `all-features`; convention: public DTO field.
+  source: `src/v2/security_event/mod.rs:536`; feature set: `all-features`; convention: public DTO field.
 - `version: Option<String>`
-  source: `src/v2/security_event/mod.rs:469`; feature set: `all-features`; convention: public DTO field.
+  source: `src/v2/security_event/mod.rs:527`; feature set: `all-features`; convention: public DTO field.
 
 #### Methods
 
 - `fn validate_full(&self) -> Result<(), ScimError>`
-  source: `src/v2/security_event/mod.rs:483`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/security_event/mod.rs:541`; feature set: `all-features`; convention: fallible public API.
 - `fn validate_notice(&self) -> Result<(), ScimError>`
-  source: `src/v2/security_event/mod.rs:501`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/security_event/mod.rs:553`; feature set: `all-features`; convention: fallible public API.
 
 ### `scim_rs::v2::security_event::ScimSubjectId`
 
 - Kind: `struct`
-- Source: `src/v2/security_event/mod.rs:147`
+- Source: `src/v2/security_event/mod.rs:199`
 - Feature set: `all-features`
 - Convention: public API item
 
@@ -83,25 +83,25 @@ pub struct ScimSubjectId
 #### Fields
 
 - `attributes: std::collections::BTreeMap<String, serde_json::Value>`
-  source: `src/v2/security_event/mod.rs:160`; feature set: `all-features`; convention: public DTO field.
+  source: `src/v2/security_event/mod.rs:212`; feature set: `all-features`; convention: public DTO field.
 - `external_id: Option<String>`
-  source: `src/v2/security_event/mod.rs:154`; feature set: `all-features`; convention: public DTO field.
+  source: `src/v2/security_event/mod.rs:206`; feature set: `all-features`; convention: public DTO field.
 - `format: String`
-  source: `src/v2/security_event/mod.rs:149`; feature set: `all-features`; convention: public DTO field.
+  source: `src/v2/security_event/mod.rs:201`; feature set: `all-features`; convention: public DTO field.
 - `id: Option<String>`
-  source: `src/v2/security_event/mod.rs:157`; feature set: `all-features`; convention: public DTO field.
+  source: `src/v2/security_event/mod.rs:209`; feature set: `all-features`; convention: public DTO field.
 - `uri: String`
-  source: `src/v2/security_event/mod.rs:151`; feature set: `all-features`; convention: public DTO field.
+  source: `src/v2/security_event/mod.rs:203`; feature set: `all-features`; convention: public DTO field.
 
 #### Methods
 
 - `fn validate(&self) -> Result<(), ScimError>`
-  source: `src/v2/security_event/mod.rs:165`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/security_event/mod.rs:217`; feature set: `all-features`; convention: fallible public API.
 
 ### `scim_rs::v2::security_event::SecurityEventAudience`
 
 - Kind: `enum`
-- Source: `src/v2/security_event/mod.rs:120`
+- Source: `src/v2/security_event/mod.rs:172`
 - Feature set: `all-features`
 - Convention: public API item
 
@@ -111,20 +111,20 @@ pub enum SecurityEventAudience
 
 #### Variants
 
-- `Multiple`
-  source: `src/v2/security_event/mod.rs:124`; feature set: `all-features`; convention: enum variant.
-- `Single`
-  source: `src/v2/security_event/mod.rs:122`; feature set: `all-features`; convention: enum variant.
+- `Multiple(Vec<String>)`
+  source: `src/v2/security_event/mod.rs:176`; feature set: `all-features`; convention: enum variant.
+- `Single(String)`
+  source: `src/v2/security_event/mod.rs:174`; feature set: `all-features`; convention: enum variant.
 
 #### Methods
 
 - `fn validate(&self) -> Result<(), ScimError>`
-  source: `src/v2/security_event/mod.rs:129`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/security_event/mod.rs:181`; feature set: `all-features`; convention: fallible public API.
 
 ### `scim_rs::v2::security_event::SecurityEventClaims`
 
 - Kind: `struct`
-- Source: `src/v2/security_event/mod.rs:22`
+- Source: `src/v2/security_event/mod.rs:27`
 - Feature set: `all-features`
 - Convention: public API item
 
@@ -135,52 +135,52 @@ pub struct SecurityEventClaims
 #### Fields
 
 - `aud: SecurityEventAudience`
-  source: `src/v2/security_event/mod.rs:30`; feature set: `all-features`; convention: public DTO field.
+  source: `src/v2/security_event/mod.rs:35`; feature set: `all-features`; convention: public DTO field.
 - `events: SecurityEventMap`
-  source: `src/v2/security_event/mod.rs:38`; feature set: `all-features`; convention: public DTO field.
+  source: `src/v2/security_event/mod.rs:43`; feature set: `all-features`; convention: public DTO field.
 - `extra: std::collections::BTreeMap<String, serde_json::Value>`
-  source: `src/v2/security_event/mod.rs:41`; feature set: `all-features`; convention: public DTO field.
+  source: `src/v2/security_event/mod.rs:46`; feature set: `all-features`; convention: public DTO field.
 - `iat: u64`
-  source: `src/v2/security_event/mod.rs:26`; feature set: `all-features`; convention: public DTO field.
+  source: `src/v2/security_event/mod.rs:31`; feature set: `all-features`; convention: public DTO field.
 - `iss: String`
-  source: `src/v2/security_event/mod.rs:28`; feature set: `all-features`; convention: public DTO field.
-- `jti: String`
-  source: `src/v2/security_event/mod.rs:24`; feature set: `all-features`; convention: public DTO field.
-- `sub_id: ScimSubjectId`
   source: `src/v2/security_event/mod.rs:33`; feature set: `all-features`; convention: public DTO field.
+- `jti: String`
+  source: `src/v2/security_event/mod.rs:29`; feature set: `all-features`; convention: public DTO field.
+- `sub_id: ScimSubjectId`
+  source: `src/v2/security_event/mod.rs:38`; feature set: `all-features`; convention: public DTO field.
 - `txn: Option<String>`
-  source: `src/v2/security_event/mod.rs:36`; feature set: `all-features`; convention: public DTO field.
+  source: `src/v2/security_event/mod.rs:41`; feature set: `all-features`; convention: public DTO field.
 
 #### Methods
 
 - `fn to_json_string(&self) -> Result<String, ScimError>`
-  source: `src/v2/security_event/mod.rs:82`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/security_event/mod.rs:107`; feature set: `all-features`; convention: fallible public API.
 - `fn to_json_value(&self) -> Result<Value, ScimError>`
-  source: `src/v2/security_event/mod.rs:87`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/security_event/mod.rs:112`; feature set: `all-features`; convention: fallible public API.
 - `fn validate(&self) -> Result<(), ScimError>`
-  source: `src/v2/security_event/mod.rs:92`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/security_event/mod.rs:117`; feature set: `all-features`; convention: fallible public API.
 
 #### Associated functions
 
 - `fn from_json_slice(input: &[u8]) -> Result<Self, ScimError>`
-  source: `src/v2/security_event/mod.rs:53`; feature set: `all-features`; convention: serde boundary helper.
+  source: `src/v2/security_event/mod.rs:58`; feature set: `all-features`; convention: serde boundary helper.
 - `fn from_json_slice_raw(input: &[u8]) -> Result<Self, ScimError>`
-  source: `src/v2/security_event/mod.rs:72`; feature set: `all-features`; convention: serde boundary helper.
+  source: `src/v2/security_event/mod.rs:86`; feature set: `all-features`; convention: serde boundary helper.
 - `fn from_json_str(input: &str) -> Result<Self, ScimError>`
-  source: `src/v2/security_event/mod.rs:46`; feature set: `all-features`; convention: serde boundary helper.
+  source: `src/v2/security_event/mod.rs:51`; feature set: `all-features`; convention: serde boundary helper.
 - `fn from_json_str_raw(input: &str) -> Result<Self, ScimError>`
-  source: `src/v2/security_event/mod.rs:67`; feature set: `all-features`; convention: serde boundary helper.
+  source: `src/v2/security_event/mod.rs:76`; feature set: `all-features`; convention: serde boundary helper.
 - `fn from_json_value(value: Value) -> Result<Self, ScimError>`
-  source: `src/v2/security_event/mod.rs:60`; feature set: `all-features`; convention: serde boundary helper; migration: `keep`.
+  source: `src/v2/security_event/mod.rs:65`; feature set: `all-features`; convention: serde boundary helper; migration: `keep`.
   Target: validated parse helper; raw parse is available through from_json_value_raw.
   Note: Plan 015 made security event claim parsing fail closed by default.
 - `fn from_json_value_raw(value: Value) -> Result<Self, ScimError>`
-  source: `src/v2/security_event/mod.rs:77`; feature set: `all-features`; convention: serde boundary helper.
+  source: `src/v2/security_event/mod.rs:96`; feature set: `all-features`; convention: serde boundary helper.
 
 ### `scim_rs::v2::security_event::SecurityEventMap`
 
 - Kind: `struct`
-- Source: `src/v2/security_event/mod.rs:182`
+- Source: `src/v2/security_event/mod.rs:234`
 - Feature set: `all-features`
 - Convention: public API item
 
@@ -191,29 +191,29 @@ pub struct SecurityEventMap
 #### Methods
 
 - `fn get(&self, uri: &str) -> Option<&SecurityEventPayload>`
-  source: `src/v2/security_event/mod.rs:198`; feature set: `all-features`; convention: public API item.
+  source: `src/v2/security_event/mod.rs:259`; feature set: `all-features`; convention: public API item.
 - `fn insert(&mut self, uri: impl Into<String>, payload: SecurityEventPayload)`
-  source: `src/v2/security_event/mod.rs:192`; feature set: `all-features`; convention: public API item.
+  source: `src/v2/security_event/mod.rs:253`; feature set: `all-features`; convention: public API item.
 - `fn into_inner(self) -> BTreeMap<String, SecurityEventPayload>`
-  source: `src/v2/security_event/mod.rs:221`; feature set: `all-features`; convention: public API item.
+  source: `src/v2/security_event/mod.rs:282`; feature set: `all-features`; convention: public API item.
 - `fn is_empty(&self) -> bool`
-  source: `src/v2/security_event/mod.rs:204`; feature set: `all-features`; convention: public API item.
+  source: `src/v2/security_event/mod.rs:265`; feature set: `all-features`; convention: public API item.
 - `fn iter(&self) -> impl Iterator`
-  source: `src/v2/security_event/mod.rs:215`; feature set: `all-features`; convention: public API item.
+  source: `src/v2/security_event/mod.rs:276`; feature set: `all-features`; convention: public API item.
 - `fn len(&self) -> usize`
-  source: `src/v2/security_event/mod.rs:210`; feature set: `all-features`; convention: public API item.
+  source: `src/v2/security_event/mod.rs:271`; feature set: `all-features`; convention: public API item.
 - `fn validate(&self) -> Result<(), ScimError>`
-  source: `src/v2/security_event/mod.rs:226`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/security_event/mod.rs:287`; feature set: `all-features`; convention: fallible public API.
 
 #### Associated functions
 
 - `const fn new() -> Self`
-  source: `src/v2/security_event/mod.rs:187`; feature set: `all-features`; convention: constructor.
+  source: `src/v2/security_event/mod.rs:248`; feature set: `all-features`; convention: constructor.
 
 ### `scim_rs::v2::security_event::SecurityEventPayload`
 
 - Kind: `enum`
-- Source: `src/v2/security_event/mod.rs:272`
+- Source: `src/v2/security_event/mod.rs:327`
 - Feature set: `all-features`
 - Convention: public API item
 
@@ -223,47 +223,47 @@ pub enum SecurityEventPayload
 
 #### Variants
 
-- `AsyncResponse`
-  source: `src/v2/security_event/mod.rs:296`; feature set: `all-features`; convention: enum variant.
-- `FeedAdd`
-  source: `src/v2/security_event/mod.rs:274`; feature set: `all-features`; convention: enum variant.
-- `FeedRemove`
-  source: `src/v2/security_event/mod.rs:276`; feature set: `all-features`; convention: enum variant.
-- `ProvisioningActivate`
-  source: `src/v2/security_event/mod.rs:292`; feature set: `all-features`; convention: enum variant.
-- `ProvisioningCreateFull`
-  source: `src/v2/security_event/mod.rs:278`; feature set: `all-features`; convention: enum variant.
-- `ProvisioningCreateNotice`
-  source: `src/v2/security_event/mod.rs:280`; feature set: `all-features`; convention: enum variant.
-- `ProvisioningDeactivate`
-  source: `src/v2/security_event/mod.rs:294`; feature set: `all-features`; convention: enum variant.
-- `ProvisioningDelete`
-  source: `src/v2/security_event/mod.rs:290`; feature set: `all-features`; convention: enum variant.
-- `ProvisioningPatchFull`
-  source: `src/v2/security_event/mod.rs:282`; feature set: `all-features`; convention: enum variant.
-- `ProvisioningPatchNotice`
-  source: `src/v2/security_event/mod.rs:284`; feature set: `all-features`; convention: enum variant.
-- `ProvisioningPutFull`
-  source: `src/v2/security_event/mod.rs:286`; feature set: `all-features`; convention: enum variant.
-- `ProvisioningPutNotice`
-  source: `src/v2/security_event/mod.rs:288`; feature set: `all-features`; convention: enum variant.
-- `Unknown`
-  source: `src/v2/security_event/mod.rs:298`; feature set: `all-features`; convention: enum variant.
+- `AsyncResponse(Box<crate::v2::BulkOperationResponse>)`
+  source: `src/v2/security_event/mod.rs:351`; feature set: `all-features`; convention: enum variant.
+- `FeedAdd(EmptyEventPayload)`
+  source: `src/v2/security_event/mod.rs:329`; feature set: `all-features`; convention: enum variant.
+- `FeedRemove(EmptyEventPayload)`
+  source: `src/v2/security_event/mod.rs:331`; feature set: `all-features`; convention: enum variant.
+- `ProvisioningActivate(EmptyEventPayload)`
+  source: `src/v2/security_event/mod.rs:347`; feature set: `all-features`; convention: enum variant.
+- `ProvisioningCreateFull(Box<ProvisioningEventPayload>)`
+  source: `src/v2/security_event/mod.rs:333`; feature set: `all-features`; convention: enum variant.
+- `ProvisioningCreateNotice(Box<ProvisioningEventPayload>)`
+  source: `src/v2/security_event/mod.rs:335`; feature set: `all-features`; convention: enum variant.
+- `ProvisioningDeactivate(EmptyEventPayload)`
+  source: `src/v2/security_event/mod.rs:349`; feature set: `all-features`; convention: enum variant.
+- `ProvisioningDelete(EmptyEventPayload)`
+  source: `src/v2/security_event/mod.rs:345`; feature set: `all-features`; convention: enum variant.
+- `ProvisioningPatchFull(Box<ProvisioningEventPayload>)`
+  source: `src/v2/security_event/mod.rs:337`; feature set: `all-features`; convention: enum variant.
+- `ProvisioningPatchNotice(Box<ProvisioningEventPayload>)`
+  source: `src/v2/security_event/mod.rs:339`; feature set: `all-features`; convention: enum variant.
+- `ProvisioningPutFull(Box<ProvisioningEventPayload>)`
+  source: `src/v2/security_event/mod.rs:341`; feature set: `all-features`; convention: enum variant.
+- `ProvisioningPutNotice(Box<ProvisioningEventPayload>)`
+  source: `src/v2/security_event/mod.rs:343`; feature set: `all-features`; convention: enum variant.
+- `Unknown(Box<serde_json::Value>)`
+  source: `src/v2/security_event/mod.rs:353`; feature set: `all-features`; convention: enum variant.
 
 #### Methods
 
 - `const fn expected_uri(&self) -> Option<&str>`
-  source: `src/v2/security_event/mod.rs:401`; feature set: `all-features`; convention: public API item.
+  source: `src/v2/security_event/mod.rs:461`; feature set: `all-features`; convention: public API item.
 - `fn validate(&self) -> Result<(), ScimError>`
-  source: `src/v2/security_event/mod.rs:350`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/security_event/mod.rs:418`; feature set: `all-features`; convention: fallible public API.
 - `fn validate_for_uri(&self, uri: &str) -> Result<(), ScimError>`
-  source: `src/v2/security_event/mod.rs:369`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/security_event/mod.rs:437`; feature set: `all-features`; convention: fallible public API.
 
 #### Associated functions
 
 - `fn from_uri_value(uri: &str, value: Value) -> Result<Self, ScimError>`
-  source: `src/v2/security_event/mod.rs:303`; feature set: `all-features`; convention: fallible public API; migration: `keep`.
+  source: `src/v2/security_event/mod.rs:358`; feature set: `all-features`; convention: fallible public API; migration: `keep`.
   Target: validated URI-aware payload helper; raw parse is available through from_uri_value_raw.
   Note: Plan 015 made security event payload parsing validate before returning.
 - `fn from_uri_value_raw(uri: &str, value: Value) -> Result<Self, ScimError>`
-  source: `src/v2/security_event/mod.rs:310`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/security_event/mod.rs:365`; feature set: `all-features`; convention: fallible public API.

@@ -494,13 +494,13 @@ pub struct User
 #### Methods
 
 - `fn clear_enterprise_user(&mut self)`
-  source: `src/v2/user/user.rs:283`; feature set: `all-features`; convention: public API item.
+  source: `src/v2/user/user.rs:286`; feature set: `all-features`; convention: public API item.
 - `fn enterprise_user(&self) -> Option<&EnterpriseUser>`
-  source: `src/v2/user/user.rs:262`; feature set: `all-features`; convention: public API item.
+  source: `src/v2/user/user.rs:265`; feature set: `all-features`; convention: public API item.
 - `fn enterprise_user_mut(&mut self) -> Option<&mut EnterpriseUser>`
-  source: `src/v2/user/user.rs:268`; feature set: `all-features`; convention: public API item.
+  source: `src/v2/user/user.rs:271`; feature set: `all-features`; convention: public API item.
 - `fn extension(&self, urn: &str) -> Option<&serde_json::Value>`
-  source: `src/v2/user/user.rs:240`; feature set: `all-features`; convention: public API item; migration: `keep`.
+  source: `src/v2/user/user.rs:243`; feature set: `all-features`; convention: public API item; migration: `keep`.
   Target: return a custom extension container by schema URN.
   Note: Plan 012 added explicit extension access while keeping raw DTO fields public.
 - `fn external_id(&self) -> Option<&str>`
@@ -508,11 +508,11 @@ pub struct User
 - `fn id(&self) -> Option<&str>`
   source: `src/v2/user/user.rs:199`; feature set: `all-features`; convention: public API item.
 - `fn remove_extension(&mut self, urn: &str) -> Option<serde_json::Value>`
-  source: `src/v2/user/user.rs:245`; feature set: `all-features`; convention: public API item; migration: `keep`.
+  source: `src/v2/user/user.rs:248`; feature set: `all-features`; convention: public API item; migration: `keep`.
   Target: remove an extension container by schema URN.
   Note: Plan 012 added explicit extension mutation while keeping raw DTO fields public.
 - `fn set_enterprise_user(&mut self, extension: EnterpriseUser)`
-  source: `src/v2/user/user.rs:273`; feature set: `all-features`; convention: public API item.
+  source: `src/v2/user/user.rs:276`; feature set: `all-features`; convention: public API item.
 - `fn set_extension(&mut self, urn: impl Into<String>, value: serde_json::Value) -> Result<(), crate::v2::ScimError>`
   source: `src/v2/user/user.rs:216`; feature set: `all-features`; convention: fallible public API.
 - `fn to_json_string(&self) -> Result<String, crate::v2::ScimError>`
@@ -547,7 +547,7 @@ pub mod validation;
 ### `scim_rs::v2::user::validation::canonical_email_identity`
 
 - Kind: `function`
-- Source: `src/v2/user/validation.rs:119`
+- Source: `src/v2/user/validation.rs:130`
 - Feature set: `all-features`
 - Convention: fallible public API
 
@@ -558,7 +558,7 @@ fn canonical_email_identity(user: &crate::v2::User) -> Result<String, crate::v2:
 ### `scim_rs::v2::user::validation::is_usable_email_address`
 
 - Kind: `function`
-- Source: `src/v2/user/validation.rs:83`
+- Source: `src/v2/user/validation.rs:91`
 - Feature set: `all-features`
 - Convention: public API item
 
@@ -569,7 +569,7 @@ fn is_usable_email_address(value: &str) -> bool
 ### `scim_rs::v2::user::validation::validate_email_identity`
 
 - Kind: `function`
-- Source: `src/v2/user/validation.rs:146`
+- Source: `src/v2/user/validation.rs:162`
 - Feature set: `all-features`
 - Convention: fallible public API
 
@@ -580,7 +580,7 @@ fn validate_email_identity(user: &crate::v2::User) -> Result<(), crate::v2::Scim
 ### `scim_rs::v2::user::validation::validate_email_values`
 
 - Kind: `function`
-- Source: `src/v2/user/validation.rs:100`
+- Source: `src/v2/user/validation.rs:108`
 - Feature set: `all-features`
 - Convention: fallible public API
 
@@ -591,7 +591,7 @@ fn validate_email_values(user: &crate::v2::User) -> Result<(), crate::v2::ScimEr
 ### `scim_rs::v2::user::validation::validate_primary_count`
 
 - Kind: `function`
-- Source: `src/v2/user/validation.rs:6`
+- Source: `src/v2/user/validation.rs:10`
 - Feature set: `all-features`
 - Convention: fallible public API
 
@@ -602,7 +602,7 @@ fn validate_primary_count(values: impl IntoIterator, primary: impl Fn, attribute
 ### `scim_rs::v2::user::validation::validate_user`
 
 - Kind: `function`
-- Source: `src/v2/user/validation.rs:27`
+- Source: `src/v2/user/validation.rs:33`
 - Feature set: `all-features`
 - Convention: fallible public API
 

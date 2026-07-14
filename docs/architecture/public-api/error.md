@@ -15,14 +15,166 @@ The `scim_rs::v2::error` public namespace.
 
 All entries in this section use the facade re-export convention.
 
-- `scim_rs::v2::error::ErrorResponse`: `pub use error_response::ErrorResponse`
-  source: `src/v2/error/mod.rs:8`; feature set: `all-features`.
-- `scim_rs::v2::error::ScimError`: `pub use scim_error::ScimError`
-  source: `src/v2/error/mod.rs:9`; feature set: `all-features`.
-- `scim_rs::v2::error::ScimStatus`: `pub use status::ScimStatus`
+- `scim_rs::v2::error::AttributeError`: `pub use reasons::AttributeError`
   source: `src/v2/error/mod.rs:11`; feature set: `all-features`.
+- `scim_rs::v2::error::BulkError`: `pub use reasons::BulkError`
+  source: `src/v2/error/mod.rs:11`; feature set: `all-features`.
+- `scim_rs::v2::error::BulkOperationMethod`: `pub use reasons::BulkOperationMethod`
+  source: `src/v2/error/mod.rs:11`; feature set: `all-features`.
+- `scim_rs::v2::error::ETagError`: `pub use reasons::ETagError`
+  source: `src/v2/error/mod.rs:11`; feature set: `all-features`.
+- `scim_rs::v2::error::ErrorResponse`: `pub use error_response::ErrorResponse`
+  source: `src/v2/error/mod.rs:9`; feature set: `all-features`.
+- `scim_rs::v2::error::ExtensionError`: `pub use reasons::ExtensionError`
+  source: `src/v2/error/mod.rs:11`; feature set: `all-features`.
+- `scim_rs::v2::error::FilterError`: `pub use reasons::FilterError`
+  source: `src/v2/error/mod.rs:11`; feature set: `all-features`.
+- `scim_rs::v2::error::HttpError`: `pub use reasons::HttpError`
+  source: `src/v2/error/mod.rs:19`; feature set: `all-features`; feature gate: `http`.
+- `scim_rs::v2::error::HttpField`: `pub use reasons::HttpField`
+  source: `src/v2/error/mod.rs:19`; feature set: `all-features`; feature gate: `http`.
+- `scim_rs::v2::error::HttpHeader`: `pub use reasons::HttpHeader`
+  source: `src/v2/error/mod.rs:19`; feature set: `all-features`; feature gate: `http`.
+- `scim_rs::v2::error::HttpOrigin`: `pub use reasons::HttpOrigin`
+  source: `src/v2/error/mod.rs:19`; feature set: `all-features`; feature gate: `http`.
+- `scim_rs::v2::error::HttpPhase`: `pub use reasons::HttpPhase`
+  source: `src/v2/error/mod.rs:19`; feature set: `all-features`; feature gate: `http`.
+- `scim_rs::v2::error::InternalError`: `pub use reasons::InternalError`
+  source: `src/v2/error/mod.rs:12`; feature set: `all-features`.
+- `scim_rs::v2::error::JsonBoundary`: `pub use reasons::JsonBoundary`
+  source: `src/v2/error/mod.rs:12`; feature set: `all-features`.
+- `scim_rs::v2::error::JsonError`: `pub use reasons::JsonError`
+  source: `src/v2/error/mod.rs:12`; feature set: `all-features`.
+- `scim_rs::v2::error::JsonOperation`: `pub use reasons::JsonOperation`
+  source: `src/v2/error/mod.rs:12`; feature set: `all-features`.
+- `scim_rs::v2::error::JsonValueKind`: `pub use reasons::JsonValueKind`
+  source: `src/v2/error/mod.rs:12`; feature set: `all-features`.
+- `scim_rs::v2::error::MutabilityError`: `pub use reasons::MutabilityError`
+  source: `src/v2/error/mod.rs:12`; feature set: `all-features`.
+- `scim_rs::v2::error::MutabilityRule`: `pub use reasons::MutabilityRule`
+  source: `src/v2/error/mod.rs:13`; feature set: `all-features`.
+- `scim_rs::v2::error::OperationContext`: `pub use reasons::OperationContext`
+  source: `src/v2/error/mod.rs:13`; feature set: `all-features`.
+- `scim_rs::v2::error::OperationKind`: `pub use reasons::OperationKind`
+  source: `src/v2/error/mod.rs:13`; feature set: `all-features`.
+- `scim_rs::v2::error::OperationPhase`: `pub use reasons::OperationPhase`
+  source: `src/v2/error/mod.rs:13`; feature set: `all-features`.
+- `scim_rs::v2::error::PatchError`: `pub use reasons::PatchError`
+  source: `src/v2/error/mod.rs:13`; feature set: `all-features`.
+- `scim_rs::v2::error::PatchOperationKind`: `pub use reasons::PatchOperationKind`
+  source: `src/v2/error/mod.rs:14`; feature set: `all-features`.
+- `scim_rs::v2::error::PathBoundary`: `pub use reasons::PathBoundary`
+  source: `src/v2/error/mod.rs:14`; feature set: `all-features`.
+- `scim_rs::v2::error::PathError`: `pub use reasons::PathError`
+  source: `src/v2/error/mod.rs:14`; feature set: `all-features`.
+- `scim_rs::v2::error::ProjectionError`: `pub use reasons::ProjectionError`
+  source: `src/v2/error/mod.rs:14`; feature set: `all-features`.
+- `scim_rs::v2::error::ProjectionSelector`: `pub use reasons::ProjectionSelector`
+  source: `src/v2/error/mod.rs:14`; feature set: `all-features`.
+- `scim_rs::v2::error::ProtocolError`: `pub use reasons::ProtocolError`
+  source: `src/v2/error/mod.rs:15`; feature set: `all-features`.
+- `scim_rs::v2::error::ResourceError`: `pub use reasons::ResourceError`
+  source: `src/v2/error/mod.rs:15`; feature set: `all-features`.
+- `scim_rs::v2::error::SchemaError`: `pub use reasons::SchemaError`
+  source: `src/v2/error/mod.rs:15`; feature set: `all-features`.
+- `scim_rs::v2::error::SchemaSetError`: `pub use reasons::SchemaSetError`
+  source: `src/v2/error/mod.rs:15`; feature set: `all-features`.
+- `scim_rs::v2::error::ScimError`: `pub use scim_error::ScimError`
+  source: `src/v2/error/mod.rs:20`; feature set: `all-features`.
+- `scim_rs::v2::error::ScimStatus`: `pub use status::ScimStatus`
+  source: `src/v2/error/mod.rs:22`; feature set: `all-features`.
 - `scim_rs::v2::error::ScimType`: `pub use scim_type::ScimType`
-  source: `src/v2/error/mod.rs:10`; feature set: `all-features`.
+  source: `src/v2/error/mod.rs:21`; feature set: `all-features`.
+- `scim_rs::v2::error::SearchError`: `pub use reasons::SearchError`
+  source: `src/v2/error/mod.rs:15`; feature set: `all-features`.
+- `scim_rs::v2::error::SecurityEventError`: `pub use reasons::SecurityEventError`
+  source: `src/v2/error/mod.rs:15`; feature set: `all-features`.
+- `scim_rs::v2::error::SecurityEventPayloadKind`: `pub use reasons::SecurityEventPayloadKind`
+  source: `src/v2/error/mod.rs:16`; feature set: `all-features`.
+- `scim_rs::v2::error::SensitiveError`: `pub use reasons::SensitiveError`
+  source: `src/v2/error/mod.rs:16`; feature set: `all-features`.
+- `scim_rs::v2::error::SensitiveRule`: `pub use reasons::SensitiveRule`
+  source: `src/v2/error/mod.rs:16`; feature set: `all-features`.
+- `scim_rs::v2::error::ServiceError`: `pub use reasons::ServiceError`
+  source: `src/v2/error/mod.rs:16`; feature set: `all-features`.
+- `scim_rs::v2::error::UniquenessScope`: `pub use reasons::UniquenessScope`
+  source: `src/v2/error/mod.rs:16`; feature set: `all-features`.
+- `scim_rs::v2::error::reasons::AttributeError`: `pub use validation::AttributeError`
+  source: `src/v2/error/reasons/mod.rs:28`; feature set: `all-features`.
+- `scim_rs::v2::error::reasons::BulkError`: `pub use operations::BulkError`
+  source: `src/v2/error/reasons/mod.rs:18`; feature set: `all-features`.
+- `scim_rs::v2::error::reasons::BulkOperationMethod`: `pub use operations::BulkOperationMethod`
+  source: `src/v2/error/reasons/mod.rs:18`; feature set: `all-features`.
+- `scim_rs::v2::error::reasons::ETagError`: `pub use boundaries::ETagError`
+  source: `src/v2/error/reasons/mod.rs:12`; feature set: `all-features`.
+- `scim_rs::v2::error::reasons::ExtensionError`: `pub use validation::ExtensionError`
+  source: `src/v2/error/reasons/mod.rs:28`; feature set: `all-features`.
+- `scim_rs::v2::error::reasons::FilterError`: `pub use parser_request::FilterError`
+  source: `src/v2/error/reasons/mod.rs:22`; feature set: `all-features`.
+- `scim_rs::v2::error::reasons::HttpError`: `pub use boundaries::HttpError`
+  source: `src/v2/error/reasons/mod.rs:15`; feature set: `all-features`; feature gate: `http`.
+- `scim_rs::v2::error::reasons::HttpField`: `pub use boundaries::HttpField`
+  source: `src/v2/error/reasons/mod.rs:15`; feature set: `all-features`; feature gate: `http`.
+- `scim_rs::v2::error::reasons::HttpHeader`: `pub use boundaries::HttpHeader`
+  source: `src/v2/error/reasons/mod.rs:15`; feature set: `all-features`; feature gate: `http`.
+- `scim_rs::v2::error::reasons::HttpOrigin`: `pub use boundaries::HttpOrigin`
+  source: `src/v2/error/reasons/mod.rs:15`; feature set: `all-features`; feature gate: `http`.
+- `scim_rs::v2::error::reasons::HttpPhase`: `pub use boundaries::HttpPhase`
+  source: `src/v2/error/reasons/mod.rs:15`; feature set: `all-features`; feature gate: `http`.
+- `scim_rs::v2::error::reasons::InternalError`: `pub use internal::InternalError`
+  source: `src/v2/error/reasons/mod.rs:16`; feature set: `all-features`.
+- `scim_rs::v2::error::reasons::JsonBoundary`: `pub use boundaries::JsonBoundary`
+  source: `src/v2/error/reasons/mod.rs:12`; feature set: `all-features`.
+- `scim_rs::v2::error::reasons::JsonError`: `pub use boundaries::JsonError`
+  source: `src/v2/error/reasons/mod.rs:12`; feature set: `all-features`.
+- `scim_rs::v2::error::reasons::JsonOperation`: `pub use boundaries::JsonOperation`
+  source: `src/v2/error/reasons/mod.rs:12`; feature set: `all-features`.
+- `scim_rs::v2::error::reasons::JsonValueKind`: `pub use parser_request::JsonValueKind`
+  source: `src/v2/error/reasons/mod.rs:22`; feature set: `all-features`.
+- `scim_rs::v2::error::reasons::MutabilityError`: `pub use validation::MutabilityError`
+  source: `src/v2/error/reasons/mod.rs:28`; feature set: `all-features`.
+- `scim_rs::v2::error::reasons::MutabilityRule`: `pub use validation::MutabilityRule`
+  source: `src/v2/error/reasons/mod.rs:28`; feature set: `all-features`.
+- `scim_rs::v2::error::reasons::OperationContext`: `pub use operations::OperationContext`
+  source: `src/v2/error/reasons/mod.rs:18`; feature set: `all-features`.
+- `scim_rs::v2::error::reasons::OperationKind`: `pub use operations::OperationKind`
+  source: `src/v2/error/reasons/mod.rs:18`; feature set: `all-features`.
+- `scim_rs::v2::error::reasons::OperationPhase`: `pub use operations::OperationPhase`
+  source: `src/v2/error/reasons/mod.rs:18`; feature set: `all-features`.
+- `scim_rs::v2::error::reasons::PatchError`: `pub use operations::PatchError`
+  source: `src/v2/error/reasons/mod.rs:18`; feature set: `all-features`.
+- `scim_rs::v2::error::reasons::PatchOperationKind`: `pub use operations::PatchOperationKind`
+  source: `src/v2/error/reasons/mod.rs:19`; feature set: `all-features`.
+- `scim_rs::v2::error::reasons::PathBoundary`: `pub use parser_request::PathBoundary`
+  source: `src/v2/error/reasons/mod.rs:22`; feature set: `all-features`.
+- `scim_rs::v2::error::reasons::PathError`: `pub use parser_request::PathError`
+  source: `src/v2/error/reasons/mod.rs:22`; feature set: `all-features`.
+- `scim_rs::v2::error::reasons::ProjectionError`: `pub use parser_request::ProjectionError`
+  source: `src/v2/error/reasons/mod.rs:22`; feature set: `all-features`.
+- `scim_rs::v2::error::reasons::ProjectionSelector`: `pub use parser_request::ProjectionSelector`
+  source: `src/v2/error/reasons/mod.rs:22`; feature set: `all-features`.
+- `scim_rs::v2::error::reasons::ProtocolError`: `pub use protocol::ProtocolError`
+  source: `src/v2/error/reasons/mod.rs:25`; feature set: `all-features`.
+- `scim_rs::v2::error::reasons::ResourceError`: `pub use validation::ResourceError`
+  source: `src/v2/error/reasons/mod.rs:28`; feature set: `all-features`.
+- `scim_rs::v2::error::reasons::SchemaError`: `pub use validation::SchemaError`
+  source: `src/v2/error/reasons/mod.rs:28`; feature set: `all-features`.
+- `scim_rs::v2::error::reasons::SchemaSetError`: `pub use validation::SchemaSetError`
+  source: `src/v2/error/reasons/mod.rs:29`; feature set: `all-features`.
+- `scim_rs::v2::error::reasons::SearchError`: `pub use parser_request::SearchError`
+  source: `src/v2/error/reasons/mod.rs:23`; feature set: `all-features`.
+- `scim_rs::v2::error::reasons::SecurityEventError`: `pub use boundaries::SecurityEventError`
+  source: `src/v2/error/reasons/mod.rs:12`; feature set: `all-features`.
+- `scim_rs::v2::error::reasons::SecurityEventPayloadKind`: `pub use boundaries::SecurityEventPayloadKind`
+  source: `src/v2/error/reasons/mod.rs:12`; feature set: `all-features`.
+- `scim_rs::v2::error::reasons::SensitiveError`: `pub use validation::SensitiveError`
+  source: `src/v2/error/reasons/mod.rs:29`; feature set: `all-features`.
+- `scim_rs::v2::error::reasons::SensitiveRule`: `pub use validation::SensitiveRule`
+  source: `src/v2/error/reasons/mod.rs:29`; feature set: `all-features`.
+- `scim_rs::v2::error::reasons::ServiceError`: `pub use service::ServiceError`
+  source: `src/v2/error/reasons/mod.rs:26`; feature set: `all-features`.
+- `scim_rs::v2::error::reasons::UniquenessScope`: `pub use service::UniquenessScope`
+  source: `src/v2/error/reasons/mod.rs:26`; feature set: `all-features`.
 
 ## Public definitions
 
@@ -51,7 +203,7 @@ pub mod error_response;
 ### `scim_rs::v2::error::error_response::ErrorResponse`
 
 - Kind: `struct`
-- Source: `src/v2/error/error_response.rs:10`
+- Source: `src/v2/error/error_response.rs:9`
 - Feature set: `all-features`
 - Convention: public API item
 
@@ -62,37 +214,1107 @@ pub struct ErrorResponse
 #### Fields
 
 - `detail: Option<String>`
-  source: `src/v2/error/error_response.rs:20`; feature set: `all-features`; convention: public DTO field.
+  source: `src/v2/error/error_response.rs:19`; feature set: `all-features`; convention: public DTO field.
 - `schemas: Vec<String>`
-  source: `src/v2/error/error_response.rs:12`; feature set: `all-features`; convention: public DTO field.
+  source: `src/v2/error/error_response.rs:11`; feature set: `all-features`; convention: public DTO field.
 - `scim_type: Option<String>`
-  source: `src/v2/error/error_response.rs:17`; feature set: `all-features`; convention: public DTO field.
+  source: `src/v2/error/error_response.rs:16`; feature set: `all-features`; convention: public DTO field.
 - `status: String`
-  source: `src/v2/error/error_response.rs:14`; feature set: `all-features`; convention: public DTO field.
+  source: `src/v2/error/error_response.rs:13`; feature set: `all-features`; convention: public DTO field.
 
 #### Methods
 
 - `fn to_json_string(&self) -> Result<String, ScimError>`
-  source: `src/v2/error/error_response.rs:69`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/error/error_response.rs:71`; feature set: `all-features`; convention: fallible public API.
 - `fn to_json_value(&self) -> Result<serde_json::Value, ScimError>`
-  source: `src/v2/error/error_response.rs:74`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/error/error_response.rs:76`; feature set: `all-features`; convention: fallible public API.
 - `fn validate(&self) -> Result<(), ScimError>`
-  source: `src/v2/error/error_response.rs:79`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/error/error_response.rs:81`; feature set: `all-features`; convention: fallible public API.
 
 #### Associated functions
 
 - `fn from_json_slice(input: &[u8]) -> Result<Self, ScimError>`
-  source: `src/v2/error/error_response.rs:59`; feature set: `all-features`; convention: serde boundary helper.
+  source: `src/v2/error/error_response.rs:61`; feature set: `all-features`; convention: serde boundary helper.
 - `fn from_json_str(input: &str) -> Result<Self, ScimError>`
-  source: `src/v2/error/error_response.rs:54`; feature set: `all-features`; convention: serde boundary helper.
+  source: `src/v2/error/error_response.rs:56`; feature set: `all-features`; convention: serde boundary helper.
 - `fn from_json_value(value: serde_json::Value) -> Result<Self, ScimError>`
-  source: `src/v2/error/error_response.rs:64`; feature set: `all-features`; convention: serde boundary helper.
+  source: `src/v2/error/error_response.rs:66`; feature set: `all-features`; convention: serde boundary helper.
 - `fn new(status: ScimStatus, scim_type: Option<ScimType>, detail: impl Into<String>) -> Self`
-  source: `src/v2/error/error_response.rs:26`; feature set: `all-features`; convention: constructor; migration: `keep`.
+  source: `src/v2/error/error_response.rs:28`; feature set: `all-features`; convention: constructor; migration: `keep`.
   Target: takes ScimStatus; use ErrorResponse::try_new for numeric status construction.
   Note: Plan 015 made error response status construction typed.
 - `fn try_new(status: u16, scim_type: Option<ScimType>, detail: impl Into<String>) -> Result<Self, ScimError>`
-  source: `src/v2/error/error_response.rs:41`; feature set: `all-features`; convention: constructor.
+  source: `src/v2/error/error_response.rs:43`; feature set: `all-features`; convention: constructor.
+
+### `scim_rs::v2::error::reasons`
+
+- Kind: `module`
+- Source: `src/v2/error/reasons/mod.rs:1`
+- Feature set: `all-features`
+- Convention: public module namespace
+
+```rust
+pub mod reasons;
+```
+
+### `scim_rs::v2::error::reasons::boundaries::ETagError`
+
+- Kind: `enum`
+- Source: `src/v2/error/reasons/boundaries.rs:257`
+- Feature set: `all-features`
+- Convention: public API item
+- Migration decision (`keep`): public documented non-exhaustive ETag reason enum
+- Migration note: Available to callers through the scim_rs::v2::error::ETagError re-export.
+
+```rust
+pub enum ETagError
+```
+
+#### Variants
+
+- `Hash { source: serde_json::Error }`
+  source: `src/v2/error/reasons/boundaries.rs:269`; feature set: `all-features`; convention: enum variant.
+- `HeaderEmission { source: http::header::InvalidHeaderValue }`
+  source: `src/v2/error/reasons/boundaries.rs:277`; feature set: `all-features`; convention: enum variant; feature gate: `http`.
+- `InvalidOpaque`
+  source: `src/v2/error/reasons/boundaries.rs:263`; feature set: `all-features`; convention: enum variant.
+- `StrengthConstraint`
+  source: `src/v2/error/reasons/boundaries.rs:266`; feature set: `all-features`; convention: enum variant.
+- `Syntax`
+  source: `src/v2/error/reasons/boundaries.rs:260`; feature set: `all-features`; convention: enum variant.
+
+### `scim_rs::v2::error::reasons::boundaries::HttpError`
+
+- Kind: `enum`
+- Source: `src/v2/error/reasons/boundaries.rs:153`
+- Feature set: `all-features`
+- Feature gate: `http`
+- Convention: public API item
+- Migration decision (`feature-gated`): public documented non-exhaustive HTTP reason enum
+- Migration note: Available through scim_rs::v2::error::HttpError only with the http feature.
+
+```rust
+pub enum HttpError
+```
+
+#### Variants
+
+- `Float { field: HttpField, phase: HttpPhase, origin: HttpOrigin, source: std::num::ParseFloatError }`
+  source: `src/v2/error/reasons/boundaries.rs:214`; feature set: `all-features`; convention: enum variant; feature gate: `http`.
+- `HeaderToStr { header: HttpHeader, phase: HttpPhase, origin: HttpOrigin, source: http::header::ToStrError }`
+  source: `src/v2/error/reasons/boundaries.rs:162`; feature set: `all-features`; convention: enum variant; feature gate: `http`.
+- `HeaderValue { header: HttpHeader, phase: HttpPhase, origin: HttpOrigin, source: http::header::InvalidHeaderValue }`
+  source: `src/v2/error/reasons/boundaries.rs:175`; feature set: `all-features`; convention: enum variant; feature gate: `http`.
+- `Integer { field: HttpField, phase: HttpPhase, origin: HttpOrigin, source: std::num::ParseIntError }`
+  source: `src/v2/error/reasons/boundaries.rs:201`; feature set: `all-features`; convention: enum variant; feature gate: `http`.
+- `InvalidField { field: HttpField, phase: HttpPhase, origin: HttpOrigin }`
+  source: `src/v2/error/reasons/boundaries.rs:227`; feature set: `all-features`; convention: enum variant; feature gate: `http`.
+- `NotAcceptable`
+  source: `src/v2/error/reasons/boundaries.rs:159`; feature set: `all-features`; convention: enum variant; feature gate: `http`.
+- `StatusCode { field: HttpField, phase: HttpPhase, origin: HttpOrigin, source: http::status::InvalidStatusCode }`
+  source: `src/v2/error/reasons/boundaries.rs:188`; feature set: `all-features`; convention: enum variant; feature gate: `http`.
+- `UnsupportedMediaType`
+  source: `src/v2/error/reasons/boundaries.rs:156`; feature set: `all-features`; convention: enum variant; feature gate: `http`.
+
+#### Methods
+
+- `const fn origin(&self) -> Option<HttpOrigin>`
+  source: `src/v2/error/reasons/boundaries.rs:241`; feature set: `all-features`; convention: public API item; feature gate: `http`.
+
+### `scim_rs::v2::error::reasons::boundaries::HttpField`
+
+- Kind: `enum`
+- Source: `src/v2/error/reasons/boundaries.rs:100`
+- Feature set: `all-features`
+- Feature gate: `http`
+- Convention: public API item
+
+```rust
+pub enum HttpField
+```
+
+#### Variants
+
+- `AcceptQuality`
+  source: `src/v2/error/reasons/boundaries.rs:108`; feature set: `all-features`; convention: enum variant; feature gate: `http`.
+- `AsyncStatus`
+  source: `src/v2/error/reasons/boundaries.rs:114`; feature set: `all-features`; convention: enum variant; feature gate: `http`.
+- `ConditionalHeader(HttpHeader)`
+  source: `src/v2/error/reasons/boundaries.rs:112`; feature set: `all-features`; convention: enum variant; feature gate: `http`.
+- `ContentTypeParameter`
+  source: `src/v2/error/reasons/boundaries.rs:106`; feature set: `all-features`; convention: enum variant; feature gate: `http`.
+- `Location`
+  source: `src/v2/error/reasons/boundaries.rs:118`; feature set: `all-features`; convention: enum variant; feature gate: `http`.
+- `Path`
+  source: `src/v2/error/reasons/boundaries.rs:102`; feature set: `all-features`; convention: enum variant; feature gate: `http`.
+- `PreferWait`
+  source: `src/v2/error/reasons/boundaries.rs:110`; feature set: `all-features`; convention: enum variant; feature gate: `http`.
+- `Query`
+  source: `src/v2/error/reasons/boundaries.rs:104`; feature set: `all-features`; convention: enum variant; feature gate: `http`.
+- `ResponseStatus`
+  source: `src/v2/error/reasons/boundaries.rs:120`; feature set: `all-features`; convention: enum variant; feature gate: `http`.
+- `TransactionId`
+  source: `src/v2/error/reasons/boundaries.rs:116`; feature set: `all-features`; convention: enum variant; feature gate: `http`.
+
+### `scim_rs::v2::error::reasons::boundaries::HttpHeader`
+
+- Kind: `enum`
+- Source: `src/v2/error/reasons/boundaries.rs:79`
+- Feature set: `all-features`
+- Feature gate: `http`
+- Convention: public API item
+
+```rust
+pub enum HttpHeader
+```
+
+#### Variants
+
+- `Accept`
+  source: `src/v2/error/reasons/boundaries.rs:83`; feature set: `all-features`; convention: enum variant; feature gate: `http`.
+- `ContentType`
+  source: `src/v2/error/reasons/boundaries.rs:81`; feature set: `all-features`; convention: enum variant; feature gate: `http`.
+- `IfMatch`
+  source: `src/v2/error/reasons/boundaries.rs:91`; feature set: `all-features`; convention: enum variant; feature gate: `http`.
+- `IfNoneMatch`
+  source: `src/v2/error/reasons/boundaries.rs:93`; feature set: `all-features`; convention: enum variant; feature gate: `http`.
+- `Location`
+  source: `src/v2/error/reasons/boundaries.rs:89`; feature set: `all-features`; convention: enum variant; feature gate: `http`.
+- `Prefer`
+  source: `src/v2/error/reasons/boundaries.rs:85`; feature set: `all-features`; convention: enum variant; feature gate: `http`.
+- `SetTxn`
+  source: `src/v2/error/reasons/boundaries.rs:87`; feature set: `all-features`; convention: enum variant; feature gate: `http`.
+
+### `scim_rs::v2::error::reasons::boundaries::HttpOrigin`
+
+- Kind: `enum`
+- Source: `src/v2/error/reasons/boundaries.rs:142`
+- Feature set: `all-features`
+- Feature gate: `http`
+- Convention: public API item
+
+```rust
+pub enum HttpOrigin
+```
+
+#### Variants
+
+- `Output`
+  source: `src/v2/error/reasons/boundaries.rs:146`; feature set: `all-features`; convention: enum variant; feature gate: `http`.
+- `Request`
+  source: `src/v2/error/reasons/boundaries.rs:144`; feature set: `all-features`; convention: enum variant; feature gate: `http`.
+
+### `scim_rs::v2::error::reasons::boundaries::HttpPhase`
+
+- Kind: `enum`
+- Source: `src/v2/error/reasons/boundaries.rs:127`
+- Feature set: `all-features`
+- Feature gate: `http`
+- Convention: public API item
+
+```rust
+pub enum HttpPhase
+```
+
+#### Variants
+
+- `Build`
+  source: `src/v2/error/reasons/boundaries.rs:133`; feature set: `all-features`; convention: enum variant; feature gate: `http`.
+- `Emit`
+  source: `src/v2/error/reasons/boundaries.rs:135`; feature set: `all-features`; convention: enum variant; feature gate: `http`.
+- `Parse`
+  source: `src/v2/error/reasons/boundaries.rs:129`; feature set: `all-features`; convention: enum variant; feature gate: `http`.
+- `Validate`
+  source: `src/v2/error/reasons/boundaries.rs:131`; feature set: `all-features`; convention: enum variant; feature gate: `http`.
+
+### `scim_rs::v2::error::reasons::boundaries::JsonBoundary`
+
+- Kind: `enum`
+- Source: `src/v2/error/reasons/boundaries.rs:16`
+- Feature set: `all-features`
+- Convention: public API item
+
+```rust
+pub enum JsonBoundary
+```
+
+#### Variants
+
+- `Output`
+  source: `src/v2/error/reasons/boundaries.rs:20`; feature set: `all-features`; convention: enum variant.
+- `Request`
+  source: `src/v2/error/reasons/boundaries.rs:18`; feature set: `all-features`; convention: enum variant.
+
+### `scim_rs::v2::error::reasons::boundaries::JsonError`
+
+- Kind: `enum`
+- Source: `src/v2/error/reasons/boundaries.rs:26`
+- Feature set: `all-features`
+- Convention: public API item
+- Migration decision (`keep`): public documented non-exhaustive JSON boundary reason enum
+- Migration note: Available to callers through the scim_rs::v2::error::JsonError re-export.
+
+```rust
+pub enum JsonError
+```
+
+#### Variants
+
+- `Decode { target: String, source: serde_json::Error }`
+  source: `src/v2/error/reasons/boundaries.rs:29`; feature set: `all-features`; convention: enum variant.
+- `Encode { target: String, source: serde_json::Error }`
+  source: `src/v2/error/reasons/boundaries.rs:38`; feature set: `all-features`; convention: enum variant.
+
+#### Methods
+
+- `const fn boundary(&self) -> JsonBoundary`
+  source: `src/v2/error/reasons/boundaries.rs:59`; feature set: `all-features`; convention: public API item.
+- `const fn operation(&self) -> JsonOperation`
+  source: `src/v2/error/reasons/boundaries.rs:50`; feature set: `all-features`; convention: public API item.
+- `fn target(&self) -> &str`
+  source: `src/v2/error/reasons/boundaries.rs:68`; feature set: `all-features`; convention: public API item.
+
+### `scim_rs::v2::error::reasons::boundaries::JsonOperation`
+
+- Kind: `enum`
+- Source: `src/v2/error/reasons/boundaries.rs:6`
+- Feature set: `all-features`
+- Convention: public API item
+
+```rust
+pub enum JsonOperation
+```
+
+#### Variants
+
+- `Decode`
+  source: `src/v2/error/reasons/boundaries.rs:8`; feature set: `all-features`; convention: enum variant.
+- `Encode`
+  source: `src/v2/error/reasons/boundaries.rs:10`; feature set: `all-features`; convention: enum variant.
+
+### `scim_rs::v2::error::reasons::boundaries::SecurityEventError`
+
+- Kind: `enum`
+- Source: `src/v2/error/reasons/boundaries.rs:299`
+- Feature set: `all-features`
+- Convention: public API item
+- Migration decision (`keep`): public documented non-exhaustive security-event reason enum
+- Migration note: Available to callers through the scim_rs::v2::error::SecurityEventError re-export.
+
+```rust
+pub enum SecurityEventError
+```
+
+#### Variants
+
+- `InvalidValue { field: String }`
+  source: `src/v2/error/reasons/boundaries.rs:302`; feature set: `all-features`; convention: enum variant.
+- `Output { source: serde_json::Error }`
+  source: `src/v2/error/reasons/boundaries.rs:317`; feature set: `all-features`; convention: enum variant.
+- `PayloadDecode { kind: SecurityEventPayloadKind, source: serde_json::Error }`
+  source: `src/v2/error/reasons/boundaries.rs:308`; feature set: `all-features`; convention: enum variant.
+
+### `scim_rs::v2::error::reasons::boundaries::SecurityEventPayloadKind`
+
+- Kind: `enum`
+- Source: `src/v2/error/reasons/boundaries.rs:287`
+- Feature set: `all-features`
+- Convention: public API item
+
+```rust
+pub enum SecurityEventPayloadKind
+```
+
+#### Variants
+
+- `AsyncResponse`
+  source: `src/v2/error/reasons/boundaries.rs:293`; feature set: `all-features`; convention: enum variant.
+- `Empty`
+  source: `src/v2/error/reasons/boundaries.rs:289`; feature set: `all-features`; convention: enum variant.
+- `Provisioning`
+  source: `src/v2/error/reasons/boundaries.rs:291`; feature set: `all-features`; convention: enum variant.
+
+### `scim_rs::v2::error::reasons::internal::InternalError`
+
+- Kind: `enum`
+- Source: `src/v2/error/reasons/internal.rs:6`
+- Feature set: `all-features`
+- Convention: public API item
+- Migration decision (`keep`): public documented non-exhaustive internal-fault reason enum
+- Migration note: Available to callers through the scim_rs::v2::error::InternalError re-export.
+
+```rust
+pub enum InternalError
+```
+
+#### Variants
+
+- `Invariant { diagnostic: String }`
+  source: `src/v2/error/reasons/internal.rs:34`; feature set: `all-features`; convention: enum variant.
+- `Output { diagnostic: String }`
+  source: `src/v2/error/reasons/internal.rs:22`; feature set: `all-features`; convention: enum variant.
+- `Registry { diagnostic: String }`
+  source: `src/v2/error/reasons/internal.rs:28`; feature set: `all-features`; convention: enum variant.
+- `Resource { diagnostic: String }`
+  source: `src/v2/error/reasons/internal.rs:16`; feature set: `all-features`; convention: enum variant.
+- `Serialization { source: serde_json::Error }`
+  source: `src/v2/error/reasons/internal.rs:9`; feature set: `all-features`; convention: enum variant.
+
+### `scim_rs::v2::error::reasons::operations::BulkError`
+
+- Kind: `enum`
+- Source: `src/v2/error/reasons/operations.rs:288`
+- Feature set: `all-features`
+- Convention: public API item
+- Migration decision (`keep`): public documented non-exhaustive Bulk reason enum
+- Migration note: Available to callers through the scim_rs::v2::error::BulkError re-export.
+
+```rust
+pub enum BulkError
+```
+
+#### Variants
+
+- `BulkIdRule { context: OperationContext, source: Box<crate::v2::ScimError> }`
+  source: `src/v2/error/reasons/operations.rs:334`; feature set: `all-features`; convention: enum variant.
+- `DataRule { context: OperationContext, source: Box<crate::v2::ScimError> }`
+  source: `src/v2/error/reasons/operations.rs:316`; feature set: `all-features`; convention: enum variant.
+- `DependencyCycle { indices: Vec<usize> }`
+  source: `src/v2/error/reasons/operations.rs:357`; feature set: `all-features`; convention: enum variant.
+- `DuplicateBulkId { first_index: usize, context: OperationContext }`
+  source: `src/v2/error/reasons/operations.rs:343`; feature set: `all-features`; convention: enum variant.
+- `Invariant { source: Box<crate::v2::ScimError> }`
+  source: `src/v2/error/reasons/operations.rs:388`; feature set: `all-features`; convention: enum variant.
+- `OperationLimit { actual: usize, maximum: usize }`
+  source: `src/v2/error/reasons/operations.rs:363`; feature set: `all-features`; convention: enum variant.
+- `OperationValidation { context: OperationContext, source: Box<crate::v2::ScimError> }`
+  source: `src/v2/error/reasons/operations.rs:298`; feature set: `all-features`; convention: enum variant.
+- `PathRule { context: OperationContext, source: Box<crate::v2::ScimError> }`
+  source: `src/v2/error/reasons/operations.rs:307`; feature set: `all-features`; convention: enum variant.
+- `PayloadLimit { actual: usize, maximum: usize }`
+  source: `src/v2/error/reasons/operations.rs:371`; feature set: `all-features`; convention: enum variant.
+- `ResponseValidation { context: OperationContext, source: Box<crate::v2::ScimError> }`
+  source: `src/v2/error/reasons/operations.rs:379`; feature set: `all-features`; convention: enum variant.
+- `Syntax { source: Box<crate::v2::ScimError> }`
+  source: `src/v2/error/reasons/operations.rs:291`; feature set: `all-features`; convention: enum variant.
+- `UnknownBulkId { context: OperationContext }`
+  source: `src/v2/error/reasons/operations.rs:351`; feature set: `all-features`; convention: enum variant.
+- `VersionRule { context: OperationContext, source: Box<crate::v2::ScimError> }`
+  source: `src/v2/error/reasons/operations.rs:325`; feature set: `all-features`; convention: enum variant.
+
+### `scim_rs::v2::error::reasons::operations::BulkOperationMethod`
+
+- Kind: `enum`
+- Source: `src/v2/error/reasons/operations.rs:20`
+- Feature set: `all-features`
+- Convention: public API item
+
+```rust
+pub enum BulkOperationMethod
+```
+
+#### Variants
+
+- `Delete`
+  source: `src/v2/error/reasons/operations.rs:28`; feature set: `all-features`; convention: enum variant.
+- `Patch`
+  source: `src/v2/error/reasons/operations.rs:26`; feature set: `all-features`; convention: enum variant.
+- `Post`
+  source: `src/v2/error/reasons/operations.rs:22`; feature set: `all-features`; convention: enum variant.
+- `Put`
+  source: `src/v2/error/reasons/operations.rs:24`; feature set: `all-features`; convention: enum variant.
+
+### `scim_rs::v2::error::reasons::operations::OperationContext`
+
+- Kind: `struct`
+- Source: `src/v2/error/reasons/operations.rs:103`
+- Feature set: `all-features`
+- Convention: public API item
+
+```rust
+pub struct OperationContext
+```
+
+#### Fields
+
+- `index: usize`
+  source: `src/v2/error/reasons/operations.rs:105`; feature set: `all-features`; convention: public DTO field.
+- `operation: OperationKind`
+  source: `src/v2/error/reasons/operations.rs:107`; feature set: `all-features`; convention: public DTO field.
+- `path: Option<String>`
+  source: `src/v2/error/reasons/operations.rs:112`; feature set: `all-features`; convention: public DTO field.
+- `phase: OperationPhase`
+  source: `src/v2/error/reasons/operations.rs:114`; feature set: `all-features`; convention: public DTO field.
+
+#### Methods
+
+- `fn with_path(self, path: impl Into<String>) -> Self`
+  source: `src/v2/error/reasons/operations.rs:141`; feature set: `all-features`; convention: public API item.
+- `fn with_phase(self, phase: OperationPhase) -> Self`
+  source: `src/v2/error/reasons/operations.rs:134`; feature set: `all-features`; convention: public API item.
+
+#### Associated functions
+
+- `fn new(index: usize, operation: impl Into<OperationKind>) -> Self`
+  source: `src/v2/error/reasons/operations.rs:123`; feature set: `all-features`; convention: constructor.
+
+### `scim_rs::v2::error::reasons::operations::OperationKind`
+
+- Kind: `enum`
+- Source: `src/v2/error/reasons/operations.rs:34`
+- Feature set: `all-features`
+- Convention: public API item
+
+```rust
+pub enum OperationKind
+```
+
+#### Variants
+
+- `Bulk(BulkOperationMethod)`
+  source: `src/v2/error/reasons/operations.rs:38`; feature set: `all-features`; convention: enum variant.
+- `Patch(PatchOperationKind)`
+  source: `src/v2/error/reasons/operations.rs:36`; feature set: `all-features`; convention: enum variant.
+- `Unknown`
+  source: `src/v2/error/reasons/operations.rs:40`; feature set: `all-features`; convention: enum variant.
+
+### `scim_rs::v2::error::reasons::operations::OperationPhase`
+
+- Kind: `enum`
+- Source: `src/v2/error/reasons/operations.rs:79`
+- Feature set: `all-features`
+- Convention: public API item
+
+```rust
+pub enum OperationPhase
+```
+
+#### Variants
+
+- `Apply`
+  source: `src/v2/error/reasons/operations.rs:87`; feature set: `all-features`; convention: enum variant.
+- `FilterEvaluation`
+  source: `src/v2/error/reasons/operations.rs:85`; feature set: `all-features`; convention: enum variant.
+- `PathResolution`
+  source: `src/v2/error/reasons/operations.rs:83`; feature set: `all-features`; convention: enum variant.
+- `Planning`
+  source: `src/v2/error/reasons/operations.rs:95`; feature set: `all-features`; convention: enum variant.
+- `RequestValidation`
+  source: `src/v2/error/reasons/operations.rs:81`; feature set: `all-features`; convention: enum variant.
+- `ResponseValidation`
+  source: `src/v2/error/reasons/operations.rs:97`; feature set: `all-features`; convention: enum variant.
+- `ResultValidation`
+  source: `src/v2/error/reasons/operations.rs:89`; feature set: `all-features`; convention: enum variant.
+- `TypedDecode`
+  source: `src/v2/error/reasons/operations.rs:93`; feature set: `all-features`; convention: enum variant.
+- `TypedEncode`
+  source: `src/v2/error/reasons/operations.rs:91`; feature set: `all-features`; convention: enum variant.
+
+### `scim_rs::v2::error::reasons::operations::PatchError`
+
+- Kind: `enum`
+- Source: `src/v2/error/reasons/operations.rs:150`
+- Feature set: `all-features`
+- Convention: public API item
+- Migration decision (`keep`): public documented non-exhaustive PATCH reason enum
+- Migration note: Available to callers through the scim_rs::v2::error::PatchError re-export.
+
+```rust
+pub enum PatchError
+```
+
+#### Variants
+
+- `Apply { context: OperationContext, source: Box<crate::v2::ScimError> }`
+  source: `src/v2/error/reasons/operations.rs:210`; feature set: `all-features`; convention: enum variant.
+- `ExistingTarget { context: OperationContext, source: Box<crate::v2::ScimError> }`
+  source: `src/v2/error/reasons/operations.rs:240`; feature set: `all-features`; convention: enum variant.
+- `Filter { context: OperationContext, source: Box<crate::v2::ScimError> }`
+  source: `src/v2/error/reasons/operations.rs:178`; feature set: `all-features`; convention: enum variant.
+- `Invariant { context: OperationContext, source: Box<crate::v2::ScimError> }`
+  source: `src/v2/error/reasons/operations.rs:249`; feature set: `all-features`; convention: enum variant.
+- `LimitExceeded { actual: usize, maximum: usize }`
+  source: `src/v2/error/reasons/operations.rs:202`; feature set: `all-features`; convention: enum variant.
+- `Mutability { context: OperationContext, source: Box<crate::v2::ScimError> }`
+  source: `src/v2/error/reasons/operations.rs:187`; feature set: `all-features`; convention: enum variant.
+- `NoTarget { context: OperationContext }`
+  source: `src/v2/error/reasons/operations.rs:196`; feature set: `all-features`; convention: enum variant.
+- `OperationValidation { context: OperationContext, source: Box<crate::v2::ScimError> }`
+  source: `src/v2/error/reasons/operations.rs:160`; feature set: `all-features`; convention: enum variant.
+- `Path { context: OperationContext, source: Box<crate::v2::ScimError> }`
+  source: `src/v2/error/reasons/operations.rs:169`; feature set: `all-features`; convention: enum variant.
+- `RequestShape { source: Box<crate::v2::ScimError> }`
+  source: `src/v2/error/reasons/operations.rs:153`; feature set: `all-features`; convention: enum variant.
+- `ResultValidation { source: Box<crate::v2::ScimError> }`
+  source: `src/v2/error/reasons/operations.rs:219`; feature set: `all-features`; convention: enum variant.
+- `TypedDecode { source: Box<crate::v2::ScimError> }`
+  source: `src/v2/error/reasons/operations.rs:233`; feature set: `all-features`; convention: enum variant.
+- `TypedEncode { source: Box<crate::v2::ScimError> }`
+  source: `src/v2/error/reasons/operations.rs:226`; feature set: `all-features`; convention: enum variant.
+
+### `scim_rs::v2::error::reasons::operations::PatchOperationKind`
+
+- Kind: `enum`
+- Source: `src/v2/error/reasons/operations.rs:8`
+- Feature set: `all-features`
+- Convention: public API item
+
+```rust
+pub enum PatchOperationKind
+```
+
+#### Variants
+
+- `Add`
+  source: `src/v2/error/reasons/operations.rs:10`; feature set: `all-features`; convention: enum variant.
+- `Remove`
+  source: `src/v2/error/reasons/operations.rs:14`; feature set: `all-features`; convention: enum variant.
+- `Replace`
+  source: `src/v2/error/reasons/operations.rs:12`; feature set: `all-features`; convention: enum variant.
+
+### `scim_rs::v2::error::reasons::parser_request::FilterError`
+
+- Kind: `enum`
+- Source: `src/v2/error/reasons/parser_request.rs:76`
+- Feature set: `all-features`
+- Convention: public API item
+- Migration decision (`keep`): public documented non-exhaustive filter reason enum
+- Migration note: Available to callers through the scim_rs::v2::error::FilterError re-export.
+
+```rust
+pub enum FilterError
+```
+
+#### Variants
+
+- `AttributeTypeMismatch { path: String, expected: &str, actual: &str }`
+  source: `src/v2/error/reasons/parser_request.rs:159`; feature set: `all-features`; convention: enum variant.
+- `DateTime { path: String, source: time::error::Parse }`
+  source: `src/v2/error/reasons/parser_request.rs:169`; feature set: `all-features`; convention: enum variant.
+- `DepthLimit { actual: usize, maximum: usize }`
+  source: `src/v2/error/reasons/parser_request.rs:122`; feature set: `all-features`; convention: enum variant.
+- `Grammar { position: usize, expected: &str }`
+  source: `src/v2/error/reasons/parser_request.rs:98`; feature set: `all-features`; convention: enum variant.
+- `LengthLimit { actual: usize, maximum: usize }`
+  source: `src/v2/error/reasons/parser_request.rs:114`; feature set: `all-features`; convention: enum variant.
+- `Lexical { position: usize, token_kind: &str, source: Option<serde_json::Error> }`
+  source: `src/v2/error/reasons/parser_request.rs:87`; feature set: `all-features`; convention: enum variant.
+- `LimitExceeded { actual: usize, maximum: usize }`
+  source: `src/v2/error/reasons/parser_request.rs:106`; feature set: `all-features`; convention: enum variant.
+- `LiteralTypeMismatch { path: String, expected: &str, actual: JsonValueKind }`
+  source: `src/v2/error/reasons/parser_request.rs:149`; feature set: `all-features`; convention: enum variant.
+- `Malformed { position: usize, diagnostic: String }`
+  source: `src/v2/error/reasons/parser_request.rs:79`; feature set: `all-features`; convention: enum variant.
+- `Output { source: serde_json::Error }`
+  source: `src/v2/error/reasons/parser_request.rs:193`; feature set: `all-features`; convention: enum variant.
+- `Path { source: PathError }`
+  source: `src/v2/error/reasons/parser_request.rs:130`; feature set: `all-features`; convention: enum variant.
+- `ResourceDateTime { path: String, source: time::error::Parse }`
+  source: `src/v2/error/reasons/parser_request.rs:178`; feature set: `all-features`; convention: enum variant.
+- `ResourceFault { diagnostic: String }`
+  source: `src/v2/error/reasons/parser_request.rs:187`; feature set: `all-features`; convention: enum variant.
+- `UnknownAttribute { path: String }`
+  source: `src/v2/error/reasons/parser_request.rs:143`; feature set: `all-features`; convention: enum variant.
+- `UnsupportedOperator { position: usize }`
+  source: `src/v2/error/reasons/parser_request.rs:137`; feature set: `all-features`; convention: enum variant.
+
+### `scim_rs::v2::error::reasons::parser_request::JsonValueKind`
+
+- Kind: `enum`
+- Source: `src/v2/error/reasons/parser_request.rs:22`
+- Feature set: `all-features`
+- Convention: public API item
+
+```rust
+pub enum JsonValueKind
+```
+
+#### Variants
+
+- `Array`
+  source: `src/v2/error/reasons/parser_request.rs:32`; feature set: `all-features`; convention: enum variant.
+- `Boolean`
+  source: `src/v2/error/reasons/parser_request.rs:26`; feature set: `all-features`; convention: enum variant.
+- `Null`
+  source: `src/v2/error/reasons/parser_request.rs:24`; feature set: `all-features`; convention: enum variant.
+- `Number`
+  source: `src/v2/error/reasons/parser_request.rs:28`; feature set: `all-features`; convention: enum variant.
+- `Object`
+  source: `src/v2/error/reasons/parser_request.rs:34`; feature set: `all-features`; convention: enum variant.
+- `String`
+  source: `src/v2/error/reasons/parser_request.rs:30`; feature set: `all-features`; convention: enum variant.
+
+#### Associated functions
+
+- `const fn of(value: &serde_json::Value) -> Self`
+  source: `src/v2/error/reasons/parser_request.rs:40`; feature set: `all-features`; convention: public API item.
+
+### `scim_rs::v2::error::reasons::parser_request::PathBoundary`
+
+- Kind: `enum`
+- Source: `src/v2/error/reasons/parser_request.rs:6`
+- Feature set: `all-features`
+- Convention: public API item
+
+```rust
+pub enum PathBoundary
+```
+
+#### Variants
+
+- `Attributes`
+  source: `src/v2/error/reasons/parser_request.rs:12`; feature set: `all-features`; convention: enum variant.
+- `ExcludedAttributes`
+  source: `src/v2/error/reasons/parser_request.rs:14`; feature set: `all-features`; convention: enum variant.
+- `Filter`
+  source: `src/v2/error/reasons/parser_request.rs:10`; feature set: `all-features`; convention: enum variant.
+- `Sort`
+  source: `src/v2/error/reasons/parser_request.rs:16`; feature set: `all-features`; convention: enum variant.
+- `Standalone`
+  source: `src/v2/error/reasons/parser_request.rs:8`; feature set: `all-features`; convention: enum variant.
+
+### `scim_rs::v2::error::reasons::parser_request::PathError`
+
+- Kind: `enum`
+- Source: `src/v2/error/reasons/parser_request.rs:203`
+- Feature set: `all-features`
+- Convention: public API item
+- Migration decision (`keep`): public documented non-exhaustive path reason enum
+- Migration note: Available to callers through the scim_rs::v2::error::PathError re-export.
+
+```rust
+pub enum PathError
+```
+
+#### Variants
+
+- `Empty`
+  source: `src/v2/error/reasons/parser_request.rs:206`; feature set: `all-features`; convention: enum variant.
+- `Malformed { diagnostic: String }`
+  source: `src/v2/error/reasons/parser_request.rs:209`; feature set: `all-features`; convention: enum variant.
+- `MalformedComponent { boundary: PathBoundary, index: usize }`
+  source: `src/v2/error/reasons/parser_request.rs:215`; feature set: `all-features`; convention: enum variant.
+- `SchemaPrefix { boundary: PathBoundary }`
+  source: `src/v2/error/reasons/parser_request.rs:235`; feature set: `all-features`; convention: enum variant.
+- `UnsupportedNesting { boundary: PathBoundary, actual: usize, maximum: usize }`
+  source: `src/v2/error/reasons/parser_request.rs:225`; feature set: `all-features`; convention: enum variant.
+- `UnsupportedSubAttribute { boundary: PathBoundary }`
+  source: `src/v2/error/reasons/parser_request.rs:241`; feature set: `all-features`; convention: enum variant.
+
+### `scim_rs::v2::error::reasons::parser_request::ProjectionError`
+
+- Kind: `enum`
+- Source: `src/v2/error/reasons/parser_request.rs:250`
+- Feature set: `all-features`
+- Convention: public API item
+- Migration decision (`keep`): public documented non-exhaustive projection reason enum
+- Migration note: Available to callers through the scim_rs::v2::error::ProjectionError re-export.
+
+```rust
+pub enum ProjectionError
+```
+
+#### Variants
+
+- `ConflictingSelectors`
+  source: `src/v2/error/reasons/parser_request.rs:270`; feature set: `all-features`; convention: enum variant.
+- `InvalidResourceType { actual: JsonValueKind }`
+  source: `src/v2/error/reasons/parser_request.rs:287`; feature set: `all-features`; convention: enum variant.
+- `InvalidSelector { selector: String }`
+  source: `src/v2/error/reasons/parser_request.rs:253`; feature set: `all-features`; convention: enum variant.
+- `LimitExceeded { actual: usize, maximum: usize }`
+  source: `src/v2/error/reasons/parser_request.rs:273`; feature set: `all-features`; convention: enum variant.
+- `Output { source: serde_json::Error }`
+  source: `src/v2/error/reasons/parser_request.rs:305`; feature set: `all-features`; convention: enum variant.
+- `Path { selector: ProjectionSelector, index: usize, source: PathError }`
+  source: `src/v2/error/reasons/parser_request.rs:259`; feature set: `all-features`; convention: enum variant.
+- `RegistryFault { diagnostic: String }`
+  source: `src/v2/error/reasons/parser_request.rs:299`; feature set: `all-features`; convention: enum variant.
+- `ResourceFault { diagnostic: String }`
+  source: `src/v2/error/reasons/parser_request.rs:293`; feature set: `all-features`; convention: enum variant.
+- `UnknownAttribute { path: String }`
+  source: `src/v2/error/reasons/parser_request.rs:281`; feature set: `all-features`; convention: enum variant.
+
+### `scim_rs::v2::error::reasons::parser_request::ProjectionSelector`
+
+- Kind: `enum`
+- Source: `src/v2/error/reasons/parser_request.rs:55`
+- Feature set: `all-features`
+- Convention: public API item
+
+```rust
+pub enum ProjectionSelector
+```
+
+#### Variants
+
+- `Attributes`
+  source: `src/v2/error/reasons/parser_request.rs:57`; feature set: `all-features`; convention: enum variant.
+- `ExcludedAttributes`
+  source: `src/v2/error/reasons/parser_request.rs:59`; feature set: `all-features`; convention: enum variant.
+
+#### Methods
+
+- `const fn as_str(self) -> &str`
+  source: `src/v2/error/reasons/parser_request.rs:65`; feature set: `all-features`; convention: public API item.
+
+### `scim_rs::v2::error::reasons::parser_request::SearchError`
+
+- Kind: `enum`
+- Source: `src/v2/error/reasons/parser_request.rs:315`
+- Feature set: `all-features`
+- Convention: public API item
+- Migration decision (`keep`): public documented non-exhaustive search reason enum
+- Migration note: Available to callers through the scim_rs::v2::error::SearchError re-export.
+
+```rust
+pub enum SearchError
+```
+
+#### Variants
+
+- `ExpiredCursor`
+  source: `src/v2/error/reasons/parser_request.rs:340`; feature set: `all-features`; convention: enum variant.
+- `FieldParse { field: &str, expected: &str, actual: Option<JsonValueKind> }`
+  source: `src/v2/error/reasons/parser_request.rs:324`; feature set: `all-features`; convention: enum variant.
+- `InvalidCount { actual: usize, maximum: usize }`
+  source: `src/v2/error/reasons/parser_request.rs:343`; feature set: `all-features`; convention: enum variant.
+- `InvalidCursor`
+  source: `src/v2/error/reasons/parser_request.rs:337`; feature set: `all-features`; convention: enum variant.
+- `InvalidStartIndex`
+  source: `src/v2/error/reasons/parser_request.rs:334`; feature set: `all-features`; convention: enum variant.
+- `InvalidValue { field: String }`
+  source: `src/v2/error/reasons/parser_request.rs:318`; feature set: `all-features`; convention: enum variant.
+- `MissingResourceSchemas`
+  source: `src/v2/error/reasons/parser_request.rs:383`; feature set: `all-features`; convention: enum variant.
+- `OutputInvariant { diagnostic: String }`
+  source: `src/v2/error/reasons/parser_request.rs:392`; feature set: `all-features`; convention: enum variant.
+- `ResourceDateTime { path: String, source: time::error::Parse }`
+  source: `src/v2/error/reasons/parser_request.rs:374`; feature set: `all-features`; convention: enum variant.
+- `ResourceFault { diagnostic: String }`
+  source: `src/v2/error/reasons/parser_request.rs:386`; feature set: `all-features`; convention: enum variant.
+- `SortPath { source: PathError }`
+  source: `src/v2/error/reasons/parser_request.rs:351`; feature set: `all-features`; convention: enum variant.
+- `SortValueType { path: String, expected: &str, actual: JsonValueKind }`
+  source: `src/v2/error/reasons/parser_request.rs:364`; feature set: `all-features`; convention: enum variant.
+- `UnknownSortAttribute { path: String }`
+  source: `src/v2/error/reasons/parser_request.rs:358`; feature set: `all-features`; convention: enum variant.
+
+### `scim_rs::v2::error::reasons::protocol::ProtocolError`
+
+- Kind: `enum`
+- Source: `src/v2/error/reasons/protocol.rs:8`
+- Feature set: `all-features`
+- Convention: public API item
+- Migration decision (`keep`): public documented non-exhaustive reason enum for status, scimType, and raw ErrorResponse validation
+- Migration note: Available to callers through the scim_rs::v2::error::ProtocolError re-export.
+
+```rust
+pub enum ProtocolError
+```
+
+#### Variants
+
+- `ContradictoryStatusType { status: u16, scim_type: crate::v2::ScimType }`
+  source: `src/v2/error/reasons/protocol.rs:41`; feature set: `all-features`; convention: enum variant.
+- `InvalidErrorResponseSchema { actual: Vec<String> }`
+  source: `src/v2/error/reasons/protocol.rs:23`; feature set: `all-features`; convention: enum variant.
+- `InvalidErrorResponseShape { field: String }`
+  source: `src/v2/error/reasons/protocol.rs:29`; feature set: `all-features`; convention: enum variant.
+- `InvalidErrorResponseStatus { actual: String }`
+  source: `src/v2/error/reasons/protocol.rs:17`; feature set: `all-features`; convention: enum variant.
+- `InvalidStatusCode { actual: u16 }`
+  source: `src/v2/error/reasons/protocol.rs:11`; feature set: `all-features`; convention: enum variant.
+- `UnknownScimType { actual: String }`
+  source: `src/v2/error/reasons/protocol.rs:35`; feature set: `all-features`; convention: enum variant.
+- `VersionMismatch { actual: String }`
+  source: `src/v2/error/reasons/protocol.rs:49`; feature set: `all-features`; convention: enum variant.
+
+### `scim_rs::v2::error::reasons::service::ServiceError`
+
+- Kind: `enum`
+- Source: `src/v2/error/reasons/service.rs:16`
+- Feature set: `all-features`
+- Convention: public API item
+- Migration decision (`keep`): public documented non-exhaustive service-outcome reason enum
+- Migration note: Available to callers through the scim_rs::v2::error::ServiceError re-export.
+
+```rust
+pub enum ServiceError
+```
+
+#### Variants
+
+- `Conflict { resource: String }`
+  source: `src/v2/error/reasons/service.rs:25`; feature set: `all-features`; convention: enum variant.
+- `NotFound { resource: String }`
+  source: `src/v2/error/reasons/service.rs:19`; feature set: `all-features`; convention: enum variant.
+- `Uniqueness { attribute: String, scope: UniquenessScope }`
+  source: `src/v2/error/reasons/service.rs:31`; feature set: `all-features`; convention: enum variant.
+
+### `scim_rs::v2::error::reasons::service::UniquenessScope`
+
+- Kind: `enum`
+- Source: `src/v2/error/reasons/service.rs:6`
+- Feature set: `all-features`
+- Convention: public API item
+
+```rust
+pub enum UniquenessScope
+```
+
+#### Variants
+
+- `Global`
+  source: `src/v2/error/reasons/service.rs:10`; feature set: `all-features`; convention: enum variant.
+- `Server`
+  source: `src/v2/error/reasons/service.rs:8`; feature set: `all-features`; convention: enum variant.
+
+### `scim_rs::v2::error::reasons::validation::AttributeError`
+
+- Kind: `enum`
+- Source: `src/v2/error/reasons/validation.rs:210`
+- Feature set: `all-features`
+- Convention: public API item
+
+```rust
+pub enum AttributeError
+```
+
+#### Variants
+
+- `Base64 { path: String }`
+  source: `src/v2/error/reasons/validation.rs:276`; feature set: `all-features`; convention: enum variant.
+- `CanonicalValue { path: String }`
+  source: `src/v2/error/reasons/validation.rs:251`; feature set: `all-features`; convention: enum variant.
+- `Cardinality { path: String, multi_valued: bool, actual: super::JsonValueKind }`
+  source: `src/v2/error/reasons/validation.rs:235`; feature set: `all-features`; convention: enum variant.
+- `DateTime { path: String, source: time::error::Parse }`
+  source: `src/v2/error/reasons/validation.rs:267`; feature set: `all-features`; convention: enum variant.
+- `ETag { path: String, source: Box<crate::v2::ScimError> }`
+  source: `src/v2/error/reasons/validation.rs:282`; feature set: `all-features`; convention: enum variant.
+- `Integer { path: String }`
+  source: `src/v2/error/reasons/validation.rs:245`; feature set: `all-features`; convention: enum variant.
+- `MissingRequired { path: String }`
+  source: `src/v2/error/reasons/validation.rs:213`; feature set: `all-features`; convention: enum variant.
+- `Policy { path: String, rule: String }`
+  source: `src/v2/error/reasons/validation.rs:291`; feature set: `all-features`; convention: enum variant.
+- `PrimaryCardinality { path: String, maximum: usize, actual: usize }`
+  source: `src/v2/error/reasons/validation.rs:257`; feature set: `all-features`; convention: enum variant.
+- `Type { path: String, expected: super::JsonValueKind, actual: super::JsonValueKind }`
+  source: `src/v2/error/reasons/validation.rs:225`; feature set: `all-features`; convention: enum variant.
+- `Unknown { path: String }`
+  source: `src/v2/error/reasons/validation.rs:219`; feature set: `all-features`; convention: enum variant.
+
+### `scim_rs::v2::error::reasons::validation::ExtensionError`
+
+- Kind: `enum`
+- Source: `src/v2/error/reasons/validation.rs:139`
+- Feature set: `all-features`
+- Convention: public API item
+
+```rust
+pub enum ExtensionError
+```
+
+#### Variants
+
+- `Decode { schema: String, source: serde_json::Error }`
+  source: `src/v2/error/reasons/validation.rs:198`; feature set: `all-features`; convention: enum variant.
+- `MissingCoreSchema { extension_schema: String, core_schema: String }`
+  source: `src/v2/error/reasons/validation.rs:190`; feature set: `all-features`; convention: enum variant.
+- `MissingObject { schema: String }`
+  source: `src/v2/error/reasons/validation.rs:154`; feature set: `all-features`; convention: enum variant.
+- `MissingRequiredSchema { resource_schema: String, extension_schema: String }`
+  source: `src/v2/error/reasons/validation.rs:174`; feature set: `all-features`; convention: enum variant.
+- `TopLevelObject { schema: String }`
+  source: `src/v2/error/reasons/validation.rs:160`; feature set: `all-features`; convention: enum variant.
+- `TypedContainerRequired { schema: String, path: String }`
+  source: `src/v2/error/reasons/validation.rs:182`; feature set: `all-features`; convention: enum variant.
+- `UndeclaredData { schema: String }`
+  source: `src/v2/error/reasons/validation.rs:148`; feature set: `all-features`; convention: enum variant.
+- `Unknown { schema: String }`
+  source: `src/v2/error/reasons/validation.rs:142`; feature set: `all-features`; convention: enum variant.
+- `WrongApplicability { resource_schema: String, extension_schema: String }`
+  source: `src/v2/error/reasons/validation.rs:166`; feature set: `all-features`; convention: enum variant.
+
+### `scim_rs::v2::error::reasons::validation::MutabilityError`
+
+- Kind: `enum`
+- Source: `src/v2/error/reasons/validation.rs:312`
+- Feature set: `all-features`
+- Convention: public API item
+
+```rust
+pub enum MutabilityError
+```
+
+#### Variants
+
+- `Immutable { path: String }`
+  source: `src/v2/error/reasons/validation.rs:321`; feature set: `all-features`; convention: enum variant.
+- `Operation { path: String, rule: MutabilityRule, operation: crate::v2::schema::ResourceOperation }`
+  source: `src/v2/error/reasons/validation.rs:327`; feature set: `all-features`; convention: enum variant.
+- `ReadOnly { path: String }`
+  source: `src/v2/error/reasons/validation.rs:315`; feature set: `all-features`; convention: enum variant.
+
+### `scim_rs::v2::error::reasons::validation::MutabilityRule`
+
+- Kind: `enum`
+- Source: `src/v2/error/reasons/validation.rs:302`
+- Feature set: `all-features`
+- Convention: public API item
+
+```rust
+pub enum MutabilityRule
+```
+
+#### Variants
+
+- `Immutable`
+  source: `src/v2/error/reasons/validation.rs:306`; feature set: `all-features`; convention: enum variant.
+- `ReadOnly`
+  source: `src/v2/error/reasons/validation.rs:304`; feature set: `all-features`; convention: enum variant.
+
+### `scim_rs::v2::error::reasons::validation::ResourceError`
+
+- Kind: `enum`
+- Source: `src/v2/error/reasons/validation.rs:372`
+- Feature set: `all-features`
+- Convention: public API item
+- Migration decision (`keep`): public documented non-exhaustive resource reason enum
+- Migration note: Available to callers through the scim_rs::v2::error::ResourceError re-export.
+
+```rust
+pub enum ResourceError
+```
+
+#### Variants
+
+- `Decode { target: String, source: serde_json::Error }`
+  source: `src/v2/error/reasons/validation.rs:395`; feature set: `all-features`; convention: enum variant.
+- `Dispatch { reason: String }`
+  source: `src/v2/error/reasons/validation.rs:389`; feature set: `all-features`; convention: enum variant.
+- `InvalidValue { path: String }`
+  source: `src/v2/error/reasons/validation.rs:375`; feature set: `all-features`; convention: enum variant.
+- `Mutability(MutabilityError)`
+  source: `src/v2/error/reasons/validation.rs:413`; feature set: `all-features`; convention: enum variant.
+- `Sensitive(SensitiveError)`
+  source: `src/v2/error/reasons/validation.rs:416`; feature set: `all-features`; convention: enum variant.
+- `Serialization { target: String, source: serde_json::Error }`
+  source: `src/v2/error/reasons/validation.rs:404`; feature set: `all-features`; convention: enum variant.
+- `ServerState { diagnostic: String }`
+  source: `src/v2/error/reasons/validation.rs:419`; feature set: `all-features`; convention: enum variant.
+- `Shape { expected: super::JsonValueKind, actual: super::JsonValueKind }`
+  source: `src/v2/error/reasons/validation.rs:381`; feature set: `all-features`; convention: enum variant.
+
+### `scim_rs::v2::error::reasons::validation::SchemaError`
+
+- Kind: `enum`
+- Source: `src/v2/error/reasons/validation.rs:10`
+- Feature set: `all-features`
+- Convention: public API item
+- Migration decision (`keep`): public documented non-exhaustive schema reason enum
+- Migration note: Available to callers through the scim_rs::v2::error::SchemaError re-export.
+
+```rust
+pub enum SchemaError
+```
+
+#### Variants
+
+- `Attribute(AttributeError)`
+  source: `src/v2/error/reasons/validation.rs:19`; feature set: `all-features`; convention: enum variant.
+- `Definition { path: String }`
+  source: `src/v2/error/reasons/validation.rs:36`; feature set: `all-features`; convention: enum variant.
+- `Extension(ExtensionError)`
+  source: `src/v2/error/reasons/validation.rs:16`; feature set: `all-features`; convention: enum variant.
+- `InvalidValue { path: String }`
+  source: `src/v2/error/reasons/validation.rs:22`; feature set: `all-features`; convention: enum variant.
+- `Invariant { diagnostic: String }`
+  source: `src/v2/error/reasons/validation.rs:72`; feature set: `all-features`; convention: enum variant.
+- `Mutability(MutabilityError)`
+  source: `src/v2/error/reasons/validation.rs:42`; feature set: `all-features`; convention: enum variant.
+- `RegistryFault { subject: String }`
+  source: `src/v2/error/reasons/validation.rs:57`; feature set: `all-features`; convention: enum variant.
+- `ResourceShape { expected: super::JsonValueKind, actual: super::JsonValueKind }`
+  source: `src/v2/error/reasons/validation.rs:28`; feature set: `all-features`; convention: enum variant.
+- `SchemaSet(SchemaSetError)`
+  source: `src/v2/error/reasons/validation.rs:13`; feature set: `all-features`; convention: enum variant.
+- `Sensitive(SensitiveError)`
+  source: `src/v2/error/reasons/validation.rs:45`; feature set: `all-features`; convention: enum variant.
+- `Serialization { target: String, source: serde_json::Error }`
+  source: `src/v2/error/reasons/validation.rs:48`; feature set: `all-features`; convention: enum variant.
+- `ServerResource { operation: crate::v2::schema::ResourceOperation, source: Box<crate::v2::ScimError> }`
+  source: `src/v2/error/reasons/validation.rs:63`; feature set: `all-features`; convention: enum variant.
+
+### `scim_rs::v2::error::reasons::validation::SchemaSetError`
+
+- Kind: `enum`
+- Source: `src/v2/error/reasons/validation.rs:81`
+- Feature set: `all-features`
+- Convention: public API item
+
+```rust
+pub enum SchemaSetError
+```
+
+#### Variants
+
+- `AmbiguousTopLevel { schemas: Vec<String> }`
+  source: `src/v2/error/reasons/validation.rs:116`; feature set: `all-features`; convention: enum variant.
+- `Duplicate { schema: String }`
+  source: `src/v2/error/reasons/validation.rs:107`; feature set: `all-features`; convention: enum variant.
+- `EntryType { index: usize, actual: super::JsonValueKind }`
+  source: `src/v2/error/reasons/validation.rs:93`; feature set: `all-features`; convention: enum variant.
+- `MessageMismatch { message: String, expected: String }`
+  source: `src/v2/error/reasons/validation.rs:128`; feature set: `all-features`; convention: enum variant.
+- `Missing`
+  source: `src/v2/error/reasons/validation.rs:84`; feature set: `all-features`; convention: enum variant.
+- `MissingRequired { expected: String }`
+  source: `src/v2/error/reasons/validation.rs:122`; feature set: `all-features`; convention: enum variant.
+- `MissingTopLevel`
+  source: `src/v2/error/reasons/validation.rs:113`; feature set: `all-features`; convention: enum variant.
+- `Unknown { schema: String }`
+  source: `src/v2/error/reasons/validation.rs:101`; feature set: `all-features`; convention: enum variant.
+- `WrongType { actual: super::JsonValueKind }`
+  source: `src/v2/error/reasons/validation.rs:87`; feature set: `all-features`; convention: enum variant.
+
+### `scim_rs::v2::error::reasons::validation::SensitiveError`
+
+- Kind: `enum`
+- Source: `src/v2/error/reasons/validation.rs:350`
+- Feature set: `all-features`
+- Convention: public API item
+
+```rust
+pub enum SensitiveError
+```
+
+#### Variants
+
+- `Output { path: String }`
+  source: `src/v2/error/reasons/validation.rs:353`; feature set: `all-features`; convention: enum variant.
+- `Policy { path: String, rule: SensitiveRule, operation: crate::v2::schema::ResourceOperation }`
+  source: `src/v2/error/reasons/validation.rs:359`; feature set: `all-features`; convention: enum variant.
+
+### `scim_rs::v2::error::reasons::validation::SensitiveRule`
+
+- Kind: `enum`
+- Source: `src/v2/error/reasons/validation.rs:340`
+- Feature set: `all-features`
+- Convention: public API item
+
+```rust
+pub enum SensitiveRule
+```
+
+#### Variants
+
+- `ReturnedNever`
+  source: `src/v2/error/reasons/validation.rs:344`; feature set: `all-features`; convention: enum variant.
+- `WriteOnly`
+  source: `src/v2/error/reasons/validation.rs:342`; feature set: `all-features`; convention: enum variant.
 
 ### `scim_rs::v2::error::scim_error`
 
@@ -107,54 +1329,68 @@ pub mod scim_error;
 
 ### `scim_rs::v2::error::scim_error::ScimError`
 
-- Kind: `struct`
-- Source: `src/v2/error/scim_error.rs:8`
+- Kind: `enum`
+- Source: `src/v2/error/scim_error.rs:22`
 - Feature set: `all-features`
 - Convention: public API item
+- Migration decision (`signature-change`): public documented #[non_exhaustive] thiserror enum with typed domain variants; no Clone, Eq, or PartialEq promise
+- Migration note: Typed reasons, source chains, centralized classification, and allowlisted public detail are the implemented contract; callers match with a wildcard arm.
 
 ```rust
-pub struct ScimError
+pub enum ScimError
 ```
+
+#### Variants
+
+- `Bulk(super::reasons::BulkError)`
+  source: `src/v2/error/scim_error.rs:49`; feature set: `all-features`; convention: enum variant.
+- `ETag(super::reasons::ETagError)`
+  source: `src/v2/error/scim_error.rs:56`; feature set: `all-features`; convention: enum variant.
+- `Filter(super::reasons::FilterError)`
+  source: `src/v2/error/scim_error.rs:28`; feature set: `all-features`; convention: enum variant.
+- `Http(super::reasons::HttpError)`
+  source: `src/v2/error/scim_error.rs:53`; feature set: `all-features`; convention: enum variant; feature gate: `http`.
+- `Internal(super::reasons::InternalError)`
+  source: `src/v2/error/scim_error.rs:68`; feature set: `all-features`; convention: enum variant.
+- `Json(super::reasons::JsonError)`
+  source: `src/v2/error/scim_error.rs:62`; feature set: `all-features`; convention: enum variant.
+- `Patch(super::reasons::PatchError)`
+  source: `src/v2/error/scim_error.rs:46`; feature set: `all-features`; convention: enum variant.
+- `Path(super::reasons::PathError)`
+  source: `src/v2/error/scim_error.rs:31`; feature set: `all-features`; convention: enum variant.
+- `Projection(super::reasons::ProjectionError)`
+  source: `src/v2/error/scim_error.rs:34`; feature set: `all-features`; convention: enum variant.
+- `Protocol(super::reasons::ProtocolError)`
+  source: `src/v2/error/scim_error.rs:25`; feature set: `all-features`; convention: enum variant.
+- `Resource(super::reasons::ResourceError)`
+  source: `src/v2/error/scim_error.rs:43`; feature set: `all-features`; convention: enum variant.
+- `Schema(super::reasons::SchemaError)`
+  source: `src/v2/error/scim_error.rs:40`; feature set: `all-features`; convention: enum variant.
+- `Search(super::reasons::SearchError)`
+  source: `src/v2/error/scim_error.rs:37`; feature set: `all-features`; convention: enum variant.
+- `SecurityEvent(super::reasons::SecurityEventError)`
+  source: `src/v2/error/scim_error.rs:59`; feature set: `all-features`; convention: enum variant.
+- `Service(super::reasons::ServiceError)`
+  source: `src/v2/error/scim_error.rs:65`; feature set: `all-features`; convention: enum variant.
 
 #### Methods
 
-- `fn detail(&self) -> &str`
-  source: `src/v2/error/scim_error.rs:123`; feature set: `all-features`; convention: public API item.
-- `const fn scim_type(&self) -> Option<ScimType>`
-  source: `src/v2/error/scim_error.rs:117`; feature set: `all-features`; convention: public API item.
-- `const fn status(&self) -> ScimStatus`
-  source: `src/v2/error/scim_error.rs:111`; feature set: `all-features`; convention: public API item.
+- `fn public_detail(&self) -> Cow<'static, str>`
+  source: `src/v2/error/scim_error.rs:376`; feature set: `all-features`; convention: public API item; migration: `keep`.
+  Target: return stable allowlisted detail derived from the typed reason.
+  Note: Never implicitly copies Display or Error::source diagnostics.
+- `fn scim_type(&self) -> Option<ScimType>`
+  source: `src/v2/error/scim_error.rs:225`; feature set: `all-features`; convention: public API item; migration: `signature-change`.
+  Target: derive optional ScimType exhaustively from the typed reason.
+  Note: scimType is classified from the semantic variant rather than stored as independently supplied data.
+- `fn status(&self) -> ScimStatus`
+  source: `src/v2/error/scim_error.rs:74`; feature set: `all-features`; convention: public API item; migration: `signature-change`.
+  Target: derive ScimStatus exhaustively from the typed reason.
+  Note: Status is classified from the semantic variant rather than stored as independently supplied data.
 - `fn to_error_response(&self) -> ErrorResponse`
-  source: `src/v2/error/scim_error.rs:129`; feature set: `all-features`; convention: public API item.
-
-#### Associated functions
-
-- `fn conflict(detail: impl Into<String>) -> Self`
-  source: `src/v2/error/scim_error.rs:87`; feature set: `all-features`; convention: public API item.
-- `fn internal(detail: impl Into<String>) -> Self`
-  source: `src/v2/error/scim_error.rs:105`; feature set: `all-features`; convention: public API item.
-- `fn invalid_filter(detail: impl Into<String>) -> Self`
-  source: `src/v2/error/scim_error.rs:27`; feature set: `all-features`; convention: public API item.
-- `fn invalid_path(detail: impl Into<String>) -> Self`
-  source: `src/v2/error/scim_error.rs:37`; feature set: `all-features`; convention: public API item.
-- `fn invalid_syntax(detail: impl Into<String>) -> Self`
-  source: `src/v2/error/scim_error.rs:53`; feature set: `all-features`; convention: public API item.
-- `fn invalid_value(detail: impl Into<String>) -> Self`
-  source: `src/v2/error/scim_error.rs:43`; feature set: `all-features`; convention: public API item.
-- `fn mutability(detail: impl Into<String>) -> Self`
-  source: `src/v2/error/scim_error.rs:63`; feature set: `all-features`; convention: public API item.
-- `fn new(status: ScimStatus, scim_type: Option<ScimType>, detail: impl Into<String>) -> Self`
-  source: `src/v2/error/scim_error.rs:17`; feature set: `all-features`; convention: constructor.
-- `fn no_target(detail: impl Into<String>) -> Self`
-  source: `src/v2/error/scim_error.rs:93`; feature set: `all-features`; convention: public API item.
-- `fn not_found(detail: impl Into<String>) -> Self`
-  source: `src/v2/error/scim_error.rs:81`; feature set: `all-features`; convention: public API item.
-- `fn sensitive(detail: impl Into<String>) -> Self`
-  source: `src/v2/error/scim_error.rs:99`; feature set: `all-features`; convention: public API item.
-- `fn too_many(detail: impl Into<String>) -> Self`
-  source: `src/v2/error/scim_error.rs:75`; feature set: `all-features`; convention: public API item.
-- `fn uniqueness(detail: impl Into<String>) -> Self`
-  source: `src/v2/error/scim_error.rs:69`; feature set: `all-features`; convention: public API item.
+  source: `src/v2/error/scim_error.rs:549`; feature set: `all-features`; convention: public API item; migration: `keep`.
+  Target: delegate to From<&ScimError> for ErrorResponse.
+  Note: Semantic-to-wire classification and redaction have one canonical implementation.
 
 ### `scim_rs::v2::error::scim_type`
 
@@ -242,9 +1478,9 @@ pub struct ScimStatus
 #### Methods
 
 - `const fn as_u16(self) -> u16`
-  source: `src/v2/error/status.rs:45`; feature set: `all-features`; convention: public API item.
+  source: `src/v2/error/status.rs:49`; feature set: `all-features`; convention: public API item.
 
 #### Associated functions
 
 - `fn try_from_u16(value: u16) -> Result<Self, ScimError>`
-  source: `src/v2/error/status.rs:33`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/error/status.rs:39`; feature set: `all-features`; convention: fallible public API.

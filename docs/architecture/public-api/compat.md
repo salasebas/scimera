@@ -125,7 +125,7 @@ pub enum CompatibilityProfile
 
 #### Variants
 
-- `Custom`
+- `Custom(String)`
   source: `src/v2/compat/profile.rs:18`; feature set: `all-features`; convention: enum variant.
 - `GoogleWorkspace`
   source: `src/v2/compat/profile.rs:14`; feature set: `all-features`; convention: enum variant.

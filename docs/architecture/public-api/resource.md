@@ -59,7 +59,7 @@ pub mod any;
 ### `scim_rs::v2::resource::any::AnyResource`
 
 - Kind: `enum`
-- Source: `src/v2/resource/any.rs:14`
+- Source: `src/v2/resource/any.rs:15`
 - Feature set: `all-features`
 - Convention: public API item
 
@@ -69,28 +69,32 @@ pub enum AnyResource
 
 #### Variants
 
-- `Group`
-  source: `src/v2/resource/any.rs:18`; feature set: `all-features`; convention: enum variant.
-- `ResourceType`
-  source: `src/v2/resource/any.rs:22`; feature set: `all-features`; convention: enum variant.
-- `Schema`
-  source: `src/v2/resource/any.rs:20`; feature set: `all-features`; convention: enum variant.
-- `ServiceProviderConfig`
-  source: `src/v2/resource/any.rs:24`; feature set: `all-features`; convention: enum variant.
-- `User`
-  source: `src/v2/resource/any.rs:16`; feature set: `all-features`; convention: enum variant.
+- `Group(Box<crate::v2::Group>)`
+  source: `src/v2/resource/any.rs:19`; feature set: `all-features`; convention: enum variant.
+- `ResourceType(Box<crate::v2::ResourceType>)`
+  source: `src/v2/resource/any.rs:23`; feature set: `all-features`; convention: enum variant.
+- `Schema(Box<crate::v2::Schema>)`
+  source: `src/v2/resource/any.rs:21`; feature set: `all-features`; convention: enum variant.
+- `ServiceProviderConfig(Box<crate::v2::ServiceProviderConfig>)`
+  source: `src/v2/resource/any.rs:25`; feature set: `all-features`; convention: enum variant.
+- `User(Box<crate::v2::User>)`
+  source: `src/v2/resource/any.rs:17`; feature set: `all-features`; convention: enum variant.
 
 #### Methods
 
 - `fn into_value(self) -> Result<Value, ScimError>`
-  source: `src/v2/resource/any.rs:49`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/resource/any.rs:68`; feature set: `all-features`; convention: fallible public API.
 - `const fn kind(&self) -> ResourceKind`
-  source: `src/v2/resource/any.rs:38`; feature set: `all-features`; convention: public API item.
+  source: `src/v2/resource/any.rs:57`; feature set: `all-features`; convention: public API item.
 
 #### Associated functions
 
+- `fn from_json_slice(input: &[u8]) -> Result<Self, ScimError>`
+  source: `src/v2/resource/any.rs:42`; feature set: `all-features`; convention: serde boundary helper.
+- `fn from_json_str(input: &str) -> Result<Self, ScimError>`
+  source: `src/v2/resource/any.rs:33`; feature set: `all-features`; convention: serde boundary helper.
 - `fn from_value(value: Value) -> Result<Self, ScimError>`
-  source: `src/v2/resource/any.rs:29`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/resource/any.rs:48`; feature set: `all-features`; convention: fallible public API.
 
 ### `scim_rs::v2::resource::common`
 

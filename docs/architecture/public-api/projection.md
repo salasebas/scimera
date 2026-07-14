@@ -47,7 +47,7 @@ pub mod apply;
 ### `scim_rs::v2::projection::apply::apply_json`
 
 - Kind: `function`
-- Source: `src/v2/projection/apply.rs:11`
+- Source: `src/v2/projection/apply.rs:12`
 - Feature set: `all-features`
 - Convention: fallible public API
 
@@ -58,7 +58,7 @@ fn apply_json(projection: &crate::v2::Projection, value: &serde_json::Value) -> 
 ### `scim_rs::v2::projection::apply::apply_json_with_registry`
 
 - Kind: `function`
-- Source: `src/v2/projection/apply.rs:28`
+- Source: `src/v2/projection/apply.rs:30`
 - Feature set: `all-features`
 - Convention: fallible public API
 

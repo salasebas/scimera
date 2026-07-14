@@ -26,7 +26,7 @@ All entries in this section use the facade re-export convention.
 - `scim_rs::v2::patch::PatchRequest`: `pub use request::PatchRequest`
   source: `src/v2/patch/mod.rs:16`; feature set: `all-features`.
 - `scim_rs::v2::patch::error::ScimError`: `pub use crate::v2::ScimError`
-  source: `src/v2/patch/error.rs:3`; feature set: `all-features`.
+  source: `src/v2/patch/error.rs:11`; feature set: `all-features`.
 
 ## Public definitions
 
@@ -127,12 +127,12 @@ pub enum PatchOp
 #### Methods
 
 - `const fn as_str(self) -> &str`
-  source: `src/v2/patch/operation.rs:17`; feature set: `all-features`; convention: public API item.
+  source: `src/v2/patch/operation.rs:27`; feature set: `all-features`; convention: public API item.
 
 ### `scim_rs::v2::patch::operation::PatchOperation`
 
 - Kind: `struct`
-- Source: `src/v2/patch/operation.rs:60`
+- Source: `src/v2/patch/operation.rs:70`
 - Feature set: `all-features`
 - Convention: public API item
 
@@ -143,11 +143,11 @@ pub struct PatchOperation
 #### Fields
 
 - `op: PatchOp`
-  source: `src/v2/patch/operation.rs:62`; feature set: `all-features`; convention: public DTO field.
+  source: `src/v2/patch/operation.rs:72`; feature set: `all-features`; convention: public DTO field.
 - `path: Option<crate::v2::PatchPath>`
-  source: `src/v2/patch/operation.rs:65`; feature set: `all-features`; convention: public DTO field.
+  source: `src/v2/patch/operation.rs:75`; feature set: `all-features`; convention: public DTO field.
 - `value: Option<serde_json::Value>`
-  source: `src/v2/patch/operation.rs:68`; feature set: `all-features`; convention: public DTO field.
+  source: `src/v2/patch/operation.rs:78`; feature set: `all-features`; convention: public DTO field.
 
 ### `scim_rs::v2::patch::path`
 
@@ -163,7 +163,7 @@ pub mod path;
 ### `scim_rs::v2::patch::path::PatchPath`
 
 - Kind: `struct`
-- Source: `src/v2/patch/path.rs:9`
+- Source: `src/v2/patch/path.rs:13`
 - Feature set: `all-features`
 - Convention: public API item
 
@@ -174,16 +174,16 @@ pub struct PatchPath
 #### Fields
 
 - `base: crate::v2::ScimPath`
-  source: `src/v2/patch/path.rs:11`; feature set: `all-features`; convention: public DTO field.
-- `filter: Option<crate::v2::Filter>`
-  source: `src/v2/patch/path.rs:13`; feature set: `all-features`; convention: public DTO field.
-- `sub_attr: Option<String>`
   source: `src/v2/patch/path.rs:15`; feature set: `all-features`; convention: public DTO field.
+- `filter: Option<crate::v2::Filter>`
+  source: `src/v2/patch/path.rs:17`; feature set: `all-features`; convention: public DTO field.
+- `sub_attr: Option<String>`
+  source: `src/v2/patch/path.rs:19`; feature set: `all-features`; convention: public DTO field.
 
 #### Associated functions
 
 - `fn parse(input: &str) -> Result<Self, ScimError>`
-  source: `src/v2/patch/path.rs:20`; feature set: `all-features`; convention: SCIM string parser.
+  source: `src/v2/patch/path.rs:24`; feature set: `all-features`; convention: SCIM string parser.
 
 ### `scim_rs::v2::patch::request`
 
@@ -199,7 +199,7 @@ pub mod request;
 ### `scim_rs::v2::patch::request::PatchRequest`
 
 - Kind: `struct`
-- Source: `src/v2/patch/request.rs:10`
+- Source: `src/v2/patch/request.rs:19`
 - Feature set: `all-features`
 - Convention: public API item
 
@@ -210,26 +210,26 @@ pub struct PatchRequest
 #### Fields
 
 - `operations: Vec<crate::v2::PatchOperation>`
-  source: `src/v2/patch/request.rs:16`; feature set: `all-features`; convention: public DTO field.
+  source: `src/v2/patch/request.rs:25`; feature set: `all-features`; convention: public DTO field.
 - `schemas: Vec<String>`
-  source: `src/v2/patch/request.rs:13`; feature set: `all-features`; convention: public DTO field.
+  source: `src/v2/patch/request.rs:22`; feature set: `all-features`; convention: public DTO field.
 
 #### Methods
 
 - `fn to_json_string(&self) -> Result<String, ScimError>`
-  source: `src/v2/patch/request.rs:36`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/patch/request.rs:48`; feature set: `all-features`; convention: fallible public API.
 - `fn to_json_value(&self) -> Result<serde_json::Value, ScimError>`
-  source: `src/v2/patch/request.rs:41`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/patch/request.rs:53`; feature set: `all-features`; convention: fallible public API.
 - `fn validate(&self) -> Result<(), ScimError>`
-  source: `src/v2/patch/request.rs:46`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/patch/request.rs:58`; feature set: `all-features`; convention: fallible public API.
 - `fn validate_with_limits(&self, limits: ScimLimits) -> Result<(), ScimError>`
-  source: `src/v2/patch/request.rs:51`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/patch/request.rs:63`; feature set: `all-features`; convention: fallible public API.
 
 #### Associated functions
 
 - `fn from_json_slice(input: &[u8]) -> Result<Self, ScimError>`
-  source: `src/v2/patch/request.rs:26`; feature set: `all-features`; convention: serde boundary helper.
+  source: `src/v2/patch/request.rs:36`; feature set: `all-features`; convention: serde boundary helper.
 - `fn from_json_str(input: &str) -> Result<Self, ScimError>`
-  source: `src/v2/patch/request.rs:21`; feature set: `all-features`; convention: serde boundary helper.
+  source: `src/v2/patch/request.rs:30`; feature set: `all-features`; convention: serde boundary helper.
 - `fn from_json_value(value: serde_json::Value) -> Result<Self, ScimError>`
-  source: `src/v2/patch/request.rs:31`; feature set: `all-features`; convention: serde boundary helper.
+  source: `src/v2/patch/request.rs:42`; feature set: `all-features`; convention: serde boundary helper.

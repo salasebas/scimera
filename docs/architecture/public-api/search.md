@@ -93,32 +93,32 @@ pub struct ListResponse
 #### Methods
 
 - `fn items_per_page(self, items_per_page: usize) -> Self`
-  source: `src/v2/search/list_response.rs:124`; feature set: `all-features`; convention: public API item.
+  source: `src/v2/search/list_response.rs:128`; feature set: `all-features`; convention: public API item.
 - `fn next_cursor(self, value: impl Into<String>) -> Self`
-  source: `src/v2/search/list_response.rs:131`; feature set: `all-features`; convention: public API item.
+  source: `src/v2/search/list_response.rs:135`; feature set: `all-features`; convention: public API item.
 - `fn previous_cursor(self, value: impl Into<String>) -> Self`
-  source: `src/v2/search/list_response.rs:138`; feature set: `all-features`; convention: public API item.
+  source: `src/v2/search/list_response.rs:142`; feature set: `all-features`; convention: public API item.
 - `fn start_index(self, start_index: usize) -> Self`
-  source: `src/v2/search/list_response.rs:117`; feature set: `all-features`; convention: public API item.
+  source: `src/v2/search/list_response.rs:121`; feature set: `all-features`; convention: public API item.
 - `fn to_json_string(&self) -> Result<String, ScimError>`
-  source: `src/v2/search/list_response.rs:173`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/search/list_response.rs:177`; feature set: `all-features`; convention: fallible public API.
 - `fn to_json_value(&self) -> Result<serde_json::Value, ScimError>`
-  source: `src/v2/search/list_response.rs:178`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/search/list_response.rs:182`; feature set: `all-features`; convention: fallible public API.
 - `fn total_results(self, total_results: usize) -> Self`
-  source: `src/v2/search/list_response.rs:103`; feature set: `all-features`; convention: public API item.
+  source: `src/v2/search/list_response.rs:107`; feature set: `all-features`; convention: public API item.
 - `const fn total_results_unknown(self) -> Self`
-  source: `src/v2/search/list_response.rs:110`; feature set: `all-features`; convention: public API item.
+  source: `src/v2/search/list_response.rs:114`; feature set: `all-features`; convention: public API item.
 - `fn validate(&self) -> Result<(), ScimError>`
-  source: `src/v2/search/list_response.rs:70`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/search/list_response.rs:71`; feature set: `all-features`; convention: fallible public API.
 
 #### Associated functions
 
 - `fn from_json_slice(input: &[u8]) -> Result<Self, ScimError>`
-  source: `src/v2/search/list_response.rs:158`; feature set: `all-features`; convention: serde boundary helper.
+  source: `src/v2/search/list_response.rs:162`; feature set: `all-features`; convention: serde boundary helper.
 - `fn from_json_str(input: &str) -> Result<Self, ScimError>`
-  source: `src/v2/search/list_response.rs:153`; feature set: `all-features`; convention: serde boundary helper.
+  source: `src/v2/search/list_response.rs:157`; feature set: `all-features`; convention: serde boundary helper.
 - `fn from_json_value(value: serde_json::Value) -> Result<Self, ScimError>`
-  source: `src/v2/search/list_response.rs:163`; feature set: `all-features`; convention: serde boundary helper.
+  source: `src/v2/search/list_response.rs:167`; feature set: `all-features`; convention: serde boundary helper.
 - `fn new(resources: Vec<T>) -> Self`
   source: `src/v2/search/list_response.rs:36`; feature set: `all-features`; convention: constructor.
 - `fn page(resources: Vec<T>, total_results: usize, start_index: usize) -> Result<Self, ScimError>`
@@ -156,7 +156,7 @@ pub struct Pagination
 #### Methods
 
 - `const fn offset(self) -> usize`
-  source: `src/v2/search/pagination.rs:63`; feature set: `all-features`; convention: public API item.
+  source: `src/v2/search/pagination.rs:71`; feature set: `all-features`; convention: public API item.
 
 #### Associated functions
 
@@ -197,7 +197,7 @@ pub mod query;
 ### `scim_rs::v2::search::query::ListQuery`
 
 - Kind: `struct`
-- Source: `src/v2/search/query.rs:11`
+- Source: `src/v2/search/query.rs:12`
 - Feature set: `all-features`
 - Convention: public API item
 
@@ -208,52 +208,58 @@ pub struct ListQuery
 #### Fields
 
 - `attributes: Vec<String>`
-  source: `src/v2/search/query.rs:13`; feature set: `all-features`; convention: public DTO field.
+  source: `src/v2/search/query.rs:14`; feature set: `all-features`; convention: public DTO field.
 - `count: Option<usize>`
-  source: `src/v2/search/query.rs:25`; feature set: `all-features`; convention: public DTO field.
+  source: `src/v2/search/query.rs:26`; feature set: `all-features`; convention: public DTO field.
 - `cursor: Option<String>`
-  source: `src/v2/search/query.rs:27`; feature set: `all-features`; convention: public DTO field.
+  source: `src/v2/search/query.rs:28`; feature set: `all-features`; convention: public DTO field.
 - `excluded_attributes: Vec<String>`
-  source: `src/v2/search/query.rs:15`; feature set: `all-features`; convention: public DTO field.
+  source: `src/v2/search/query.rs:16`; feature set: `all-features`; convention: public DTO field.
 - `filter: Option<crate::v2::Filter>`
-  source: `src/v2/search/query.rs:17`; feature set: `all-features`; convention: public DTO field.
+  source: `src/v2/search/query.rs:18`; feature set: `all-features`; convention: public DTO field.
 - `sort_by: Option<String>`
-  source: `src/v2/search/query.rs:19`; feature set: `all-features`; convention: public DTO field.
+  source: `src/v2/search/query.rs:20`; feature set: `all-features`; convention: public DTO field.
 - `sort_order: Option<crate::v2::SortOrder>`
-  source: `src/v2/search/query.rs:21`; feature set: `all-features`; convention: public DTO field.
+  source: `src/v2/search/query.rs:22`; feature set: `all-features`; convention: public DTO field.
 - `start_index: Option<usize>`
-  source: `src/v2/search/query.rs:23`; feature set: `all-features`; convention: public DTO field.
+  source: `src/v2/search/query.rs:24`; feature set: `all-features`; convention: public DTO field.
 
 #### Methods
 
 - `fn pagination(&self, default_count: usize) -> Result<Option<Pagination>, ScimError>`
-  source: `src/v2/search/query.rs:81`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/search/query.rs:162`; feature set: `all-features`; convention: fallible public API.
 - `fn pagination_with_limits(&self, default_count: usize, limits: ScimLimits) -> Result<Option<Pagination>, ScimError>`
-  source: `src/v2/search/query.rs:112`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/search/query.rs:193`; feature set: `all-features`; convention: fallible public API.
 - `fn pagination_with_max_count(&self, default_count: usize, max_count: usize) -> Result<Option<Pagination>, ScimError>`
-  source: `src/v2/search/query.rs:86`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/search/query.rs:167`; feature set: `all-features`; convention: fallible public API.
 - `fn projection(&self) -> Result<Projection, ScimError>`
-  source: `src/v2/search/query.rs:121`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/search/query.rs:202`; feature set: `all-features`; convention: fallible public API.
 - `fn projection_with_limits(&self, limits: ScimLimits) -> Result<Projection, ScimError>`
-  source: `src/v2/search/query.rs:126`; feature set: `all-features`; convention: fallible public API; migration: `keep`.
+  source: `src/v2/search/query.rs:207`; feature set: `all-features`; convention: fallible public API; migration: `keep`.
   Target: build a Projection from parsed query attributes using caller-supplied limits.
   Note: Plan 014 routes query projection helpers through Projection::from_query_with_limits.
 - `fn sort_spec(&self) -> Result<Option<SortSpec>, ScimError>`
-  source: `src/v2/search/query.rs:139`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/search/query.rs:231`; feature set: `all-features`; convention: fallible public API.
 - `fn validate_strict_projection(&self) -> Result<(), ScimError>`
-  source: `src/v2/search/query.rs:131`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/search/query.rs:212`; feature set: `all-features`; convention: fallible public API.
 
 #### Associated functions
 
+- `fn from_json_slice(input: &[u8]) -> Result<Self, ScimError>`
+  source: `src/v2/search/query.rs:39`; feature set: `all-features`; convention: serde boundary helper.
+- `fn from_json_str(input: &str) -> Result<Self, ScimError>`
+  source: `src/v2/search/query.rs:33`; feature set: `all-features`; convention: serde boundary helper.
+- `fn from_json_value(value: serde_json::Value) -> Result<Self, ScimError>`
+  source: `src/v2/search/query.rs:45`; feature set: `all-features`; convention: serde boundary helper.
 - `fn from_pairs(pairs: impl IntoIterator) -> Result<Self, ScimError>`
-  source: `src/v2/search/query.rs:32`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/search/query.rs:109`; feature set: `all-features`; convention: fallible public API.
 - `fn from_pairs_with_limits(pairs: impl IntoIterator, limits: ScimLimits) -> Result<Self, ScimError>`
-  source: `src/v2/search/query.rs:39`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/search/query.rs:116`; feature set: `all-features`; convention: fallible public API.
 
 ### `scim_rs::v2::search::query::TolerantListQuery`
 
 - Kind: `struct`
-- Source: `src/v2/search/query.rs:146`
+- Source: `src/v2/search/query.rs:238`
 - Feature set: `all-features`
 - Convention: public API item
 
@@ -264,49 +270,55 @@ pub struct TolerantListQuery
 #### Fields
 
 - `attributes: Vec<String>`
-  source: `src/v2/search/query.rs:148`; feature set: `all-features`; convention: public DTO field.
+  source: `src/v2/search/query.rs:240`; feature set: `all-features`; convention: public DTO field.
 - `count: Option<usize>`
-  source: `src/v2/search/query.rs:160`; feature set: `all-features`; convention: public DTO field.
+  source: `src/v2/search/query.rs:252`; feature set: `all-features`; convention: public DTO field.
 - `cursor: Option<String>`
-  source: `src/v2/search/query.rs:162`; feature set: `all-features`; convention: public DTO field.
+  source: `src/v2/search/query.rs:254`; feature set: `all-features`; convention: public DTO field.
 - `excluded_attributes: Vec<String>`
-  source: `src/v2/search/query.rs:150`; feature set: `all-features`; convention: public DTO field.
+  source: `src/v2/search/query.rs:242`; feature set: `all-features`; convention: public DTO field.
 - `filter: Option<crate::v2::MaybeFilter>`
-  source: `src/v2/search/query.rs:152`; feature set: `all-features`; convention: public DTO field.
+  source: `src/v2/search/query.rs:244`; feature set: `all-features`; convention: public DTO field.
 - `sort_by: Option<String>`
-  source: `src/v2/search/query.rs:154`; feature set: `all-features`; convention: public DTO field.
+  source: `src/v2/search/query.rs:246`; feature set: `all-features`; convention: public DTO field.
 - `sort_order: Option<crate::v2::SortOrder>`
-  source: `src/v2/search/query.rs:156`; feature set: `all-features`; convention: public DTO field.
+  source: `src/v2/search/query.rs:248`; feature set: `all-features`; convention: public DTO field.
 - `start_index: Option<usize>`
-  source: `src/v2/search/query.rs:158`; feature set: `all-features`; convention: public DTO field.
+  source: `src/v2/search/query.rs:250`; feature set: `all-features`; convention: public DTO field.
 
 #### Methods
 
 - `fn into_strict(self) -> Result<ListQuery, InvalidFilter>`
-  source: `src/v2/search/query.rs:216`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/search/query.rs:386`; feature set: `all-features`; convention: fallible public API.
 - `fn pagination(&self, default_count: usize) -> Result<Option<Pagination>, ScimError>`
-  source: `src/v2/search/query.rs:221`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/search/query.rs:391`; feature set: `all-features`; convention: fallible public API.
 - `fn pagination_with_limits(&self, default_count: usize, limits: ScimLimits) -> Result<Option<Pagination>, ScimError>`
-  source: `src/v2/search/query.rs:252`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/search/query.rs:422`; feature set: `all-features`; convention: fallible public API.
 - `fn pagination_with_max_count(&self, default_count: usize, max_count: usize) -> Result<Option<Pagination>, ScimError>`
-  source: `src/v2/search/query.rs:226`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/search/query.rs:396`; feature set: `all-features`; convention: fallible public API.
 - `fn projection(&self) -> Result<Projection, ScimError>`
-  source: `src/v2/search/query.rs:261`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/search/query.rs:431`; feature set: `all-features`; convention: fallible public API.
 - `fn projection_with_limits(&self, limits: ScimLimits) -> Result<Projection, ScimError>`
-  source: `src/v2/search/query.rs:266`; feature set: `all-features`; convention: fallible public API; migration: `keep`.
+  source: `src/v2/search/query.rs:436`; feature set: `all-features`; convention: fallible public API; migration: `keep`.
   Target: build a Projection from parsed tolerant query attributes using caller-supplied limits.
   Note: Plan 014 routes query projection helpers through Projection::from_query_with_limits.
 - `fn sort_spec(&self) -> Result<Option<SortSpec>, ScimError>`
-  source: `src/v2/search/query.rs:279`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/search/query.rs:460`; feature set: `all-features`; convention: fallible public API.
 - `fn validate_strict_projection(&self) -> Result<(), ScimError>`
-  source: `src/v2/search/query.rs:271`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/search/query.rs:441`; feature set: `all-features`; convention: fallible public API.
 
 #### Associated functions
 
+- `fn from_json_slice(input: &[u8]) -> Result<Self, ScimError>`
+  source: `src/v2/search/query.rs:265`; feature set: `all-features`; convention: serde boundary helper.
+- `fn from_json_str(input: &str) -> Result<Self, ScimError>`
+  source: `src/v2/search/query.rs:259`; feature set: `all-features`; convention: serde boundary helper.
+- `fn from_json_value(value: serde_json::Value) -> Result<Self, ScimError>`
+  source: `src/v2/search/query.rs:271`; feature set: `all-features`; convention: serde boundary helper.
 - `fn from_pairs(pairs: impl IntoIterator) -> Result<Self, ScimError>`
-  source: `src/v2/search/query.rs:167`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/search/query.rs:333`; feature set: `all-features`; convention: fallible public API.
 - `fn from_pairs_with_limits(pairs: impl IntoIterator, limits: ScimLimits) -> Result<Self, ScimError>`
-  source: `src/v2/search/query.rs:174`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/search/query.rs:340`; feature set: `all-features`; convention: fallible public API.
 
 ### `scim_rs::v2::search::request`
 
@@ -322,7 +334,7 @@ pub mod request;
 ### `scim_rs::v2::search::request::SearchRequest`
 
 - Kind: `struct`
-- Source: `src/v2/search/request.rs:15`
+- Source: `src/v2/search/request.rs:21`
 - Feature set: `all-features`
 - Convention: public API item
 
@@ -333,62 +345,62 @@ pub struct SearchRequest
 #### Fields
 
 - `attributes: Vec<String>`
-  source: `src/v2/search/request.rs:21`; feature set: `all-features`; convention: public DTO field.
-- `count: Option<usize>`
-  source: `src/v2/search/request.rs:39`; feature set: `all-features`; convention: public DTO field.
-- `cursor: Option<String>`
-  source: `src/v2/search/request.rs:42`; feature set: `all-features`; convention: public DTO field.
-- `excluded_attributes: Vec<String>`
-  source: `src/v2/search/request.rs:24`; feature set: `all-features`; convention: public DTO field.
-- `filter: Option<crate::v2::Filter>`
   source: `src/v2/search/request.rs:27`; feature set: `all-features`; convention: public DTO field.
-- `schemas: Vec<String>`
-  source: `src/v2/search/request.rs:18`; feature set: `all-features`; convention: public DTO field.
-- `sort_by: Option<String>`
+- `count: Option<usize>`
+  source: `src/v2/search/request.rs:45`; feature set: `all-features`; convention: public DTO field.
+- `cursor: Option<String>`
+  source: `src/v2/search/request.rs:48`; feature set: `all-features`; convention: public DTO field.
+- `excluded_attributes: Vec<String>`
   source: `src/v2/search/request.rs:30`; feature set: `all-features`; convention: public DTO field.
-- `sort_order: Option<crate::v2::SortOrder>`
+- `filter: Option<crate::v2::Filter>`
   source: `src/v2/search/request.rs:33`; feature set: `all-features`; convention: public DTO field.
-- `start_index: Option<usize>`
+- `schemas: Vec<String>`
+  source: `src/v2/search/request.rs:24`; feature set: `all-features`; convention: public DTO field.
+- `sort_by: Option<String>`
   source: `src/v2/search/request.rs:36`; feature set: `all-features`; convention: public DTO field.
+- `sort_order: Option<crate::v2::SortOrder>`
+  source: `src/v2/search/request.rs:39`; feature set: `all-features`; convention: public DTO field.
+- `start_index: Option<usize>`
+  source: `src/v2/search/request.rs:42`; feature set: `all-features`; convention: public DTO field.
 
 #### Methods
 
 - `fn pagination(&self, default_count: usize) -> Result<Option<Pagination>, ScimError>`
-  source: `src/v2/search/request.rs:94`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/search/request.rs:151`; feature set: `all-features`; convention: fallible public API.
 - `fn pagination_with_limits(&self, default_count: usize, limits: ScimLimits) -> Result<Option<Pagination>, ScimError>`
-  source: `src/v2/search/request.rs:125`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/search/request.rs:182`; feature set: `all-features`; convention: fallible public API.
 - `fn pagination_with_max_count(&self, default_count: usize, max_count: usize) -> Result<Option<Pagination>, ScimError>`
-  source: `src/v2/search/request.rs:99`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/search/request.rs:156`; feature set: `all-features`; convention: fallible public API.
 - `fn projection(&self) -> Result<Projection, ScimError>`
-  source: `src/v2/search/request.rs:134`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/search/request.rs:191`; feature set: `all-features`; convention: fallible public API.
 - `fn projection_with_limits(&self, limits: ScimLimits) -> Result<Projection, ScimError>`
-  source: `src/v2/search/request.rs:139`; feature set: `all-features`; convention: fallible public API; migration: `keep`.
+  source: `src/v2/search/request.rs:196`; feature set: `all-features`; convention: fallible public API; migration: `keep`.
   Target: build a Projection from SearchRequest attributes using caller-supplied limits.
   Note: Plan 014 routes request projection helpers through Projection::from_query_with_limits.
 - `fn sort_spec(&self) -> Result<Option<SortSpec>, ScimError>`
-  source: `src/v2/search/request.rs:144`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/search/request.rs:201`; feature set: `all-features`; convention: fallible public API.
 - `fn to_json_string(&self) -> Result<String, ScimError>`
-  source: `src/v2/search/request.rs:62`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/search/request.rs:109`; feature set: `all-features`; convention: fallible public API.
 - `fn to_json_value(&self) -> Result<serde_json::Value, ScimError>`
-  source: `src/v2/search/request.rs:67`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/search/request.rs:114`; feature set: `all-features`; convention: fallible public API.
 - `fn validate(&self) -> Result<(), ScimError>`
-  source: `src/v2/search/request.rs:72`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/search/request.rs:119`; feature set: `all-features`; convention: fallible public API.
 - `fn validate_with_limits(&self, limits: ScimLimits) -> Result<(), ScimError>`
-  source: `src/v2/search/request.rs:77`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/search/request.rs:124`; feature set: `all-features`; convention: fallible public API.
 
 #### Associated functions
 
 - `fn from_json_slice(input: &[u8]) -> Result<Self, ScimError>`
-  source: `src/v2/search/request.rs:52`; feature set: `all-features`; convention: serde boundary helper.
+  source: `src/v2/search/request.rs:59`; feature set: `all-features`; convention: serde boundary helper.
 - `fn from_json_str(input: &str) -> Result<Self, ScimError>`
-  source: `src/v2/search/request.rs:47`; feature set: `all-features`; convention: serde boundary helper.
+  source: `src/v2/search/request.rs:53`; feature set: `all-features`; convention: serde boundary helper.
 - `fn from_json_value(value: serde_json::Value) -> Result<Self, ScimError>`
-  source: `src/v2/search/request.rs:57`; feature set: `all-features`; convention: serde boundary helper.
+  source: `src/v2/search/request.rs:65`; feature set: `all-features`; convention: serde boundary helper.
 
 ### `scim_rs::v2::search::request::TolerantSearchRequest`
 
 - Kind: `struct`
-- Source: `src/v2/search/request.rs:206`
+- Source: `src/v2/search/request.rs:280`
 - Feature set: `all-features`
 - Convention: public API item
 
@@ -399,46 +411,46 @@ pub struct TolerantSearchRequest
 #### Fields
 
 - `attributes: Vec<String>`
-  source: `src/v2/search/request.rs:210`; feature set: `all-features`; convention: public DTO field.
+  source: `src/v2/search/request.rs:284`; feature set: `all-features`; convention: public DTO field.
 - `count: Option<usize>`
-  source: `src/v2/search/request.rs:222`; feature set: `all-features`; convention: public DTO field.
+  source: `src/v2/search/request.rs:296`; feature set: `all-features`; convention: public DTO field.
 - `cursor: Option<String>`
-  source: `src/v2/search/request.rs:224`; feature set: `all-features`; convention: public DTO field.
+  source: `src/v2/search/request.rs:298`; feature set: `all-features`; convention: public DTO field.
 - `excluded_attributes: Vec<String>`
-  source: `src/v2/search/request.rs:212`; feature set: `all-features`; convention: public DTO field.
+  source: `src/v2/search/request.rs:286`; feature set: `all-features`; convention: public DTO field.
 - `filter: Option<crate::v2::MaybeFilter>`
-  source: `src/v2/search/request.rs:214`; feature set: `all-features`; convention: public DTO field.
+  source: `src/v2/search/request.rs:288`; feature set: `all-features`; convention: public DTO field.
 - `schemas: Vec<String>`
-  source: `src/v2/search/request.rs:208`; feature set: `all-features`; convention: public DTO field.
+  source: `src/v2/search/request.rs:282`; feature set: `all-features`; convention: public DTO field.
 - `sort_by: Option<String>`
-  source: `src/v2/search/request.rs:216`; feature set: `all-features`; convention: public DTO field.
+  source: `src/v2/search/request.rs:290`; feature set: `all-features`; convention: public DTO field.
 - `sort_order: Option<crate::v2::SortOrder>`
-  source: `src/v2/search/request.rs:218`; feature set: `all-features`; convention: public DTO field.
+  source: `src/v2/search/request.rs:292`; feature set: `all-features`; convention: public DTO field.
 - `start_index: Option<usize>`
-  source: `src/v2/search/request.rs:220`; feature set: `all-features`; convention: public DTO field.
+  source: `src/v2/search/request.rs:294`; feature set: `all-features`; convention: public DTO field.
 
 #### Methods
 
 - `fn into_strict(self) -> Result<SearchRequest, InvalidFilter>`
-  source: `src/v2/search/request.rs:253`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/search/request.rs:337`; feature set: `all-features`; convention: fallible public API.
 - `fn pagination(&self, default_count: usize) -> Result<Option<Pagination>, ScimError>`
-  source: `src/v2/search/request.rs:258`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/search/request.rs:342`; feature set: `all-features`; convention: fallible public API.
 - `fn pagination_with_limits(&self, default_count: usize, limits: ScimLimits) -> Result<Option<Pagination>, ScimError>`
-  source: `src/v2/search/request.rs:289`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/search/request.rs:373`; feature set: `all-features`; convention: fallible public API.
 - `fn pagination_with_max_count(&self, default_count: usize, max_count: usize) -> Result<Option<Pagination>, ScimError>`
-  source: `src/v2/search/request.rs:263`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/search/request.rs:347`; feature set: `all-features`; convention: fallible public API.
 - `fn projection(&self) -> Result<Projection, ScimError>`
-  source: `src/v2/search/request.rs:298`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/search/request.rs:382`; feature set: `all-features`; convention: fallible public API.
 - `fn projection_with_limits(&self, limits: ScimLimits) -> Result<Projection, ScimError>`
-  source: `src/v2/search/request.rs:303`; feature set: `all-features`; convention: fallible public API; migration: `keep`.
+  source: `src/v2/search/request.rs:387`; feature set: `all-features`; convention: fallible public API; migration: `keep`.
   Target: build a Projection from tolerant SearchRequest attributes using caller-supplied limits.
   Note: Plan 014 routes request projection helpers through Projection::from_query_with_limits.
 - `fn sort_spec(&self) -> Result<Option<SortSpec>, ScimError>`
-  source: `src/v2/search/request.rs:308`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/search/request.rs:392`; feature set: `all-features`; convention: fallible public API.
 - `fn validate(&self) -> Result<(), ScimError>`
-  source: `src/v2/search/request.rs:230`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/search/request.rs:304`; feature set: `all-features`; convention: fallible public API.
 - `fn validate_with_limits(&self, limits: ScimLimits) -> Result<(), ScimError>`
-  source: `src/v2/search/request.rs:236`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/search/request.rs:310`; feature set: `all-features`; convention: fallible public API.
 
 ### `scim_rs::v2::search::sort`
 
@@ -454,7 +466,7 @@ pub mod sort;
 ### `scim_rs::v2::search::sort::SortOrder`
 
 - Kind: `enum`
-- Source: `src/v2/search/sort.rs:15`
+- Source: `src/v2/search/sort.rs:16`
 - Feature set: `all-features`
 - Convention: public API item
 
@@ -465,14 +477,14 @@ pub enum SortOrder
 #### Variants
 
 - `Ascending`
-  source: `src/v2/search/sort.rs:17`; feature set: `all-features`; convention: enum variant.
+  source: `src/v2/search/sort.rs:18`; feature set: `all-features`; convention: enum variant.
 - `Descending`
-  source: `src/v2/search/sort.rs:19`; feature set: `all-features`; convention: enum variant.
+  source: `src/v2/search/sort.rs:20`; feature set: `all-features`; convention: enum variant.
 
 ### `scim_rs::v2::search::sort::SortSpec`
 
 - Kind: `struct`
-- Source: `src/v2/search/sort.rs:24`
+- Source: `src/v2/search/sort.rs:25`
 - Feature set: `all-features`
 - Convention: public API item
 
@@ -483,25 +495,25 @@ pub struct SortSpec
 #### Methods
 
 - `const fn order(&self) -> SortOrder`
-  source: `src/v2/search/sort.rs:59`; feature set: `all-features`; convention: public API item.
+  source: `src/v2/search/sort.rs:61`; feature set: `all-features`; convention: public API item.
 - `const fn path(&self) -> &ScimPath`
-  source: `src/v2/search/sort.rs:53`; feature set: `all-features`; convention: public API item.
+  source: `src/v2/search/sort.rs:55`; feature set: `all-features`; convention: public API item.
 - `fn sort_json_values(&self, resources: &mut [serde_json::Value]) -> Result<(), ScimError>`
-  source: `src/v2/search/sort.rs:64`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/search/sort.rs:66`; feature set: `all-features`; convention: fallible public API.
 - `fn sort_json_values_with_registry(&self, resources: &mut [serde_json::Value], registry: &SchemaRegistry) -> Result<(), ScimError>`
-  source: `src/v2/search/sort.rs:69`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/search/sort.rs:71`; feature set: `all-features`; convention: fallible public API.
 
 #### Associated functions
 
 - `fn from_options(sort_by: Option<&str>, sort_order: Option<SortOrder>) -> Result<Option<Self>, ScimError>`
-  source: `src/v2/search/sort.rs:41`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/search/sort.rs:43`; feature set: `all-features`; convention: fallible public API.
 - `fn new(sort_by: impl AsRef<str>, order: SortOrder) -> Result<Self, ScimError>`
-  source: `src/v2/search/sort.rs:31`; feature set: `all-features`; convention: constructor.
+  source: `src/v2/search/sort.rs:32`; feature set: `all-features`; convention: constructor.
 
 ### `scim_rs::v2::search::sort::sort_json_values`
 
 - Kind: `function`
-- Source: `src/v2/search/sort.rs:79`
+- Source: `src/v2/search/sort.rs:81`
 - Feature set: `all-features`
 - Convention: fallible public API
 
@@ -512,7 +524,7 @@ fn sort_json_values(resources: &mut [serde_json::Value], spec: &SortSpec) -> Res
 ### `scim_rs::v2::search::sort::sort_json_values_with_registry`
 
 - Kind: `function`
-- Source: `src/v2/search/sort.rs:87`
+- Source: `src/v2/search/sort.rs:89`
 - Feature set: `all-features`
 - Convention: fallible public API
 

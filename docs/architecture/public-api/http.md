@@ -82,7 +82,7 @@ pub mod async_request;
 ### `scim_rs::v2::http::async_request::PREFERENCE_APPLIED_HEADER`
 
 - Kind: `constant`
-- Source: `src/v2/http/async_request.rs:11`
+- Source: `src/v2/http/async_request.rs:14`
 - Feature set: `all-features`
 - Feature gate: `http`
 - Convention: public API item
@@ -94,7 +94,7 @@ pub const PREFERENCE_APPLIED_HEADER: &str
 ### `scim_rs::v2::http::async_request::PREFER_HEADER`
 
 - Kind: `constant`
-- Source: `src/v2/http/async_request.rs:8`
+- Source: `src/v2/http/async_request.rs:11`
 - Feature set: `all-features`
 - Feature gate: `http`
 - Convention: public API item
@@ -106,7 +106,7 @@ pub const PREFER_HEADER: &str
 ### `scim_rs::v2::http::async_request::RESPOND_ASYNC_PREFERENCE`
 
 - Kind: `constant`
-- Source: `src/v2/http/async_request.rs:17`
+- Source: `src/v2/http/async_request.rs:20`
 - Feature set: `all-features`
 - Feature gate: `http`
 - Convention: public API item
@@ -118,7 +118,7 @@ pub const RESPOND_ASYNC_PREFERENCE: &str
 ### `scim_rs::v2::http::async_request::SET_TXN_HEADER`
 
 - Kind: `constant`
-- Source: `src/v2/http/async_request.rs:14`
+- Source: `src/v2/http/async_request.rs:17`
 - Feature set: `all-features`
 - Feature gate: `http`
 - Convention: public API item
@@ -130,7 +130,7 @@ pub const SET_TXN_HEADER: &str
 ### `scim_rs::v2::http::async_request::ScimAsyncAcceptedResponse`
 
 - Kind: `struct`
-- Source: `src/v2/http/async_request.rs:73`
+- Source: `src/v2/http/async_request.rs:79`
 - Feature set: `all-features`
 - Feature gate: `http`
 - Convention: public API item
@@ -142,30 +142,30 @@ pub struct ScimAsyncAcceptedResponse
 #### Fields
 
 - `location: String`
-  source: `src/v2/http/async_request.rs:79`; feature set: `all-features`; convention: public DTO field; feature gate: `http`.
+  source: `src/v2/http/async_request.rs:85`; feature set: `all-features`; convention: public DTO field; feature gate: `http`.
 - `status: http::StatusCode`
-  source: `src/v2/http/async_request.rs:75`; feature set: `all-features`; convention: public DTO field; feature gate: `http`.
+  source: `src/v2/http/async_request.rs:81`; feature set: `all-features`; convention: public DTO field; feature gate: `http`.
 - `transaction_id: String`
-  source: `src/v2/http/async_request.rs:77`; feature set: `all-features`; convention: public DTO field; feature gate: `http`.
+  source: `src/v2/http/async_request.rs:83`; feature set: `all-features`; convention: public DTO field; feature gate: `http`.
 
 #### Methods
 
 - `const fn body(&self) -> &[u8]`
-  source: `src/v2/http/async_request.rs:111`; feature set: `all-features`; convention: public API item; feature gate: `http`.
+  source: `src/v2/http/async_request.rs:132`; feature set: `all-features`; convention: public API item; feature gate: `http`.
 - `fn headers(&self) -> Result<HeaderMap, ScimError>`
-  source: `src/v2/http/async_request.rs:116`; feature set: `all-features`; convention: fallible public API; feature gate: `http`.
+  source: `src/v2/http/async_request.rs:137`; feature set: `all-features`; convention: fallible public API; feature gate: `http`.
 - `fn validate(&self) -> Result<(), ScimError>`
-  source: `src/v2/http/async_request.rs:98`; feature set: `all-features`; convention: fallible public API; feature gate: `http`.
+  source: `src/v2/http/async_request.rs:104`; feature set: `all-features`; convention: fallible public API; feature gate: `http`.
 
 #### Associated functions
 
 - `fn new(transaction_id: impl Into<String>, location: impl Into<String>) -> Result<Self, ScimError>`
-  source: `src/v2/http/async_request.rs:84`; feature set: `all-features`; convention: constructor; feature gate: `http`.
+  source: `src/v2/http/async_request.rs:90`; feature set: `all-features`; convention: constructor; feature gate: `http`.
 
 ### `scim_rs::v2::http::async_request::ScimAsyncPreference`
 
 - Kind: `struct`
-- Source: `src/v2/http/async_request.rs:21`
+- Source: `src/v2/http/async_request.rs:24`
 - Feature set: `all-features`
 - Feature gate: `http`
 - Convention: public API item
@@ -177,30 +177,30 @@ pub struct ScimAsyncPreference
 #### Fields
 
 - `extensions: Vec<String>`
-  source: `src/v2/http/async_request.rs:27`; feature set: `all-features`; convention: public DTO field; feature gate: `http`.
+  source: `src/v2/http/async_request.rs:30`; feature set: `all-features`; convention: public DTO field; feature gate: `http`.
 - `respond_async: bool`
-  source: `src/v2/http/async_request.rs:23`; feature set: `all-features`; convention: public DTO field; feature gate: `http`.
+  source: `src/v2/http/async_request.rs:26`; feature set: `all-features`; convention: public DTO field; feature gate: `http`.
 - `wait: Option<u64>`
-  source: `src/v2/http/async_request.rs:25`; feature set: `all-features`; convention: public DTO field; feature gate: `http`.
+  source: `src/v2/http/async_request.rs:28`; feature set: `all-features`; convention: public DTO field; feature gate: `http`.
 
 #### Methods
 
 - `const fn is_async_requested(&self) -> bool`
-  source: `src/v2/http/async_request.rs:58`; feature set: `all-features`; convention: public API item; feature gate: `http`.
+  source: `src/v2/http/async_request.rs:64`; feature set: `all-features`; convention: public API item; feature gate: `http`.
 
 #### Associated functions
 
 - `fn from_header_value(value: &HeaderValue) -> Result<Self, ScimError>`
-  source: `src/v2/http/async_request.rs:40`; feature set: `all-features`; convention: fallible public API; feature gate: `http`.
+  source: `src/v2/http/async_request.rs:43`; feature set: `all-features`; convention: fallible public API; feature gate: `http`.
 - `fn from_headers(headers: &HeaderMap) -> Result<Self, ScimError>`
-  source: `src/v2/http/async_request.rs:48`; feature set: `all-features`; convention: fallible public API; feature gate: `http`.
+  source: `src/v2/http/async_request.rs:54`; feature set: `all-features`; convention: fallible public API; feature gate: `http`.
 - `fn parse(value: Option<&str>) -> Result<Self, ScimError>`
-  source: `src/v2/http/async_request.rs:32`; feature set: `all-features`; convention: SCIM string parser; feature gate: `http`.
+  source: `src/v2/http/async_request.rs:35`; feature set: `all-features`; convention: SCIM string parser; feature gate: `http`.
 
 ### `scim_rs::v2::http::async_request::bulk_async_transaction_id`
 
 - Kind: `function`
-- Source: `src/v2/http/async_request.rs:136`
+- Source: `src/v2/http/async_request.rs:167`
 - Feature set: `all-features`
 - Feature gate: `http`
 - Convention: fallible public API
@@ -224,7 +224,7 @@ pub mod conditional;
 ### `scim_rs::v2::http::conditional::ConditionalRequestDecision`
 
 - Kind: `enum`
-- Source: `src/v2/http/conditional.rs:9`
+- Source: `src/v2/http/conditional.rs:12`
 - Feature set: `all-features`
 - Feature gate: `http`
 - Convention: public API item
@@ -236,21 +236,21 @@ pub enum ConditionalRequestDecision
 #### Variants
 
 - `NotModified`
-  source: `src/v2/http/conditional.rs:15`; feature set: `all-features`; convention: enum variant; feature gate: `http`.
+  source: `src/v2/http/conditional.rs:18`; feature set: `all-features`; convention: enum variant; feature gate: `http`.
 - `PreconditionFailed`
-  source: `src/v2/http/conditional.rs:13`; feature set: `all-features`; convention: enum variant; feature gate: `http`.
+  source: `src/v2/http/conditional.rs:16`; feature set: `all-features`; convention: enum variant; feature gate: `http`.
 - `Proceed`
-  source: `src/v2/http/conditional.rs:11`; feature set: `all-features`; convention: enum variant; feature gate: `http`.
+  source: `src/v2/http/conditional.rs:14`; feature set: `all-features`; convention: enum variant; feature gate: `http`.
 
 #### Methods
 
 - `fn status(self) -> Option<http::StatusCode>`
-  source: `src/v2/http/conditional.rs:21`; feature set: `all-features`; convention: public API item; feature gate: `http`.
+  source: `src/v2/http/conditional.rs:24`; feature set: `all-features`; convention: public API item; feature gate: `http`.
 
 ### `scim_rs::v2::http::conditional::evaluate_conditional_headers`
 
 - Kind: `function`
-- Source: `src/v2/http/conditional.rs:34`
+- Source: `src/v2/http/conditional.rs:37`
 - Feature set: `all-features`
 - Feature gate: `http`
 - Convention: fallible public API
@@ -300,7 +300,7 @@ pub mod request;
 ### `scim_rs::v2::http::request::ScimHttpMethod`
 
 - Kind: `enum`
-- Source: `src/v2/http/request.rs:7`
+- Source: `src/v2/http/request.rs:10`
 - Feature set: `all-features`
 - Feature gate: `http`
 - Convention: public API item
@@ -312,22 +312,22 @@ pub enum ScimHttpMethod
 #### Variants
 
 - `Delete`
-  source: `src/v2/http/request.rs:19`; feature set: `all-features`; convention: enum variant; feature gate: `http`.
+  source: `src/v2/http/request.rs:22`; feature set: `all-features`; convention: enum variant; feature gate: `http`.
 - `Get`
-  source: `src/v2/http/request.rs:9`; feature set: `all-features`; convention: enum variant; feature gate: `http`.
+  source: `src/v2/http/request.rs:12`; feature set: `all-features`; convention: enum variant; feature gate: `http`.
 - `Head`
-  source: `src/v2/http/request.rs:11`; feature set: `all-features`; convention: enum variant; feature gate: `http`.
+  source: `src/v2/http/request.rs:14`; feature set: `all-features`; convention: enum variant; feature gate: `http`.
 - `Patch`
-  source: `src/v2/http/request.rs:17`; feature set: `all-features`; convention: enum variant; feature gate: `http`.
+  source: `src/v2/http/request.rs:20`; feature set: `all-features`; convention: enum variant; feature gate: `http`.
 - `Post`
-  source: `src/v2/http/request.rs:13`; feature set: `all-features`; convention: enum variant; feature gate: `http`.
+  source: `src/v2/http/request.rs:16`; feature set: `all-features`; convention: enum variant; feature gate: `http`.
 - `Put`
-  source: `src/v2/http/request.rs:15`; feature set: `all-features`; convention: enum variant; feature gate: `http`.
+  source: `src/v2/http/request.rs:18`; feature set: `all-features`; convention: enum variant; feature gate: `http`.
 
 ### `scim_rs::v2::http::request::ScimHttpRequest`
 
 - Kind: `struct`
-- Source: `src/v2/http/request.rs:86`
+- Source: `src/v2/http/request.rs:89`
 - Feature set: `all-features`
 - Feature gate: `http`
 - Convention: public API item
@@ -339,27 +339,27 @@ pub struct ScimHttpRequest
 #### Fields
 
 - `list_query: Option<crate::v2::ListQuery>`
-  source: `src/v2/http/request.rs:96`; feature set: `all-features`; convention: public DTO field; feature gate: `http`.
+  source: `src/v2/http/request.rs:99`; feature set: `all-features`; convention: public DTO field; feature gate: `http`.
 - `method: ScimHttpMethod`
-  source: `src/v2/http/request.rs:88`; feature set: `all-features`; convention: public DTO field; feature gate: `http`.
+  source: `src/v2/http/request.rs:91`; feature set: `all-features`; convention: public DTO field; feature gate: `http`.
 - `path: String`
-  source: `src/v2/http/request.rs:90`; feature set: `all-features`; convention: public DTO field; feature gate: `http`.
+  source: `src/v2/http/request.rs:93`; feature set: `all-features`; convention: public DTO field; feature gate: `http`.
 - `query: Option<String>`
-  source: `src/v2/http/request.rs:92`; feature set: `all-features`; convention: public DTO field; feature gate: `http`.
+  source: `src/v2/http/request.rs:95`; feature set: `all-features`; convention: public DTO field; feature gate: `http`.
 - `target: ScimRequestTarget`
-  source: `src/v2/http/request.rs:94`; feature set: `all-features`; convention: public DTO field; feature gate: `http`.
+  source: `src/v2/http/request.rs:97`; feature set: `all-features`; convention: public DTO field; feature gate: `http`.
 
 #### Associated functions
 
 - `fn from_parts(method: ScimHttpMethod, path: impl Into<String>, query: Option<String>) -> Result<Self, ScimError>`
-  source: `src/v2/http/request.rs:101`; feature set: `all-features`; convention: fallible public API; feature gate: `http`.
+  source: `src/v2/http/request.rs:104`; feature set: `all-features`; convention: fallible public API; feature gate: `http`.
 - `fn from_parts_with_limits(method: ScimHttpMethod, path: impl Into<String>, query: Option<String>, limits: ScimLimits) -> Result<Self, ScimError>`
-  source: `src/v2/http/request.rs:110`; feature set: `all-features`; convention: fallible public API; feature gate: `http`.
+  source: `src/v2/http/request.rs:113`; feature set: `all-features`; convention: fallible public API; feature gate: `http`.
 
 ### `scim_rs::v2::http::request::ScimRequestTarget`
 
 - Kind: `enum`
-- Source: `src/v2/http/request.rs:63`
+- Source: `src/v2/http/request.rs:66`
 - Feature set: `all-features`
 - Feature gate: `http`
 - Convention: public API item
@@ -371,20 +371,20 @@ pub enum ScimRequestTarget
 #### Variants
 
 - `Bulk`
-  source: `src/v2/http/request.rs:79`; feature set: `all-features`; convention: enum variant; feature gate: `http`.
-- `Collection`
-  source: `src/v2/http/request.rs:65`; feature set: `all-features`; convention: enum variant; feature gate: `http`.
-- `Discovery`
-  source: `src/v2/http/request.rs:81`; feature set: `all-features`; convention: enum variant; feature gate: `http`.
-- `Resource`
-  source: `src/v2/http/request.rs:67`; feature set: `all-features`; convention: enum variant; feature gate: `http`.
-- `Search`
-  source: `src/v2/http/request.rs:74`; feature set: `all-features`; convention: enum variant; feature gate: `http`.
+  source: `src/v2/http/request.rs:82`; feature set: `all-features`; convention: enum variant; feature gate: `http`.
+- `Collection(ScimResourceEndpoint)`
+  source: `src/v2/http/request.rs:68`; feature set: `all-features`; convention: enum variant; feature gate: `http`.
+- `Discovery(ScimResourceEndpoint)`
+  source: `src/v2/http/request.rs:84`; feature set: `all-features`; convention: enum variant; feature gate: `http`.
+- `Resource { kind: ScimResourceEndpoint, id: String }`
+  source: `src/v2/http/request.rs:70`; feature set: `all-features`; convention: enum variant; feature gate: `http`.
+- `Search { kind: Option<ScimResourceEndpoint> }`
+  source: `src/v2/http/request.rs:77`; feature set: `all-features`; convention: enum variant; feature gate: `http`.
 
 ### `scim_rs::v2::http::request::ScimResourceEndpoint`
 
 - Kind: `enum`
-- Source: `src/v2/http/request.rs:30`
+- Source: `src/v2/http/request.rs:33`
 - Feature set: `all-features`
 - Feature gate: `http`
 - Convention: public API item
@@ -395,25 +395,25 @@ pub enum ScimResourceEndpoint
 
 #### Variants
 
-- `Custom`
-  source: `src/v2/http/request.rs:44`; feature set: `all-features`; convention: enum variant; feature gate: `http`.
+- `Custom(String)`
+  source: `src/v2/http/request.rs:47`; feature set: `all-features`; convention: enum variant; feature gate: `http`.
 - `Groups`
-  source: `src/v2/http/request.rs:34`; feature set: `all-features`; convention: enum variant; feature gate: `http`.
+  source: `src/v2/http/request.rs:37`; feature set: `all-features`; convention: enum variant; feature gate: `http`.
 - `Me`
-  source: `src/v2/http/request.rs:42`; feature set: `all-features`; convention: enum variant; feature gate: `http`.
+  source: `src/v2/http/request.rs:45`; feature set: `all-features`; convention: enum variant; feature gate: `http`.
 - `ResourceTypes`
-  source: `src/v2/http/request.rs:36`; feature set: `all-features`; convention: enum variant; feature gate: `http`.
+  source: `src/v2/http/request.rs:39`; feature set: `all-features`; convention: enum variant; feature gate: `http`.
 - `Schemas`
-  source: `src/v2/http/request.rs:38`; feature set: `all-features`; convention: enum variant; feature gate: `http`.
+  source: `src/v2/http/request.rs:41`; feature set: `all-features`; convention: enum variant; feature gate: `http`.
 - `ServiceProviderConfig`
-  source: `src/v2/http/request.rs:40`; feature set: `all-features`; convention: enum variant; feature gate: `http`.
+  source: `src/v2/http/request.rs:43`; feature set: `all-features`; convention: enum variant; feature gate: `http`.
 - `Users`
-  source: `src/v2/http/request.rs:32`; feature set: `all-features`; convention: enum variant; feature gate: `http`.
+  source: `src/v2/http/request.rs:35`; feature set: `all-features`; convention: enum variant; feature gate: `http`.
 
 ### `scim_rs::v2::http::request::validate_request_content_type`
 
 - Kind: `function`
-- Source: `src/v2/http/request.rs:140`
+- Source: `src/v2/http/request.rs:143`
 - Feature set: `all-features`
 - Feature gate: `http`
 - Convention: fallible public API
@@ -425,7 +425,7 @@ fn validate_request_content_type(method: ScimHttpMethod, content_type: Option<&s
 ### `scim_rs::v2::http::request::validate_scim_accept`
 
 - Kind: `function`
-- Source: `src/v2/http/request.rs:187`
+- Source: `src/v2/http/request.rs:194`
 - Feature set: `all-features`
 - Feature gate: `http`
 - Convention: fallible public API
@@ -439,7 +439,7 @@ fn validate_scim_accept(value: &str) -> Result<(), crate::v2::ScimError>
 ### `scim_rs::v2::http::request::validate_scim_json_content_type`
 
 - Kind: `function`
-- Source: `src/v2/http/request.rs:157`
+- Source: `src/v2/http/request.rs:159`
 - Feature set: `all-features`
 - Feature gate: `http`
 - Convention: fallible public API
@@ -463,7 +463,7 @@ pub mod response;
 ### `scim_rs::v2::http::response::ScimHttpResponse`
 
 - Kind: `struct`
-- Source: `src/v2/http/response.rs:7`
+- Source: `src/v2/http/response.rs:10`
 - Feature set: `all-features`
 - Feature gate: `http`
 - Convention: public API item
@@ -475,22 +475,22 @@ pub struct ScimHttpResponse
 #### Fields
 
 - `body: T`
-  source: `src/v2/http/response.rs:13`; feature set: `all-features`; convention: public DTO field; feature gate: `http`.
+  source: `src/v2/http/response.rs:16`; feature set: `all-features`; convention: public DTO field; feature gate: `http`.
 - `content_type: &str`
-  source: `src/v2/http/response.rs:11`; feature set: `all-features`; convention: public DTO field; feature gate: `http`.
+  source: `src/v2/http/response.rs:14`; feature set: `all-features`; convention: public DTO field; feature gate: `http`.
 - `status: http::StatusCode`
-  source: `src/v2/http/response.rs:9`; feature set: `all-features`; convention: public DTO field; feature gate: `http`.
+  source: `src/v2/http/response.rs:12`; feature set: `all-features`; convention: public DTO field; feature gate: `http`.
 
 #### Methods
 
 - `fn content_type_scim_json(self) -> Self`
-  source: `src/v2/http/response.rs:43`; feature set: `all-features`; convention: public API item; feature gate: `http`.
+  source: `src/v2/http/response.rs:51`; feature set: `all-features`; convention: public API item; feature gate: `http`.
 - `fn status(self, status: http::StatusCode) -> Self`
-  source: `src/v2/http/response.rs:29`; feature set: `all-features`; convention: public API item; feature gate: `http`.
+  source: `src/v2/http/response.rs:32`; feature set: `all-features`; convention: public API item; feature gate: `http`.
 - `fn try_status(self, status: u16) -> Result<Self, ScimError>`
-  source: `src/v2/http/response.rs:35`; feature set: `all-features`; convention: fallible public API; feature gate: `http`.
+  source: `src/v2/http/response.rs:38`; feature set: `all-features`; convention: fallible public API; feature gate: `http`.
 
 #### Associated functions
 
 - `fn json(body: T) -> Self`
-  source: `src/v2/http/response.rs:19`; feature set: `all-features`; convention: public API item; feature gate: `http`.
+  source: `src/v2/http/response.rs:22`; feature set: `all-features`; convention: public API item; feature gate: `http`.

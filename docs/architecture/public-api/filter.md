@@ -69,7 +69,7 @@ pub mod ast;
 ### `scim_rs::v2::filter::ast::CompareOp`
 
 - Kind: `enum`
-- Source: `src/v2/filter/ast.rs:9`
+- Source: `src/v2/filter/ast.rs:13`
 - Feature set: `all-features`
 - Convention: public API item
 
@@ -80,38 +80,38 @@ pub enum CompareOp
 #### Variants
 
 - `Co`
-  source: `src/v2/filter/ast.rs:15`; feature set: `all-features`; convention: enum variant.
-- `Eq`
-  source: `src/v2/filter/ast.rs:11`; feature set: `all-features`; convention: enum variant.
-- `Ew`
   source: `src/v2/filter/ast.rs:19`; feature set: `all-features`; convention: enum variant.
-- `Ge`
+- `Eq`
+  source: `src/v2/filter/ast.rs:15`; feature set: `all-features`; convention: enum variant.
+- `Ew`
   source: `src/v2/filter/ast.rs:23`; feature set: `all-features`; convention: enum variant.
-- `Gt`
-  source: `src/v2/filter/ast.rs:21`; feature set: `all-features`; convention: enum variant.
-- `Le`
+- `Ge`
   source: `src/v2/filter/ast.rs:27`; feature set: `all-features`; convention: enum variant.
-- `Lt`
+- `Gt`
   source: `src/v2/filter/ast.rs:25`; feature set: `all-features`; convention: enum variant.
+- `Le`
+  source: `src/v2/filter/ast.rs:31`; feature set: `all-features`; convention: enum variant.
+- `Lt`
+  source: `src/v2/filter/ast.rs:29`; feature set: `all-features`; convention: enum variant.
 - `Ne`
-  source: `src/v2/filter/ast.rs:13`; feature set: `all-features`; convention: enum variant.
-- `Sw`
   source: `src/v2/filter/ast.rs:17`; feature set: `all-features`; convention: enum variant.
+- `Sw`
+  source: `src/v2/filter/ast.rs:21`; feature set: `all-features`; convention: enum variant.
 
 #### Methods
 
 - `const fn as_str(self) -> &str`
-  source: `src/v2/filter/ast.rs:50`; feature set: `all-features`; convention: public API item.
+  source: `src/v2/filter/ast.rs:54`; feature set: `all-features`; convention: public API item.
 
 #### Associated functions
 
 - `fn parse(value: &str) -> Option<Self>`
-  source: `src/v2/filter/ast.rs:33`; feature set: `all-features`; convention: SCIM string parser.
+  source: `src/v2/filter/ast.rs:37`; feature set: `all-features`; convention: SCIM string parser.
 
 ### `scim_rs::v2::filter::ast::Filter`
 
 - Kind: `enum`
-- Source: `src/v2/filter/ast.rs:98`
+- Source: `src/v2/filter/ast.rs:102`
 - Feature set: `all-features`
 - Convention: public API item
 
@@ -121,44 +121,50 @@ pub enum Filter
 
 #### Variants
 
-- `And`
-  source: `src/v2/filter/ast.rs:114`; feature set: `all-features`; convention: enum variant.
-- `Compare`
-  source: `src/v2/filter/ast.rs:100`; feature set: `all-features`; convention: enum variant.
-- `Not`
+- `And(Box<Filter>, Box<Filter>)`
   source: `src/v2/filter/ast.rs:118`; feature set: `all-features`; convention: enum variant.
-- `Or`
-  source: `src/v2/filter/ast.rs:116`; feature set: `all-features`; convention: enum variant.
-- `Present`
-  source: `src/v2/filter/ast.rs:109`; feature set: `all-features`; convention: enum variant.
-- `ValuePath`
+- `Compare { path: crate::v2::ScimPath, op: CompareOp, value: crate::v2::ScimValue }`
+  source: `src/v2/filter/ast.rs:104`; feature set: `all-features`; convention: enum variant.
+- `Not(Box<Filter>)`
+  source: `src/v2/filter/ast.rs:122`; feature set: `all-features`; convention: enum variant.
+- `Or(Box<Filter>, Box<Filter>)`
   source: `src/v2/filter/ast.rs:120`; feature set: `all-features`; convention: enum variant.
+- `Present { path: crate::v2::ScimPath }`
+  source: `src/v2/filter/ast.rs:113`; feature set: `all-features`; convention: enum variant.
+- `ValuePath { path: crate::v2::ScimPath, filter: Box<Filter>, sub_attr: Option<String> }`
+  source: `src/v2/filter/ast.rs:124`; feature set: `all-features`; convention: enum variant.
 
 #### Methods
 
 - `fn compile_mapped_filter(&self, mappings: &[crate::v2::QueryFieldMapping]) -> Result<Option<crate::v2::MappedQueryFilter>, ScimError>`
-  source: `src/v2/filter/ast.rs:200`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/filter/ast.rs:237`; feature set: `all-features`; convention: fallible public API.
 - `fn compile_to_query_expr(&self) -> Result<QueryExpr, ScimError>`
-  source: `src/v2/filter/ast.rs:195`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/filter/ast.rs:232`; feature set: `all-features`; convention: fallible public API.
 - `fn evaluate_group(&self, group: &crate::v2::Group) -> Result<bool, ScimError>`
-  source: `src/v2/filter/ast.rs:177`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/filter/ast.rs:214`; feature set: `all-features`; convention: fallible public API.
 - `fn evaluate_group_with_registry(&self, group: &crate::v2::Group, registry: &crate::v2::SchemaRegistry) -> Result<bool, ScimError>`
-  source: `src/v2/filter/ast.rs:184`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/filter/ast.rs:221`; feature set: `all-features`; convention: fallible public API.
 - `fn evaluate_json(&self, value: &serde_json::Value) -> Result<bool, ScimError>`
-  source: `src/v2/filter/ast.rs:145`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/filter/ast.rs:182`; feature set: `all-features`; convention: fallible public API.
 - `fn evaluate_json_with_registry(&self, value: &serde_json::Value, registry: &crate::v2::SchemaRegistry) -> Result<bool, ScimError>`
-  source: `src/v2/filter/ast.rs:150`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/filter/ast.rs:187`; feature set: `all-features`; convention: fallible public API.
 - `fn evaluate_user(&self, user: &crate::v2::User) -> Result<bool, ScimError>`
-  source: `src/v2/filter/ast.rs:159`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/filter/ast.rs:196`; feature set: `all-features`; convention: fallible public API.
 - `fn evaluate_user_with_registry(&self, user: &crate::v2::User, registry: &crate::v2::SchemaRegistry) -> Result<bool, ScimError>`
-  source: `src/v2/filter/ast.rs:166`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/filter/ast.rs:203`; feature set: `all-features`; convention: fallible public API.
 
 #### Associated functions
 
+- `fn from_json_slice(input: &[u8]) -> Result<Self, ScimError>`
+  source: `src/v2/filter/ast.rs:147`; feature set: `all-features`; convention: serde boundary helper.
+- `fn from_json_str(input: &str) -> Result<Self, ScimError>`
+  source: `src/v2/filter/ast.rs:136`; feature set: `all-features`; convention: serde boundary helper.
+- `fn from_json_value(value: serde_json::Value) -> Result<Self, ScimError>`
+  source: `src/v2/filter/ast.rs:158`; feature set: `all-features`; convention: serde boundary helper.
 - `fn parse(input: &str) -> Result<Self, ScimError>`
-  source: `src/v2/filter/ast.rs:132`; feature set: `all-features`; convention: SCIM string parser.
+  source: `src/v2/filter/ast.rs:169`; feature set: `all-features`; convention: SCIM string parser.
 - `fn parse_with_limits(input: &str, limits: crate::v2::ScimLimits) -> Result<Self, ScimError>`
-  source: `src/v2/filter/ast.rs:137`; feature set: `all-features`; convention: SCIM string parser.
+  source: `src/v2/filter/ast.rs:174`; feature set: `all-features`; convention: SCIM string parser.
 
 ### `scim_rs::v2::filter::compile`
 
@@ -184,33 +190,33 @@ pub enum QueryExpr
 
 #### Variants
 
-- `And`
+- `And(Box<QueryExpr>, Box<QueryExpr>)`
   source: `src/v2/filter/compile.rs:29`; feature set: `all-features`; convention: enum variant.
-- `Contains`
+- `Contains { path: crate::v2::ScimPath, value: crate::v2::ScimValue }`
   source: `src/v2/filter/compile.rs:13`; feature set: `all-features`; convention: enum variant.
-- `EndsWith`
+- `EndsWith { path: crate::v2::ScimPath, value: crate::v2::ScimValue }`
   source: `src/v2/filter/compile.rs:17`; feature set: `all-features`; convention: enum variant.
-- `Eq`
+- `Eq { path: crate::v2::ScimPath, value: crate::v2::ScimValue }`
   source: `src/v2/filter/compile.rs:9`; feature set: `all-features`; convention: enum variant.
-- `GreaterOrEqual`
+- `GreaterOrEqual { path: crate::v2::ScimPath, value: crate::v2::ScimValue }`
   source: `src/v2/filter/compile.rs:21`; feature set: `all-features`; convention: enum variant.
-- `GreaterThan`
+- `GreaterThan { path: crate::v2::ScimPath, value: crate::v2::ScimValue }`
   source: `src/v2/filter/compile.rs:19`; feature set: `all-features`; convention: enum variant.
-- `LessOrEqual`
+- `LessOrEqual { path: crate::v2::ScimPath, value: crate::v2::ScimValue }`
   source: `src/v2/filter/compile.rs:25`; feature set: `all-features`; convention: enum variant.
-- `LessThan`
+- `LessThan { path: crate::v2::ScimPath, value: crate::v2::ScimValue }`
   source: `src/v2/filter/compile.rs:23`; feature set: `all-features`; convention: enum variant.
-- `Ne`
+- `Ne { path: crate::v2::ScimPath, value: crate::v2::ScimValue }`
   source: `src/v2/filter/compile.rs:11`; feature set: `all-features`; convention: enum variant.
-- `Not`
+- `Not(Box<QueryExpr>)`
   source: `src/v2/filter/compile.rs:33`; feature set: `all-features`; convention: enum variant.
-- `Or`
+- `Or(Box<QueryExpr>, Box<QueryExpr>)`
   source: `src/v2/filter/compile.rs:31`; feature set: `all-features`; convention: enum variant.
-- `Present`
+- `Present { path: crate::v2::ScimPath }`
   source: `src/v2/filter/compile.rs:27`; feature set: `all-features`; convention: enum variant.
-- `StartsWith`
+- `StartsWith { path: crate::v2::ScimPath, value: crate::v2::ScimValue }`
   source: `src/v2/filter/compile.rs:15`; feature set: `all-features`; convention: enum variant.
-- `ValuePath`
+- `ValuePath { path: crate::v2::ScimPath, filter: Box<QueryExpr>, sub_attr: Option<String> }`
   source: `src/v2/filter/compile.rs:35`; feature set: `all-features`; convention: enum variant.
 
 ### `scim_rs::v2::filter::compile::compile`
@@ -249,7 +255,7 @@ pub mod evaluate;
 ### `scim_rs::v2::filter::evaluate::evaluate_json`
 
 - Kind: `function`
-- Source: `src/v2/filter/evaluate.rs:11`
+- Source: `src/v2/filter/evaluate.rs:12`
 - Feature set: `all-features`
 - Convention: fallible public API
 
@@ -260,7 +266,7 @@ fn evaluate_json(filter: &crate::v2::Filter, value: &serde_json::Value) -> Resul
 ### `scim_rs::v2::filter::evaluate::evaluate_json_with_registry`
 
 - Kind: `function`
-- Source: `src/v2/filter/evaluate.rs:21`
+- Source: `src/v2/filter/evaluate.rs:23`
 - Feature set: `all-features`
 - Convention: fallible public API
 
@@ -282,7 +288,7 @@ pub mod mapped;
 ### `scim_rs::v2::filter::mapped::MappedQueryFilter`
 
 - Kind: `struct`
-- Source: `src/v2/filter/mapped.rs:116`
+- Source: `src/v2/filter/mapped.rs:119`
 - Feature set: `all-features`
 - Convention: public API item
 
@@ -293,16 +299,16 @@ pub struct MappedQueryFilter
 #### Fields
 
 - `field: String`
-  source: `src/v2/filter/mapped.rs:118`; feature set: `all-features`; convention: public DTO field.
+  source: `src/v2/filter/mapped.rs:121`; feature set: `all-features`; convention: public DTO field.
 - `operator: QueryOperator`
-  source: `src/v2/filter/mapped.rs:120`; feature set: `all-features`; convention: public DTO field.
+  source: `src/v2/filter/mapped.rs:123`; feature set: `all-features`; convention: public DTO field.
 - `value: crate::v2::ScimValue`
-  source: `src/v2/filter/mapped.rs:122`; feature set: `all-features`; convention: public DTO field.
+  source: `src/v2/filter/mapped.rs:125`; feature set: `all-features`; convention: public DTO field.
 
 ### `scim_rs::v2::filter::mapped::QueryFieldMapping`
 
 - Kind: `struct`
-- Source: `src/v2/filter/mapped.rs:57`
+- Source: `src/v2/filter/mapped.rs:60`
 - Feature set: `all-features`
 - Convention: public API item
 
@@ -313,25 +319,25 @@ pub struct QueryFieldMapping
 #### Methods
 
 - `fn ascii_lowercase_values(self) -> Self`
-  source: `src/v2/filter/mapped.rs:89`; feature set: `all-features`; convention: public API item.
+  source: `src/v2/filter/mapped.rs:92`; feature set: `all-features`; convention: public API item.
 - `fn field(&self) -> &str`
-  source: `src/v2/filter/mapped.rs:109`; feature set: `all-features`; convention: public API item.
+  source: `src/v2/filter/mapped.rs:112`; feature set: `all-features`; convention: public API item.
 - `fn operators(self, operators: I) -> Self`
-  source: `src/v2/filter/mapped.rs:79`; feature set: `all-features`; convention: public API item.
+  source: `src/v2/filter/mapped.rs:82`; feature set: `all-features`; convention: public API item.
 - `fn require_non_empty_string(self) -> Self`
-  source: `src/v2/filter/mapped.rs:96`; feature set: `all-features`; convention: public API item.
+  source: `src/v2/filter/mapped.rs:99`; feature set: `all-features`; convention: public API item.
 - `fn scim_path(&self) -> &ScimPath`
-  source: `src/v2/filter/mapped.rs:103`; feature set: `all-features`; convention: public API item.
+  source: `src/v2/filter/mapped.rs:106`; feature set: `all-features`; convention: public API item.
 
 #### Associated functions
 
 - `fn new(scim_path: impl AsRef<str>, field: impl Into<String>) -> Result<Self, ScimError>`
-  source: `src/v2/filter/mapped.rs:67`; feature set: `all-features`; convention: constructor.
+  source: `src/v2/filter/mapped.rs:70`; feature set: `all-features`; convention: constructor.
 
 ### `scim_rs::v2::filter::mapped::QueryOperator`
 
 - Kind: `enum`
-- Source: `src/v2/filter/mapped.rs:7`
+- Source: `src/v2/filter/mapped.rs:10`
 - Feature set: `all-features`
 - Convention: public API item
 
@@ -342,33 +348,33 @@ pub enum QueryOperator
 #### Variants
 
 - `Contains`
-  source: `src/v2/filter/mapped.rs:13`; feature set: `all-features`; convention: enum variant.
+  source: `src/v2/filter/mapped.rs:16`; feature set: `all-features`; convention: enum variant.
 - `EndsWith`
-  source: `src/v2/filter/mapped.rs:17`; feature set: `all-features`; convention: enum variant.
+  source: `src/v2/filter/mapped.rs:20`; feature set: `all-features`; convention: enum variant.
 - `Eq`
-  source: `src/v2/filter/mapped.rs:9`; feature set: `all-features`; convention: enum variant.
+  source: `src/v2/filter/mapped.rs:12`; feature set: `all-features`; convention: enum variant.
 - `GreaterOrEqual`
-  source: `src/v2/filter/mapped.rs:21`; feature set: `all-features`; convention: enum variant.
+  source: `src/v2/filter/mapped.rs:24`; feature set: `all-features`; convention: enum variant.
 - `GreaterThan`
-  source: `src/v2/filter/mapped.rs:19`; feature set: `all-features`; convention: enum variant.
+  source: `src/v2/filter/mapped.rs:22`; feature set: `all-features`; convention: enum variant.
 - `LessOrEqual`
-  source: `src/v2/filter/mapped.rs:25`; feature set: `all-features`; convention: enum variant.
+  source: `src/v2/filter/mapped.rs:28`; feature set: `all-features`; convention: enum variant.
 - `LessThan`
-  source: `src/v2/filter/mapped.rs:23`; feature set: `all-features`; convention: enum variant.
+  source: `src/v2/filter/mapped.rs:26`; feature set: `all-features`; convention: enum variant.
 - `Ne`
-  source: `src/v2/filter/mapped.rs:11`; feature set: `all-features`; convention: enum variant.
+  source: `src/v2/filter/mapped.rs:14`; feature set: `all-features`; convention: enum variant.
 - `StartsWith`
-  source: `src/v2/filter/mapped.rs:15`; feature set: `all-features`; convention: enum variant.
+  source: `src/v2/filter/mapped.rs:18`; feature set: `all-features`; convention: enum variant.
 
 #### Associated functions
 
 - `const fn from_compare_op(operator: CompareOp) -> Self`
-  source: `src/v2/filter/mapped.rs:31`; feature set: `all-features`; convention: public API item.
+  source: `src/v2/filter/mapped.rs:34`; feature set: `all-features`; convention: public API item.
 
 ### `scim_rs::v2::filter::mapped::QueryValueTransform`
 
 - Kind: `enum`
-- Source: `src/v2/filter/mapped.rs:48`
+- Source: `src/v2/filter/mapped.rs:51`
 - Feature set: `all-features`
 - Convention: public API item
 
@@ -379,14 +385,14 @@ pub enum QueryValueTransform
 #### Variants
 
 - `AsciiLowercase`
-  source: `src/v2/filter/mapped.rs:52`; feature set: `all-features`; convention: enum variant.
+  source: `src/v2/filter/mapped.rs:55`; feature set: `all-features`; convention: enum variant.
 - `None`
-  source: `src/v2/filter/mapped.rs:50`; feature set: `all-features`; convention: enum variant.
+  source: `src/v2/filter/mapped.rs:53`; feature set: `all-features`; convention: enum variant.
 
 ### `scim_rs::v2::filter::mapped::compile_mapped_filter`
 
 - Kind: `function`
-- Source: `src/v2/filter/mapped.rs:126`
+- Source: `src/v2/filter/mapped.rs:129`
 - Feature set: `all-features`
 - Convention: fallible public API
 
@@ -408,7 +414,7 @@ pub mod path;
 ### `scim_rs::v2::filter::path::ScimPath`
 
 - Kind: `struct`
-- Source: `src/v2/filter/path.rs:7`
+- Source: `src/v2/filter/path.rs:9`
 - Feature set: `all-features`
 - Convention: public API item
 
@@ -419,14 +425,14 @@ pub struct ScimPath
 #### Methods
 
 - `fn as_str(&self) -> &str`
-  source: `src/v2/filter/path.rs:47`; feature set: `all-features`; convention: public API item.
+  source: `src/v2/filter/path.rs:60`; feature set: `all-features`; convention: public API item.
 - `fn json_components(&self) -> Vec<String>`
-  source: `src/v2/filter/path.rs:53`; feature set: `all-features`; convention: public API item.
+  source: `src/v2/filter/path.rs:66`; feature set: `all-features`; convention: public API item.
 
 #### Associated functions
 
 - `fn parse(input: &str) -> Result<Self, crate::v2::ScimError>`
-  source: `src/v2/filter/path.rs:13`; feature set: `all-features`; convention: SCIM string parser.
+  source: `src/v2/filter/path.rs:15`; feature set: `all-features`; convention: SCIM string parser.
 
 ### `scim_rs::v2::filter::tolerant`
 
@@ -452,7 +458,7 @@ pub struct InvalidFilter
 
 #### Fields
 
-- `error: crate::v2::ScimError`
+- `error: crate::v2::error::FilterError`
   source: `src/v2/filter/tolerant.rs:11`; feature set: `all-features`; convention: public DTO field.
 - `raw: String`
   source: `src/v2/filter/tolerant.rs:9`; feature set: `all-features`; convention: public DTO field.
@@ -464,13 +470,13 @@ pub struct InvalidFilter
 
 #### Associated functions
 
-- `fn new(raw: impl Into<String>, error: ScimError) -> Self`
+- `fn new(raw: impl Into<String>, error: FilterError) -> Self`
   source: `src/v2/filter/tolerant.rs:17`; feature set: `all-features`; convention: constructor.
 
 ### `scim_rs::v2::filter::tolerant::MaybeFilter`
 
 - Kind: `enum`
-- Source: `src/v2/filter/tolerant.rs:60`
+- Source: `src/v2/filter/tolerant.rs:59`
 - Feature set: `all-features`
 - Convention: public API item
 
@@ -480,26 +486,26 @@ pub enum MaybeFilter
 
 #### Variants
 
-- `Invalid`
-  source: `src/v2/filter/tolerant.rs:64`; feature set: `all-features`; convention: enum variant.
-- `Valid`
-  source: `src/v2/filter/tolerant.rs:62`; feature set: `all-features`; convention: enum variant.
+- `Invalid(InvalidFilter)`
+  source: `src/v2/filter/tolerant.rs:63`; feature set: `all-features`; convention: enum variant.
+- `Valid(crate::v2::Filter)`
+  source: `src/v2/filter/tolerant.rs:61`; feature set: `all-features`; convention: enum variant.
 
 #### Methods
 
 - `fn as_filter(&self) -> Option<&Filter>`
-  source: `src/v2/filter/tolerant.rs:88`; feature set: `all-features`; convention: public API item.
+  source: `src/v2/filter/tolerant.rs:101`; feature set: `all-features`; convention: public API item.
 - `fn into_filter(self) -> Result<Filter, ScimError>`
-  source: `src/v2/filter/tolerant.rs:105`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/filter/tolerant.rs:118`; feature set: `all-features`; convention: fallible public API.
 - `fn invalid(&self) -> Option<&InvalidFilter>`
-  source: `src/v2/filter/tolerant.rs:97`; feature set: `all-features`; convention: public API item.
+  source: `src/v2/filter/tolerant.rs:110`; feature set: `all-features`; convention: public API item.
 
 #### Associated functions
 
 - `fn parse(raw: &str) -> Self`
-  source: `src/v2/filter/tolerant.rs:70`; feature set: `all-features`; convention: SCIM string parser.
+  source: `src/v2/filter/tolerant.rs:69`; feature set: `all-features`; convention: SCIM string parser.
 - `fn parse_with_limits(raw: &str, limits: crate::v2::ScimLimits) -> Self`
-  source: `src/v2/filter/tolerant.rs:79`; feature set: `all-features`; convention: SCIM string parser.
+  source: `src/v2/filter/tolerant.rs:85`; feature set: `all-features`; convention: SCIM string parser.
 
 ### `scim_rs::v2::filter::value`
 
@@ -525,13 +531,13 @@ pub enum ScimValue
 
 #### Variants
 
-- `Bool`
+- `Bool(bool)`
   source: `src/v2/filter/value.rs:9`; feature set: `all-features`; convention: enum variant.
 - `Null`
   source: `src/v2/filter/value.rs:13`; feature set: `all-features`; convention: enum variant.
-- `Number`
+- `Number(serde_json::Number)`
   source: `src/v2/filter/value.rs:11`; feature set: `all-features`; convention: enum variant.
-- `String`
+- `String(String)`
   source: `src/v2/filter/value.rs:7`; feature set: `all-features`; convention: enum variant.
 
 #### Associated functions

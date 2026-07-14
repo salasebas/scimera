@@ -163,7 +163,7 @@ pub mod planner;
 ### `scim_rs::v2::bulk::planner::BulkPlan`
 
 - Kind: `struct`
-- Source: `src/v2/bulk/planner.rs:91`
+- Source: `src/v2/bulk/planner.rs:98`
 - Feature set: `all-features`
 - Convention: public API item
 
@@ -174,24 +174,24 @@ pub struct BulkPlan
 #### Methods
 
 - `fn build_response(&self, responses: Vec<crate::v2::BulkOperationResponse>) -> BulkResponse`
-  source: `src/v2/bulk/planner.rs:144`; feature set: `all-features`; convention: public API item.
+  source: `src/v2/bulk/planner.rs:152`; feature set: `all-features`; convention: public API item.
 - `fn dependencies(&self) -> &[BulkDependency]`
-  source: `src/v2/bulk/planner.rs:109`; feature set: `all-features`; convention: public API item.
+  source: `src/v2/bulk/planner.rs:116`; feature set: `all-features`; convention: public API item.
 - `fn fail_on_errors(&self) -> Option<usize>`
-  source: `src/v2/bulk/planner.rs:115`; feature set: `all-features`; convention: public API item.
+  source: `src/v2/bulk/planner.rs:122`; feature set: `all-features`; convention: public API item.
 - `fn operations(&self) -> Vec<&BulkOperation>`
-  source: `src/v2/bulk/planner.rs:100`; feature set: `all-features`; convention: public API item.
+  source: `src/v2/bulk/planner.rs:107`; feature set: `all-features`; convention: public API item.
 - `fn should_stop_after_errors(&self, responses: &[crate::v2::BulkOperationResponse]) -> bool`
-  source: `src/v2/bulk/planner.rs:121`; feature set: `all-features`; convention: public API item.
+  source: `src/v2/bulk/planner.rs:128`; feature set: `all-features`; convention: public API item.
 - `fn try_build_response(&self, responses: Vec<crate::v2::BulkOperationResponse>) -> Result<BulkResponse, ScimError>`
-  source: `src/v2/bulk/planner.rs:149`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/bulk/planner.rs:157`; feature set: `all-features`; convention: fallible public API.
 - `fn try_should_stop_after_errors(&self, responses: &[crate::v2::BulkOperationResponse]) -> Result<bool, ScimError>`
-  source: `src/v2/bulk/planner.rs:132`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/bulk/planner.rs:139`; feature set: `all-features`; convention: fallible public API.
 
 ### `scim_rs::v2::bulk::planner::BulkPlanner`
 
 - Kind: `struct`
-- Source: `src/v2/bulk/planner.rs:9`
+- Source: `src/v2/bulk/planner.rs:12`
 - Feature set: `all-features`
 - Convention: public API item
 
@@ -202,20 +202,20 @@ pub struct BulkPlanner
 #### Methods
 
 - `fn limits(self, limits: ScimLimits) -> Self`
-  source: `src/v2/bulk/planner.rs:31`; feature set: `all-features`; convention: public API item.
+  source: `src/v2/bulk/planner.rs:34`; feature set: `all-features`; convention: public API item.
 - `fn max_operations(self, value: usize) -> Self`
-  source: `src/v2/bulk/planner.rs:39`; feature set: `all-features`; convention: public API item.
+  source: `src/v2/bulk/planner.rs:42`; feature set: `all-features`; convention: public API item.
 - `fn max_payload_size(self, value: usize) -> Self`
-  source: `src/v2/bulk/planner.rs:46`; feature set: `all-features`; convention: public API item.
+  source: `src/v2/bulk/planner.rs:49`; feature set: `all-features`; convention: public API item.
 - `fn payload_size_bytes(self, value: usize) -> Self`
-  source: `src/v2/bulk/planner.rs:57`; feature set: `all-features`; convention: public API item.
+  source: `src/v2/bulk/planner.rs:60`; feature set: `all-features`; convention: public API item.
 - `fn resolve_dependencies(self) -> Result<BulkPlan, ScimError>`
-  source: `src/v2/bulk/planner.rs:63`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/bulk/planner.rs:66`; feature set: `all-features`; convention: fallible public API.
 
 #### Associated functions
 
 - `fn new(request: BulkRequest) -> Self`
-  source: `src/v2/bulk/planner.rs:19`; feature set: `all-features`; convention: constructor.
+  source: `src/v2/bulk/planner.rs:22`; feature set: `all-features`; convention: constructor.
 
 ### `scim_rs::v2::bulk::request`
 
@@ -231,7 +231,7 @@ pub mod request;
 ### `scim_rs::v2::bulk::request::BulkRequest`
 
 - Kind: `struct`
-- Source: `src/v2/bulk/request.rs:11`
+- Source: `src/v2/bulk/request.rs:12`
 - Feature set: `all-features`
 - Convention: public API item
 - Migration decision (`keep`): strict serde DTO; use explicit tolerant helpers only when missing schemas should be filled
@@ -244,45 +244,45 @@ pub struct BulkRequest
 #### Fields
 
 - `fail_on_errors: Option<usize>`
-  source: `src/v2/bulk/request.rs:16`; feature set: `all-features`; convention: public DTO field.
+  source: `src/v2/bulk/request.rs:17`; feature set: `all-features`; convention: public DTO field.
 - `operations: Vec<crate::v2::BulkOperation>`
-  source: `src/v2/bulk/request.rs:19`; feature set: `all-features`; convention: public DTO field.
+  source: `src/v2/bulk/request.rs:20`; feature set: `all-features`; convention: public DTO field.
 - `schemas: Vec<String>`
-  source: `src/v2/bulk/request.rs:13`; feature set: `all-features`; convention: public DTO field.
+  source: `src/v2/bulk/request.rs:14`; feature set: `all-features`; convention: public DTO field.
 
 #### Methods
 
 - `fn to_json_string(&self) -> Result<String, ScimError>`
-  source: `src/v2/bulk/request.rs:69`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/bulk/request.rs:81`; feature set: `all-features`; convention: fallible public API.
 - `fn to_json_value(&self) -> Result<serde_json::Value, ScimError>`
-  source: `src/v2/bulk/request.rs:74`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/bulk/request.rs:92`; feature set: `all-features`; convention: fallible public API.
 - `fn validate(&self) -> Result<(), ScimError>`
-  source: `src/v2/bulk/request.rs:24`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/bulk/request.rs:25`; feature set: `all-features`; convention: fallible public API.
 - `fn validate_with_limits(&self, limits: ScimLimits) -> Result<(), ScimError>`
-  source: `src/v2/bulk/request.rs:29`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/bulk/request.rs:30`; feature set: `all-features`; convention: fallible public API.
 
 #### Associated functions
 
 - `fn from_json_slice(input: &[u8]) -> Result<Self, ScimError>`
-  source: `src/v2/bulk/request.rs:59`; feature set: `all-features`; convention: serde boundary helper.
+  source: `src/v2/bulk/request.rs:71`; feature set: `all-features`; convention: serde boundary helper.
 - `fn from_json_slice_tolerant(input: &[u8]) -> Result<Self, ScimError>`
-  source: `src/v2/bulk/request.rs:111`; feature set: `all-features`; convention: serde boundary helper.
+  source: `src/v2/bulk/request.rs:137`; feature set: `all-features`; convention: serde boundary helper.
 - `fn from_json_slice_tolerant_with_limits(input: &[u8], limits: ScimLimits) -> Result<Self, ScimError>`
-  source: `src/v2/bulk/request.rs:127`; feature set: `all-features`; convention: serde boundary helper.
+  source: `src/v2/bulk/request.rs:150`; feature set: `all-features`; convention: serde boundary helper.
 - `fn from_json_slice_with_limits(input: &[u8], limits: ScimLimits) -> Result<Self, ScimError>`
-  source: `src/v2/bulk/request.rs:82`; feature set: `all-features`; convention: serde boundary helper.
-- `fn from_json_str(input: &str) -> Result<Self, ScimError>`
-  source: `src/v2/bulk/request.rs:54`; feature set: `all-features`; convention: serde boundary helper.
-- `fn from_json_str_tolerant(input: &str) -> Result<Self, ScimError>`
   source: `src/v2/bulk/request.rs:106`; feature set: `all-features`; convention: serde boundary helper.
+- `fn from_json_str(input: &str) -> Result<Self, ScimError>`
+  source: `src/v2/bulk/request.rs:66`; feature set: `all-features`; convention: serde boundary helper.
+- `fn from_json_str_tolerant(input: &str) -> Result<Self, ScimError>`
+  source: `src/v2/bulk/request.rs:132`; feature set: `all-features`; convention: serde boundary helper.
 - `fn from_json_str_tolerant_with_limits(input: &str, limits: ScimLimits) -> Result<Self, ScimError>`
-  source: `src/v2/bulk/request.rs:119`; feature set: `all-features`; convention: serde boundary helper.
+  source: `src/v2/bulk/request.rs:142`; feature set: `all-features`; convention: serde boundary helper.
 - `fn from_json_str_with_limits(input: &str, limits: ScimLimits) -> Result<Self, ScimError>`
-  source: `src/v2/bulk/request.rs:95`; feature set: `all-features`; convention: serde boundary helper.
+  source: `src/v2/bulk/request.rs:121`; feature set: `all-features`; convention: serde boundary helper.
 - `fn from_json_value(value: serde_json::Value) -> Result<Self, ScimError>`
-  source: `src/v2/bulk/request.rs:64`; feature set: `all-features`; convention: serde boundary helper.
+  source: `src/v2/bulk/request.rs:76`; feature set: `all-features`; convention: serde boundary helper.
 - `fn from_json_value_tolerant(value: serde_json::Value) -> Result<Self, ScimError>`
-  source: `src/v2/bulk/request.rs:100`; feature set: `all-features`; convention: serde boundary helper.
+  source: `src/v2/bulk/request.rs:126`; feature set: `all-features`; convention: serde boundary helper.
 
 ### `scim_rs::v2::bulk::response`
 
@@ -298,7 +298,7 @@ pub mod response;
 ### `scim_rs::v2::bulk::response::BulkOperationResponse`
 
 - Kind: `struct`
-- Source: `src/v2/bulk/response.rs:41`
+- Source: `src/v2/bulk/response.rs:49`
 - Feature set: `all-features`
 - Convention: public API item
 
@@ -309,27 +309,27 @@ pub struct BulkOperationResponse
 #### Fields
 
 - `bulk_id: Option<String>`
-  source: `src/v2/bulk/response.rs:46`; feature set: `all-features`; convention: public DTO field.
-- `location: Option<String>`
-  source: `src/v2/bulk/response.rs:52`; feature set: `all-features`; convention: public DTO field.
-- `method: String`
-  source: `src/v2/bulk/response.rs:43`; feature set: `all-features`; convention: public DTO field.
-- `response: Option<serde_json::Value>`
-  source: `src/v2/bulk/response.rs:57`; feature set: `all-features`; convention: public DTO field.
-- `status: String`
   source: `src/v2/bulk/response.rs:54`; feature set: `all-features`; convention: public DTO field.
+- `location: Option<String>`
+  source: `src/v2/bulk/response.rs:60`; feature set: `all-features`; convention: public DTO field.
+- `method: String`
+  source: `src/v2/bulk/response.rs:51`; feature set: `all-features`; convention: public DTO field.
+- `response: Option<serde_json::Value>`
+  source: `src/v2/bulk/response.rs:65`; feature set: `all-features`; convention: public DTO field.
+- `status: String`
+  source: `src/v2/bulk/response.rs:62`; feature set: `all-features`; convention: public DTO field.
 - `version: Option<String>`
-  source: `src/v2/bulk/response.rs:49`; feature set: `all-features`; convention: public DTO field.
+  source: `src/v2/bulk/response.rs:57`; feature set: `all-features`; convention: public DTO field.
 
 #### Methods
 
 - `fn validate(&self) -> Result<(), ScimError>`
-  source: `src/v2/bulk/response.rs:62`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/bulk/response.rs:70`; feature set: `all-features`; convention: fallible public API.
 
 ### `scim_rs::v2::bulk::response::BulkResponse`
 
 - Kind: `struct`
-- Source: `src/v2/bulk/response.rs:10`
+- Source: `src/v2/bulk/response.rs:14`
 - Feature set: `all-features`
 - Convention: public API item
 
@@ -340,16 +340,16 @@ pub struct BulkResponse
 #### Fields
 
 - `operations: Vec<BulkOperationResponse>`
-  source: `src/v2/bulk/response.rs:15`; feature set: `all-features`; convention: public DTO field.
+  source: `src/v2/bulk/response.rs:19`; feature set: `all-features`; convention: public DTO field.
 - `schemas: Vec<String>`
-  source: `src/v2/bulk/response.rs:12`; feature set: `all-features`; convention: public DTO field.
+  source: `src/v2/bulk/response.rs:16`; feature set: `all-features`; convention: public DTO field.
 
 #### Methods
 
 - `fn validate(&self) -> Result<(), ScimError>`
-  source: `src/v2/bulk/response.rs:29`; feature set: `all-features`; convention: fallible public API.
+  source: `src/v2/bulk/response.rs:33`; feature set: `all-features`; convention: fallible public API.
 
 #### Associated functions
 
 - `fn new(operations: Vec<BulkOperationResponse>) -> Self`
-  source: `src/v2/bulk/response.rs:21`; feature set: `all-features`; convention: constructor.
+  source: `src/v2/bulk/response.rs:25`; feature set: `all-features`; convention: constructor.

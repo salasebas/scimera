@@ -52,9 +52,9 @@ All entries in this section use the facade re-export convention.
 - `scim_rs::v2::CompatibilityProfile`: `pub use compat::CompatibilityProfile`
   source: `src/v2/mod.rs:28`; feature set: `all-features`.
 - `scim_rs::v2::ConformanceCase`: `pub use testkit::ConformanceCase`
-  source: `src/v2/mod.rs:72`; feature set: `all-features`.
+  source: `src/v2/mod.rs:72`; feature set: `all-features`; feature gate: `testkit`.
 - `scim_rs::v2::ConformanceCaseKind`: `pub use testkit::ConformanceCaseKind`
-  source: `src/v2/mod.rs:72`; feature set: `all-features`.
+  source: `src/v2/mod.rs:72`; feature set: `all-features`; feature gate: `testkit`.
 - `scim_rs::v2::DynamicExtension`: `pub use extension::DynamicExtension`
   source: `src/v2/mod.rs:44`; feature set: `all-features`.
 - `scim_rs::v2::ENTERPRISE_USER_SCHEMA`: `pub use constants::ENTERPRISE_USER_SCHEMA`
