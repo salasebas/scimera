@@ -1,8 +1,8 @@
 //! SCIM ListResponse.
 
 use crate::v2::{
-    resource::schemas::validate_message_schema, search::pagination::validate_optional_cursor,
-    Pagination, ScimError,
+    error::SearchError, resource::schemas::validate_message_schema,
+    search::pagination::validate_optional_cursor, Pagination, ScimError,
 };
 
 /// Standard SCIM ListResponse.
@@ -53,7 +53,8 @@ impl<T> ListResponse<T> {
         start_index: usize,
     ) -> Result<Self, ScimError> {
         let items_per_page = resources.len();
-        Pagination::new(start_index, items_per_page)?;
+        Pagination::new(start_index, items_per_page)
+            .map_err(|_| list_invariant("invalid output pagination"))?;
         validate_total_consistency(items_per_page, Some(total_results))?;
         Ok(Self {
             schemas: vec![crate::v2::LIST_RESPONSE_SCHEMA.to_owned()],
@@ -72,27 +73,30 @@ impl<T> ListResponse<T> {
             &self.schemas,
             crate::v2::LIST_RESPONSE_SCHEMA,
             "ListResponse",
-        )?;
+        )
+        .map_err(|_| list_invariant("invalid ListResponse schema"))?;
         if let Some(start_index) = self.start_index {
-            Pagination::new(start_index, self.items_per_page)?;
+            Pagination::new(start_index, self.items_per_page)
+                .map_err(|_| list_invariant("invalid output pagination"))?;
         } else if !self.is_cursor_shaped() {
-            return Err(ScimError::invalid_value(
+            return Err(list_invariant(
                 "startIndex is required for index ListResponse",
             ));
         } else {
-            Pagination::new(1, self.items_per_page)?;
+            Pagination::new(1, self.items_per_page)
+                .map_err(|_| list_invariant("invalid output pagination"))?;
         }
         if self.items_per_page != self.resources.len() {
-            return Err(ScimError::invalid_value(
-                "itemsPerPage must match Resources length",
+            return Err(list_invariant(
+                "itemsPerPage does not match Resources length",
             ));
         }
-        validate_optional_cursor(self.next_cursor.as_deref())?;
-        validate_optional_cursor(self.previous_cursor.as_deref())?;
+        validate_optional_cursor(self.next_cursor.as_deref())
+            .map_err(|_| list_invariant("invalid next cursor output"))?;
+        validate_optional_cursor(self.previous_cursor.as_deref())
+            .map_err(|_| list_invariant("invalid previous cursor output"))?;
         if self.previous_cursor.is_some() && self.start_index == Some(1) {
-            return Err(ScimError::invalid_value(
-                "previousCursor must not appear on the first page",
-            ));
+            return Err(list_invariant("previousCursor appears on the first page"));
         }
         validate_total_consistency(self.resources.len(), self.total_results)?;
         Ok(())
@@ -186,10 +190,15 @@ fn validate_total_consistency(
 ) -> Result<(), ScimError> {
     if let Some(total_results) = total_results {
         if resources_len > 0 && resources_len > total_results {
-            return Err(ScimError::invalid_value(
-                "Resources length cannot exceed totalResults",
-            ));
+            return Err(list_invariant("Resources length exceeds totalResults"));
         }
     }
     Ok(())
+}
+
+fn list_invariant(diagnostic: impl Into<String>) -> ScimError {
+    SearchError::OutputInvariant {
+        diagnostic: diagnostic.into(),
+    }
+    .into()
 }

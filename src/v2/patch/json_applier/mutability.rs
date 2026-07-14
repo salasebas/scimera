@@ -3,9 +3,12 @@
 use serde_json::Value;
 
 use crate::v2::{
+    error::MutabilityRule,
     schema::{AttributeType, Mutability, SchemaAttribute},
     PatchOp, PatchPath, SchemaRegistry, ScimError, ScimPath,
 };
+
+use super::super::error::mutability_failure;
 
 use super::schema_lookup::{
     attribute_for_patch_path, attribute_for_scim_path, values_at_patch_path, values_at_scim_path,
@@ -18,27 +21,25 @@ pub(super) fn ensure_mutable_path(
     registry: Option<&SchemaRegistry>,
 ) -> Result<(), ScimError> {
     if let Some(first) = protected_path_component(&path.base) {
-        return Err(ScimError::mutability(format!(
-            "{first} cannot be mutated by PATCH"
-        )));
+        return Err(mutability_failure(first, MutabilityRule::ReadOnly));
     }
     if let Some(registry) = registry {
         let attribute = attribute_for_patch_path(target, registry, path)?;
         match attribute.mutability {
             Mutability::ReadOnly => {
-                return Err(ScimError::mutability(format!(
-                    "{} is readOnly and cannot be mutated by PATCH",
-                    path.base
-                )));
+                return Err(mutability_failure(
+                    path.base.to_string(),
+                    MutabilityRule::ReadOnly,
+                ));
             }
             Mutability::Immutable
                 if !matches!(op, PatchOp::Add)
                     || values_at_patch_path(target, Some(registry), path)?.is_some() =>
             {
-                return Err(ScimError::mutability(format!(
-                    "{} is immutable and cannot be modified by PATCH",
-                    path.base
-                )));
+                return Err(mutability_failure(
+                    path.base.to_string(),
+                    MutabilityRule::Immutable,
+                ));
             }
             Mutability::ReadWrite | Mutability::WriteOnly | Mutability::Immutable => {}
         }
@@ -54,9 +55,7 @@ pub(super) fn ensure_mutable_object_entry(
     registry: Option<&SchemaRegistry>,
 ) -> Result<(), ScimError> {
     if is_protected_component(key) {
-        return Err(ScimError::mutability(format!(
-            "{key} cannot be mutated by PATCH"
-        )));
+        return Err(mutability_failure(key, MutabilityRule::ReadOnly));
     }
 
     let Some(registry) = registry else {
@@ -138,13 +137,9 @@ fn enforce_attribute_mutability(
     exists: bool,
 ) -> Result<(), ScimError> {
     match attribute.mutability {
-        Mutability::ReadOnly => Err(ScimError::mutability(format!(
-            "{path} is readOnly and cannot be mutated by PATCH"
-        ))),
+        Mutability::ReadOnly => Err(mutability_failure(path, MutabilityRule::ReadOnly)),
         Mutability::Immutable if !matches!(op, PatchOp::Add) || exists => {
-            Err(ScimError::mutability(format!(
-                "{path} is immutable and cannot be modified by PATCH"
-            )))
+            Err(mutability_failure(path, MutabilityRule::Immutable))
         }
         Mutability::ReadWrite | Mutability::WriteOnly | Mutability::Immutable => Ok(()),
     }
@@ -297,17 +292,13 @@ fn ensure_present_sub_attribute_mutability(
 ) -> Result<(), ScimError> {
     match attribute.mutability {
         Mutability::ReadOnly => {
-            return Err(ScimError::mutability(format!(
-                "{path} is readOnly and cannot be mutated by PATCH"
-            )));
+            return Err(mutability_failure(path, MutabilityRule::ReadOnly));
         }
         Mutability::Immutable => match mode {
             ComplexWrite::Create => {}
             ComplexWrite::Merge { .. } if existing.is_none() => {}
             ComplexWrite::Merge { .. } | ComplexWrite::Replace { .. } => {
-                return Err(ScimError::mutability(format!(
-                    "{path} is immutable and cannot be modified by PATCH"
-                )));
+                return Err(mutability_failure(path, MutabilityRule::Immutable));
             }
         },
         Mutability::ReadWrite | Mutability::WriteOnly => {}
@@ -342,14 +333,10 @@ fn ensure_protected_descendants_preserved(
 
     match attribute.mutability {
         Mutability::ReadOnly => {
-            return Err(ScimError::mutability(format!(
-                "{path} is readOnly and cannot be removed by PATCH"
-            )));
+            return Err(mutability_failure(path, MutabilityRule::ReadOnly));
         }
         Mutability::Immutable => {
-            return Err(ScimError::mutability(format!(
-                "{path} is immutable and cannot be removed by PATCH"
-            )));
+            return Err(mutability_failure(path, MutabilityRule::Immutable));
         }
         Mutability::ReadWrite | Mutability::WriteOnly => {}
     }

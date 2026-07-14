@@ -1,10 +1,32 @@
 //! Schema-driven validation entrypoints.
 
 use crate::v2::{
-    enterprise_user, group,
+    enterprise_user,
+    error::{
+        AttributeError, ExtensionError, JsonValueKind, MutabilityError, MutabilityRule,
+        SchemaError, SchemaSetError, SensitiveError, SensitiveRule,
+    },
+    group,
     schema::{AttributeType, Mutability, Returned, Schema, SchemaAttribute},
     user, ETag, Group, SchemaRegistry, ScimError, User, CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA,
 };
+
+fn schema_error(reason: impl Into<SchemaError>) -> ScimError {
+    ScimError::from(reason.into())
+}
+
+fn operation_owned_error(operation: ResourceOperation, source: ScimError) -> ScimError {
+    match operation {
+        ResourceOperation::CreateRequest | ResourceOperation::ReplaceRequest => source,
+        ResourceOperation::PatchResult | ResourceOperation::Response => {
+            SchemaError::ServerResource {
+                operation,
+                source: Box::new(source),
+            }
+            .into()
+        }
+    }
+}
 
 /// Validation mode.
 #[derive(Debug, Clone, Eq, PartialEq)]
@@ -61,9 +83,9 @@ impl<'a> Validator<'a> {
                 .iter()
                 .any(|schema| schema == crate::v2::CORE_USER_SCHEMA)
         {
-            return Err(ScimError::invalid_value(
-                "User.schemas must include the core User schema",
-            ));
+            return Err(schema_error(SchemaSetError::MissingRequired {
+                expected: crate::v2::CORE_USER_SCHEMA.to_owned(),
+            }));
         }
         user::validation::validate_user(value, matches!(self.mode, ValidationMode::Strict))?;
         if matches!(self.mode, ValidationMode::Strict) {
@@ -72,24 +94,29 @@ impl<'a> Validator<'a> {
             }
         }
         if value.extensions.contains_key(ENTERPRISE_USER_SCHEMA) {
-            return Err(ScimError::invalid_value(
-                "EnterpriseUser extension must use User.enterprise_user",
-            ));
+            return Err(schema_error(ExtensionError::TypedContainerRequired {
+                schema: ENTERPRISE_USER_SCHEMA.to_owned(),
+                path: "User.enterprise_user".to_owned(),
+            }));
         }
         for urn in value.extensions.keys() {
             if urn.starts_with("urn:") && !self.registry.contains(urn) {
-                return Err(ScimError::invalid_value(format!(
-                    "unknown extension schema: {urn}"
-                )));
+                return Err(schema_error(ExtensionError::Unknown {
+                    schema: urn.clone(),
+                }));
             }
             if urn.starts_with("urn:") && !value.schemas.iter().any(|schema| schema == urn) {
-                return Err(ScimError::invalid_value(format!(
-                    "extension data requires schema URN in schemas: {urn}"
-                )));
+                return Err(schema_error(ExtensionError::UndeclaredData {
+                    schema: urn.clone(),
+                }));
             }
         }
-        let value = serde_json::to_value(value)
-            .map_err(|error| ScimError::internal(format!("failed to serialize user: {error}")))?;
+        let value = serde_json::to_value(value).map_err(|source| {
+            ScimError::from(SchemaError::Serialization {
+                target: "User".to_owned(),
+                source,
+            })
+        })?;
         self.validate_resource(&value)
     }
 
@@ -99,10 +126,15 @@ impl<'a> Validator<'a> {
         value: &User,
         operation: ResourceOperation,
     ) -> Result<(), ScimError> {
-        self.validate_user(value)?;
+        self.validate_user(value)
+            .map_err(|source| operation_owned_error(operation, source))?;
         validate_user_operation_constraints(value, operation)?;
-        let value = serde_json::to_value(value)
-            .map_err(|error| ScimError::internal(format!("failed to serialize user: {error}")))?;
+        let value = serde_json::to_value(value).map_err(|source| {
+            ScimError::from(SchemaError::Serialization {
+                target: "User".to_owned(),
+                source,
+            })
+        })?;
         self.validate_operation_constraints(&value, operation)
     }
 
@@ -115,13 +147,17 @@ impl<'a> Validator<'a> {
                 .iter()
                 .any(|schema| schema == crate::v2::CORE_GROUP_SCHEMA)
         {
-            return Err(ScimError::invalid_value(
-                "Group.schemas must include the core Group schema",
-            ));
+            return Err(schema_error(SchemaSetError::MissingRequired {
+                expected: crate::v2::CORE_GROUP_SCHEMA.to_owned(),
+            }));
         }
         group::validation::validate_group(value, matches!(self.mode, ValidationMode::Strict))?;
-        let value = serde_json::to_value(value)
-            .map_err(|error| ScimError::internal(format!("failed to serialize group: {error}")))?;
+        let value = serde_json::to_value(value).map_err(|source| {
+            ScimError::from(SchemaError::Serialization {
+                target: "Group".to_owned(),
+                source,
+            })
+        })?;
         self.validate_resource(&value)
     }
 
@@ -131,30 +167,45 @@ impl<'a> Validator<'a> {
         value: &Group,
         operation: ResourceOperation,
     ) -> Result<(), ScimError> {
-        self.validate_group(value)?;
-        let value = serde_json::to_value(value)
-            .map_err(|error| ScimError::internal(format!("failed to serialize group: {error}")))?;
+        self.validate_group(value)
+            .map_err(|source| operation_owned_error(operation, source))?;
+        let value = serde_json::to_value(value).map_err(|source| {
+            ScimError::from(SchemaError::Serialization {
+                target: "Group".to_owned(),
+                source,
+            })
+        })?;
         self.validate_operation_constraints(&value, operation)
     }
 
     /// Validates a generic JSON resource by inspecting its schemas array.
     pub fn validate_resource(&self, value: &serde_json::Value) -> Result<(), ScimError> {
-        let resource = value
-            .as_object()
-            .ok_or_else(|| ScimError::invalid_value("resource must be a JSON object"))?;
-        let schemas = value
+        let resource = value.as_object().ok_or_else(|| {
+            schema_error(SchemaError::ResourceShape {
+                expected: JsonValueKind::Object,
+                actual: JsonValueKind::of(value),
+            })
+        })?;
+        let schemas_value = value
             .get("schemas")
-            .and_then(serde_json::Value::as_array)
-            .ok_or_else(|| ScimError::invalid_value("resource schemas array is required"))?;
+            .ok_or_else(|| schema_error(SchemaSetError::Missing))?;
+        let schemas = schemas_value.as_array().ok_or_else(|| {
+            schema_error(SchemaSetError::WrongType {
+                actual: JsonValueKind::of(schemas_value),
+            })
+        })?;
         let mut schema_ids = Vec::with_capacity(schemas.len());
-        for schema in schemas {
-            let schema = schema
-                .as_str()
-                .ok_or_else(|| ScimError::invalid_value("schemas entries must be strings"))?;
+        for (index, schema) in schemas.iter().enumerate() {
+            let schema = schema.as_str().ok_or_else(|| {
+                schema_error(SchemaSetError::EntryType {
+                    index,
+                    actual: JsonValueKind::of(schema),
+                })
+            })?;
             if !self.registry.contains(schema) {
-                return Err(ScimError::invalid_value(format!(
-                    "unknown schema: {schema}"
-                )));
+                return Err(schema_error(SchemaSetError::Unknown {
+                    schema: schema.to_owned(),
+                }));
             }
             schema_ids.push(schema);
         }
@@ -165,23 +216,24 @@ impl<'a> Validator<'a> {
 
         for key in resource.keys().filter(|key| key.starts_with("urn:")) {
             if !schema_ids.iter().any(|schema| schema == key) {
-                return Err(ScimError::invalid_value(format!(
-                    "extension data requires schema URN in schemas: {key}"
-                )));
+                return Err(schema_error(ExtensionError::UndeclaredData {
+                    schema: key.clone(),
+                }));
             }
             if self.registry.is_top_level_resource_schema(key) {
-                return Err(ScimError::invalid_value(format!(
-                    "top-level resource schema must use top-level attributes, not a schema URN object: {key}"
-                )));
+                return Err(schema_error(ExtensionError::TopLevelObject {
+                    schema: key.clone(),
+                }));
             }
         }
 
         let mut allowed_top_level = std::collections::BTreeSet::new();
         for schema_id in &schema_ids {
-            let schema = self
-                .registry
-                .get(schema_id)
-                .ok_or_else(|| ScimError::invalid_value(format!("unknown schema: {schema_id}")))?;
+            let schema = self.registry.get(schema_id).ok_or_else(|| {
+                schema_error(SchemaError::RegistryFault {
+                    subject: (*schema_id).to_owned(),
+                })
+            })?;
             if self.registry.is_top_level_resource_schema(schema_id) {
                 validate_schema_object(
                     schema,
@@ -223,9 +275,12 @@ impl<'a> Validator<'a> {
                     continue;
                 }
                 if !allowed_top_level.contains(key) {
-                    return Err(ScimError::invalid_value(format!(
-                        "unknown attribute for registered schemas: {key}"
-                    )));
+                    let path = schema_ids
+                        .iter()
+                        .copied()
+                        .find(|schema_id| self.registry.is_top_level_resource_schema(schema_id))
+                        .map_or_else(|| key.clone(), |schema_id| format!("{schema_id}.{key}"));
+                    return Err(schema_error(AttributeError::Unknown { path }));
                 }
             }
         }
@@ -238,25 +293,26 @@ impl<'a> Validator<'a> {
         value: &serde_json::Value,
         operation: ResourceOperation,
     ) -> Result<(), ScimError> {
-        self.validate_resource(value)?;
+        self.validate_resource(value)
+            .map_err(|source| operation_owned_error(operation, source))?;
         self.validate_operation_constraints(value, operation)
     }
 
     fn validate_schemas(&self, schemas: &[String]) -> Result<(), ScimError> {
         if matches!(self.mode, ValidationMode::Strict) && schemas.is_empty() {
-            return Err(ScimError::invalid_value("schemas array is required"));
+            return Err(schema_error(SchemaSetError::Missing));
         }
         let mut seen = std::collections::BTreeSet::new();
         for schema in schemas {
             if schema.starts_with("urn:") && !self.registry.contains(schema) {
-                return Err(ScimError::invalid_value(format!(
-                    "unknown schema: {schema}"
-                )));
+                return Err(schema_error(SchemaSetError::Unknown {
+                    schema: schema.clone(),
+                }));
             }
             if matches!(self.mode, ValidationMode::Strict) && !seen.insert(schema.as_str()) {
-                return Err(ScimError::invalid_value(format!(
-                    "schemas array contains duplicate schema URI: {schema}"
-                )));
+                return Err(schema_error(SchemaSetError::Duplicate {
+                    schema: schema.clone(),
+                }));
             }
         }
         Ok(())
@@ -267,16 +323,20 @@ impl<'a> Validator<'a> {
         value: &serde_json::Value,
         operation: ResourceOperation,
     ) -> Result<(), ScimError> {
-        let resource = value
-            .as_object()
-            .ok_or_else(|| ScimError::invalid_value("resource must be a JSON object"))?;
+        let resource = value.as_object().ok_or_else(|| {
+            schema_error(SchemaError::ResourceShape {
+                expected: JsonValueKind::Object,
+                actual: JsonValueKind::of(value),
+            })
+        })?;
         let schema_ids = resource_schema_ids(value)?;
 
         for schema_id in schema_ids {
-            let schema = self
-                .registry
-                .get(schema_id)
-                .ok_or_else(|| ScimError::invalid_value(format!("unknown schema: {schema_id}")))?;
+            let schema = self.registry.get(schema_id).ok_or_else(|| {
+                schema_error(SchemaError::RegistryFault {
+                    subject: schema_id.to_owned(),
+                })
+            })?;
             if self.registry.is_top_level_resource_schema(schema_id) {
                 validate_schema_operation_object(schema, value, schema_id, operation)?;
             } else if let Some(extension_value) = resource.get(schema_id) {
@@ -295,9 +355,11 @@ fn validate_user_operation_constraints(
         ResourceOperation::CreateRequest | ResourceOperation::ReplaceRequest => Ok(()),
         ResourceOperation::PatchResult | ResourceOperation::Response => {
             if value.password.is_some() {
-                return Err(ScimError::sensitive(format!(
-                    "{CORE_USER_SCHEMA}.password must not be returned in a {operation:?}"
-                )));
+                return Err(schema_error(SensitiveError::Policy {
+                    path: format!("{CORE_USER_SCHEMA}.password"),
+                    rule: SensitiveRule::WriteOnly,
+                    operation,
+                }));
             }
             Ok(())
         }
@@ -305,16 +367,24 @@ fn validate_user_operation_constraints(
 }
 
 fn resource_schema_ids(value: &serde_json::Value) -> Result<Vec<&str>, ScimError> {
-    let schemas = value
+    let schemas_value = value
         .get("schemas")
-        .and_then(serde_json::Value::as_array)
-        .ok_or_else(|| ScimError::invalid_value("resource schemas array is required"))?;
+        .ok_or_else(|| schema_error(SchemaSetError::Missing))?;
+    let schemas = schemas_value.as_array().ok_or_else(|| {
+        schema_error(SchemaSetError::WrongType {
+            actual: JsonValueKind::of(schemas_value),
+        })
+    })?;
     schemas
         .iter()
-        .map(|schema| {
-            schema
-                .as_str()
-                .ok_or_else(|| ScimError::invalid_value("schemas entries must be strings"))
+        .enumerate()
+        .map(|(index, schema)| {
+            schema.as_str().ok_or_else(|| {
+                schema_error(SchemaSetError::EntryType {
+                    index,
+                    actual: JsonValueKind::of(schema),
+                })
+            })
         })
         .collect()
 }
@@ -340,15 +410,21 @@ fn validate_common_resource_attribute(
         "id" | "externalId" if value.is_string() => Ok(()),
         "schemas" if value.is_array() => Ok(()),
         "meta" if value.is_object() => Ok(()),
-        "id" | "externalId" => Err(ScimError::invalid_value(format!(
-            "common attribute {attribute} must be a string"
-        ))),
-        "schemas" => Err(ScimError::invalid_value(
-            "common attribute schemas must be an array",
-        )),
-        "meta" => Err(ScimError::invalid_value(
-            "common attribute meta must be an object",
-        )),
+        "id" | "externalId" => Err(schema_error(AttributeError::Type {
+            path: attribute.to_owned(),
+            expected: JsonValueKind::String,
+            actual: JsonValueKind::of(value),
+        })),
+        "schemas" => Err(schema_error(AttributeError::Type {
+            path: attribute.to_owned(),
+            expected: JsonValueKind::Array,
+            actual: JsonValueKind::of(value),
+        })),
+        "meta" => Err(schema_error(AttributeError::Type {
+            path: attribute.to_owned(),
+            expected: JsonValueKind::Object,
+            actual: JsonValueKind::of(value),
+        })),
         _ => Ok(()),
     }
 }
@@ -360,7 +436,11 @@ fn validate_schema_operation_object(
     operation: ResourceOperation,
 ) -> Result<(), ScimError> {
     let object = value.as_object().ok_or_else(|| {
-        ScimError::invalid_value(format!("schema {schema_id} must validate a JSON object"))
+        schema_error(AttributeError::Type {
+            path: schema_id.to_owned(),
+            expected: JsonValueKind::Object,
+            actual: JsonValueKind::of(value),
+        })
     })?;
 
     for attribute in &schema.attributes {
@@ -386,18 +466,27 @@ fn validate_attribute_for_operation(
     match operation {
         ResourceOperation::CreateRequest | ResourceOperation::ReplaceRequest => {
             if attribute.mutability == Mutability::ReadOnly {
-                return Err(ScimError::mutability(format!(
-                    "{path} is readOnly and cannot be supplied in a {operation:?}"
-                )));
+                return Err(schema_error(MutabilityError::Operation {
+                    path: path.to_owned(),
+                    rule: MutabilityRule::ReadOnly,
+                    operation,
+                }));
             }
         }
         ResourceOperation::PatchResult | ResourceOperation::Response => {
-            if attribute.mutability == Mutability::WriteOnly
-                || attribute.returned == Returned::Never
-            {
-                return Err(ScimError::sensitive(format!(
-                    "{path} must not be returned in a {operation:?}"
-                )));
+            let rule = if attribute.mutability == Mutability::WriteOnly {
+                Some(SensitiveRule::WriteOnly)
+            } else if attribute.returned == Returned::Never {
+                Some(SensitiveRule::ReturnedNever)
+            } else {
+                None
+            };
+            if let Some(rule) = rule {
+                return Err(schema_error(SensitiveError::Policy {
+                    path: path.to_owned(),
+                    rule,
+                    operation,
+                }));
             }
         }
     }
@@ -450,9 +539,9 @@ fn validate_schema_set(registry: &SchemaRegistry, schema_ids: &[&str]) -> Result
     let mut seen = std::collections::BTreeSet::new();
     for schema_id in schema_ids {
         if !seen.insert(*schema_id) {
-            return Err(ScimError::invalid_value(format!(
-                "schemas array contains duplicate schema URI: {schema_id}"
-            )));
+            return Err(schema_error(SchemaSetError::Duplicate {
+                schema: (*schema_id).to_owned(),
+            }));
         }
     }
 
@@ -463,22 +552,23 @@ fn validate_schema_set(registry: &SchemaRegistry, schema_ids: &[&str]) -> Result
         .collect::<Vec<_>>();
 
     if top_level_schemas.is_empty() {
-        return Err(ScimError::invalid_value(
-            "schemas array must include a top-level resource schema",
-        ));
+        return Err(schema_error(SchemaSetError::MissingTopLevel));
     }
     if top_level_schemas.len() > 1 {
-        return Err(ScimError::invalid_value(format!(
-            "schemas array must not include multiple top-level resource schemas: {}",
-            top_level_schemas.join(", ")
-        )));
+        return Err(schema_error(SchemaSetError::AmbiguousTopLevel {
+            schemas: top_level_schemas
+                .into_iter()
+                .map(ToOwned::to_owned)
+                .collect(),
+        }));
     }
     if schema_ids.contains(&crate::v2::ENTERPRISE_USER_SCHEMA)
         && !schema_ids.contains(&crate::v2::CORE_USER_SCHEMA)
     {
-        return Err(ScimError::invalid_value(
-            "EnterpriseUser extension requires the core User schema",
-        ));
+        return Err(schema_error(ExtensionError::MissingCoreSchema {
+            extension_schema: crate::v2::ENTERPRISE_USER_SCHEMA.to_owned(),
+            core_schema: crate::v2::CORE_USER_SCHEMA.to_owned(),
+        }));
     }
     Ok(())
 }
@@ -501,9 +591,9 @@ fn validate_declared_extensions(
 
     for schema_id in &extension_schema_ids {
         if !resource.contains_key(*schema_id) {
-            return Err(ScimError::invalid_value(format!(
-                "schemas declares extension but extension object is missing: {schema_id}"
-            )));
+            return Err(schema_error(ExtensionError::MissingObject {
+                schema: (*schema_id).to_owned(),
+            }));
         }
     }
 
@@ -513,9 +603,10 @@ fn validate_declared_extensions(
 
     for extension_schema_id in &extension_schema_ids {
         if !registry.resource_type_allows_extension(top_level_schema, extension_schema_id) {
-            return Err(ScimError::invalid_value(format!(
-                "resource type {top_level_schema} does not allow schema extension: {extension_schema_id}"
-            )));
+            return Err(schema_error(ExtensionError::WrongApplicability {
+                resource_schema: top_level_schema.to_owned(),
+                extension_schema: (*extension_schema_id).to_owned(),
+            }));
         }
     }
 
@@ -529,16 +620,15 @@ fn validate_declared_extensions(
         .filter(|extension| extension.required)
     {
         if !schema_ids.contains(&extension.schema.as_str()) {
-            return Err(ScimError::invalid_value(format!(
-                "resource type {} requires schema extension: {}",
-                resource_type.name, extension.schema
-            )));
+            return Err(schema_error(ExtensionError::MissingRequiredSchema {
+                resource_schema: top_level_schema.to_owned(),
+                extension_schema: extension.schema.clone(),
+            }));
         }
         if !resource.contains_key(&extension.schema) {
-            return Err(ScimError::invalid_value(format!(
-                "resource type {} requires extension object: {}",
-                resource_type.name, extension.schema
-            )));
+            return Err(schema_error(ExtensionError::MissingObject {
+                schema: extension.schema.clone(),
+            }));
         }
     }
 
@@ -553,17 +643,19 @@ fn validate_schema_object(
     reject_unknown: bool,
 ) -> Result<(), ScimError> {
     let object = value.as_object().ok_or_else(|| {
-        ScimError::invalid_value(format!("schema {schema_id} must validate a JSON object"))
+        schema_error(AttributeError::Type {
+            path: schema_id.to_owned(),
+            expected: JsonValueKind::Object,
+            actual: JsonValueKind::of(value),
+        })
     })?;
 
     for attribute in &schema.attributes {
+        let path = format!("{schema_id}.{}", attribute.name);
         match object.get(&attribute.name) {
-            Some(value) if !value.is_null() => validate_attribute(attribute, value, schema_id)?,
+            Some(value) if !value.is_null() => validate_attribute(attribute, value, &path)?,
             Some(_) | None if enforce_required && attribute.required => {
-                return Err(ScimError::invalid_value(format!(
-                    "{schema_id}.{} is required",
-                    attribute.name
-                )));
+                return Err(schema_error(AttributeError::MissingRequired { path }));
             }
             Some(_) | None => {}
         }
@@ -576,9 +668,9 @@ fn validate_schema_object(
                 .iter()
                 .any(|attribute| attribute.name == *key)
             {
-                return Err(ScimError::invalid_value(format!(
-                    "{schema_id} contains unknown attribute: {key}"
-                )));
+                return Err(schema_error(AttributeError::Unknown {
+                    path: format!("{schema_id}.{key}"),
+                }));
             }
         }
     }
@@ -600,8 +692,11 @@ fn validate_meta_version(value: &serde_json::Value, schema_id: &str) -> Result<(
         return Ok(());
     };
 
-    ETag::parse(version).map_err(|_| {
-        ScimError::invalid_value(format!("{schema_id}.meta.version must be a valid ETag"))
+    ETag::parse(version).map_err(|source| {
+        schema_error(AttributeError::ETag {
+            path: format!("{schema_id}.meta.version"),
+            source: Box::new(source),
+        })
     })?;
     Ok(())
 }
@@ -609,15 +704,19 @@ fn validate_meta_version(value: &serde_json::Value, schema_id: &str) -> Result<(
 fn validate_attribute(
     attribute: &SchemaAttribute,
     value: &serde_json::Value,
-    schema_id: &str,
+    path: &str,
 ) -> Result<(), ScimError> {
     if attribute.multi_valued {
         let values = value.as_array().ok_or_else(|| {
-            ScimError::invalid_value(format!("{schema_id}.{} must be an array", attribute.name))
+            schema_error(AttributeError::Cardinality {
+                path: path.to_owned(),
+                multi_valued: true,
+                actual: JsonValueKind::of(value),
+            })
         })?;
         let mut primary_count = 0usize;
         for item in values {
-            validate_single_attribute(attribute, item, schema_id)?;
+            validate_single_attribute(attribute, item, path)?;
             if item
                 .get("primary")
                 .and_then(serde_json::Value::as_bool)
@@ -627,13 +726,14 @@ fn validate_attribute(
             }
         }
         if primary_count > 1 {
-            return Err(ScimError::invalid_value(format!(
-                "{schema_id}.{} may contain at most one primary value",
-                attribute.name
-            )));
+            return Err(schema_error(AttributeError::PrimaryCardinality {
+                path: path.to_owned(),
+                maximum: 1,
+                actual: primary_count,
+            }));
         }
     } else {
-        validate_single_attribute(attribute, value, schema_id)?;
+        validate_single_attribute(attribute, value, path)?;
     }
     Ok(())
 }
@@ -641,65 +741,72 @@ fn validate_attribute(
 fn validate_single_attribute(
     attribute: &SchemaAttribute,
     value: &serde_json::Value,
-    schema_id: &str,
+    path: &str,
 ) -> Result<(), ScimError> {
     match attribute.attribute_type {
         AttributeType::String | AttributeType::Reference => {
             let value = value.as_str().ok_or_else(|| {
-                ScimError::invalid_value(format!("{schema_id}.{} must be a string", attribute.name))
+                schema_error(AttributeError::Type {
+                    path: path.to_owned(),
+                    expected: JsonValueKind::String,
+                    actual: JsonValueKind::of(value),
+                })
             })?;
-            validate_canonical(attribute, value, schema_id)?;
+            validate_canonical(attribute, value, path)?;
         }
         AttributeType::Binary => {
             let value = value.as_str().ok_or_else(|| {
-                ScimError::invalid_value(format!(
-                    "{schema_id}.{} must be a base64 string",
-                    attribute.name
-                ))
+                schema_error(AttributeError::Type {
+                    path: path.to_owned(),
+                    expected: JsonValueKind::String,
+                    actual: JsonValueKind::of(value),
+                })
             })?;
-            validate_base64(value, attribute, schema_id)?;
-            validate_canonical(attribute, value, schema_id)?;
+            validate_base64(value, path)?;
+            validate_canonical(attribute, value, path)?;
         }
         AttributeType::Boolean => {
             if !value.is_boolean() {
-                return Err(ScimError::invalid_value(format!(
-                    "{schema_id}.{} must be a boolean",
-                    attribute.name
-                )));
+                return Err(schema_error(AttributeError::Type {
+                    path: path.to_owned(),
+                    expected: JsonValueKind::Boolean,
+                    actual: JsonValueKind::of(value),
+                }));
             }
         }
         AttributeType::Decimal => {
             if !value.is_number() {
-                return Err(ScimError::invalid_value(format!(
-                    "{schema_id}.{} must be a number",
-                    attribute.name
-                )));
+                return Err(schema_error(AttributeError::Type {
+                    path: path.to_owned(),
+                    expected: JsonValueKind::Number,
+                    actual: JsonValueKind::of(value),
+                }));
             }
         }
         AttributeType::Integer => {
             if value.as_i64().is_none() && value.as_u64().is_none() {
-                return Err(ScimError::invalid_value(format!(
-                    "{schema_id}.{} must be an integer",
-                    attribute.name
-                )));
+                return Err(schema_error(AttributeError::Integer {
+                    path: path.to_owned(),
+                }));
             }
         }
         AttributeType::DateTime => {
             let value = value.as_str().ok_or_else(|| {
-                ScimError::invalid_value(format!(
-                    "{schema_id}.{} must be an RFC3339 date-time string",
-                    attribute.name
-                ))
+                schema_error(AttributeError::Type {
+                    path: path.to_owned(),
+                    expected: JsonValueKind::String,
+                    actual: JsonValueKind::of(value),
+                })
             })?;
             time::OffsetDateTime::parse(value, &time::format_description::well_known::Rfc3339)
-                .map_err(|_| {
-                    ScimError::invalid_value(format!(
-                        "{schema_id}.{} must be an RFC3339 date-time string",
-                        attribute.name
-                    ))
+                .map_err(|source| {
+                    schema_error(AttributeError::DateTime {
+                        path: path.to_owned(),
+                        source,
+                    })
                 })?;
         }
-        AttributeType::Complex => validate_complex_attribute(attribute, value, schema_id)?,
+        AttributeType::Complex => validate_complex_attribute(attribute, value, path)?,
     }
     Ok(())
 }
@@ -707,22 +814,26 @@ fn validate_single_attribute(
 fn validate_complex_attribute(
     attribute: &SchemaAttribute,
     value: &serde_json::Value,
-    schema_id: &str,
+    path: &str,
 ) -> Result<(), ScimError> {
     let object = value.as_object().ok_or_else(|| {
-        ScimError::invalid_value(format!("{schema_id}.{} must be an object", attribute.name))
+        schema_error(AttributeError::Type {
+            path: path.to_owned(),
+            expected: JsonValueKind::Object,
+            actual: JsonValueKind::of(value),
+        })
     })?;
 
     for sub_attribute in &attribute.sub_attributes {
+        let sub_path = format!("{path}.{}", sub_attribute.name);
         match object.get(&sub_attribute.name) {
             Some(value) if !value.is_null() => {
-                validate_attribute(sub_attribute, value, schema_id)?;
+                validate_attribute(sub_attribute, value, &sub_path)?;
             }
             Some(_) | None if sub_attribute.required => {
-                return Err(ScimError::invalid_value(format!(
-                    "{schema_id}.{}.{} is required",
-                    attribute.name, sub_attribute.name
-                )));
+                return Err(schema_error(AttributeError::MissingRequired {
+                    path: sub_path,
+                }));
             }
             Some(_) | None => {}
         }
@@ -735,10 +846,9 @@ fn validate_complex_attribute(
                 .iter()
                 .any(|sub_attribute| sub_attribute.name == *key)
             {
-                return Err(ScimError::invalid_value(format!(
-                    "{schema_id}.{} contains unknown sub-attribute: {key}",
-                    attribute.name
-                )));
+                return Err(schema_error(AttributeError::Unknown {
+                    path: format!("{path}.{key}"),
+                }));
             }
         }
     }
@@ -749,13 +859,12 @@ fn validate_complex_attribute(
 fn validate_canonical(
     attribute: &SchemaAttribute,
     value: &str,
-    schema_id: &str,
+    path: &str,
 ) -> Result<(), ScimError> {
     if !attribute.canonical_values.is_empty() && !matches_canonical_value(attribute, value) {
-        return Err(ScimError::invalid_value(format!(
-            "{schema_id}.{} has non-canonical value: {value}",
-            attribute.name
-        )));
+        return Err(schema_error(AttributeError::CanonicalValue {
+            path: path.to_owned(),
+        }));
     }
     Ok(())
 }
@@ -770,18 +879,13 @@ fn matches_canonical_value(attribute: &SchemaAttribute, value: &str) -> bool {
     })
 }
 
-fn validate_base64(
-    value: &str,
-    attribute: &SchemaAttribute,
-    schema_id: &str,
-) -> Result<(), ScimError> {
+fn validate_base64(value: &str, path: &str) -> Result<(), ScimError> {
     if is_base64_or_base64url(value) {
         return Ok(());
     }
-    Err(ScimError::invalid_value(format!(
-        "{schema_id}.{} must be base64 encoded",
-        attribute.name
-    )))
+    Err(schema_error(AttributeError::Base64 {
+        path: path.to_owned(),
+    }))
 }
 
 pub(crate) fn is_base64_or_base64url(value: &str) -> bool {

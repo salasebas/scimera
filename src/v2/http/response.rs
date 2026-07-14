@@ -1,6 +1,9 @@
 //! Framework-neutral SCIM HTTP response shape.
 
-use crate::v2::ScimError;
+use crate::v2::{
+    error::{HttpError, HttpField, HttpOrigin, HttpPhase},
+    ScimError,
+};
 
 /// Minimal HTTP response data for adapters.
 #[derive(Debug, Clone, PartialEq)]
@@ -33,8 +36,13 @@ impl<T> ScimHttpResponse<T> {
 
     /// Sets status from a numeric code.
     pub fn try_status(mut self, status: u16) -> Result<Self, ScimError> {
-        self.status = http::StatusCode::from_u16(status)
-            .map_err(|error| ScimError::invalid_value(format!("invalid status code: {error}")))?;
+        self.status =
+            http::StatusCode::from_u16(status).map_err(|source| HttpError::StatusCode {
+                field: HttpField::ResponseStatus,
+                phase: HttpPhase::Build,
+                origin: HttpOrigin::Output,
+                source,
+            })?;
         Ok(self)
     }
 

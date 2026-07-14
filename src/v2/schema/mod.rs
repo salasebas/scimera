@@ -140,7 +140,10 @@ impl SchemaBuilder {
     /// Builds the schema.
     pub fn build(self) -> Result<Schema, crate::v2::ScimError> {
         if self.schema.id.is_empty() {
-            return Err(crate::v2::ScimError::invalid_value("schema id is required"));
+            return Err(crate::v2::error::SchemaError::Definition {
+                path: "Schema.id".to_owned(),
+            }
+            .into());
         }
         Ok(self.schema)
     }

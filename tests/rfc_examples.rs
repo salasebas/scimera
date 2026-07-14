@@ -1,3 +1,4 @@
+use scim_rs::v2::error::ProtocolError;
 use scim_rs::v2::{
     AttributeType, AuthenticationScheme, BulkConfig, BulkRequest, ErrorResponse, FilterConfig,
     Group, ListResponse, Meta, PaginationConfig, PaginationMethod, PatchRequest, ResourceType,
@@ -43,7 +44,15 @@ fn search_request_deserializes() -> Result<(), Box<dyn std::error::Error>> {
 
 #[test]
 fn error_response_shape_matches_scim() -> Result<(), Box<dyn std::error::Error>> {
-    let response: ErrorResponse = ScimError::invalid_syntax("bad request").to_error_response();
+    let error = ScimError::from(ProtocolError::UnknownScimType {
+        actual: "not-a-type".to_owned(),
+    });
+    assert!(matches!(
+        error,
+        ScimError::Protocol(ProtocolError::UnknownScimType { ref actual })
+            if actual == "not-a-type"
+    ));
+    let response: ErrorResponse = error.to_error_response();
     let value = serde_json::to_value(response)?;
 
     assert_eq!(
@@ -51,6 +60,11 @@ fn error_response_shape_matches_scim() -> Result<(), Box<dyn std::error::Error>>
         "urn:ietf:params:scim:api:messages:2.0:Error"
     );
     assert_eq!(value["status"], "400");
+    assert_eq!(value["scimType"], "invalidValue");
+    assert!(!value["detail"]
+        .as_str()
+        .unwrap_or_default()
+        .contains("not-a-type"));
     Ok(())
 }
 

@@ -1,20 +1,20 @@
 //! Tolerant filter parsing helpers for server request handling.
 
-use crate::v2::{Filter, ScimError};
+use crate::v2::{error::FilterError, Filter, ScimError};
 
 /// Captures an invalid filter without discarding the surrounding request.
-#[derive(Debug, Clone, Eq, PartialEq)]
+#[derive(Debug)]
 pub struct InvalidFilter {
     /// Original filter string as received from the wire.
     pub raw: String,
     /// Parse error produced by the strict filter parser.
-    pub error: ScimError,
+    pub error: FilterError,
 }
 
 impl InvalidFilter {
     /// Creates a captured invalid filter.
     #[must_use]
-    pub fn new(raw: impl Into<String>, error: ScimError) -> Self {
+    pub fn new(raw: impl Into<String>, error: FilterError) -> Self {
         Self {
             raw: raw.into(),
             error,
@@ -24,7 +24,7 @@ impl InvalidFilter {
     /// Converts the captured parse failure into a SCIM `invalidFilter` error.
     #[must_use]
     pub fn into_scim_error(self) -> ScimError {
-        ScimError::invalid_filter("invalid SCIM filter")
+        self.error.into()
     }
 }
 
@@ -33,8 +33,7 @@ impl std::fmt::Display for InvalidFilter {
         write!(
             formatter,
             "invalid SCIM filter {:?}: {}",
-            self.raw,
-            self.error.detail()
+            self.raw, self.error
         )
     }
 }
@@ -56,7 +55,7 @@ impl From<InvalidFilter> for ScimError {
 /// `MaybeFilter` intentionally does not implement `Serialize`. Outbound SCIM
 /// messages should serialize the inner [`Filter`] from the [`Self::Valid`]
 /// variant instead.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug)]
 pub enum MaybeFilter {
     /// The filter string parsed successfully.
     Valid(Filter),
@@ -70,7 +69,14 @@ impl MaybeFilter {
     pub fn parse(raw: &str) -> Self {
         match Filter::parse(raw) {
             Ok(filter) => Self::Valid(filter),
-            Err(error) => Self::Invalid(InvalidFilter::new(raw, error)),
+            Err(ScimError::Filter(error)) => Self::Invalid(InvalidFilter::new(raw, error)),
+            Err(_) => Self::Invalid(InvalidFilter::new(
+                raw,
+                FilterError::Malformed {
+                    position: 0,
+                    diagnostic: "filter parser returned a non-filter error".to_owned(),
+                },
+            )),
         }
     }
 
@@ -79,7 +85,14 @@ impl MaybeFilter {
     pub fn parse_with_limits(raw: &str, limits: crate::v2::ScimLimits) -> Self {
         match Filter::parse_with_limits(raw, limits) {
             Ok(filter) => Self::Valid(filter),
-            Err(error) => Self::Invalid(InvalidFilter::new(raw, error)),
+            Err(ScimError::Filter(error)) => Self::Invalid(InvalidFilter::new(raw, error)),
+            Err(_) => Self::Invalid(InvalidFilter::new(
+                raw,
+                FilterError::Malformed {
+                    position: 0,
+                    diagnostic: "filter parser returned a non-filter error".to_owned(),
+                },
+            )),
         }
     }
 

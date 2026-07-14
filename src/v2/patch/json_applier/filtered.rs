@@ -2,9 +2,12 @@
 
 use serde_json::Value;
 
-use crate::v2::{schema::SchemaAttribute, Filter, PatchPath, SchemaRegistry, ScimError};
+use crate::v2::{
+    error::OperationContext, schema::SchemaAttribute, Filter, PatchPath, SchemaRegistry, ScimError,
+};
 
 use super::{
+    super::error::{malformed_target, target_absent},
     json_value::{merge_value_object, value_at_components_mut},
     mutability::{
         ensure_mutable_added_value, ensure_mutable_merged_value, ensure_mutable_replaced_value,
@@ -23,6 +26,7 @@ pub(super) fn set_filtered_path(
     value: Value,
     mode: SetMode,
     registry: Option<&SchemaRegistry>,
+    context: &OperationContext,
 ) -> Result<(), ScimError> {
     let attribute = match registry {
         Some(registry) => Some(attribute_for_scim_path(target, registry, &path.base)?),
@@ -34,11 +38,11 @@ pub(super) fn set_filtered_path(
     };
     let should_clear_primary = filtered_update_sets_primary_true(attribute, path, &value, mode);
     let components = json_components_for_patch_path(target, registry, path)?;
-    let base = value_at_components_mut(target, &components)
-        .ok_or_else(|| ScimError::no_target(format!("no target for path {}", path.base)))?;
+    let base =
+        value_at_components_mut(target, &components).ok_or_else(|| target_absent(context))?;
     let items = base
         .as_array_mut()
-        .ok_or_else(|| ScimError::invalid_path("filtered PATCH path must target an array"))?;
+        .ok_or_else(|| malformed_target("filtered PATCH path target must be an array"))?;
 
     let mut matched = Vec::new();
     for (index, item) in items.iter().enumerate() {
@@ -48,10 +52,7 @@ pub(super) fn set_filtered_path(
     }
 
     if matched.is_empty() {
-        return Err(ScimError::no_target(format!(
-            "no target for path {}",
-            path.base
-        )));
+        return Err(target_absent(context));
     }
 
     let path_label = path.to_string();
@@ -85,7 +86,7 @@ pub(super) fn set_filtered_path(
         if let Some(sub_attr) = &path.sub_attr {
             let object = item
                 .as_object_mut()
-                .ok_or_else(|| ScimError::invalid_path("filtered item must be an object"))?;
+                .ok_or_else(|| malformed_target("filtered PATCH item must be an object"))?;
             object.insert(sub_attr.clone(), value.clone());
         } else if matches!(mode, SetMode::Replace) {
             *item = value.clone();
@@ -103,17 +104,18 @@ pub(super) fn remove_filtered_path(
     path: &PatchPath,
     filter: &Filter,
     registry: Option<&SchemaRegistry>,
+    context: &OperationContext,
 ) -> Result<(), ScimError> {
     let attribute = match registry {
         Some(registry) => Some(attribute_for_scim_path(target, registry, &path.base)?),
         None => None,
     };
     let components = json_components_for_patch_path(target, registry, path)?;
-    let base = value_at_components_mut(target, &components)
-        .ok_or_else(|| ScimError::no_target(format!("no target for path {}", path.base)))?;
+    let base =
+        value_at_components_mut(target, &components).ok_or_else(|| target_absent(context))?;
     let items = base
         .as_array_mut()
-        .ok_or_else(|| ScimError::invalid_path("filtered PATCH path must target an array"))?;
+        .ok_or_else(|| malformed_target("filtered PATCH path target must be an array"))?;
 
     let before = items.len();
     if let Some(sub_attr) = &path.sub_attr {
@@ -126,10 +128,7 @@ pub(super) fn remove_filtered_path(
             }
         }
         if !removed {
-            return Err(ScimError::no_target(format!(
-                "no target for path {}",
-                path.base
-            )));
+            return Err(target_absent(context));
         }
     } else {
         let mut kept = Vec::with_capacity(items.len());
@@ -141,10 +140,7 @@ pub(super) fn remove_filtered_path(
         }
         *items = kept;
         if items.len() == before {
-            return Err(ScimError::no_target(format!(
-                "no target for path {}",
-                path.base
-            )));
+            return Err(target_absent(context));
         }
     }
     Ok(())

@@ -3,9 +3,12 @@
 use serde_json::Value;
 
 use crate::v2::{
+    error::FilterError,
     schema::{AttributeType, SchemaAttribute},
     Filter, PatchPath, SchemaRegistry, ScimError, ScimPath,
 };
+
+use super::super::error::{malformed_target, path_failure};
 
 pub(super) fn attribute_for_patch_path<'a>(
     target: &Value,
@@ -19,7 +22,7 @@ pub(super) fn attribute_for_patch_path<'a>(
     }
     if let Some(sub_attr) = &path.sub_attr {
         return sub_attribute_for_path(attribute, sub_attr).ok_or_else(|| {
-            ScimError::invalid_path(format!(
+            path_failure(format!(
                 "unknown PATCH sub-attribute {}.{}",
                 path.base, sub_attr
             ))
@@ -36,7 +39,7 @@ pub(super) fn attribute_for_scim_path<'a>(
     let schemas = resource_schemas_for_patch(target, registry)?;
     registry
         .attribute_for_path(&schemas, path)
-        .ok_or_else(|| ScimError::invalid_path(format!("unknown PATCH path: {path}")))
+        .ok_or_else(|| path_failure(format!("unknown PATCH path: {path}")))
 }
 
 pub(super) fn json_components_for_patch_path(
@@ -92,18 +95,18 @@ fn resource_schemas_for_patch(
     let schemas = target
         .get("schemas")
         .and_then(Value::as_array)
-        .ok_or_else(|| ScimError::invalid_path("schema-aware PATCH requires resource schemas"))?;
+        .ok_or_else(|| malformed_target("schema-aware PATCH requires resource schemas"))?;
     let schemas = schemas
         .iter()
         .map(|schema| {
             schema.as_str().map(ToOwned::to_owned).ok_or_else(|| {
-                ScimError::invalid_path("schemas entries must be strings for schema-aware PATCH")
+                malformed_target("schemas entries must be strings for schema-aware PATCH")
             })
         })
         .collect::<Result<Vec<_>, _>>()?;
     if let Some(schema) = registry.unknown_schema_id(&schemas) {
-        return Err(ScimError::invalid_value(format!(
-            "unknown schema in resource schemas: {schema}"
+        return Err(malformed_target(format!(
+            "unknown schema in existing PATCH target: {schema}"
         )));
     }
     Ok(schemas)
@@ -130,7 +133,7 @@ fn ensure_filterable_patch_attribute(
     if attribute.multi_valued && attribute.attribute_type == AttributeType::Complex {
         return Ok(());
     }
-    Err(ScimError::invalid_path(format!(
+    Err(path_failure(format!(
         "filtered PATCH path requires a multi-valued complex attribute: {path}"
     )))
 }
@@ -160,10 +163,9 @@ fn ensure_patch_filter_known_attributes(
                 sub_attribute_for_path(nested, sub_attr)
                     .map(|_| ())
                     .ok_or_else(|| {
-                        ScimError::invalid_filter(format!(
-                            "unknown PATCH filter sub-attribute {}.{}",
-                            path, sub_attr
-                        ))
+                        ScimError::from(FilterError::UnknownAttribute {
+                            path: format!("{path}.{sub_attr}"),
+                        })
                     })?;
             }
             Ok(())
@@ -176,10 +178,15 @@ fn ensure_relative_patch_filter_path<'a>(
     path: &ScimPath,
 ) -> Result<&'a SchemaAttribute, ScimError> {
     if path.is_schema_qualified() {
-        return Err(ScimError::invalid_filter(format!(
-            "PATCH value filter cannot reference schema-qualified path: {path}"
-        )));
+        return Err(FilterError::Grammar {
+            position: 0,
+            expected: "relative attribute path in PATCH value filter",
+        }
+        .into());
     }
-    sub_attribute_for_path(attribute, path.as_str())
-        .ok_or_else(|| ScimError::invalid_filter(format!("unknown PATCH filter attribute: {path}")))
+    sub_attribute_for_path(attribute, path.as_str()).ok_or_else(|| {
+        ScimError::from(FilterError::UnknownAttribute {
+            path: path.to_string(),
+        })
+    })
 }

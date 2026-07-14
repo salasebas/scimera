@@ -3,13 +3,19 @@
 use serde::Deserialize;
 
 use crate::v2::{
+    error::{JsonError, JsonValueKind, ProjectionSelector, SearchError},
     resource::schemas::validate_message_schema,
-    search::pagination::{invalid_cursor, validate_optional_cursor},
+    search::pagination::validate_optional_cursor,
     Filter, InvalidFilter, MaybeFilter, Pagination, Projection, ScimError, ScimLimits, SortOrder,
     SortSpec, SEARCH_REQUEST_SCHEMA,
 };
 
 /// Standard SCIM SearchRequest body.
+///
+/// The [`serde::Deserialize`] implementation reports semantic failures through
+/// serde's text-only error channel. Use [`SearchRequest::from_json_str`],
+/// [`SearchRequest::from_json_slice`], or [`SearchRequest::from_json_value`]
+/// when callers need a structured [`ScimError`].
 #[derive(Debug, Clone, PartialEq, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SearchRequest {
@@ -43,19 +49,60 @@ pub struct SearchRequest {
 }
 
 impl SearchRequest {
-    /// Parses a SearchRequest from a JSON string without running protocol validation.
+    /// Parses and validates a SearchRequest from a JSON string while preserving semantic errors.
     pub fn from_json_str(input: &str) -> Result<Self, ScimError> {
-        crate::v2::resource::json::from_json_str(input)
+        let raw = serde_json::from_str(input).map_err(search_json_error)?;
+        Self::from_raw(raw, ScimLimits::default())
     }
 
-    /// Parses a SearchRequest from JSON bytes without running protocol validation.
+    /// Parses and validates SearchRequest JSON bytes while preserving semantic errors.
     pub fn from_json_slice(input: &[u8]) -> Result<Self, ScimError> {
-        crate::v2::resource::json::from_json_slice(input)
+        let raw = serde_json::from_slice(input).map_err(search_json_error)?;
+        Self::from_raw(raw, ScimLimits::default())
     }
 
-    /// Parses a SearchRequest from a JSON value without running protocol validation.
+    /// Parses and validates a SearchRequest JSON value while preserving semantic errors.
     pub fn from_json_value(value: serde_json::Value) -> Result<Self, ScimError> {
-        crate::v2::resource::json::from_json_value(value)
+        let raw = serde_json::from_value(value).map_err(search_json_error)?;
+        Self::from_raw(raw, ScimLimits::default())
+    }
+
+    fn from_raw(raw: RawSearchRequest, limits: ScimLimits) -> Result<Self, ScimError> {
+        let filter = raw
+            .filter
+            .as_deref()
+            .map(|value| Filter::parse_with_limits(value, limits))
+            .transpose()?;
+        let sort_order = raw
+            .sort_order
+            .as_deref()
+            .map(parse_sort_order)
+            .transpose()?;
+        let start_index = raw
+            .start_index
+            .as_ref()
+            .map(|value| {
+                json_integer(value, "startIndex").and_then(Pagination::normalize_start_index)
+            })
+            .transpose()?;
+        let count = raw
+            .count
+            .as_ref()
+            .map(|value| json_integer(value, "count").and_then(Pagination::normalize_count))
+            .transpose()?;
+        let request = Self {
+            schemas: raw.schemas,
+            attributes: raw.attributes,
+            excluded_attributes: raw.excluded_attributes,
+            filter,
+            sort_by: raw.sort_by,
+            sort_order,
+            start_index: normalized_start_index(start_index, count, raw.cursor.as_deref()),
+            count,
+            cursor: raw.cursor,
+        };
+        request.validate_with_limits(limits)?;
+        Ok(request)
     }
 
     /// Serializes this SearchRequest to a JSON string.
@@ -79,6 +126,16 @@ impl SearchRequest {
         crate::v2::projection::parser::validate_strict_projection_lists(
             &self.attributes,
             &self.excluded_attributes,
+        )?;
+        crate::v2::projection::parser::validate_projection_list(
+            &self.attributes,
+            ProjectionSelector::Attributes,
+            limits,
+        )?;
+        crate::v2::projection::parser::validate_projection_list(
+            &self.excluded_attributes,
+            ProjectionSelector::ExcludedAttributes,
+            limits,
         )?;
         validate_pagination_fields(
             self.start_index,
@@ -167,7 +224,7 @@ impl<'de> serde::Deserialize<'de> for SearchRequest {
     where
         D: serde::Deserializer<'de>,
     {
-        let raw = RawSearchRequest::deserialize(deserializer)?;
+        let raw = SerdeSearchRequest::deserialize(deserializer)?;
         Ok(Self {
             schemas: raw.schemas,
             attributes: raw.attributes,
@@ -184,7 +241,7 @@ impl<'de> serde::Deserialize<'de> for SearchRequest {
 
 #[derive(serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
-struct RawSearchRequest {
+struct SerdeSearchRequest {
     #[serde(default = "default_search_request_schemas")]
     schemas: Vec<String>,
     #[serde(default)]
@@ -201,8 +258,25 @@ struct RawSearchRequest {
     cursor: Option<String>,
 }
 
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct RawSearchRequest {
+    #[serde(default = "default_search_request_schemas")]
+    schemas: Vec<String>,
+    #[serde(default)]
+    attributes: Vec<String>,
+    #[serde(default)]
+    excluded_attributes: Vec<String>,
+    filter: Option<String>,
+    sort_by: Option<String>,
+    sort_order: Option<String>,
+    start_index: Option<serde_json::Value>,
+    count: Option<serde_json::Value>,
+    cursor: Option<String>,
+}
+
 /// SearchRequest variant that captures malformed filters.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug)]
 pub struct TolerantSearchRequest {
     /// SearchRequest schema URN.
     pub schemas: Vec<String>,
@@ -238,6 +312,16 @@ impl TolerantSearchRequest {
         crate::v2::projection::parser::validate_strict_projection_lists(
             &self.attributes,
             &self.excluded_attributes,
+        )?;
+        crate::v2::projection::parser::validate_projection_list(
+            &self.attributes,
+            ProjectionSelector::Attributes,
+            limits,
+        )?;
+        crate::v2::projection::parser::validate_projection_list(
+            &self.excluded_attributes,
+            ProjectionSelector::ExcludedAttributes,
+            limits,
         )?;
         validate_pagination_fields(
             self.start_index,
@@ -392,6 +476,27 @@ fn default_search_request_schemas() -> Vec<String> {
     vec![SEARCH_REQUEST_SCHEMA.to_owned()]
 }
 
+fn search_json_error(source: serde_json::Error) -> ScimError {
+    JsonError::Decode {
+        target: "SearchRequest".to_owned(),
+        source,
+    }
+    .into()
+}
+
+fn parse_sort_order(value: &str) -> Result<SortOrder, ScimError> {
+    match value {
+        "ascending" => Ok(SortOrder::Ascending),
+        "descending" => Ok(SortOrder::Descending),
+        _ => Err(SearchError::FieldParse {
+            field: "sortOrder",
+            expected: "ascending or descending",
+            actual: None,
+        }
+        .into()),
+    }
+}
+
 fn projection_from_lists(
     attributes: &[String],
     excluded_attributes: &[String],
@@ -415,7 +520,7 @@ fn validate_pagination_fields(
 ) -> Result<(), ScimError> {
     validate_optional_cursor(cursor)?;
     if cursor.is_some() && start_index.is_some() {
-        return Err(invalid_cursor("cursor cannot be combined with startIndex"));
+        return Err(SearchError::InvalidCursor.into());
     }
     if cursor.is_some() && start_index.is_none() {
         if let Some(count) = count {
@@ -449,7 +554,7 @@ where
     value
         .map(|value| json_integer(&value, "startIndex").and_then(Pagination::normalize_start_index))
         .transpose()
-        .map_err(|error: ScimError| serde::de::Error::custom(error.detail()))
+        .map_err(serde::de::Error::custom)
 }
 
 fn deserialize_count<'de, D>(deserializer: D) -> Result<Option<usize>, D::Error>
@@ -460,14 +565,21 @@ where
     value
         .map(|value| json_integer(&value, "count").and_then(Pagination::normalize_count))
         .transpose()
-        .map_err(|error: ScimError| serde::de::Error::custom(error.detail()))
+        .map_err(serde::de::Error::custom)
 }
 
 fn json_integer(value: &serde_json::Value, field: &str) -> Result<i128, ScimError> {
     let serde_json::Value::Number(number) = value else {
-        return Err(ScimError::invalid_value(format!(
-            "{field} must be an integer"
-        )));
+        return Err(SearchError::FieldParse {
+            field: match field {
+                "startIndex" => "startIndex",
+                "count" => "count",
+                _ => "pagination",
+            },
+            expected: "integer",
+            actual: Some(JsonValueKind::of(value)),
+        }
+        .into());
     };
     if let Some(value) = number.as_i64() {
         return Ok(i128::from(value));
@@ -475,7 +587,14 @@ fn json_integer(value: &serde_json::Value, field: &str) -> Result<i128, ScimErro
     if let Some(value) = number.as_u64() {
         return Ok(i128::from(value));
     }
-    Err(ScimError::invalid_value(format!(
-        "{field} must be an integer"
-    )))
+    Err(SearchError::FieldParse {
+        field: match field {
+            "startIndex" => "startIndex",
+            "count" => "count",
+            _ => "pagination",
+        },
+        expected: "integer",
+        actual: Some(JsonValueKind::of(value)),
+    }
+    .into())
 }

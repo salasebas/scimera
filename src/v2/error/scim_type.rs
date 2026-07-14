@@ -2,7 +2,7 @@
 
 use serde::de::Error as _;
 
-use super::scim_error::ScimError;
+use super::{ProtocolError, ScimError};
 
 /// Standard SCIM `scimType` values.
 #[derive(Debug, Clone, Copy, Eq, PartialEq, Hash)]
@@ -88,8 +88,12 @@ impl std::str::FromStr for ScimType {
     type Err = ScimError;
 
     fn from_str(value: &str) -> Result<Self, Self::Err> {
-        Self::parse(value)
-            .ok_or_else(|| ScimError::invalid_value(format!("unknown SCIM error type: {value}")))
+        Self::parse(value).ok_or_else(|| {
+            ProtocolError::UnknownScimType {
+                actual: value.to_owned(),
+            }
+            .into()
+        })
     }
 }
 

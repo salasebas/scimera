@@ -2,6 +2,8 @@
 
 use std::str::FromStr;
 
+use crate::v2::error::{PathBoundary, PathError};
+
 /// Parsed SCIM path.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct ScimPath {
@@ -11,11 +13,18 @@ pub struct ScimPath {
 impl ScimPath {
     /// Parses a SCIM path from its raw representation.
     pub fn parse(input: &str) -> Result<Self, crate::v2::ScimError> {
+        Self::parse_at_boundary(input, PathBoundary::Standalone).map_err(Into::into)
+    }
+
+    pub(crate) fn parse_at_boundary(
+        input: &str,
+        boundary: PathBoundary,
+    ) -> Result<Self, PathError> {
         let raw = input.trim();
         if raw.is_empty() {
-            return Err(crate::v2::ScimError::invalid_path("path cannot be empty"));
+            return Err(PathError::Empty);
         }
-        validate_attribute_path(raw)?;
+        validate_attribute_path(raw, boundary)?;
         Ok(Self {
             raw: raw.to_owned(),
         })
@@ -24,21 +33,25 @@ impl ScimPath {
     pub(crate) fn parse_sub_attribute(input: &str) -> Result<String, crate::v2::ScimError> {
         let value = input.trim();
         if value.is_empty() {
-            return Err(crate::v2::ScimError::invalid_path(
-                "sub-attribute cannot be empty",
-            ));
+            return Err(PathError::MalformedComponent {
+                boundary: PathBoundary::Standalone,
+                index: 0,
+            }
+            .into());
         }
         if value.contains('.') {
-            return Err(crate::v2::ScimError::invalid_path(
-                "value-path sub-attribute cannot contain nested segments",
-            ));
+            return Err(PathError::UnsupportedSubAttribute {
+                boundary: PathBoundary::Standalone,
+            }
+            .into());
         }
         if value.contains(':') {
-            return Err(crate::v2::ScimError::invalid_path(
-                "value-path sub-attribute cannot be schema-qualified",
-            ));
+            return Err(PathError::UnsupportedSubAttribute {
+                boundary: PathBoundary::Standalone,
+            }
+            .into());
         }
-        validate_segment(value)?;
+        validate_segment(value, PathBoundary::Standalone, 0)?;
         Ok(value.to_owned())
     }
 
@@ -140,15 +153,13 @@ fn is_top_level_schema(schema: &str) -> bool {
     )
 }
 
-fn validate_attribute_path(path: &str) -> Result<(), crate::v2::ScimError> {
+fn validate_attribute_path(path: &str, boundary: PathBoundary) -> Result<(), PathError> {
     let attribute_path = if path.starts_with("urn:") {
-        let (_, rest) = path.rsplit_once(':').ok_or_else(|| {
-            crate::v2::ScimError::invalid_path("schema-qualified path must include an attribute")
-        })?;
+        let (_, rest) = path
+            .rsplit_once(':')
+            .ok_or(PathError::SchemaPrefix { boundary })?;
         if rest.is_empty() {
-            return Err(crate::v2::ScimError::invalid_path(
-                "schema-qualified path must include an attribute",
-            ));
+            return Err(PathError::SchemaPrefix { boundary });
         }
         rest
     } else {
@@ -157,41 +168,37 @@ fn validate_attribute_path(path: &str) -> Result<(), crate::v2::ScimError> {
 
     let mut segments = attribute_path.split('.');
     let Some(attribute) = segments.next() else {
-        return Err(crate::v2::ScimError::invalid_path("path cannot be empty"));
+        return Err(PathError::Empty);
     };
-    validate_segment(attribute)?;
+    validate_segment(attribute, boundary, 0)?;
 
     if let Some(sub_attribute) = segments.next() {
-        validate_segment(sub_attribute)?;
+        validate_segment(sub_attribute, boundary, 1)?;
     }
 
     if segments.next().is_some() {
-        return Err(crate::v2::ScimError::invalid_path(
-            "path can contain at most one sub-attribute",
-        ));
+        return Err(PathError::UnsupportedNesting {
+            boundary,
+            actual: attribute_path.split('.').count(),
+            maximum: 2,
+        });
     }
 
     Ok(())
 }
 
-fn validate_segment(segment: &str) -> Result<(), crate::v2::ScimError> {
+fn validate_segment(segment: &str, boundary: PathBoundary, index: usize) -> Result<(), PathError> {
     if segment.is_empty() {
-        return Err(crate::v2::ScimError::invalid_path(
-            "path segment cannot be empty",
-        ));
+        return Err(PathError::MalformedComponent { boundary, index });
     }
     let mut chars = segment.chars();
     let Some(first) = chars.next() else {
-        return Err(crate::v2::ScimError::invalid_path(
-            "path segment cannot be empty",
-        ));
+        return Err(PathError::MalformedComponent { boundary, index });
     };
     if !first.is_ascii_alphabetic()
         || chars.any(|ch| !(ch.is_ascii_alphanumeric() || matches!(ch, '-' | '_')))
     {
-        return Err(crate::v2::ScimError::invalid_path(format!(
-            "invalid path segment: {segment}"
-        )));
+        return Err(PathError::MalformedComponent { boundary, index });
     }
     Ok(())
 }

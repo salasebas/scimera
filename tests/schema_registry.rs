@@ -1,8 +1,9 @@
 use scim_rs::v2::{
+    error::{AttributeError, SchemaError},
     schema::{Mutability, Returned, Uniqueness},
     AttributeType, AuthenticationScheme, ResourceType, Schema, SchemaAttribute, SchemaRegistry,
-    ScimType, ServiceProviderConfig, CORE_GROUP_SCHEMA, CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA,
-    RESOURCE_TYPE_SCHEMA, SCHEMA_SCHEMA, SERVICE_PROVIDER_CONFIG_SCHEMA,
+    ScimError, ScimStatus, ScimType, ServiceProviderConfig, CORE_GROUP_SCHEMA, CORE_USER_SCHEMA,
+    ENTERPRISE_USER_SCHEMA, RESOURCE_TYPE_SCHEMA, SCHEMA_SCHEMA, SERVICE_PROVIDER_CONFIG_SCHEMA,
 };
 use serde_json::json;
 use std::collections::BTreeMap;
@@ -443,7 +444,13 @@ fn register_extension_for_resource_rejects_missing_resource_type_without_registe
         .err()
         .ok_or_else(|| std::io::Error::other("expected missing ResourceType error"))?;
 
-    assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
+    assert_eq!(error.status(), ScimStatus::INTERNAL_SERVER_ERROR);
+    assert_eq!(error.scim_type(), None);
+    assert!(matches!(
+        error,
+        ScimError::Schema(SchemaError::RegistryFault { ref subject })
+            if subject == CORE_USER_SCHEMA
+    ));
     assert!(!registry.contains(urn));
     Ok(())
 }
@@ -646,7 +653,11 @@ fn strict_validation_accepts_discovery_common_attributes() -> Result<(), Box<dyn
         .err()
         .ok_or_else(|| std::io::Error::other("expected unknown discovery attribute error"))?;
     assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
-    assert!(error.detail().contains("unsupported"));
+    assert!(matches!(
+        error,
+        ScimError::Schema(SchemaError::Attribute(AttributeError::Unknown { ref path }))
+            if path == &format!("{RESOURCE_TYPE_SCHEMA}.unsupported")
+    ));
 
     Ok(())
 }

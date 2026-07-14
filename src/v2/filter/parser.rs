@@ -1,6 +1,7 @@
 //! Recursive descent SCIM filter parser.
 
 use crate::v2::{
+    error::{FilterError, PathBoundary},
     filter::{
         ast::ValFilter,
         lexer::{lex, Token, TokenKind},
@@ -11,7 +12,11 @@ use crate::v2::{
 /// Parses a SCIM filter with the provided limits.
 pub fn parse(input: &str, limits: ScimLimits) -> Result<Filter, ScimError> {
     if input.len() > limits.max_filter_length {
-        return Err(ScimError::invalid_filter("filter exceeds maximum length"));
+        return Err(FilterError::LengthLimit {
+            actual: input.len(),
+            maximum: limits.max_filter_length,
+        }
+        .into());
     }
     let tokens = lex(input)?;
     let mut parser = Parser {
@@ -22,19 +27,25 @@ pub fn parse(input: &str, limits: ScimLimits) -> Result<Filter, ScimError> {
     };
     let filter = parser.parse_or()?;
     if parser.peek().is_some() {
-        return Err(ScimError::invalid_filter(
-            "unexpected trailing filter tokens",
-        ));
+        return Err(grammar(parser.index, "end of filter"));
     }
     if filter_depth(&filter) > limits.max_filter_depth {
-        return Err(ScimError::invalid_filter("filter exceeds maximum depth"));
+        return Err(FilterError::DepthLimit {
+            actual: filter_depth(&filter),
+            maximum: limits.max_filter_depth,
+        }
+        .into());
     }
     Ok(filter)
 }
 
 pub(crate) fn parse_value_filter(input: &str, limits: ScimLimits) -> Result<Filter, ScimError> {
     if input.len() > limits.max_filter_length {
-        return Err(ScimError::invalid_filter("filter exceeds maximum length"));
+        return Err(FilterError::LengthLimit {
+            actual: input.len(),
+            maximum: limits.max_filter_length,
+        }
+        .into());
     }
     let tokens = lex(input)?;
     let mut parser = Parser {
@@ -45,12 +56,14 @@ pub(crate) fn parse_value_filter(input: &str, limits: ScimLimits) -> Result<Filt
     };
     let filter: Filter = parser.parse_val_or()?.into();
     if parser.peek().is_some() {
-        return Err(ScimError::invalid_filter(
-            "unexpected trailing filter tokens",
-        ));
+        return Err(grammar(parser.index, "end of value filter"));
     }
     if filter_depth(&filter) > limits.max_filter_depth {
-        return Err(ScimError::invalid_filter("filter exceeds maximum depth"));
+        return Err(FilterError::DepthLimit {
+            actual: filter_depth(&filter),
+            maximum: limits.max_filter_depth,
+        }
+        .into());
     }
     Ok(filter)
 }
@@ -71,6 +84,10 @@ fn filter_depth(filter: &Filter) -> usize {
         Filter::Not(inner) => 1 + filter_depth(inner),
         Filter::ValuePath { filter, .. } => 1 + filter_depth(filter),
     }
+}
+
+fn grammar(position: usize, expected: &'static str) -> ScimError {
+    FilterError::Grammar { position, expected }.into()
 }
 
 impl Parser {
@@ -96,8 +113,13 @@ impl Parser {
         if self.consume_not_operator()? {
             self.depth += 1;
             if self.depth > self.limits.max_filter_depth {
+                let actual = self.depth;
                 self.depth -= 1;
-                return Err(ScimError::invalid_filter("filter exceeds maximum depth"));
+                return Err(FilterError::DepthLimit {
+                    actual,
+                    maximum: self.limits.max_filter_depth,
+                }
+                .into());
             }
             let result = (|| {
                 if self.consume_token(&TokenKind::LParen) {
@@ -105,9 +127,7 @@ impl Parser {
                     self.expect_token(TokenKind::RParen)?;
                     Ok(Filter::Not(Box::new(inner)))
                 } else {
-                    Err(ScimError::invalid_filter(
-                        "not operator requires a parenthesized filter",
-                    ))
+                    Err(grammar(self.index, "parenthesized filter after not"))
                 }
             })();
             self.depth -= 1;
@@ -119,8 +139,13 @@ impl Parser {
     fn parse_primary(&mut self) -> Result<Filter, ScimError> {
         self.depth += 1;
         if self.depth > self.limits.max_filter_depth {
+            let actual = self.depth;
             self.depth -= 1;
-            return Err(ScimError::invalid_filter("filter exceeds maximum depth"));
+            return Err(FilterError::DepthLimit {
+                actual,
+                maximum: self.limits.max_filter_depth,
+            }
+            .into());
         }
 
         let result = if self.consume_token(&TokenKind::LParen) {
@@ -136,15 +161,14 @@ impl Parser {
 
     fn parse_path_expression(&mut self) -> Result<Filter, ScimError> {
         let base = self.parse_path_text()?;
-        let path = ScimPath::parse(&base)?;
+        let path = ScimPath::parse_at_boundary(&base, PathBoundary::Filter)
+            .map_err(|source| ScimError::from(FilterError::Path { source }))?;
 
         if self.consume_token(&TokenKind::LBracket) {
             let filter = self.parse_val_or()?;
             self.expect_token(TokenKind::RBracket)?;
             if self.peek_kind() == Some(&TokenKind::Dot) {
-                return Err(ScimError::invalid_filter(
-                    "value-path suffixes are only valid in PATCH paths",
-                ));
+                return Err(grammar(self.index, "filter without value-path suffix"));
             }
             return Ok(Filter::ValuePath {
                 path,
@@ -184,8 +208,13 @@ impl Parser {
         if self.consume_not_operator()? {
             self.depth += 1;
             if self.depth > self.limits.max_filter_depth {
+                let actual = self.depth;
                 self.depth -= 1;
-                return Err(ScimError::invalid_filter("filter exceeds maximum depth"));
+                return Err(FilterError::DepthLimit {
+                    actual,
+                    maximum: self.limits.max_filter_depth,
+                }
+                .into());
             }
             let result = (|| {
                 if self.consume_token(&TokenKind::LParen) {
@@ -193,9 +222,7 @@ impl Parser {
                     self.expect_token(TokenKind::RParen)?;
                     Ok(ValFilter::Not(Box::new(inner)))
                 } else {
-                    Err(ScimError::invalid_filter(
-                        "not operator requires a parenthesized filter",
-                    ))
+                    Err(grammar(self.index, "parenthesized value filter after not"))
                 }
             })();
             self.depth -= 1;
@@ -207,8 +234,13 @@ impl Parser {
     fn parse_val_primary(&mut self) -> Result<ValFilter, ScimError> {
         self.depth += 1;
         if self.depth > self.limits.max_filter_depth {
+            let actual = self.depth;
             self.depth -= 1;
-            return Err(ScimError::invalid_filter("filter exceeds maximum depth"));
+            return Err(FilterError::DepthLimit {
+                actual,
+                maximum: self.limits.max_filter_depth,
+            }
+            .into());
         }
 
         let result = if self.consume_token(&TokenKind::LParen) {
@@ -223,11 +255,10 @@ impl Parser {
     }
 
     fn parse_val_path_expression(&mut self) -> Result<ValFilter, ScimError> {
-        let path = ScimPath::parse(&self.parse_path_text()?)?;
+        let path = ScimPath::parse_at_boundary(&self.parse_path_text()?, PathBoundary::Filter)
+            .map_err(|source| ScimError::from(FilterError::Path { source }))?;
         if self.consume_token(&TokenKind::LBracket) {
-            return Err(ScimError::invalid_filter(
-                "nested value-path filters are not valid inside value filters",
-            ));
+            return Err(grammar(self.index, "non-nested value filter"));
         }
 
         if self.consume_presence_operator()? {
@@ -242,14 +273,14 @@ impl Parser {
     fn parse_path_text(&mut self) -> Result<String, ScimError> {
         let mut text = self
             .next_word()
-            .ok_or_else(|| ScimError::invalid_filter("expected attribute path"))?;
+            .ok_or_else(|| grammar(self.index, "attribute path"))?;
         loop {
             if !self.consume_token(&TokenKind::Dot) {
                 break;
             }
             let next = self
                 .next_word()
-                .ok_or_else(|| ScimError::invalid_filter("expected path segment after dot"))?;
+                .ok_or_else(|| grammar(self.index, "path segment after dot"))?;
             text.push('.');
             text.push_str(&next);
         }
@@ -263,10 +294,7 @@ impl Parser {
             Some(TokenKind::Word(value)) if value == "true" => Ok(ScimValue::Bool(true)),
             Some(TokenKind::Word(value)) if value == "false" => Ok(ScimValue::Bool(false)),
             Some(TokenKind::Word(value)) if value == "null" => Ok(ScimValue::Null),
-            Some(other) => Err(ScimError::invalid_filter(format!(
-                "expected literal value, found {other:?}"
-            ))),
-            None => Err(ScimError::invalid_filter("expected literal value")),
+            Some(_) | None => Err(grammar(self.index.saturating_sub(1), "literal value")),
         }
     }
 
@@ -277,9 +305,7 @@ impl Parser {
         match &token.kind {
             TokenKind::Word(value) if value.eq_ignore_ascii_case(expected) => {
                 if !token.leading_space || !token.trailing_space {
-                    return Err(ScimError::invalid_filter(format!(
-                        "{expected} operator requires surrounding whitespace"
-                    )));
+                    return Err(grammar(self.index, "logical operator whitespace"));
                 }
                 self.index += 1;
                 Ok(true)
@@ -295,9 +321,7 @@ impl Parser {
         match &token.kind {
             TokenKind::Word(value) if value.eq_ignore_ascii_case("not") => {
                 if !token.trailing_space {
-                    return Err(ScimError::invalid_filter(
-                        "not operator requires whitespace before its parenthesized filter",
-                    ));
+                    return Err(grammar(self.index, "whitespace after not"));
                 }
                 self.index += 1;
                 Ok(true)
@@ -313,9 +337,7 @@ impl Parser {
         match &token.kind {
             TokenKind::Word(value) if value.eq_ignore_ascii_case("pr") => {
                 if !token.leading_space {
-                    return Err(ScimError::invalid_filter(
-                        "presence operator requires leading whitespace",
-                    ));
+                    return Err(grammar(self.index, "whitespace before pr"));
                 }
                 self.index += 1;
                 Ok(true)
@@ -326,17 +348,18 @@ impl Parser {
 
     fn next_compare_operator(&mut self) -> Result<CompareOp, ScimError> {
         let Some(token) = self.peek() else {
-            return Err(ScimError::invalid_filter("missing filter operator"));
+            return Err(grammar(self.index, "filter operator"));
         };
         let TokenKind::Word(value) = &token.kind else {
-            return Err(ScimError::invalid_filter("missing filter operator"));
+            return Err(grammar(self.index, "filter operator"));
         };
-        let op = CompareOp::parse(value)
-            .ok_or_else(|| ScimError::invalid_filter(format!("unsupported operator: {value}")))?;
+        let op = CompareOp::parse(value).ok_or_else(|| {
+            ScimError::from(FilterError::UnsupportedOperator {
+                position: self.index,
+            })
+        })?;
         if !token.leading_space || !token.trailing_space {
-            return Err(ScimError::invalid_filter(format!(
-                "{op} operator requires surrounding whitespace"
-            )));
+            return Err(grammar(self.index, "comparison operator whitespace"));
         }
         self.index += 1;
         Ok(op)
@@ -362,9 +385,7 @@ impl Parser {
         if self.consume_token(&expected) {
             Ok(())
         } else {
-            Err(ScimError::invalid_filter(format!(
-                "expected token {expected:?}"
-            )))
+            Err(grammar(self.index, token_name(&expected)))
         }
     }
 
@@ -382,5 +403,18 @@ impl Parser {
             self.index += 1;
         }
         token
+    }
+}
+
+const fn token_name(token: &TokenKind) -> &'static str {
+    match token {
+        TokenKind::Word(_) => "word",
+        TokenKind::String(_) => "string",
+        TokenKind::Number(_) => "number",
+        TokenKind::LParen => "left parenthesis",
+        TokenKind::RParen => "right parenthesis",
+        TokenKind::LBracket => "left bracket",
+        TokenKind::RBracket => "right bracket",
+        TokenKind::Dot => "dot",
     }
 }

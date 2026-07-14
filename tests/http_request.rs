@@ -1,13 +1,17 @@
 #![cfg(feature = "http")]
 
 use scim_rs::v2::{
+    error::{
+        HttpError, HttpField, HttpHeader, HttpOrigin, HttpPhase, PathBoundary, PathError,
+        SearchError,
+    },
     http::{
         bulk_async_transaction_id, validate_request_content_type, validate_scim_accept,
         validate_scim_json_content_type, ScimAsyncAcceptedResponse, ScimAsyncPreference,
         ScimHttpMethod, ScimHttpRequest, ScimRequestTarget, ScimResourceEndpoint,
         PREFERENCE_APPLIED_HEADER, RESPOND_ASYNC_PREFERENCE, SET_TXN_HEADER,
     },
-    ScimLimits, ScimType,
+    ErrorResponse, ScimError, ScimLimits, ScimType,
 };
 
 #[test]
@@ -56,7 +60,17 @@ fn rejects_invalid_collection_get_sort_by() -> Result<(), Box<dyn std::error::Er
     .err()
     .ok_or_else(|| std::io::Error::other("expected invalid sortBy error"))?;
 
-    assert_eq!(error.scim_type(), Some(ScimType::InvalidPath));
+    assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
+    assert!(matches!(
+        error,
+        ScimError::Search(SearchError::SortPath {
+            source: PathError::UnsupportedNesting {
+                boundary: PathBoundary::Sort,
+                actual: 3,
+                maximum: 2,
+            },
+        })
+    ));
     Ok(())
 }
 
@@ -135,17 +149,45 @@ fn validates_request_content_type_by_method() -> Result<(), Box<dyn std::error::
     let missing = validate_request_content_type(ScimHttpMethod::Patch, None)
         .err()
         .ok_or("expected missing content type error")?;
-    assert_eq!(missing.scim_type(), Some(ScimType::InvalidValue));
-    assert!(validate_request_content_type(ScimHttpMethod::Put, Some("application/json")).is_err());
+    assert_eq!(missing.status().as_u16(), 415);
+    assert_eq!(missing.scim_type(), None);
+
+    let unsupported = validate_request_content_type(ScimHttpMethod::Put, Some("application/json"))
+        .err()
+        .ok_or("expected unsupported content type error")?;
+    assert_eq!(unsupported.status().as_u16(), 415);
+    assert_eq!(unsupported.scim_type(), None);
     Ok(())
 }
 
 #[test]
-fn validates_scim_json_content_type_parameters() {
+fn validates_scim_json_content_type_parameters() -> Result<(), Box<dyn std::error::Error>> {
     assert!(validate_scim_json_content_type("application/scim+json").is_ok());
     assert!(validate_scim_json_content_type("application/scim+json; charset=utf-8").is_ok());
-    assert!(validate_scim_json_content_type("application/scim+json; boundary=x").is_err());
-    assert!(validate_scim_json_content_type("text/plain").is_err());
+    let unsupported = validate_scim_json_content_type("application/scim+json; boundary=x")
+        .err()
+        .ok_or("expected unsupported Content-Type parameter")?;
+    assert_eq!(unsupported.status().as_u16(), 415);
+
+    let malformed = validate_scim_json_content_type("application/scim+json; charset")
+        .err()
+        .ok_or("expected malformed Content-Type parameter")?;
+    assert_eq!(malformed.status().as_u16(), 400);
+    assert_eq!(malformed.scim_type(), Some(ScimType::InvalidValue));
+
+    let invalid_header = validate_scim_json_content_type("application/scim+json\r\nX: secret")
+        .err()
+        .ok_or("expected invalid Content-Type header")?;
+    assert!(matches!(
+        invalid_header,
+        ScimError::Http(HttpError::HeaderValue {
+            header: HttpHeader::ContentType,
+            phase: HttpPhase::Parse,
+            origin: HttpOrigin::Request,
+            ..
+        })
+    ));
+    Ok(())
 }
 
 #[test]
@@ -161,6 +203,46 @@ fn validates_accept_header_compatibility() {
     assert!(validate_scim_accept("application/scim+json; q=soon").is_err());
     assert!(validate_scim_accept("application/scim+json; q=1.5").is_err());
     assert!(validate_scim_accept("text/plain").is_err());
+}
+
+#[test]
+fn classifies_accept_syntax_separately_from_valid_incompatibility(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let incompatible = validate_scim_accept("text/plain")
+        .err()
+        .ok_or("expected incompatible Accept error")?;
+    assert_eq!(incompatible.status().as_u16(), 406);
+    assert_eq!(incompatible.scim_type(), None);
+
+    let malformed = validate_scim_accept("application/scim+json; q=not-a-number")
+        .err()
+        .ok_or("expected malformed Accept error")?;
+    assert_eq!(malformed.status().as_u16(), 400);
+    assert_eq!(malformed.scim_type(), Some(ScimType::InvalidValue));
+    assert!(matches!(
+        malformed,
+        ScimError::Http(HttpError::Float {
+            field: HttpField::AcceptQuality,
+            phase: HttpPhase::Parse,
+            origin: HttpOrigin::Request,
+            ..
+        })
+    ));
+
+    let invalid_header = validate_scim_accept("text/plain\r\nX: secret")
+        .err()
+        .ok_or("expected invalid Accept header")?;
+    assert_eq!(invalid_header.status().as_u16(), 400);
+    assert!(matches!(
+        invalid_header,
+        ScimError::Http(HttpError::HeaderValue {
+            header: HttpHeader::Accept,
+            phase: HttpPhase::Parse,
+            origin: HttpOrigin::Request,
+            ..
+        })
+    ));
+    Ok(())
 }
 
 #[test]
@@ -202,6 +284,35 @@ fn rejects_invalid_async_prefer_headers() {
 }
 
 #[test]
+fn preserves_prefer_header_sources_and_redacts_wire_detail(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let binary = http::HeaderValue::from_bytes(b"\xff")?;
+    let error = ScimAsyncPreference::from_header_value(&binary)
+        .err()
+        .ok_or("expected non-text Prefer header error")?;
+    assert!(matches!(
+        error,
+        ScimError::Http(HttpError::HeaderToStr {
+            header: HttpHeader::Prefer,
+            phase: HttpPhase::Parse,
+            origin: HttpOrigin::Request,
+            ..
+        })
+    ));
+
+    let sentinel = "respond-async\r\nX-Sentinel: secret";
+    let error = ScimAsyncPreference::parse(Some(sentinel))
+        .err()
+        .ok_or("expected malformed Prefer header error")?;
+    let wire = serde_json::to_string(&ErrorResponse::from(&error))?;
+    assert_eq!(error.status().as_u16(), 400);
+    assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
+    assert!(!wire.contains("X-Sentinel"));
+    assert!(!wire.contains("secret"));
+    Ok(())
+}
+
+#[test]
 fn builds_async_accepted_response_metadata() -> Result<(), Box<dyn std::error::Error>> {
     let response = ScimAsyncAcceptedResponse::new(
         "734f0614e3274f288f93ac74119dcf78",
@@ -233,10 +344,17 @@ fn builds_async_accepted_response_metadata() -> Result<(), Box<dyn std::error::E
 }
 
 #[test]
-fn rejects_invalid_async_accepted_response_metadata() {
-    assert!(ScimAsyncAcceptedResponse::new("", "/Users/123").is_err());
-    assert!(ScimAsyncAcceptedResponse::new("txn", "").is_err());
-    assert!(ScimAsyncAcceptedResponse::new("txn\r\nbad", "/Users/123").is_err());
+fn rejects_invalid_async_accepted_response_metadata() -> Result<(), Box<dyn std::error::Error>> {
+    for result in [
+        ScimAsyncAcceptedResponse::new("", "/Users/123"),
+        ScimAsyncAcceptedResponse::new("txn", ""),
+        ScimAsyncAcceptedResponse::new("txn\r\nbad", "/Users/123"),
+    ] {
+        let error = result.err().ok_or("expected invalid output metadata")?;
+        assert_eq!(error.status().as_u16(), 500);
+        assert_eq!(error.scim_type(), None);
+    }
+    Ok(())
 }
 
 #[test]
@@ -246,6 +364,10 @@ fn builds_bulk_async_transaction_suffixes() -> Result<(), Box<dyn std::error::Er
 
     assert_eq!(first, "2d80e537a3f64622b0347b641ebc8f44:0");
     assert_eq!(third, "2d80e537a3f64622b0347b641ebc8f44:2");
-    assert!(bulk_async_transaction_id("", 0).is_err());
+    let error = bulk_async_transaction_id("", 0)
+        .err()
+        .ok_or("expected invalid output transaction id")?;
+    assert_eq!(error.status().as_u16(), 500);
+    assert_eq!(error.scim_type(), None);
     Ok(())
 }

@@ -1,5 +1,8 @@
 use scim_rs::v2::{
-    ListQuery, ListResponse, MaybeFilter, Pagination, ScimError, ScimLimits, ScimType,
+    error::{
+        FilterError, PathBoundary, PathError, ProjectionError, ProjectionSelector, SearchError,
+    },
+    ListQuery, ListResponse, MaybeFilter, Pagination, ScimError, ScimLimits, ScimStatus, ScimType,
     SearchRequest, SortOrder, TolerantListQuery, TolerantSearchRequest, LIST_RESPONSE_SCHEMA,
     SEARCH_REQUEST_SCHEMA,
 };
@@ -232,7 +235,7 @@ fn list_query_from_pairs_rejects_invalid_sort_by() -> Result<(), Box<dyn std::er
         .err()
         .ok_or_else(|| std::io::Error::other("expected invalid sortBy error"))?;
 
-    assert_eq!(error.scim_type(), Some(ScimType::InvalidPath));
+    assert_sort_path_error(&error);
     Ok(())
 }
 
@@ -242,7 +245,7 @@ fn tolerant_list_query_rejects_invalid_sort_by() -> Result<(), Box<dyn std::erro
         .err()
         .ok_or_else(|| std::io::Error::other("expected invalid sortBy error"))?;
 
-    assert_eq!(error.scim_type(), Some(ScimType::InvalidPath));
+    assert_sort_path_error(&error);
     Ok(())
 }
 
@@ -334,7 +337,18 @@ fn search_request_projection_with_limits_rejects_invalid_path(
         .err()
         .ok_or_else(|| std::io::Error::other("expected invalid projection path error"))?;
 
-    assert_eq!(error.scim_type(), Some(ScimType::InvalidPath));
+    assert!(matches!(
+        error,
+        ScimError::Projection(ProjectionError::Path {
+            selector: ProjectionSelector::Attributes,
+            index: 0,
+            source: PathError::UnsupportedNesting {
+                boundary: PathBoundary::Attributes,
+                actual: 3,
+                maximum: 2,
+            },
+        })
+    ));
     Ok(())
 }
 
@@ -538,7 +552,7 @@ fn search_request_validate_rejects_invalid_sort_by() -> Result<(), Box<dyn std::
         .err()
         .ok_or_else(|| std::io::Error::other("expected invalid sortBy error"))?;
 
-    assert_eq!(error.scim_type(), Some(ScimType::InvalidPath));
+    assert_sort_path_error(&error);
     Ok(())
 }
 
@@ -555,7 +569,7 @@ fn tolerant_search_request_validate_rejects_invalid_sort_by_without_losing_inval
         .err()
         .ok_or_else(|| std::io::Error::other("expected invalid sortBy error"))?;
 
-    assert_eq!(error.scim_type(), Some(ScimType::InvalidPath));
+    assert_sort_path_error(&error);
     assert!(matches!(
         request.filter.as_ref(),
         Some(MaybeFilter::Invalid(_))
@@ -772,6 +786,125 @@ fn tolerant_search_request_valid_filter_converts_to_strict(
 }
 
 #[test]
+fn list_query_json_helpers_preserve_filter_reason() -> Result<(), Box<dyn std::error::Error>> {
+    let input = r#"{"filter":"userName eq"}"#;
+    let errors = [
+        ListQuery::from_json_str(input).err(),
+        ListQuery::from_json_slice(input.as_bytes()).err(),
+        ListQuery::from_json_value(json!({"filter": "userName eq"})).err(),
+    ];
+
+    for error in errors {
+        let error = error.ok_or_else(|| std::io::Error::other("expected invalid filter"))?;
+        assert!(matches!(
+            &error,
+            ScimError::Filter(FilterError::Grammar { .. })
+        ));
+        assert_eq!(error.scim_type(), Some(ScimType::InvalidFilter));
+    }
+    Ok(())
+}
+
+#[test]
+fn search_request_json_helpers_preserve_filter_reason() -> Result<(), Box<dyn std::error::Error>> {
+    let input = format!(r#"{{"schemas":["{SEARCH_REQUEST_SCHEMA}"],"filter":"userName eq"}}"#);
+    let errors = [
+        SearchRequest::from_json_str(&input).err(),
+        SearchRequest::from_json_slice(input.as_bytes()).err(),
+        SearchRequest::from_json_value(json!({
+            "schemas": [SEARCH_REQUEST_SCHEMA],
+            "filter": "userName eq"
+        }))
+        .err(),
+    ];
+
+    for error in errors {
+        let error = error.ok_or_else(|| std::io::Error::other("expected invalid filter"))?;
+        assert!(matches!(
+            &error,
+            ScimError::Filter(FilterError::Grammar { .. })
+        ));
+        assert_eq!(error.scim_type(), Some(ScimType::InvalidFilter));
+    }
+    Ok(())
+}
+
+#[test]
+fn search_request_json_helpers_validate_projection_at_ingress(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let input = format!(
+        r#"{{"schemas":["{SEARCH_REQUEST_SCHEMA}"],"excludedAttributes":["name.family.given"]}}"#
+    );
+    let errors = [
+        SearchRequest::from_json_str(&input).err(),
+        SearchRequest::from_json_slice(input.as_bytes()).err(),
+        SearchRequest::from_json_value(json!({
+            "schemas": [SEARCH_REQUEST_SCHEMA],
+            "excludedAttributes": ["name.family.given"]
+        }))
+        .err(),
+    ];
+
+    for error in errors {
+        let error = error.ok_or_else(|| std::io::Error::other("expected projection error"))?;
+        assert!(matches!(
+            error,
+            ScimError::Projection(ProjectionError::Path {
+                selector: ProjectionSelector::ExcludedAttributes,
+                index: 0,
+                source: PathError::UnsupportedNesting {
+                    boundary: PathBoundary::ExcludedAttributes,
+                    actual: 3,
+                    maximum: 2,
+                },
+            })
+        ));
+    }
+    Ok(())
+}
+
+#[test]
+fn search_request_json_helper_redacts_invalid_cursor() -> Result<(), Box<dyn std::error::Error>> {
+    let secret_cursor = "cursor/secret-token-123";
+    let error = SearchRequest::from_json_value(json!({
+        "schemas": [SEARCH_REQUEST_SCHEMA],
+        "cursor": secret_cursor
+    }))
+    .err()
+    .ok_or_else(|| std::io::Error::other("expected invalid cursor"))?;
+    let response = error.to_error_response();
+
+    assert!(matches!(
+        error,
+        ScimError::Search(SearchError::InvalidCursor)
+    ));
+    assert!(!response
+        .detail
+        .as_deref()
+        .unwrap_or_default()
+        .contains(secret_cursor));
+    Ok(())
+}
+
+#[test]
+fn search_error_reasons_map_cursor_and_count_semantics() {
+    let expired = ScimError::from(SearchError::ExpiredCursor);
+    assert_eq!(expired.scim_type(), Some(ScimType::ExpiredCursor));
+
+    let count = ScimError::from(SearchError::InvalidCount {
+        actual: 201,
+        maximum: 200,
+    });
+    assert!(matches!(
+        count,
+        ScimError::Search(SearchError::InvalidCount {
+            actual: 201,
+            maximum: 200
+        })
+    ));
+}
+
+#[test]
 fn list_response_page_validates_shape() -> Result<(), Box<dyn std::error::Error>> {
     let response = ListResponse::page(vec![json!({"id": "usr_123"})], 5, 2)?;
 
@@ -789,7 +922,7 @@ fn list_response_page_rejects_resources_above_total_results(
         .err()
         .ok_or_else(|| std::io::Error::other("expected totalResults consistency error"))?;
 
-    assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
+    assert_search_output_error(&error);
     Ok(())
 }
 
@@ -809,7 +942,7 @@ fn list_response_validation_rejects_items_per_page_above_total_results(
         .err()
         .ok_or_else(|| std::io::Error::other("expected totalResults consistency error"))?;
 
-    assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
+    assert_search_output_error(&error);
     Ok(())
 }
 
@@ -900,7 +1033,7 @@ fn list_response_validation_rejects_index_shape_without_start_index(
         .err()
         .ok_or_else(|| std::io::Error::other("expected missing startIndex error"))?;
 
-    assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
+    assert_search_output_error(&error);
     Ok(())
 }
 
@@ -913,7 +1046,7 @@ fn list_response_validation_rejects_invalid_cursor_field() -> Result<(), Box<dyn
         .err()
         .ok_or_else(|| std::io::Error::other("expected invalid cursor error"))?;
 
-    assert_eq!(error.scim_type(), Some(ScimType::InvalidCursor));
+    assert_search_output_error(&error);
     Ok(())
 }
 
@@ -926,7 +1059,7 @@ fn list_response_validation_rejects_previous_cursor_on_first_page(
         .err()
         .ok_or_else(|| std::io::Error::other("expected previousCursor error"))?;
 
-    assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
+    assert_search_output_error(&error);
     Ok(())
 }
 
@@ -938,27 +1071,44 @@ fn list_response_validation_rejects_duplicate_or_extra_schemas(
         LIST_RESPONSE_SCHEMA.to_owned(),
         "urn:example:extra".to_owned(),
     ];
-    assert_eq!(
-        extra
-            .validate()
-            .err()
-            .ok_or_else(|| std::io::Error::other("expected extra schema error"))?
-            .scim_type(),
-        Some(ScimType::InvalidValue)
-    );
+    let error = extra
+        .validate()
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected extra schema error"))?;
+    assert_search_output_error(&error);
 
     let mut duplicate = ListResponse::new(vec![json!({"id": "usr_123"})]);
     duplicate.schemas = vec![
         LIST_RESPONSE_SCHEMA.to_owned(),
         LIST_RESPONSE_SCHEMA.to_owned(),
     ];
-    assert_eq!(
-        duplicate
-            .validate()
-            .err()
-            .ok_or_else(|| std::io::Error::other("expected duplicate schema error"))?
-            .scim_type(),
-        Some(ScimType::InvalidValue)
-    );
+    let error = duplicate
+        .validate()
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected duplicate schema error"))?;
+    assert_search_output_error(&error);
     Ok(())
+}
+
+fn assert_sort_path_error(error: &ScimError) {
+    assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
+    assert!(matches!(
+        error,
+        ScimError::Search(SearchError::SortPath {
+            source: PathError::UnsupportedNesting {
+                boundary: PathBoundary::Sort,
+                actual: 3,
+                maximum: 2,
+            },
+        })
+    ));
+}
+
+fn assert_search_output_error(error: &ScimError) {
+    assert_eq!(error.status(), ScimStatus::INTERNAL_SERVER_ERROR);
+    assert_eq!(error.scim_type(), None);
+    assert!(matches!(
+        error,
+        ScimError::Search(SearchError::OutputInvariant { .. })
+    ));
 }

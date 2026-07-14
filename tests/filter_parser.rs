@@ -1,4 +1,7 @@
-use scim_rs::v2::{CompareOp, Filter, MaybeFilter, PatchPath, QueryExpr, ScimType, ScimValue};
+use scim_rs::v2::{
+    error::{FilterError, PathBoundary, PathError},
+    CompareOp, Filter, MaybeFilter, PatchPath, QueryExpr, ScimError, ScimType, ScimValue,
+};
 
 #[test]
 fn parses_and_compiles_filter() -> Result<(), Box<dyn std::error::Error>> {
@@ -118,13 +121,23 @@ fn parses_decimal_number_literal() -> Result<(), Box<dyn std::error::Error>> {
 }
 
 #[test]
-fn rejects_too_deep_filter() {
+fn rejects_too_deep_filter() -> Result<(), Box<dyn std::error::Error>> {
     let limits = scim_rs::v2::ScimLimits {
         max_filter_depth: 1,
         ..scim_rs::v2::ScimLimits::default()
     };
-    let result = Filter::parse_with_limits(r#"not (active eq true)"#, limits);
-    assert!(result.is_err());
+    let error = Filter::parse_with_limits(r#"not (active eq true)"#, limits)
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected filter depth error"))?;
+
+    assert!(matches!(
+        error,
+        ScimError::Filter(FilterError::DepthLimit {
+            actual: 2,
+            maximum: 1,
+        })
+    ));
+    Ok(())
 }
 
 #[test]
@@ -190,13 +203,16 @@ fn rejects_non_rfc_attribute_names() -> Result<(), Box<dyn std::error::Error>> {
         let error = Filter::parse(input)
             .err()
             .ok_or_else(|| std::io::Error::other(format!("expected {input:?} to fail")))?;
-        assert!(
-            matches!(
-                error.scim_type(),
-                Some(ScimType::InvalidPath | ScimType::InvalidFilter)
-            ),
-            "unexpected error for {input:?}: {error:?}"
-        );
+        assert_eq!(error.scim_type(), Some(ScimType::InvalidFilter));
+        assert!(matches!(
+            error,
+            ScimError::Filter(FilterError::Path {
+                source: PathError::MalformedComponent {
+                    boundary: PathBoundary::Filter,
+                    ..
+                },
+            }) | ScimError::Filter(FilterError::Grammar { .. })
+        ));
     }
     Ok(())
 }
@@ -237,6 +253,43 @@ fn invalid_filter_error_response_redacts_raw_filter_text() -> Result<(), Box<dyn
 
     assert_eq!(response.scim_type.as_deref(), Some("invalidFilter"));
     assert!(!detail.contains(secret));
+    Ok(())
+}
+
+#[test]
+fn filter_json_helpers_preserve_semantic_reason() -> Result<(), Box<dyn std::error::Error>> {
+    let raw_filter = "userName eq";
+    let json_filter = serde_json::to_string(raw_filter)?;
+    let errors = [
+        Filter::from_json_str(&json_filter).err(),
+        Filter::from_json_slice(json_filter.as_bytes()).err(),
+        Filter::from_json_value(serde_json::Value::String(raw_filter.to_owned())).err(),
+    ];
+
+    for error in errors {
+        let error = error.ok_or_else(|| std::io::Error::other("expected invalid filter"))?;
+        assert_eq!(error.scim_type(), Some(ScimType::InvalidFilter));
+        assert!(matches!(
+            error,
+            ScimError::Filter(FilterError::Grammar { .. })
+        ));
+    }
+    Ok(())
+}
+
+#[test]
+fn filter_lexical_error_preserves_serde_source() -> Result<(), Box<dyn std::error::Error>> {
+    let error = Filter::parse(r#"userName eq "\q""#)
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected lexical error"))?;
+
+    assert!(matches!(
+        error,
+        ScimError::Filter(FilterError::Lexical {
+            source: Some(_),
+            ..
+        })
+    ));
     Ok(())
 }
 

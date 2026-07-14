@@ -27,8 +27,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let current = ETag::strong("v1")?;
     let decision =
-        evaluate_conditional_headers(ScimHttpMethod::Get, Some(r#""v1""#), None, Some(&current))
-            .unwrap_or(ConditionalRequestDecision::PreconditionFailed);
+        evaluate_conditional_headers(ScimHttpMethod::Get, Some(r#""v1""#), None, Some(&current))?;
     assert_eq!(decision, ConditionalRequestDecision::Proceed);
 
     let conflict =

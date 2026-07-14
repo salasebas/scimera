@@ -1,6 +1,9 @@
 //! Mapping SCIM filters to caller-owned query fields.
 
-use crate::v2::{CompareOp, Filter, ScimError, ScimPath, ScimValue};
+use crate::v2::{
+    error::{FilterError, JsonValueKind},
+    CompareOp, Filter, ScimError, ScimPath, ScimValue,
+};
 
 /// Neutral query operator for a mapped field filter.
 #[derive(Debug, Clone, Copy, Eq, PartialEq, Hash)]
@@ -150,9 +153,12 @@ fn transform_value(value: ScimValue, mapping: &QueryFieldMapping) -> Result<Scim
     if mapping.require_non_empty_string
         && matches!(&value, ScimValue::String(value) if value.is_empty())
     {
-        return Err(ScimError::invalid_filter(
-            "mapped query value cannot be empty",
-        ));
+        return Err(FilterError::LiteralTypeMismatch {
+            path: mapping.scim_path.to_string(),
+            expected: "non-empty string",
+            actual: JsonValueKind::String,
+        }
+        .into());
     }
     Ok(match (value, mapping.value_transform) {
         (ScimValue::String(value), QueryValueTransform::AsciiLowercase) => {

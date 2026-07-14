@@ -5,6 +5,7 @@ use std::cmp::Ordering;
 use time::{format_description::well_known::Rfc3339, OffsetDateTime};
 
 use crate::v2::{
+    error::{JsonValueKind, PathBoundary, PathError, SearchError},
     schema::{AttributeType, SchemaAttribute},
     SchemaRegistry, ScimError, ScimPath,
 };
@@ -32,7 +33,8 @@ impl SortSpec {
         let raw = sort_by.as_ref().trim();
         validate_sort_path(raw)?;
         Ok(Self {
-            path: ScimPath::parse(raw)?,
+            path: ScimPath::parse_at_boundary(raw, PathBoundary::Sort)
+                .map_err(|source| ScimError::from(SearchError::SortPath { source }))?,
             order,
         })
     }
@@ -118,12 +120,18 @@ fn sort_json_values_inner(
 
 fn validate_sort_path(path: &str) -> Result<(), ScimError> {
     if path.is_empty() {
-        return Err(ScimError::invalid_value("sortBy cannot be empty"));
+        return Err(SearchError::SortPath {
+            source: PathError::Empty,
+        }
+        .into());
     }
     if path.contains('[') || path.contains(']') || path.chars().any(char::is_whitespace) {
-        return Err(ScimError::invalid_value(
-            "sortBy must be a simple SCIM attribute path",
-        ));
+        return Err(SearchError::SortPath {
+            source: PathError::Malformed {
+                diagnostic: "sortBy must be a simple attribute path".to_owned(),
+            },
+        }
+        .into());
     }
     Ok(())
 }
@@ -178,7 +186,11 @@ fn attribute_for_resource_path<'a>(
     let schemas = resource_schemas_for_sort(resource, registry)?;
     registry
         .attribute_for_path(&schemas, &spec.path)
-        .ok_or_else(|| ScimError::invalid_value(format!("unknown sortBy attribute: {}", spec.path)))
+        .ok_or_else(|| {
+            ScimError::from(SearchError::UnknownSortAttribute {
+                path: spec.path.to_string(),
+            })
+        })
 }
 
 fn resource_schemas_for_sort(
@@ -188,23 +200,22 @@ fn resource_schemas_for_sort(
     let schemas = resource
         .get("schemas")
         .and_then(serde_json::Value::as_array)
-        .ok_or_else(|| {
-            ScimError::invalid_value("registry-aware sorting requires resource schemas")
-        })?;
+        .ok_or_else(|| ScimError::from(SearchError::MissingResourceSchemas))?;
     let schemas = schemas
         .iter()
         .map(|schema| {
             schema.as_str().map(ToOwned::to_owned).ok_or_else(|| {
-                ScimError::invalid_value(
-                    "schemas entries must be strings for registry-aware sorting",
-                )
+                ScimError::from(SearchError::ResourceFault {
+                    diagnostic: "resource schemas entry is not a string".to_owned(),
+                })
             })
         })
         .collect::<Result<Vec<_>, _>>()?;
     if let Some(schema) = registry.unknown_schema_id(&schemas) {
-        return Err(ScimError::invalid_value(format!(
-            "unknown schema in resource schemas: {schema}"
-        )));
+        return Err(SearchError::ResourceFault {
+            diagnostic: format!("resource references unknown schema {schema}"),
+        }
+        .into());
     }
     Ok(schemas)
 }
@@ -238,13 +249,19 @@ fn sort_value<'a>(
 
 fn base_and_rest_components(components: &[String]) -> Result<(&[String], &[String]), ScimError> {
     let Some(first) = components.first() else {
-        return Err(ScimError::invalid_value("sortBy cannot be empty"));
+        return Err(SearchError::SortPath {
+            source: PathError::Empty,
+        }
+        .into());
     };
     if first.starts_with("urn:") {
         if components.len() < 2 {
-            return Err(ScimError::invalid_value(
-                "extension sortBy must include an attribute name",
-            ));
+            return Err(SearchError::SortPath {
+                source: PathError::SchemaPrefix {
+                    boundary: PathBoundary::Sort,
+                },
+            }
+            .into());
         }
         Ok((&components[..2], &components[2..]))
     } else {
@@ -295,10 +312,10 @@ fn sort_key_from_value(
         Some(AttributeType::Boolean) => bool_sort_key(value, spec),
         Some(AttributeType::Decimal | AttributeType::Integer) => number_sort_key(value, spec),
         Some(AttributeType::DateTime) => datetime_sort_key(value, spec),
-        Some(AttributeType::Complex) => Err(ScimError::invalid_value(format!(
-            "sortBy complex attribute {} must reference a sub-attribute",
-            spec.path
-        ))),
+        Some(AttributeType::Complex) => Err(SearchError::InvalidValue {
+            field: "sortBy".to_owned(),
+        }
+        .into()),
         None => inferred_sort_key(value, spec),
     }
 }
@@ -312,30 +329,23 @@ fn inferred_sort_key(value: &serde_json::Value, spec: &SortSpec) -> Result<SortK
             string_sort_key(value, fallback_case_exact_path(&spec.path), spec)
         }
         serde_json::Value::Array(_) | serde_json::Value::Object(_) => {
-            Err(ScimError::invalid_value(format!(
-                "sortBy {} does not resolve to a scalar value",
-                spec.path
-            )))
+            Err(sort_value_type_error(value, spec, "scalar"))
         }
     }
 }
 
 fn bool_sort_key(value: &serde_json::Value, spec: &SortSpec) -> Result<SortKey, ScimError> {
-    value.as_bool().map(SortKey::Bool).ok_or_else(|| {
-        ScimError::invalid_value(format!(
-            "sortBy {} resolved to a non-boolean value",
-            spec.path
-        ))
-    })
+    value
+        .as_bool()
+        .map(SortKey::Bool)
+        .ok_or_else(|| sort_value_type_error(value, spec, "boolean"))
 }
 
 fn number_sort_key(value: &serde_json::Value, spec: &SortSpec) -> Result<SortKey, ScimError> {
-    value.as_f64().map(SortKey::Number).ok_or_else(|| {
-        ScimError::invalid_value(format!(
-            "sortBy {} resolved to a non-number value",
-            spec.path
-        ))
-    })
+    value
+        .as_f64()
+        .map(SortKey::Number)
+        .ok_or_else(|| sort_value_type_error(value, spec, "number"))
 }
 
 fn string_sort_key(
@@ -343,12 +353,9 @@ fn string_sort_key(
     case_exact: bool,
     spec: &SortSpec,
 ) -> Result<SortKey, ScimError> {
-    let value = value.as_str().ok_or_else(|| {
-        ScimError::invalid_value(format!(
-            "sortBy {} resolved to a non-string value",
-            spec.path
-        ))
-    })?;
+    let value = value
+        .as_str()
+        .ok_or_else(|| sort_value_type_error(value, spec, "string"))?;
     if case_exact {
         Ok(SortKey::String(value.to_owned()))
     } else {
@@ -357,20 +364,30 @@ fn string_sort_key(
 }
 
 fn datetime_sort_key(value: &serde_json::Value, spec: &SortSpec) -> Result<SortKey, ScimError> {
-    let value = value.as_str().ok_or_else(|| {
-        ScimError::invalid_value(format!(
-            "sortBy {} resolved to a non-dateTime value",
-            spec.path
-        ))
-    })?;
+    let value = value
+        .as_str()
+        .ok_or_else(|| sort_value_type_error(value, spec, "dateTime string"))?;
     OffsetDateTime::parse(value, &Rfc3339)
         .map(SortKey::DateTime)
-        .map_err(|error| {
-            ScimError::invalid_value(format!(
-                "sortBy {} has invalid dateTime: {error}",
-                spec.path
-            ))
+        .map_err(|source| {
+            ScimError::from(SearchError::ResourceDateTime {
+                path: spec.path.to_string(),
+                source,
+            })
         })
+}
+
+fn sort_value_type_error(
+    value: &serde_json::Value,
+    spec: &SortSpec,
+    expected: &'static str,
+) -> ScimError {
+    SearchError::SortValueType {
+        path: spec.path.to_string(),
+        expected,
+        actual: JsonValueKind::of(value),
+    }
+    .into()
 }
 
 fn fallback_case_exact_path(path: &ScimPath) -> bool {
@@ -395,10 +412,13 @@ fn validate_consistent_key_types(keys: &[SortKey], spec: &SortSpec) -> Result<()
             None => expected = Some(kind),
             Some(expected) if expected == kind => {}
             Some(_) => {
-                return Err(ScimError::invalid_value(format!(
-                    "sortBy {} resolved to inconsistent scalar types",
-                    spec.path
-                )));
+                return Err(SearchError::ResourceFault {
+                    diagnostic: format!(
+                        "sort path {} resolved to inconsistent scalar types",
+                        spec.path
+                    ),
+                }
+                .into());
             }
         }
     }

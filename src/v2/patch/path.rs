@@ -2,7 +2,11 @@
 
 use std::str::FromStr;
 
-use crate::v2::{filter::parser::parse_value_filter, Filter, ScimError, ScimLimits, ScimPath};
+use crate::v2::{
+    error::{FilterError, PathError},
+    filter::parser::parse_value_filter,
+    Filter, ScimError, ScimLimits, ScimPath,
+};
 
 /// Parsed PATCH path.
 #[derive(Debug, Clone, PartialEq)]
@@ -20,7 +24,7 @@ impl PatchPath {
     pub fn parse(input: &str) -> Result<Self, ScimError> {
         let input = input.trim();
         if input.is_empty() {
-            return Err(ScimError::invalid_path("PATCH path cannot be empty"));
+            return Err(PathError::Empty.into());
         }
 
         if let Some(open) = input.find('[') {
@@ -32,7 +36,9 @@ impl PatchPath {
                 "" => None,
                 value => {
                     let value = value.strip_prefix('.').ok_or_else(|| {
-                        ScimError::invalid_path("unexpected text after value-path filter")
+                        ScimError::from(PathError::Malformed {
+                            diagnostic: "unexpected text after value-path filter".to_owned(),
+                        })
                     })?;
                     Some(ScimPath::parse_sub_attribute(value)?)
                 }
@@ -62,9 +68,11 @@ fn ensure_patch_value_filter_paths_are_relative(filter: &Filter) -> Result<(), S
     match filter {
         Filter::Compare { path, .. } | Filter::Present { path } => {
             if path.is_schema_qualified() {
-                return Err(ScimError::invalid_filter(format!(
-                    "PATCH value filter cannot reference schema-qualified path: {path}"
-                )));
+                return Err(FilterError::Grammar {
+                    position: 0,
+                    expected: "relative attribute path in PATCH value filter",
+                }
+                .into());
             }
             Ok(())
         }
@@ -73,9 +81,11 @@ fn ensure_patch_value_filter_paths_are_relative(filter: &Filter) -> Result<(), S
             ensure_patch_value_filter_paths_are_relative(right)
         }
         Filter::Not(inner) => ensure_patch_value_filter_paths_are_relative(inner),
-        Filter::ValuePath { .. } => Err(ScimError::invalid_filter(
-            "PATCH value filters cannot contain nested value paths",
-        )),
+        Filter::ValuePath { .. } => Err(FilterError::Grammar {
+            position: 0,
+            expected: "PATCH value filter without nested value paths",
+        }
+        .into()),
     }
 }
 
@@ -110,7 +120,10 @@ fn find_value_filter_end(input: &str, open: usize) -> Result<usize, ScimError> {
         }
     }
 
-    Err(ScimError::invalid_path("unterminated value-path filter"))
+    Err(PathError::Malformed {
+        diagnostic: "unterminated value-path filter".to_owned(),
+    }
+    .into())
 }
 
 impl FromStr for PatchPath {
@@ -144,6 +157,10 @@ impl serde::Serialize for PatchPath {
 }
 
 impl<'de> serde::Deserialize<'de> for PatchPath {
+    /// Deserializes through serde's text-only error channel.
+    ///
+    /// Use [`PatchPath::parse`] or the canonical `PatchRequest::from_json_*`
+    /// helpers when callers need the structured [`ScimError`] source.
     fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
     where
         D: serde::Deserializer<'de>,

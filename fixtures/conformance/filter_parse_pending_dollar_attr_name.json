@@ -5,6 +5,6 @@
     "filter": "user$Name eq \"bjensen\""
   },
   "expect": {
-    "scimType": "invalidPath"
+    "scimType": "invalidFilter"
   }
 }

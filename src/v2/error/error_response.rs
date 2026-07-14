@@ -1,9 +1,8 @@
 //! Standard SCIM ErrorResponse body.
 
-use crate::v2::{
-    constants::ERROR_SCHEMA, resource::schemas::validate_message_schema, ScimError, ScimStatus,
-    ScimType,
-};
+use crate::v2::{constants::ERROR_SCHEMA, ScimError, ScimStatus, ScimType};
+
+use super::ProtocolError;
 
 /// Serializable SCIM error response.
 #[derive(Debug, Clone, Eq, PartialEq, serde::Deserialize, serde::Serialize)]
@@ -21,7 +20,10 @@ pub struct ErrorResponse {
 }
 
 impl ErrorResponse {
-    /// Creates an error response.
+    /// Creates an adapter-owned raw error response.
+    ///
+    /// Library semantic errors should use [`Self::from`] with a
+    /// [`ScimError`] so protocol classification and redaction remain central.
     #[must_use]
     pub fn new(status: ScimStatus, scim_type: Option<ScimType>, detail: impl Into<String>) -> Self {
         Self {
@@ -77,34 +79,84 @@ impl ErrorResponse {
 
     /// Validates protocol-level ErrorResponse shape.
     pub fn validate(&self) -> Result<(), ScimError> {
-        validate_message_schema(&self.schemas, ERROR_SCHEMA, "ErrorResponse")?;
-        validate_error_status_string(&self.status)?;
-        if let Some(scim_type) = &self.scim_type {
-            scim_type.parse::<ScimType>()?;
+        if self.schemas.as_slice() != [ERROR_SCHEMA] {
+            return Err(ProtocolError::InvalidErrorResponseSchema {
+                actual: self.schemas.clone(),
+            }
+            .into());
+        }
+
+        let status = validate_error_status_string(&self.status)?;
+        if let Some(scim_type) = self
+            .scim_type
+            .as_deref()
+            .map(str::parse::<ScimType>)
+            .transpose()?
+        {
+            validate_status_type(status, scim_type)?;
         }
         Ok(())
     }
 }
 
-fn validate_error_status_string(status: &str) -> Result<(), ScimError> {
+impl From<&ScimError> for ErrorResponse {
+    fn from(error: &ScimError) -> Self {
+        Self::new(error.status(), error.scim_type(), error.public_detail())
+    }
+}
+
+impl From<ScimError> for ErrorResponse {
+    fn from(error: ScimError) -> Self {
+        Self::from(&error)
+    }
+}
+
+fn validate_error_status_string(status: &str) -> Result<ScimStatus, ScimError> {
     let value = parse_status_string(status)?;
-    ScimStatus::try_from_u16(value)?;
-    Ok(())
+    ScimStatus::try_from_u16(value)
 }
 
 pub(crate) fn validate_status_string(status: &str) -> Result<(), ScimError> {
     let value = parse_status_string(status)?;
     if !(100..=599).contains(&value) {
-        return Err(ScimError::invalid_value(format!(
-            "invalid status code: {status}"
-        )));
+        return Err(ProtocolError::InvalidStatusCode { actual: value }.into());
     }
     Ok(())
 }
 
 fn parse_status_string(status: &str) -> Result<u16, ScimError> {
-    let value = status
-        .parse::<u16>()
-        .map_err(|_| ScimError::invalid_value(format!("invalid status code: {status}")))?;
-    Ok(value)
+    status.parse::<u16>().map_err(|_| {
+        ProtocolError::InvalidErrorResponseStatus {
+            actual: status.to_owned(),
+        }
+        .into()
+    })
+}
+
+fn validate_status_type(status: ScimStatus, scim_type: ScimType) -> Result<(), ScimError> {
+    let expected = match scim_type {
+        ScimType::Uniqueness => ScimStatus::CONFLICT,
+        ScimType::Sensitive => ScimStatus::FORBIDDEN,
+        ScimType::InvalidFilter
+        | ScimType::InvalidPath
+        | ScimType::InvalidValue
+        | ScimType::InvalidVers
+        | ScimType::InvalidSyntax
+        | ScimType::Mutability
+        | ScimType::TooMany
+        | ScimType::NoTarget
+        | ScimType::InvalidCursor
+        | ScimType::ExpiredCursor
+        | ScimType::InvalidCount => ScimStatus::BAD_REQUEST,
+    };
+
+    if status == expected {
+        Ok(())
+    } else {
+        Err(ProtocolError::ContradictoryStatusType {
+            status: status.as_u16(),
+            scim_type,
+        }
+        .into())
+    }
 }

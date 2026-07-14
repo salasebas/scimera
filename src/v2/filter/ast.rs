@@ -2,7 +2,11 @@
 
 use std::str::FromStr;
 
-use crate::v2::{filter::parser, QueryExpr, ScimError, ScimPath, ScimValue};
+use crate::v2::{
+    error::{FilterError, JsonError},
+    filter::parser,
+    QueryExpr, ScimError, ScimPath, ScimValue,
+};
 
 /// SCIM comparison operator.
 #[derive(Debug, Clone, Copy, Eq, PartialEq, Hash)]
@@ -128,6 +132,39 @@ pub enum Filter {
 }
 
 impl Filter {
+    /// Parses a JSON string containing a SCIM filter and preserves semantic errors.
+    pub fn from_json_str(input: &str) -> Result<Self, ScimError> {
+        let raw: String = serde_json::from_str(input).map_err(|source| {
+            ScimError::from(JsonError::Decode {
+                target: "Filter".to_owned(),
+                source,
+            })
+        })?;
+        Self::parse(&raw)
+    }
+
+    /// Parses JSON bytes containing a SCIM filter and preserves semantic errors.
+    pub fn from_json_slice(input: &[u8]) -> Result<Self, ScimError> {
+        let raw: String = serde_json::from_slice(input).map_err(|source| {
+            ScimError::from(JsonError::Decode {
+                target: "Filter".to_owned(),
+                source,
+            })
+        })?;
+        Self::parse(&raw)
+    }
+
+    /// Parses a JSON value containing a SCIM filter and preserves semantic errors.
+    pub fn from_json_value(value: serde_json::Value) -> Result<Self, ScimError> {
+        let raw: String = serde_json::from_value(value).map_err(|source| {
+            ScimError::from(JsonError::Decode {
+                target: "Filter".to_owned(),
+                source,
+            })
+        })?;
+        Self::parse(&raw)
+    }
+
     /// Parses a SCIM filter.
     pub fn parse(input: &str) -> Result<Self, ScimError> {
         parser::parse(input, crate::v2::ScimLimits::default())
@@ -158,7 +195,7 @@ impl Filter {
     /// Evaluates the filter against a typed User.
     pub fn evaluate_user(&self, user: &crate::v2::User) -> Result<bool, ScimError> {
         let value = serde_json::to_value(user)
-            .map_err(|error| ScimError::internal(format!("failed to serialize user: {error}")))?;
+            .map_err(|source| ScimError::from(FilterError::Output { source }))?;
         self.evaluate_json(&value)
     }
 
@@ -169,14 +206,14 @@ impl Filter {
         registry: &crate::v2::SchemaRegistry,
     ) -> Result<bool, ScimError> {
         let value = serde_json::to_value(user)
-            .map_err(|error| ScimError::internal(format!("failed to serialize user: {error}")))?;
+            .map_err(|source| ScimError::from(FilterError::Output { source }))?;
         self.evaluate_json_with_registry(&value, registry)
     }
 
     /// Evaluates the filter against a typed Group.
     pub fn evaluate_group(&self, group: &crate::v2::Group) -> Result<bool, ScimError> {
         let value = serde_json::to_value(group)
-            .map_err(|error| ScimError::internal(format!("failed to serialize group: {error}")))?;
+            .map_err(|source| ScimError::from(FilterError::Output { source }))?;
         self.evaluate_json(&value)
     }
 
@@ -187,7 +224,7 @@ impl Filter {
         registry: &crate::v2::SchemaRegistry,
     ) -> Result<bool, ScimError> {
         let value = serde_json::to_value(group)
-            .map_err(|error| ScimError::internal(format!("failed to serialize group: {error}")))?;
+            .map_err(|source| ScimError::from(FilterError::Output { source }))?;
         self.evaluate_json_with_registry(&value, registry)
     }
 
@@ -304,6 +341,10 @@ impl serde::Serialize for Filter {
 }
 
 impl<'de> serde::Deserialize<'de> for Filter {
+    /// Deserializes through serde's text-only error channel.
+    ///
+    /// Use [`Filter::from_json_str`], [`Filter::from_json_slice`], or
+    /// [`Filter::from_json_value`] when callers need a structured [`ScimError`].
     fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
     where
         D: serde::Deserializer<'de>,

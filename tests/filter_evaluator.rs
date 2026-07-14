@@ -1,6 +1,6 @@
 use scim_rs::v2::{
-    schema::SchemaAttribute, AttributeType, Filter, Schema, SchemaRegistry, ScimType, User,
-    CORE_USER_SCHEMA,
+    error::FilterError, schema::SchemaAttribute, AttributeType, Filter, Schema, SchemaRegistry,
+    ScimError, ScimStatus, ScimType, User, CORE_USER_SCHEMA,
 };
 use serde_json::json;
 
@@ -140,6 +140,94 @@ fn evaluates_standard_datetime_with_schema_registry() -> Result<(), Box<dyn std:
 }
 
 #[test]
+fn datetime_filter_distinguishes_request_and_resource_sources(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let registry = SchemaRegistry::scim_v2();
+    let valid_resource = json!({
+        "schemas": [CORE_USER_SCHEMA],
+        "meta": {"lastModified": "2025-01-01T00:00:00Z"}
+    });
+    let request_error = Filter::parse(r#"meta.lastModified gt "not-a-date""#)?
+        .evaluate_json_with_registry(&valid_resource, &registry)
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected invalid request dateTime"))?;
+
+    assert_eq!(request_error.status(), ScimStatus::BAD_REQUEST);
+    assert_eq!(request_error.scim_type(), Some(ScimType::InvalidFilter));
+    assert!(matches!(
+        request_error,
+        ScimError::Filter(FilterError::DateTime { source: _, .. })
+    ));
+
+    let invalid_resource = json!({
+        "schemas": [CORE_USER_SCHEMA],
+        "meta": {"lastModified": "not-a-resource-date"}
+    });
+    let resource_error = Filter::parse(r#"meta.lastModified gt "2024-01-01T00:00:00Z""#)?
+        .evaluate_json_with_registry(&invalid_resource, &registry)
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected invalid resource dateTime"))?;
+
+    assert_eq!(resource_error.status(), ScimStatus::INTERNAL_SERVER_ERROR);
+    assert_eq!(resource_error.scim_type(), None);
+    assert!(matches!(
+        resource_error,
+        ScimError::Filter(FilterError::ResourceDateTime { source: _, .. })
+    ));
+    Ok(())
+}
+
+#[test]
+fn registry_evaluation_distinguishes_bad_literal_from_bad_resource_type(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let registry = SchemaRegistry::scim_v2();
+    let valid_resource = json!({"schemas": [CORE_USER_SCHEMA], "active": true});
+    let request_error = Filter::parse(r#"active eq "yes""#)?
+        .evaluate_json_with_registry(&valid_resource, &registry)
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected literal type error"))?;
+    assert!(matches!(
+        request_error,
+        ScimError::Filter(FilterError::LiteralTypeMismatch { .. })
+    ));
+
+    let invalid_resource = json!({"schemas": [CORE_USER_SCHEMA], "active": "yes"});
+    let resource_error = Filter::parse("active eq true")?
+        .evaluate_json_with_registry(&invalid_resource, &registry)
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected resource type error"))?;
+    assert_eq!(resource_error.status(), ScimStatus::INTERNAL_SERVER_ERROR);
+    assert!(matches!(
+        resource_error,
+        ScimError::Filter(FilterError::ResourceFault { .. })
+    ));
+    Ok(())
+}
+
+#[test]
+fn schema_free_evaluation_rejects_and_redacts_non_object_resource(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let secret_resource = "resource-secret-123";
+    let error = Filter::parse("active eq true")?
+        .evaluate_json(&json!(secret_resource))
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected resource fault"))?;
+    let response = error.to_error_response();
+
+    assert_eq!(error.status(), ScimStatus::INTERNAL_SERVER_ERROR);
+    assert!(matches!(
+        error,
+        ScimError::Filter(FilterError::ResourceFault { .. })
+    ));
+    assert!(!response
+        .detail
+        .as_deref()
+        .unwrap_or_default()
+        .contains(secret_resource));
+    Ok(())
+}
+
+#[test]
 fn registry_evaluation_rejects_operator_incompatible_with_attribute_type(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let registry = SchemaRegistry::scim_v2();
@@ -211,7 +299,12 @@ fn registry_evaluation_rejects_non_string_schema_entries() -> Result<(), Box<dyn
         .err()
         .ok_or_else(|| std::io::Error::other("expected invalid schemas error"))?;
 
-    assert_eq!(error.scim_type(), Some(ScimType::InvalidFilter));
+    assert_eq!(error.status(), ScimStatus::INTERNAL_SERVER_ERROR);
+    assert_eq!(error.scim_type(), None);
+    assert!(matches!(
+        error,
+        ScimError::Filter(FilterError::ResourceFault { .. })
+    ));
     Ok(())
 }
 
@@ -231,7 +324,12 @@ fn registry_evaluation_rejects_unknown_schema_entries() -> Result<(), Box<dyn st
         .err()
         .ok_or_else(|| std::io::Error::other("expected unknown schema error"))?;
 
-    assert_eq!(error.scim_type(), Some(ScimType::InvalidFilter));
+    assert_eq!(error.status(), ScimStatus::INTERNAL_SERVER_ERROR);
+    assert_eq!(error.scim_type(), None);
+    assert!(matches!(
+        error,
+        ScimError::Filter(FilterError::ResourceFault { .. })
+    ));
     Ok(())
 }
 

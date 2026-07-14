@@ -220,9 +220,12 @@ impl User {
     ) -> Result<(), crate::v2::ScimError> {
         let urn = urn.into();
         if urn == ENTERPRISE_USER_SCHEMA {
-            let extension = serde_json::from_value(value).map_err(|error| {
-                crate::v2::ScimError::invalid_value(format!(
-                    "invalid EnterpriseUser extension: {error}"
+            let extension = serde_json::from_value(value).map_err(|source| {
+                crate::v2::ScimError::from(crate::v2::error::SchemaError::from(
+                    crate::v2::error::ExtensionError::Decode {
+                        schema: ENTERPRISE_USER_SCHEMA.to_owned(),
+                        source,
+                    },
                 ))
             })?;
             self.set_enterprise_user(extension);

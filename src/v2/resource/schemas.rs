@@ -1,6 +1,6 @@
 //! SCIM schema URN type.
 
-use crate::v2::ScimError;
+use crate::v2::{error::SchemaSetError, ScimError};
 
 /// SCIM schema URN.
 #[derive(
@@ -50,7 +50,11 @@ pub(crate) fn validate_message_schema(
         return Ok(());
     }
 
-    Err(ScimError::invalid_value(format!(
-        "{message_name} schemas must contain exactly this schema URN: {expected}"
-    )))
+    Err(
+        crate::v2::error::SchemaError::from(SchemaSetError::MessageMismatch {
+            message: message_name.to_owned(),
+            expected: expected.to_owned(),
+        })
+        .into(),
+    )
 }

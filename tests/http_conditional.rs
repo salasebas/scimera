@@ -1,11 +1,12 @@
 #![cfg(feature = "http")]
 
 use scim_rs::v2::{
+    error::{HttpError, HttpField, HttpOrigin, HttpPhase},
     http::{
         evaluate_conditional_headers, scim_json_content_type, ConditionalRequestDecision,
         ScimHttpMethod, ScimHttpResponse,
     },
-    ETag,
+    ETag, ScimError, ScimType,
 };
 use serde_json::json;
 
@@ -201,7 +202,39 @@ fn response_builder_rejects_invalid_numeric_status() -> Result<(), Box<dyn std::
     let response = ScimHttpResponse::json(json!({"ok": true})).try_status(201)?;
     assert_eq!(response.status, http::StatusCode::CREATED);
 
-    let result = ScimHttpResponse::json(json!({"ok": false})).try_status(99);
-    assert!(result.is_err());
+    let error = ScimHttpResponse::json(json!({"ok": false}))
+        .try_status(99)
+        .err()
+        .ok_or("expected invalid output status")?;
+    assert_eq!(error.status().as_u16(), 500);
+    assert_eq!(error.scim_type(), None);
+    assert!(matches!(
+        error,
+        ScimError::Http(HttpError::StatusCode {
+            field: HttpField::ResponseStatus,
+            phase: HttpPhase::Build,
+            origin: HttpOrigin::Output,
+            ..
+        })
+    ));
+    Ok(())
+}
+
+#[test]
+fn empty_conditional_header_is_a_typed_request_error() -> Result<(), Box<dyn std::error::Error>> {
+    let error = evaluate_conditional_headers(ScimHttpMethod::Get, Some(" , "), None, None)
+        .err()
+        .ok_or("expected empty If-Match error")?;
+
+    assert_eq!(error.status().as_u16(), 400);
+    assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
+    assert!(matches!(
+        error,
+        ScimError::Http(HttpError::InvalidField {
+            field: HttpField::ConditionalHeader(_),
+            phase: HttpPhase::Validate,
+            origin: HttpOrigin::Request,
+        })
+    ));
     Ok(())
 }
