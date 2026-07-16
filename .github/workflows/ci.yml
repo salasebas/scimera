@@ -88,8 +88,8 @@ jobs:
       - run: cargo test --examples --all-features
       - run: cargo doc --all-features --no-deps
 
-  public-api-inventory:
-    name: Public API inventory
+  public-api-reference:
+    name: Public API reference
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
@@ -97,7 +97,8 @@ jobs:
           persist-credentials: false
       - run: rustup toolchain install nightly --profile minimal
       - uses: Swatinem/rust-cache@e18b497796c12c097a38f9edb9d0641fb99eee32 # v2
-      - run: python3 scripts/check_public_api_inventory.py
+      - run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'
+      - run: python3 scripts/generate_public_api_reference.py --check
 
   ci:
     name: CI
@@ -108,7 +109,7 @@ jobs:
       - feature-check
       - semver
       - test
-      - public-api-inventory
+      - public-api-reference
     if: always()
     steps:
       - name: Check required jobs
