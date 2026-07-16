@@ -35,6 +35,62 @@ dependency-sensitive changes. CI runs cargo-deny separately.
 `unwrap_used`, `expect_used`, and `panic` are workspace `warn` lints, so under
 `-D warnings` they fail the build, including tests.
 
+## Public API and documentation
+
+Follow the normative [public API design rules](docs/contributing/public-api-design.md)
+when adding or changing exported types, methods, parsers, builders, or facade
+re-exports. User workflows belong in [the guide layer](docs/guides/README.md).
+
+Generate and check the all-features public API reference with:
+
+```bash
+python3 -m unittest discover -s scripts/tests -p 'test_*.py'
+python3 scripts/generate_public_api_reference.py
+python3 scripts/generate_public_api_reference.py --check
+```
+
+The generator invokes nightly rustdoc JSON by default. Use `--input PATH` to
+reuse an existing `scim_rs.json`, and `--output PATH` to select a generated
+reference directory.
+
+## Dependency Policy
+
+Keep runtime dependencies small and protocol-focused. The default feature set
+must remain empty, and compatibility profiles remain part of the core API:
+
+```toml
+default = []
+```
+
+Optional integrations must have explicit feature flags and documented API and
+dependency boundaries. The current flags are `http` for framework-neutral HTTP
+types, `testkit` for conformance metadata, and `json-schema` for
+dependency-free JSON Schema export. Do not add inert placeholder features.
+
+Propose and obtain approval before adding or upgrading runtime dependencies
+that introduce web frameworks, async runtimes, storage/database/cache/queue
+clients, JWT/SET/token/auth libraries, tenancy or directory integrations,
+parser generators, large parsing frameworks, or broad utility crates that
+duplicate the standard library or existing local code. Dev-dependencies also
+need justification when they materially increase build time, supply-chain
+surface, or maintenance burden.
+
+SCIM schema, filter, path, PATCH, and resource parsing must remain structured
+and fail closed. Prefer the existing parsers and schema-aware helpers over ad
+hoc string parsing. Property tests and fuzzing may use scoped dev-only tooling;
+parser generators and runtime parser dependencies still require approval.
+
+For a dependency or feature change, review all of the following:
+
+- `default = []` remains unchanged.
+- New integrations are optional and feature-gated.
+- The core crate remains free of framework, runtime, storage, queue, auth, and
+  parser-generator dependencies unless specifically approved.
+- Feature names and documentation agree with `Cargo.toml` and the
+  [feature guide](docs/guides/features.md).
+- No-default and all-features checks, the feature tree, and `cargo deny check`
+  (when available) cover the change.
+
 ## Pull Requests
 
 Use conventional commit-style PR titles where possible.

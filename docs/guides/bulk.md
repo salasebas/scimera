@@ -1,11 +1,13 @@
 # Bulk
 
+> **Purpose and ownership:** the crate validates Bulk messages and dependency plans; adapters execute operations and own transaction policy.
+
 ## Scope
 
 The bulk domain parses and validates SCIM Bulk messages, resolves `bulkId:`
 dependencies, detects cycles, applies configured limits, and constructs a
 bounded `BulkResponse`. Operation execution remains adapter-owned. See the
-[generated bulk reference](public-api/bulk.md).
+exact rustdoc API on [docs.rs](https://docs.rs/scim-rs).
 
 ```rust
 use scim_rs::v2::{BulkPlanner, BulkRequest, ScimLimits};
@@ -58,6 +60,13 @@ batch, authorize individual operations, persist changes, retry work, queue
 asynchronous tasks, or provide transaction isolation. Adapters execute planned
 operations and retain the resulting per-operation responses.
 
+Strict requests require exactly one BulkRequest schema and a non-empty
+`Operations` array. Validation enforces unique non-empty `bulkId` values,
+collection paths for POST, resource paths for PUT/PATCH/DELETE, data for
+POST/PUT/PATCH but not DELETE, and versions only for PUT/PATCH/DELETE. Supplied
+versions must parse as SCIM ETags. Search and discovery singleton paths are not
+valid Bulk operation targets.
+
 Operation-count and payload-byte limit failures are HTTP 413 errors without a
 `scimType`; they are not SCIM `tooMany` errors. Diagnostic errors retain the
 observed and configured bounds, but wire detail identifies only the configured
@@ -70,8 +79,63 @@ without `scimType`. The diagnostic source and zero-based response index remain
 available in the Rust error chain, while raw response values remain out of wire
 detail.
 
+`BulkPlan::should_stop_after_errors` lets an adapter enforce `failOnErrors`
+during execution. Response construction preserves request order and keeps
+responses through the operation that reaches the cutoff. Prefer the fallible
+`try_*` helpers for adapter-produced statuses so malformed values cannot bypass
+failure counting; the older infallible helpers conservatively count malformed
+statuses as failures.
+
 ## Related docs
 
-- [004 Schema, validation, extensions, and service provider config](004-schema-validation-extensions-and-service-provider-config.md)
-- [010 Errors and error responses](010-errors-and-error-responses.md)
-- [Bulk semantics](../bulk-semantics.md)
+- [004 Schema, validation, extensions, and service provider config](../guides/schema-validation-and-extensions.md)
+- [010 Errors and error responses](error-handling.md)
+
+## Runnable quickstart
+
+See [`examples/plan_bulk.rs`](../../examples/plan_bulk.rs):
+
+```bash
+cargo run --example plan_bulk
+```
+
+## Main types
+
+| Type | Role | Main construction or parsing entry point |
+|---|---|---|
+| `BulkRequest` | Strict/tolerant BulkRequest message | `BulkRequest::from_json_*` |
+| `BulkPlanner` | Limits and dependency planning | `BulkPlanner::new(...).resolve_dependencies()` |
+| `BulkPlan` | Ordered operations/dependencies | planner result |
+| `BulkOperationResponse` | Adapter-produced operation result | DTO literal plus `validate` |
+| `BulkResponse` | Bounded ordered response | `try_build_response` |
+
+## Workflow
+
+1. Parse raw bytes/string with limits so payload size is measurable.
+2. Resolve `bulkId:` dependencies and reject cycles.
+3. Execute operations in plan order under adapter authorization/transaction policy.
+4. Apply `failOnErrors` using fallible helpers.
+5. Build and validate the ordered BulkResponse.
+
+## Validation, limits, and errors
+
+| Condition | Crate behavior |
+|---|---|
+| Operation-count or payload-byte limit | HTTP 413 with no `scimType` |
+| Duplicate/unknown `bulkId` or cycle | Redacted request error with zero-based diagnostic index |
+| Malformed adapter status/order/count | Safe HTTP 500 with no `scimType` |
+| Partial execution/rollback policy | Adapter-owned |
+
+## Ownership boundary
+
+| Crate-owned | Adapter-owned |
+|---|---|
+| Message validation, dependency graph, limits | Per-operation authn/authz and execution |
+| `failOnErrors` response cutoff | Transactions, retries, queues, and persistence |
+| Response order/count/status validation | Backend error mapping and audit policy |
+
+## Related reference
+
+- [Bulk API](../reference/public-api/bulk.md)
+- [Error model](../architecture/error-model.md)
+- [Support matrix](../support-matrix.md)

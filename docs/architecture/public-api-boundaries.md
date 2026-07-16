@@ -1,4 +1,4 @@
-# Public API Map and Contract
+# Public API boundaries
 
 ## Scope
 
@@ -8,9 +8,10 @@ bulk planning, error shapes, and optional HTTP-neutral helpers. It does not
 mount routes, authenticate callers, authorize resource access, persist data,
 or execute backend queries.
 
-The [generated exact reference](public-api/README.md) answers what is public
-today. This document records how the surface is organized and what callers can
-rely on semantically.
+Rustdoc on [docs.rs](https://docs.rs/scim-rs) is the canonical rich item
+documentation. The checked-in [generated reference](../reference/public-api/README.md)
+provides a searchable, all-features inventory. This document records how the
+surface is organized and what callers can rely on semantically.
 
 ## Canonical map
 
@@ -33,22 +34,33 @@ validate operation-specific output before returning it, and supply adapter
 policy for authentication, authorization, tenancy, storage uniqueness,
 pagination cursors, and transport responses.
 
+Core behavior is synchronous and storage-agnostic. APIs represent protocol
+intent and validated transformations; operations that require uniqueness
+checks, persistence, asynchronous execution, or other service policy stay with
+callers and adapters.
+
 The facade and intentional domain modules are the supported starting points.
 An API named `*_raw` or an explicitly tolerant helper exposes a lower-level
 boundary on purpose; normal paths should use the validating or strict entry
 point named by its domain document.
 
-## Compatibility decisions
+## Maintained public contract
 
-Migration overrides are symbol-level records rather than separate architecture
-proposals. The generator merges current rows from
-`public-api-migration-overrides.csv` into the appropriate reference file. This
-keeps exact changes, rename notes, compatibility aliases, and historical
-decisions reviewable beside their symbols.
+Public API changes are documented in rustdoc and user-facing migration notes.
+`tests/public_api.rs` asserts the intended facade and constructibility
+contract, while `cargo-semver-checks` guards released compatibility in CI.
+Together with domain tests and the generated-reference freshness check, these
+are the maintained public contract. The generated inventory describes the
+current surface; it does not replace rustdoc or encode migration decisions.
+
+The intended migration direction is typed, explicit boundaries: SCIM
+identifiers use `ScimId` and `ExternalId`, the standard Enterprise User
+extension has singular typed storage on `User`, and JSON conversion uses
+explicit `from_json_*` and `to_json_*` helpers. Compatibility aliases are
+limited to cases that preserve wire behavior without obscuring the typed API.
 
 ## Related docs
 
-- [001 Naming, conventions, and facade](001-naming-conventions-and-facade.md)
-- [004 Schema, validation, extensions, and service provider config](004-schema-validation-extensions-and-service-provider-config.md)
-- [014 Feature-gated APIs](014-feature-gated-apis.md)
-- [Generated facade](public-api/facade.md)
+- [001 Naming, conventions, and facade](../contributing/public-api-design.md)
+- [004 Schema, validation, extensions, and service provider config](../guides/schema-validation-and-extensions.md)
+- [014 Feature-gated APIs](../guides/features.md)

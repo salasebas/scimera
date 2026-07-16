@@ -1,12 +1,12 @@
-# Errors and Error Responses
+# Error model
 
 ## Scope
 
 The error domain separates semantic library failures from the RFC 7644
 `ErrorResponse` sent on the wire. Semantic errors preserve typed reasons and
 their diagnostic source chains. A single explicit projection assigns the HTTP
-status, optional `scimType`, and redacted public detail. The exact current
-forms are in [public-api/error.md](public-api/error.md).
+status, optional `scimType`, and redacted public detail. Exact current forms
+are documented in rustdoc on [docs.rs](https://docs.rs/scim-rs).
 
 This document records the implemented typed-error contract. It does not change
 the serialized `ErrorResponse` shape.
@@ -144,23 +144,20 @@ source traversal. Neither may be used implicitly to populate `public_detail`
 or an `ErrorResponse`. Adapters apply their own logging and sensitive-data
 policy before recording diagnostic output.
 
-## Primary entry points
+## Consequences
 
-- `ScimError` is the semantic error enum; its accessors expose the centralized
-  protocol projection without exposing arbitrary status/type construction.
-- Focused reason types under `scim_rs::v2::error` preserve structured context
-  and concrete sources.
-- `From<&ScimError> for ErrorResponse` is the standard library-error response
-  conversion.
-- `ScimStatus::try_from_u16` validates an untrusted numeric status; `as_u16`
-  returns the wire integer.
-- `ScimType::parse` and `as_str` map standard SCIM error type strings.
-- `ErrorResponse` remains the raw RFC DTO. Its constructors, JSON helpers, and
-  `validate` support adapter-owned responses and received wire documents.
+Domain operations return one semantic error family instead of independently
+choosing wire status/type/detail. New reasons must join the exhaustive internal
+classifier and remain absent from public detail until explicitly allowlisted
+and tested. Output-state failures override nested request-style classifications
+to avoid blaming clients for server faults.
+
+Construction, inspection, and conversion mechanics are in the
+[error-handling guide](../guides/error-handling.md).
 
 ## Related docs
 
-- [006 Patch](006-patch.md)
-- [009 Bulk](009-bulk.md)
-- [011 HTTP and ETag](011-http-and-etag.md)
+- [006 Patch](../guides/patch.md)
+- [009 Bulk](../guides/bulk.md)
+- [011 HTTP and ETag](../guides/http-and-etag.md)
 - [Error response semantics](../standards-traceability.md)
