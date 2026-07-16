@@ -8,10 +8,10 @@ The filter domain parses SCIM filter expressions, evaluates them against JSON
 or standard resources, and compiles them to neutral query expressions. It does
 not execute a database query or decide which fields a caller is authorized to
 search. Exact APIs are documented in rustdoc on
-[docs.rs](https://docs.rs/scim-rs).
+[docs.rs](https://docs.rs/scimera).
 
 ```rust
-use scim_rs::v2::{Filter, ScimLimits};
+use scimera::v2::{Filter, ScimLimits};
 
 let filter = Filter::parse_with_limits(
     r#"userName eq "ada@example.com" and active eq true"#,

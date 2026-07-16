@@ -1,4 +1,4 @@
-use scim_rs::v2::{SchemaRegistry, User, ValidationMode};
+use scimera::v2::{SchemaRegistry, User, ValidationMode};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let user = User::builder()

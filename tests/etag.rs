@@ -1,7 +1,7 @@
 use std::error::Error as _;
 
-use scim_rs::v2::error::ETagError;
-use scim_rs::v2::{ETag, ETagStrength, ScimError, ScimType, User};
+use scimera::v2::error::ETagError;
+use scimera::v2::{ETag, ETagStrength, ScimError, ScimType, User};
 
 struct FailingSerialize;
 

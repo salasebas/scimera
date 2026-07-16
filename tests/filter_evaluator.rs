@@ -1,4 +1,4 @@
-use scim_rs::v2::{
+use scimera::v2::{
     error::FilterError, schema::SchemaAttribute, AttributeType, Filter, Schema, SchemaRegistry,
     ScimError, ScimStatus, ScimType, User, CORE_USER_SCHEMA,
 };

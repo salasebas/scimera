@@ -6,6 +6,8 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- Established `scimera` as the canonical package and import, with a publishable
+  compatibility facade that reexports the same API and forwards every feature.
 - Prepared the next public API shape: resource and external identifiers use the
   wire-compatible `ScimId` and `ExternalId` newtypes; `User` stores the
   standard Enterprise User extension once through its singular typed surface;

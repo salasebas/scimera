@@ -8,21 +8,21 @@ ETag values are core protocol helpers. HTTP request-target parsing, content
 type and Accept validation, conditional-header decisions, and asynchronous
 response metadata require the optional `http` feature. They remain
 framework-neutral and do not mount SCIM routes. Exact APIs are documented in
-rustdoc on [docs.rs](https://docs.rs/scim-rs).
+rustdoc on [docs.rs](https://docs.rs/scimera).
 
 ```rust
-use scim_rs::v2::ETag;
+use scimera::v2::ETag;
 
 let etag = ETag::strong("resource-version-42")?;
 assert!(!etag.is_weak());
 ```
 
 With `http` enabled, import request and conditional helpers from the
-feature-gated `scim_rs::v2::http` namespace:
+feature-gated `scimera::v2::http` namespace:
 
 ```rust
 #[cfg(feature = "http")]
-use scim_rs::v2::http::{ScimHttpRequest, ScimRequestTarget};
+use scimera::v2::http::{ScimHttpRequest, ScimRequestTarget};
 ```
 
 ## Primary entry points

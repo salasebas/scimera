@@ -1,6 +1,6 @@
 #![cfg(feature = "http")]
 
-use scim_rs::v2::{
+use scimera::v2::{
     error::{HttpError, HttpField, HttpOrigin, HttpPhase},
     http::{
         evaluate_conditional_headers, scim_json_content_type, ConditionalRequestDecision,
@@ -193,7 +193,7 @@ fn response_builder_sets_scim_json_shape() {
 
     assert_eq!(response.status, http::StatusCode::CREATED);
     assert_eq!(response.content_type, scim_json_content_type());
-    assert_eq!(response.content_type, scim_rs::v2::SCIM_JSON_CONTENT_TYPE);
+    assert_eq!(response.content_type, scimera::v2::SCIM_JSON_CONTENT_TYPE);
     assert_eq!(response.body, body);
 }
 

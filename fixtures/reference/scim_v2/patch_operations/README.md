@@ -1,7 +1,7 @@
 # scim_v2 PATCH Operation Fixtures
 
 These fixtures were audited against `scim_v2` version 0.4.0 test data and are
-kept as reference coverage for SCIM PATCH semantics in `scim-rs`.
+kept as reference coverage for SCIM PATCH semantics in `scimera`.
 
 `operations_01.json` through `operations_10.json` cover all ten PATCH fixtures
 from that source version. Canonical JSON comparison matches the upstream

@@ -1,4 +1,4 @@
-use scim_rs::v2::{
+use scimera::v2::{
     error::{PathBoundary, PathError, ProjectionError, ProjectionSelector},
     schema::{Returned, SchemaAttribute},
     AttributeType, Group, Projection, Schema, SchemaRegistry, ScimError, ScimStatus, ScimType,

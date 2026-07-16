@@ -1,6 +1,6 @@
 # Vendor Fixtures
 
-These fixtures are kept as compatibility fixtures for `scim-rs`. They are
+These fixtures are kept as compatibility fixtures for `scimera`. They are
 minimal and contain no bearer tokens, customer identifiers, or service-owned
 secrets. They are evidence for specific normalization and serde boundaries,
 not provider certification, marketplace/gallery approval, live tenant

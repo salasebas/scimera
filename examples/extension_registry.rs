@@ -1,4 +1,4 @@
-use scim_rs::v2::{AttributeType, Schema, SchemaRegistry, User, ValidationMode, CORE_USER_SCHEMA};
+use scimera::v2::{AttributeType, Schema, SchemaRegistry, User, ValidationMode, CORE_USER_SCHEMA};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut registry = SchemaRegistry::scim_v2();

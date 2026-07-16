@@ -1,4 +1,4 @@
-use scim_rs::v2::{
+use scimera::v2::{
     error::{JsonValueKind, PathBoundary, PathError, SearchError},
     ListQuery, SchemaRegistry, ScimError, ScimStatus, ScimType, SearchRequest, SortOrder, SortSpec,
     CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA,

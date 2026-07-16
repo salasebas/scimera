@@ -18,35 +18,35 @@ Domain key: `http`. See the [global index](README.md) for scope and regeneration
 
 | Public path | Kind | Feature | Summary |
 |---|---|---|---|
-| scim_rs::v2::http | module | http | HTTP-neutral helpers behind the `http` feature. |
-| scim_rs::v2::http::async_request | module | http | RFC 9967 asynchronous request metadata helpers. |
-| scim_rs::v2::http::async_request::PREFERENCE_APPLIED_HEADER | constant | http | HTTP `Preference-Applied` header name. |
-| scim_rs::v2::http::async_request::PREFER_HEADER | constant | http | HTTP `Prefer` header name. |
-| scim_rs::v2::http::async_request::RESPOND_ASYNC_PREFERENCE | constant | http | RFC 9967 asynchronous request preference value. |
-| scim_rs::v2::http::async_request::SET_TXN_HEADER | constant | http | HTTP `Set-Txn` header name. |
-| scim_rs::v2::http::async_request::ScimAsyncAcceptedResponse | struct | http | Metadata for an RFC 9967 202 Accepted asynchronous response. |
-| scim_rs::v2::http::async_request::ScimAsyncPreference | struct | http | Parsed RFC 9967 asynchronous request preferences. |
-| scim_rs::v2::http::async_request::bulk_async_transaction_id | function | http | Builds the RFC 9967 async Bulk operation transaction id. |
-| scim_rs::v2::http::conditional | module | http | Conditional request helpers for ETag-based SCIM operations. |
-| scim_rs::v2::http::conditional::ConditionalRequestDecision | enum | http | Decision produced by evaluating HTTP conditional request headers. |
-| scim_rs::v2::http::conditional::evaluate_conditional_headers | function | http | Evaluates `If-Match` and `If-None-Match` values against the current ETag. |
-| scim_rs::v2::http::content_type | module | http | SCIM content type helpers. |
-| scim_rs::v2::http::content_type::scim_json_content_type | function | http | Returns `application/scim+json`. |
-| scim_rs::v2::http::request | module | http | Framework-neutral request normalization. |
-| scim_rs::v2::http::request::ScimHttpMethod | enum | http | HTTP methods relevant to SCIM request classification. |
-| scim_rs::v2::http::request::ScimHttpRequest | struct | http | Normalized SCIM HTTP request data. |
-| scim_rs::v2::http::request::ScimRequestTarget | enum | http | Parsed SCIM request target. |
-| scim_rs::v2::http::request::ScimResourceEndpoint | enum | http | Known SCIM resource or discovery endpoint. |
-| scim_rs::v2::http::request::validate_request_content_type | function | http | Validates a request `Content-Type` header for methods with JSON bodies. |
-| scim_rs::v2::http::request::validate_scim_accept | function | http | Validates that an Accept header allows a SCIM JSON response. |
-| scim_rs::v2::http::request::validate_scim_json_content_type | function | http | Validates an `application/scim+json` content type. |
-| scim_rs::v2::http::response | module | http | Framework-neutral SCIM HTTP response shape. |
-| scim_rs::v2::http::response::ScimHttpResponse | struct | http | Minimal HTTP response data for adapters. |
+| scimera::v2::http | module | http | HTTP-neutral helpers behind the `http` feature. |
+| scimera::v2::http::async_request | module | http | RFC 9967 asynchronous request metadata helpers. |
+| scimera::v2::http::async_request::PREFERENCE_APPLIED_HEADER | constant | http | HTTP `Preference-Applied` header name. |
+| scimera::v2::http::async_request::PREFER_HEADER | constant | http | HTTP `Prefer` header name. |
+| scimera::v2::http::async_request::RESPOND_ASYNC_PREFERENCE | constant | http | RFC 9967 asynchronous request preference value. |
+| scimera::v2::http::async_request::SET_TXN_HEADER | constant | http | HTTP `Set-Txn` header name. |
+| scimera::v2::http::async_request::ScimAsyncAcceptedResponse | struct | http | Metadata for an RFC 9967 202 Accepted asynchronous response. |
+| scimera::v2::http::async_request::ScimAsyncPreference | struct | http | Parsed RFC 9967 asynchronous request preferences. |
+| scimera::v2::http::async_request::bulk_async_transaction_id | function | http | Builds the RFC 9967 async Bulk operation transaction id. |
+| scimera::v2::http::conditional | module | http | Conditional request helpers for ETag-based SCIM operations. |
+| scimera::v2::http::conditional::ConditionalRequestDecision | enum | http | Decision produced by evaluating HTTP conditional request headers. |
+| scimera::v2::http::conditional::evaluate_conditional_headers | function | http | Evaluates `If-Match` and `If-None-Match` values against the current ETag. |
+| scimera::v2::http::content_type | module | http | SCIM content type helpers. |
+| scimera::v2::http::content_type::scim_json_content_type | function | http | Returns `application/scim+json`. |
+| scimera::v2::http::request | module | http | Framework-neutral request normalization. |
+| scimera::v2::http::request::ScimHttpMethod | enum | http | HTTP methods relevant to SCIM request classification. |
+| scimera::v2::http::request::ScimHttpRequest | struct | http | Normalized SCIM HTTP request data. |
+| scimera::v2::http::request::ScimRequestTarget | enum | http | Parsed SCIM request target. |
+| scimera::v2::http::request::ScimResourceEndpoint | enum | http | Known SCIM resource or discovery endpoint. |
+| scimera::v2::http::request::validate_request_content_type | function | http | Validates a request `Content-Type` header for methods with JSON bodies. |
+| scimera::v2::http::request::validate_scim_accept | function | http | Validates that an Accept header allows a SCIM JSON response. |
+| scimera::v2::http::request::validate_scim_json_content_type | function | http | Validates an `application/scim+json` content type. |
+| scimera::v2::http::response | module | http | Framework-neutral SCIM HTTP response shape. |
+| scimera::v2::http::response::ScimHttpResponse | struct | http | Minimal HTTP response data for adapters. |
 
 ## Public definitions and types
 
 <details>
-<summary><code>scim_rs::v2::http</code> — module</summary>
+<summary><code>scimera::v2::http</code> — module</summary>
 
 - Summary: HTTP-neutral helpers behind the `http` feature.
 - Source: `src/v2/http/mod.rs:1`
@@ -59,7 +59,7 @@ pub mod http
 </details>
 
 <details>
-<summary><code>scim_rs::v2::http::async_request</code> — module</summary>
+<summary><code>scimera::v2::http::async_request</code> — module</summary>
 
 - Summary: RFC 9967 asynchronous request metadata helpers.
 - Source: `src/v2/http/async_request.rs:1`
@@ -72,7 +72,7 @@ pub mod async_request
 </details>
 
 <details>
-<summary><code>scim_rs::v2::http::async_request::PREFERENCE_APPLIED_HEADER</code> — constant</summary>
+<summary><code>scimera::v2::http::async_request::PREFERENCE_APPLIED_HEADER</code> — constant</summary>
 
 - Summary: HTTP `Preference-Applied` header name.
 - Source: `src/v2/http/async_request.rs:14`
@@ -85,7 +85,7 @@ pub const PREFERENCE_APPLIED_HEADER: &str
 </details>
 
 <details>
-<summary><code>scim_rs::v2::http::async_request::PREFER_HEADER</code> — constant</summary>
+<summary><code>scimera::v2::http::async_request::PREFER_HEADER</code> — constant</summary>
 
 - Summary: HTTP `Prefer` header name.
 - Source: `src/v2/http/async_request.rs:11`
@@ -98,7 +98,7 @@ pub const PREFER_HEADER: &str
 </details>
 
 <details>
-<summary><code>scim_rs::v2::http::async_request::RESPOND_ASYNC_PREFERENCE</code> — constant</summary>
+<summary><code>scimera::v2::http::async_request::RESPOND_ASYNC_PREFERENCE</code> — constant</summary>
 
 - Summary: RFC 9967 asynchronous request preference value.
 - Source: `src/v2/http/async_request.rs:20`
@@ -111,7 +111,7 @@ pub const RESPOND_ASYNC_PREFERENCE: &str
 </details>
 
 <details>
-<summary><code>scim_rs::v2::http::async_request::SET_TXN_HEADER</code> — constant</summary>
+<summary><code>scimera::v2::http::async_request::SET_TXN_HEADER</code> — constant</summary>
 
 - Summary: HTTP `Set-Txn` header name.
 - Source: `src/v2/http/async_request.rs:17`
@@ -124,7 +124,7 @@ pub const SET_TXN_HEADER: &str
 </details>
 
 <details>
-<summary><code>scim_rs::v2::http::async_request::ScimAsyncAcceptedResponse</code> — struct</summary>
+<summary><code>scimera::v2::http::async_request::ScimAsyncAcceptedResponse</code> — struct</summary>
 
 - Summary: Metadata for an RFC 9967 202 Accepted asynchronous response.
 - Source: `src/v2/http/async_request.rs:79`
@@ -139,7 +139,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scim_rs::v2::http::async_request::ScimAsyncPreference</code> — struct</summary>
+<summary><code>scimera::v2::http::async_request::ScimAsyncPreference</code> — struct</summary>
 
 - Summary: Parsed RFC 9967 asynchronous request preferences.
 - Source: `src/v2/http/async_request.rs:24`
@@ -154,7 +154,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scim_rs::v2::http::async_request::bulk_async_transaction_id</code> — function</summary>
+<summary><code>scimera::v2::http::async_request::bulk_async_transaction_id</code> — function</summary>
 
 - Summary: Builds the RFC 9967 async Bulk operation transaction id.
 - Source: `src/v2/http/async_request.rs:167`
@@ -167,7 +167,7 @@ pub fn bulk_async_transaction_id(transaction_id: &str, operation_index: usize) -
 </details>
 
 <details>
-<summary><code>scim_rs::v2::http::conditional</code> — module</summary>
+<summary><code>scimera::v2::http::conditional</code> — module</summary>
 
 - Summary: Conditional request helpers for ETag-based SCIM operations.
 - Source: `src/v2/http/conditional.rs:1`
@@ -180,7 +180,7 @@ pub mod conditional
 </details>
 
 <details>
-<summary><code>scim_rs::v2::http::conditional::ConditionalRequestDecision</code> — enum</summary>
+<summary><code>scimera::v2::http::conditional::ConditionalRequestDecision</code> — enum</summary>
 
 - Summary: Decision produced by evaluating HTTP conditional request headers.
 - Source: `src/v2/http/conditional.rs:12`
@@ -195,7 +195,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scim_rs::v2::http::conditional::evaluate_conditional_headers</code> — function</summary>
+<summary><code>scimera::v2::http::conditional::evaluate_conditional_headers</code> — function</summary>
 
 - Summary: Evaluates `If-Match` and `If-None-Match` values against the current ETag.
 - Source: `src/v2/http/conditional.rs:37`
@@ -208,7 +208,7 @@ pub fn evaluate_conditional_headers(method: super::request::ScimHttpMethod, if_m
 </details>
 
 <details>
-<summary><code>scim_rs::v2::http::content_type</code> — module</summary>
+<summary><code>scimera::v2::http::content_type</code> — module</summary>
 
 - Summary: SCIM content type helpers.
 - Source: `src/v2/http/content_type.rs:1`
@@ -221,7 +221,7 @@ pub mod content_type
 </details>
 
 <details>
-<summary><code>scim_rs::v2::http::content_type::scim_json_content_type</code> — function</summary>
+<summary><code>scimera::v2::http::content_type::scim_json_content_type</code> — function</summary>
 
 - Summary: Returns `application/scim+json`.
 - Source: `src/v2/http/content_type.rs:5`
@@ -234,7 +234,7 @@ pub const fn scim_json_content_type() -> &'static str
 </details>
 
 <details>
-<summary><code>scim_rs::v2::http::request</code> — module</summary>
+<summary><code>scimera::v2::http::request</code> — module</summary>
 
 - Summary: Framework-neutral request normalization.
 - Source: `src/v2/http/request.rs:1`
@@ -247,7 +247,7 @@ pub mod request
 </details>
 
 <details>
-<summary><code>scim_rs::v2::http::request::ScimHttpMethod</code> — enum</summary>
+<summary><code>scimera::v2::http::request::ScimHttpMethod</code> — enum</summary>
 
 - Summary: HTTP methods relevant to SCIM request classification.
 - Source: `src/v2/http/request.rs:10`
@@ -262,7 +262,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scim_rs::v2::http::request::ScimHttpRequest</code> — struct</summary>
+<summary><code>scimera::v2::http::request::ScimHttpRequest</code> — struct</summary>
 
 - Summary: Normalized SCIM HTTP request data.
 - Source: `src/v2/http/request.rs:89`
@@ -277,7 +277,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scim_rs::v2::http::request::ScimRequestTarget</code> — enum</summary>
+<summary><code>scimera::v2::http::request::ScimRequestTarget</code> — enum</summary>
 
 - Summary: Parsed SCIM request target.
 - Source: `src/v2/http/request.rs:66`
@@ -292,7 +292,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scim_rs::v2::http::request::ScimResourceEndpoint</code> — enum</summary>
+<summary><code>scimera::v2::http::request::ScimResourceEndpoint</code> — enum</summary>
 
 - Summary: Known SCIM resource or discovery endpoint.
 - Source: `src/v2/http/request.rs:33`
@@ -307,7 +307,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scim_rs::v2::http::request::validate_request_content_type</code> — function</summary>
+<summary><code>scimera::v2::http::request::validate_request_content_type</code> — function</summary>
 
 - Summary: Validates a request `Content-Type` header for methods with JSON bodies.
 - Source: `src/v2/http/request.rs:143`
@@ -320,7 +320,7 @@ pub fn validate_request_content_type(method: ScimHttpMethod, content_type: Optio
 </details>
 
 <details>
-<summary><code>scim_rs::v2::http::request::validate_scim_accept</code> — function</summary>
+<summary><code>scimera::v2::http::request::validate_scim_accept</code> — function</summary>
 
 - Summary: Validates that an Accept header allows a SCIM JSON response.
 - Source: `src/v2/http/request.rs:194`
@@ -333,7 +333,7 @@ pub fn validate_scim_accept(value: &str) -> Result<(), crate::v2::ScimError>
 </details>
 
 <details>
-<summary><code>scim_rs::v2::http::request::validate_scim_json_content_type</code> — function</summary>
+<summary><code>scimera::v2::http::request::validate_scim_json_content_type</code> — function</summary>
 
 - Summary: Validates an `application/scim+json` content type.
 - Source: `src/v2/http/request.rs:159`
@@ -346,7 +346,7 @@ pub fn validate_scim_json_content_type(value: &str) -> Result<(), crate::v2::Sci
 </details>
 
 <details>
-<summary><code>scim_rs::v2::http::response</code> — module</summary>
+<summary><code>scimera::v2::http::response</code> — module</summary>
 
 - Summary: Framework-neutral SCIM HTTP response shape.
 - Source: `src/v2/http/response.rs:1`
@@ -359,7 +359,7 @@ pub mod response
 </details>
 
 <details>
-<summary><code>scim_rs::v2::http::response::ScimHttpResponse</code> — struct</summary>
+<summary><code>scimera::v2::http::response::ScimHttpResponse</code> — struct</summary>
 
 - Summary: Minimal HTTP response data for adapters.
 - Source: `src/v2/http/response.rs:10`
@@ -377,97 +377,97 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 
 | Owner | Kind | Name | Type or payload | Role |
 |---|---|---|---|---|
-| scim_rs::v2::http::async_request::ScimAsyncAcceptedResponse | field | status | http::StatusCode | HTTP status. Must be 202 Accepted. |
-| scim_rs::v2::http::async_request::ScimAsyncAcceptedResponse | field | transaction_id | String | Transaction id for the `Set-Txn` header and later SET `txn` claim. |
-| scim_rs::v2::http::async_request::ScimAsyncAcceptedResponse | field | location | String | Location where completion can be retrieved or the normal SCIM resource location. |
-| scim_rs::v2::http::async_request::ScimAsyncPreference | field | respond_async | bool | Whether `Prefer: respond-async` was requested. |
-| scim_rs::v2::http::async_request::ScimAsyncPreference | field | wait | Option<u64> | Optional RFC 7240 `wait` preference in seconds. |
-| scim_rs::v2::http::async_request::ScimAsyncPreference | field | extensions | Vec<String> | Unknown preferences preserved for adapter policy decisions. |
-| scim_rs::v2::http::conditional::ConditionalRequestDecision | variant | Proceed | — | Continue processing the request. |
-| scim_rs::v2::http::conditional::ConditionalRequestDecision | variant | PreconditionFailed | — | Reject the request because the precondition failed. |
-| scim_rs::v2::http::conditional::ConditionalRequestDecision | variant | NotModified | — | Return not modified for a conditional read. |
-| scim_rs::v2::http::request::ScimHttpMethod | variant | Get | — | GET. |
-| scim_rs::v2::http::request::ScimHttpMethod | variant | Head | — | HEAD. |
-| scim_rs::v2::http::request::ScimHttpMethod | variant | Post | — | POST. |
-| scim_rs::v2::http::request::ScimHttpMethod | variant | Put | — | PUT. |
-| scim_rs::v2::http::request::ScimHttpMethod | variant | Patch | — | PATCH. |
-| scim_rs::v2::http::request::ScimHttpMethod | variant | Delete | — | DELETE. |
-| scim_rs::v2::http::request::ScimHttpRequest | field | method | ScimHttpMethod | Request method. |
-| scim_rs::v2::http::request::ScimHttpRequest | field | path | String | Request path without query or fragment. |
-| scim_rs::v2::http::request::ScimHttpRequest | field | query | Option<String> | Query string without `?`. |
-| scim_rs::v2::http::request::ScimHttpRequest | field | target | ScimRequestTarget | Parsed request target. |
-| scim_rs::v2::http::request::ScimHttpRequest | field | list_query | Option<crate::v2::ListQuery> | Parsed list query for GET collection requests. |
-| scim_rs::v2::http::request::ScimRequestTarget | variant | Collection | (ScimResourceEndpoint) | Collection endpoint such as `/Users`. |
-| scim_rs::v2::http::request::ScimRequestTarget | variant | Resource | { kind: ScimResourceEndpoint, id: String } | Resource endpoint such as `/Users/{id}`. |
-| scim_rs::v2::http::request::ScimRequestTarget | variant | Search | { kind: Option<ScimResourceEndpoint> } | Search endpoint such as `/.search` or `/Users/.search`. |
-| scim_rs::v2::http::request::ScimRequestTarget | variant | Bulk | — | `/Bulk`. |
-| scim_rs::v2::http::request::ScimRequestTarget | variant | Discovery | (ScimResourceEndpoint) | Discovery endpoint such as `/Schemas`. |
-| scim_rs::v2::http::request::ScimResourceEndpoint | variant | Users | — | `/Users`. |
-| scim_rs::v2::http::request::ScimResourceEndpoint | variant | Groups | — | `/Groups`. |
-| scim_rs::v2::http::request::ScimResourceEndpoint | variant | ResourceTypes | — | `/ResourceTypes`. |
-| scim_rs::v2::http::request::ScimResourceEndpoint | variant | Schemas | — | `/Schemas`. |
-| scim_rs::v2::http::request::ScimResourceEndpoint | variant | ServiceProviderConfig | — | `/ServiceProviderConfig`. |
-| scim_rs::v2::http::request::ScimResourceEndpoint | variant | Me | — | `/Me`. |
-| scim_rs::v2::http::request::ScimResourceEndpoint | variant | Custom | (String) | Adapter-owned extension endpoint. |
-| scim_rs::v2::http::response::ScimHttpResponse | field | status | http::StatusCode | Status code. |
-| scim_rs::v2::http::response::ScimHttpResponse | field | content_type | &'static str | Content type. |
-| scim_rs::v2::http::response::ScimHttpResponse | field | body | T | Response body. |
+| scimera::v2::http::async_request::ScimAsyncAcceptedResponse | field | status | http::StatusCode | HTTP status. Must be 202 Accepted. |
+| scimera::v2::http::async_request::ScimAsyncAcceptedResponse | field | transaction_id | String | Transaction id for the `Set-Txn` header and later SET `txn` claim. |
+| scimera::v2::http::async_request::ScimAsyncAcceptedResponse | field | location | String | Location where completion can be retrieved or the normal SCIM resource location. |
+| scimera::v2::http::async_request::ScimAsyncPreference | field | respond_async | bool | Whether `Prefer: respond-async` was requested. |
+| scimera::v2::http::async_request::ScimAsyncPreference | field | wait | Option<u64> | Optional RFC 7240 `wait` preference in seconds. |
+| scimera::v2::http::async_request::ScimAsyncPreference | field | extensions | Vec<String> | Unknown preferences preserved for adapter policy decisions. |
+| scimera::v2::http::conditional::ConditionalRequestDecision | variant | Proceed | — | Continue processing the request. |
+| scimera::v2::http::conditional::ConditionalRequestDecision | variant | PreconditionFailed | — | Reject the request because the precondition failed. |
+| scimera::v2::http::conditional::ConditionalRequestDecision | variant | NotModified | — | Return not modified for a conditional read. |
+| scimera::v2::http::request::ScimHttpMethod | variant | Get | — | GET. |
+| scimera::v2::http::request::ScimHttpMethod | variant | Head | — | HEAD. |
+| scimera::v2::http::request::ScimHttpMethod | variant | Post | — | POST. |
+| scimera::v2::http::request::ScimHttpMethod | variant | Put | — | PUT. |
+| scimera::v2::http::request::ScimHttpMethod | variant | Patch | — | PATCH. |
+| scimera::v2::http::request::ScimHttpMethod | variant | Delete | — | DELETE. |
+| scimera::v2::http::request::ScimHttpRequest | field | method | ScimHttpMethod | Request method. |
+| scimera::v2::http::request::ScimHttpRequest | field | path | String | Request path without query or fragment. |
+| scimera::v2::http::request::ScimHttpRequest | field | query | Option<String> | Query string without `?`. |
+| scimera::v2::http::request::ScimHttpRequest | field | target | ScimRequestTarget | Parsed request target. |
+| scimera::v2::http::request::ScimHttpRequest | field | list_query | Option<crate::v2::ListQuery> | Parsed list query for GET collection requests. |
+| scimera::v2::http::request::ScimRequestTarget | variant | Collection | (ScimResourceEndpoint) | Collection endpoint such as `/Users`. |
+| scimera::v2::http::request::ScimRequestTarget | variant | Resource | { kind: ScimResourceEndpoint, id: String } | Resource endpoint such as `/Users/{id}`. |
+| scimera::v2::http::request::ScimRequestTarget | variant | Search | { kind: Option<ScimResourceEndpoint> } | Search endpoint such as `/.search` or `/Users/.search`. |
+| scimera::v2::http::request::ScimRequestTarget | variant | Bulk | — | `/Bulk`. |
+| scimera::v2::http::request::ScimRequestTarget | variant | Discovery | (ScimResourceEndpoint) | Discovery endpoint such as `/Schemas`. |
+| scimera::v2::http::request::ScimResourceEndpoint | variant | Users | — | `/Users`. |
+| scimera::v2::http::request::ScimResourceEndpoint | variant | Groups | — | `/Groups`. |
+| scimera::v2::http::request::ScimResourceEndpoint | variant | ResourceTypes | — | `/ResourceTypes`. |
+| scimera::v2::http::request::ScimResourceEndpoint | variant | Schemas | — | `/Schemas`. |
+| scimera::v2::http::request::ScimResourceEndpoint | variant | ServiceProviderConfig | — | `/ServiceProviderConfig`. |
+| scimera::v2::http::request::ScimResourceEndpoint | variant | Me | — | `/Me`. |
+| scimera::v2::http::request::ScimResourceEndpoint | variant | Custom | (String) | Adapter-owned extension endpoint. |
+| scimera::v2::http::response::ScimHttpResponse | field | status | http::StatusCode | Status code. |
+| scimera::v2::http::response::ScimHttpResponse | field | content_type | &'static str | Content type. |
+| scimera::v2::http::response::ScimHttpResponse | field | body | T | Response body. |
 
 ## Constructors and associated functions
 
 | Owner | Kind | Name | Parameters | Returns | Role |
 |---|---|---|---|---|---|
-| scim_rs::v2::http::async_request | free function | bulk_async_transaction_id | transaction_id: &str, operation_index: usize | Result<String, crate::v2::ScimError> | Builds the RFC 9967 async Bulk operation transaction id. |
-| scim_rs::v2::http::async_request::ScimAsyncAcceptedResponse | constructor | new | transaction_id: impl Into<String>, location: impl Into<String> | Result<Self, ScimError> | Creates validated 202 Accepted asynchronous response metadata. |
-| scim_rs::v2::http::async_request::ScimAsyncPreference | associated function | from_header_value | value: &HeaderValue | Result<Self, ScimError> | Parses one typed `Prefer` header value. |
-| scim_rs::v2::http::async_request::ScimAsyncPreference | associated function | from_headers | headers: &HeaderMap | Result<Self, ScimError> | Parses all `Prefer` header values from an HTTP header map. |
-| scim_rs::v2::http::async_request::ScimAsyncPreference | associated function | parse | value: Option<&str> | Result<Self, ScimError> | Parses a possibly absent `Prefer` header value. |
-| scim_rs::v2::http::conditional | free function | evaluate_conditional_headers | method: super::request::ScimHttpMethod, if_match: Option<&str>, if_none_match: Option<&str>, current: Option<&crate::v2::ETag> | Result<ConditionalRequestDecision, crate::v2::ScimError> | Evaluates `If-Match` and `If-None-Match` values against the current ETag. |
-| scim_rs::v2::http::content_type | free function | scim_json_content_type | — | &'static str | Returns `application/scim+json`. |
-| scim_rs::v2::http::request | free function | validate_request_content_type | method: ScimHttpMethod, content_type: Option<&str> | Result<(), crate::v2::ScimError> | Validates a request `Content-Type` header for methods with JSON bodies. |
-| scim_rs::v2::http::request | free function | validate_scim_accept | value: &str | Result<(), crate::v2::ScimError> | Validates that an Accept header allows a SCIM JSON response. |
-| scim_rs::v2::http::request | free function | validate_scim_json_content_type | value: &str | Result<(), crate::v2::ScimError> | Validates an `application/scim+json` content type. |
-| scim_rs::v2::http::request::ScimHttpRequest | associated function | from_parts | method: ScimHttpMethod, path: impl Into<String>, query: Option<String> | Result<Self, ScimError> | Parses method, path, and optional query string into a normalized request. |
-| scim_rs::v2::http::request::ScimHttpRequest | associated function | from_parts_with_limits | method: ScimHttpMethod, path: impl Into<String>, query: Option<String>, limits: ScimLimits | Result<Self, ScimError> | Parses method, path, and optional query string with explicit input limits. |
-| scim_rs::v2::http::response::ScimHttpResponse | constructor | json | body: T | Self | Creates a JSON SCIM response. |
+| scimera::v2::http::async_request | free function | bulk_async_transaction_id | transaction_id: &str, operation_index: usize | Result<String, crate::v2::ScimError> | Builds the RFC 9967 async Bulk operation transaction id. |
+| scimera::v2::http::async_request::ScimAsyncAcceptedResponse | constructor | new | transaction_id: impl Into<String>, location: impl Into<String> | Result<Self, ScimError> | Creates validated 202 Accepted asynchronous response metadata. |
+| scimera::v2::http::async_request::ScimAsyncPreference | associated function | from_header_value | value: &HeaderValue | Result<Self, ScimError> | Parses one typed `Prefer` header value. |
+| scimera::v2::http::async_request::ScimAsyncPreference | associated function | from_headers | headers: &HeaderMap | Result<Self, ScimError> | Parses all `Prefer` header values from an HTTP header map. |
+| scimera::v2::http::async_request::ScimAsyncPreference | associated function | parse | value: Option<&str> | Result<Self, ScimError> | Parses a possibly absent `Prefer` header value. |
+| scimera::v2::http::conditional | free function | evaluate_conditional_headers | method: super::request::ScimHttpMethod, if_match: Option<&str>, if_none_match: Option<&str>, current: Option<&crate::v2::ETag> | Result<ConditionalRequestDecision, crate::v2::ScimError> | Evaluates `If-Match` and `If-None-Match` values against the current ETag. |
+| scimera::v2::http::content_type | free function | scim_json_content_type | — | &'static str | Returns `application/scim+json`. |
+| scimera::v2::http::request | free function | validate_request_content_type | method: ScimHttpMethod, content_type: Option<&str> | Result<(), crate::v2::ScimError> | Validates a request `Content-Type` header for methods with JSON bodies. |
+| scimera::v2::http::request | free function | validate_scim_accept | value: &str | Result<(), crate::v2::ScimError> | Validates that an Accept header allows a SCIM JSON response. |
+| scimera::v2::http::request | free function | validate_scim_json_content_type | value: &str | Result<(), crate::v2::ScimError> | Validates an `application/scim+json` content type. |
+| scimera::v2::http::request::ScimHttpRequest | associated function | from_parts | method: ScimHttpMethod, path: impl Into<String>, query: Option<String> | Result<Self, ScimError> | Parses method, path, and optional query string into a normalized request. |
+| scimera::v2::http::request::ScimHttpRequest | associated function | from_parts_with_limits | method: ScimHttpMethod, path: impl Into<String>, query: Option<String>, limits: ScimLimits | Result<Self, ScimError> | Parses method, path, and optional query string with explicit input limits. |
+| scimera::v2::http::response::ScimHttpResponse | constructor | json | body: T | Self | Creates a JSON SCIM response. |
 
 ## Chainable builder methods
 
 | Owner | Kind | Name | Parameters | Returns | Role |
 |---|---|---|---|---|---|
-| scim_rs::v2::http::response::ScimHttpResponse | chainable builder method | content_type_scim_json | self: Self | Self | Sets SCIM JSON content type. |
-| scim_rs::v2::http::response::ScimHttpResponse | chainable builder method | status | self: Self, status: http::StatusCode | Self | Sets status. |
+| scimera::v2::http::response::ScimHttpResponse | chainable builder method | content_type_scim_json | self: Self | Self | Sets SCIM JSON content type. |
+| scimera::v2::http::response::ScimHttpResponse | chainable builder method | status | self: Self, status: http::StatusCode | Self | Sets status. |
 
 ## Methods, trait members, and re-exports
 
 | Owner | Kind | Name | Parameters | Returns | Role |
 |---|---|---|---|---|---|
-| scim_rs::v2::http::async_request::ScimAsyncAcceptedResponse | method | body | self: &Self | &'static [u8] | Returns the response body. RFC 9967 requires no body for 202 async responses. |
-| scim_rs::v2::http::async_request::ScimAsyncAcceptedResponse | method | headers | self: &Self | Result<HeaderMap, ScimError> | Builds the RFC 9967 HTTP response headers. |
-| scim_rs::v2::http::async_request::ScimAsyncAcceptedResponse | method | validate | self: &Self | Result<(), ScimError> | Validates the accepted async response metadata. |
-| scim_rs::v2::http::async_request::ScimAsyncPreference | method | is_async_requested | self: &Self | bool | Returns true when asynchronous processing was requested. |
-| scim_rs::v2::http::conditional::ConditionalRequestDecision | method | status | self: Self | Option<http::StatusCode> | Returns the HTTP status associated with a non-proceed decision. |
-| scim_rs::v2::http::response::ScimHttpResponse | method | try_status | self: Self, status: u16 | Result<Self, ScimError> | Sets status from a numeric code. |
+| scimera::v2::http::async_request::ScimAsyncAcceptedResponse | method | body | self: &Self | &'static [u8] | Returns the response body. RFC 9967 requires no body for 202 async responses. |
+| scimera::v2::http::async_request::ScimAsyncAcceptedResponse | method | headers | self: &Self | Result<HeaderMap, ScimError> | Builds the RFC 9967 HTTP response headers. |
+| scimera::v2::http::async_request::ScimAsyncAcceptedResponse | method | validate | self: &Self | Result<(), ScimError> | Validates the accepted async response metadata. |
+| scimera::v2::http::async_request::ScimAsyncPreference | method | is_async_requested | self: &Self | bool | Returns true when asynchronous processing was requested. |
+| scimera::v2::http::conditional::ConditionalRequestDecision | method | status | self: Self | Option<http::StatusCode> | Returns the HTTP status associated with a non-proceed decision. |
+| scimera::v2::http::response::ScimHttpResponse | method | try_status | self: Self, status: u16 | Result<Self, ScimError> | Sets status from a numeric code. |
 
 ### Re-exports
 
 | Public path | Source item | Feature | Declared at |
 |---|---|---|---|
-| scim_rs::v2::http::ConditionalRequestDecision | conditional::ConditionalRequestDecision | http | src/v2/http/mod.rs:13 |
-| scim_rs::v2::http::PREFERENCE_APPLIED_HEADER | async_request::PREFERENCE_APPLIED_HEADER | http | src/v2/http/mod.rs:11 |
-| scim_rs::v2::http::PREFER_HEADER | async_request::PREFER_HEADER | http | src/v2/http/mod.rs:11 |
-| scim_rs::v2::http::RESPOND_ASYNC_PREFERENCE | async_request::RESPOND_ASYNC_PREFERENCE | http | src/v2/http/mod.rs:11 |
-| scim_rs::v2::http::SET_TXN_HEADER | async_request::SET_TXN_HEADER | http | src/v2/http/mod.rs:11 |
-| scim_rs::v2::http::ScimAsyncAcceptedResponse | async_request::ScimAsyncAcceptedResponse | http | src/v2/http/mod.rs:10 |
-| scim_rs::v2::http::ScimAsyncPreference | async_request::ScimAsyncPreference | http | src/v2/http/mod.rs:10 |
-| scim_rs::v2::http::ScimHttpMethod | request::ScimHttpMethod | http | src/v2/http/mod.rs:17 |
-| scim_rs::v2::http::ScimHttpRequest | request::ScimHttpRequest | http | src/v2/http/mod.rs:17 |
-| scim_rs::v2::http::ScimHttpResponse | response::ScimHttpResponse | http | src/v2/http/mod.rs:19 |
-| scim_rs::v2::http::ScimRequestTarget | request::ScimRequestTarget | http | src/v2/http/mod.rs:17 |
-| scim_rs::v2::http::ScimResourceEndpoint | request::ScimResourceEndpoint | http | src/v2/http/mod.rs:17 |
-| scim_rs::v2::http::bulk_async_transaction_id | async_request::bulk_async_transaction_id | http | src/v2/http/mod.rs:10 |
-| scim_rs::v2::http::evaluate_conditional_headers | conditional::evaluate_conditional_headers | http | src/v2/http/mod.rs:13 |
-| scim_rs::v2::http::scim_json_content_type | content_type::scim_json_content_type | http | src/v2/http/mod.rs:14 |
-| scim_rs::v2::http::validate_request_content_type | request::validate_request_content_type | http | src/v2/http/mod.rs:16 |
-| scim_rs::v2::http::validate_scim_accept | request::validate_scim_accept | http | src/v2/http/mod.rs:16 |
-| scim_rs::v2::http::validate_scim_json_content_type | request::validate_scim_json_content_type | http | src/v2/http/mod.rs:16 |
+| scimera::v2::http::ConditionalRequestDecision | conditional::ConditionalRequestDecision | http | src/v2/http/mod.rs:13 |
+| scimera::v2::http::PREFERENCE_APPLIED_HEADER | async_request::PREFERENCE_APPLIED_HEADER | http | src/v2/http/mod.rs:11 |
+| scimera::v2::http::PREFER_HEADER | async_request::PREFER_HEADER | http | src/v2/http/mod.rs:11 |
+| scimera::v2::http::RESPOND_ASYNC_PREFERENCE | async_request::RESPOND_ASYNC_PREFERENCE | http | src/v2/http/mod.rs:11 |
+| scimera::v2::http::SET_TXN_HEADER | async_request::SET_TXN_HEADER | http | src/v2/http/mod.rs:11 |
+| scimera::v2::http::ScimAsyncAcceptedResponse | async_request::ScimAsyncAcceptedResponse | http | src/v2/http/mod.rs:10 |
+| scimera::v2::http::ScimAsyncPreference | async_request::ScimAsyncPreference | http | src/v2/http/mod.rs:10 |
+| scimera::v2::http::ScimHttpMethod | request::ScimHttpMethod | http | src/v2/http/mod.rs:17 |
+| scimera::v2::http::ScimHttpRequest | request::ScimHttpRequest | http | src/v2/http/mod.rs:17 |
+| scimera::v2::http::ScimHttpResponse | response::ScimHttpResponse | http | src/v2/http/mod.rs:19 |
+| scimera::v2::http::ScimRequestTarget | request::ScimRequestTarget | http | src/v2/http/mod.rs:17 |
+| scimera::v2::http::ScimResourceEndpoint | request::ScimResourceEndpoint | http | src/v2/http/mod.rs:17 |
+| scimera::v2::http::bulk_async_transaction_id | async_request::bulk_async_transaction_id | http | src/v2/http/mod.rs:10 |
+| scimera::v2::http::evaluate_conditional_headers | conditional::evaluate_conditional_headers | http | src/v2/http/mod.rs:13 |
+| scimera::v2::http::scim_json_content_type | content_type::scim_json_content_type | http | src/v2/http/mod.rs:14 |
+| scimera::v2::http::validate_request_content_type | request::validate_request_content_type | http | src/v2/http/mod.rs:16 |
+| scimera::v2::http::validate_scim_accept | request::validate_scim_accept | http | src/v2/http/mod.rs:16 |
+| scimera::v2::http::validate_scim_json_content_type | request::validate_scim_json_content_type | http | src/v2/http/mod.rs:16 |

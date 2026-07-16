@@ -1,4 +1,4 @@
-use scim_rs::v2::{
+use scimera::v2::{
     error::{FilterError, PathBoundary, PathError},
     CompareOp, Filter, MaybeFilter, PatchPath, QueryExpr, ScimError, ScimType, ScimValue,
 };
@@ -122,9 +122,9 @@ fn parses_decimal_number_literal() -> Result<(), Box<dyn std::error::Error>> {
 
 #[test]
 fn rejects_too_deep_filter() -> Result<(), Box<dyn std::error::Error>> {
-    let limits = scim_rs::v2::ScimLimits {
+    let limits = scimera::v2::ScimLimits {
         max_filter_depth: 1,
-        ..scim_rs::v2::ScimLimits::default()
+        ..scimera::v2::ScimLimits::default()
     };
     let error = Filter::parse_with_limits(r#"not (active eq true)"#, limits)
         .err()
@@ -142,9 +142,9 @@ fn rejects_too_deep_filter() -> Result<(), Box<dyn std::error::Error>> {
 
 #[test]
 fn rejects_too_deep_logical_chain() {
-    let limits = scim_rs::v2::ScimLimits {
+    let limits = scimera::v2::ScimLimits {
         max_filter_depth: 4,
-        ..scim_rs::v2::ScimLimits::default()
+        ..scimera::v2::ScimLimits::default()
     };
     let input = "a pr and a pr and a pr and a pr and a pr";
 

@@ -6,11 +6,13 @@
 
 The default feature set is empty. Feature gates add optional integration or
 tooling APIs without changing the core SCIM model surface. Each gated namespace
-and item identifies its controlling feature in rustdoc.
+and item identifies its controlling feature in rustdoc. The canonical root
+implementation and the publishable compatibility facade under `crates/` expose
+the same feature set; the facade forwards each feature to the implementation.
 
 ```toml
 [dependencies]
-scim-rs = { version = "...", features = ["http", "json-schema"] }
+scimera = { version = "...", features = ["http", "json-schema"] }
 ```
 
 ## `http`
@@ -50,10 +52,12 @@ all-features rustdoc and semver checks. The repository's standard boundary
 commands include:
 
 ```bash
-cargo check -p scim-rs --no-default-features
-cargo test --all-features
-cargo test --examples --all-features
-cargo doc --all-features --no-deps
+cargo check --workspace --no-default-features
+cargo check --workspace --all-features
+cargo test --workspace --all-features
+cargo test --workspace --doc --all-features
+cargo test -p scimera --examples --all-features
+cargo doc --workspace --all-features --no-deps
 ```
 
 ## Related docs
@@ -66,16 +70,16 @@ cargo doc --all-features --no-deps
 The HTTP feature is exercised by [`examples/http_helpers.rs`](../../examples/http_helpers.rs):
 
 ```bash
-cargo run --example http_helpers --all-features
+cargo run -p scimera --example http_helpers --all-features
 ```
 
 ## Main types
 
 | Feature | Public surface | Main entry point |
 |---|---|---|
-| `http` | HTTP-neutral media, conditional, and async metadata | `scim_rs::v2::http` and facade re-exports |
+| `http` | HTTP-neutral media, conditional, and async metadata | `scimera::v2::http` and facade re-exports |
 | `json-schema` | Dependency-free JSON Schema export | schema export helpers |
-| `testkit` | Conformance case metadata | `scim_rs::v2::testkit` |
+| `testkit` | Conformance case metadata | `scimera::v2::testkit` |
 
 ## Workflow
 

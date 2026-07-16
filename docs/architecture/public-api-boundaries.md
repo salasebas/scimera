@@ -2,13 +2,13 @@
 
 ## Scope
 
-`scim-rs` is a SCIM 2.0 protocol engine. Its v2 public API provides resource
+`scimera` is a SCIM 2.0 protocol engine. Its v2 public API provides resource
 models, protocol message models, validation, parsing, projection, sorting,
 bulk planning, error shapes, and optional HTTP-neutral helpers. It does not
 mount routes, authenticate callers, authorize resource access, persist data,
 or execute backend queries.
 
-Rustdoc on [docs.rs](https://docs.rs/scim-rs) is the canonical rich item
+Rustdoc on [docs.rs](https://docs.rs/scimera) is the canonical rich item
 documentation. The checked-in [generated reference](../reference/public-api/README.md)
 provides a searchable, all-features inventory. This document records how the
 surface is organized and what callers can rely on semantically.

@@ -1,4 +1,4 @@
-use scim_rs::v2::{
+use scimera::v2::{
     schema::{Mutability, SchemaAttribute},
     AttributeType, PatchApplier, PatchRequest, Schema, SchemaRegistry, ScimType, CORE_USER_SCHEMA,
     ENTERPRISE_USER_SCHEMA,

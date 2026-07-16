@@ -16,14 +16,14 @@ Domain key: `testkit`. See the [global index](README.md) for scope and regenerat
 
 | Public path | Kind | Feature | Summary |
 |---|---|---|---|
-| scim_rs::v2::testkit | module | testkit | Feature-gated conformance corpus case types. |
-| scim_rs::v2::testkit::ConformanceCase | struct | testkit | Machine-readable conformance corpus case. |
-| scim_rs::v2::testkit::ConformanceCaseKind | enum | testkit | Supported conformance corpus case kinds. |
+| scimera::v2::testkit | module | testkit | Feature-gated conformance corpus case types. |
+| scimera::v2::testkit::ConformanceCase | struct | testkit | Machine-readable conformance corpus case. |
+| scimera::v2::testkit::ConformanceCaseKind | enum | testkit | Supported conformance corpus case kinds. |
 
 ## Public definitions and types
 
 <details>
-<summary><code>scim_rs::v2::testkit</code> — module</summary>
+<summary><code>scimera::v2::testkit</code> — module</summary>
 
 - Summary: Feature-gated conformance corpus case types.
 - Source: `src/v2/testkit.rs:1`
@@ -36,7 +36,7 @@ pub mod testkit
 </details>
 
 <details>
-<summary><code>scim_rs::v2::testkit::ConformanceCase</code> — struct</summary>
+<summary><code>scimera::v2::testkit::ConformanceCase</code> — struct</summary>
 
 - Summary: Machine-readable conformance corpus case.
 - Source: `src/v2/testkit.rs:31`
@@ -51,7 +51,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scim_rs::v2::testkit::ConformanceCaseKind</code> — enum</summary>
+<summary><code>scimera::v2::testkit::ConformanceCaseKind</code> — enum</summary>
 
 - Summary: Supported conformance corpus case kinds.
 - Source: `src/v2/testkit.rs:6`
@@ -69,21 +69,21 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 
 | Owner | Kind | Name | Type or payload | Role |
 |---|---|---|---|---|
-| scim_rs::v2::testkit::ConformanceCase | field | name | String | Human-readable case name. |
-| scim_rs::v2::testkit::ConformanceCase | field | kind | ConformanceCaseKind | Finite case operation kind. |
-| scim_rs::v2::testkit::ConformanceCase | field | pending | bool | Marks known future conformance targets that the runner should report and skip. |
-| scim_rs::v2::testkit::ConformanceCase | field | input | serde_json::Value | Case-specific input payload. |
-| scim_rs::v2::testkit::ConformanceCase | field | expect | serde_json::Value | Case-specific expectation payload. |
-| scim_rs::v2::testkit::ConformanceCaseKind | variant | FilterParse | — | Filter parser cases. |
-| scim_rs::v2::testkit::ConformanceCaseKind | variant | FilterEvaluate | — | Filter evaluation cases. |
-| scim_rs::v2::testkit::ConformanceCaseKind | variant | PatchApply | — | PATCH application cases. |
-| scim_rs::v2::testkit::ConformanceCaseKind | variant | PatchPathParse | — | PATCH path parser cases. |
-| scim_rs::v2::testkit::ConformanceCaseKind | variant | ProjectionStrict | — | Strict projection validation cases. |
-| scim_rs::v2::testkit::ConformanceCaseKind | variant | SchemaValidate | — | Schema validation cases. |
-| scim_rs::v2::testkit::ConformanceCaseKind | variant | BulkPlan | — | Bulk request planning cases. |
-| scim_rs::v2::testkit::ConformanceCaseKind | variant | BulkResponse | — | Bulk response planning cases. |
-| scim_rs::v2::testkit::ConformanceCaseKind | variant | VendorNormalize | — | Vendor compatibility normalization cases. |
-| scim_rs::v2::testkit::ConformanceCaseKind | variant | TolerantQuery | — | Tolerant query ingestion cases. |
+| scimera::v2::testkit::ConformanceCase | field | name | String | Human-readable case name. |
+| scimera::v2::testkit::ConformanceCase | field | kind | ConformanceCaseKind | Finite case operation kind. |
+| scimera::v2::testkit::ConformanceCase | field | pending | bool | Marks known future conformance targets that the runner should report and skip. |
+| scimera::v2::testkit::ConformanceCase | field | input | serde_json::Value | Case-specific input payload. |
+| scimera::v2::testkit::ConformanceCase | field | expect | serde_json::Value | Case-specific expectation payload. |
+| scimera::v2::testkit::ConformanceCaseKind | variant | FilterParse | — | Filter parser cases. |
+| scimera::v2::testkit::ConformanceCaseKind | variant | FilterEvaluate | — | Filter evaluation cases. |
+| scimera::v2::testkit::ConformanceCaseKind | variant | PatchApply | — | PATCH application cases. |
+| scimera::v2::testkit::ConformanceCaseKind | variant | PatchPathParse | — | PATCH path parser cases. |
+| scimera::v2::testkit::ConformanceCaseKind | variant | ProjectionStrict | — | Strict projection validation cases. |
+| scimera::v2::testkit::ConformanceCaseKind | variant | SchemaValidate | — | Schema validation cases. |
+| scimera::v2::testkit::ConformanceCaseKind | variant | BulkPlan | — | Bulk request planning cases. |
+| scimera::v2::testkit::ConformanceCaseKind | variant | BulkResponse | — | Bulk response planning cases. |
+| scimera::v2::testkit::ConformanceCaseKind | variant | VendorNormalize | — | Vendor compatibility normalization cases. |
+| scimera::v2::testkit::ConformanceCaseKind | variant | TolerantQuery | — | Tolerant query ingestion cases. |
 
 ## Constructors and associated functions
 

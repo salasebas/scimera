@@ -1,4 +1,4 @@
-use scim_rs::v2::{
+use scimera::v2::{
     BulkRequest, ErrorResponse, Filter, Group, PatchPath, PatchRequest, Projection, ScimError,
     ScimLimits, ScimPath, ScimStatus, ScimType, User, ENTERPRISE_USER_SCHEMA, PATCH_OP_SCHEMA,
 };
@@ -144,7 +144,7 @@ fn patch_request_json_boundary_validates_patch_schema() -> Result<(), Box<dyn st
 #[test]
 fn error_protocol_helpers_are_available_from_public_facade(
 ) -> Result<(), Box<dyn std::error::Error>> {
-    use scim_rs::v2::error::ProtocolError;
+    use scimera::v2::error::ProtocolError;
 
     assert_eq!(ScimStatus::try_from_u16(400)?, ScimStatus::BAD_REQUEST);
 

@@ -1,0 +1,30 @@
+[package]
+name = "scim-rs"
+version = "0.2.0"
+edition = "2021"
+rust-version = "1.88"
+license = "MIT"
+description = "Compatibility facade for the scimera SCIM 2.0 protocol engine."
+repository = "https://github.com/salasebas/scimera"
+homepage = "https://github.com/salasebas/scimera"
+documentation = "https://docs.rs/scim-rs"
+readme = "README.md"
+keywords = ["scim", "identity", "provisioning", "iam"]
+categories = ["authentication", "web-programming", "data-structures"]
+include = ["/Cargo.toml", "/README.md", "/src/**", "/tests/**"]
+
+[lib]
+name = "scim_rs"
+
+[features]
+default = ["serde", "scimera/default"]
+serde = []
+http = ["scimera/http"]
+testkit = ["scimera/testkit"]
+json-schema = ["scimera/json-schema"]
+
+[dependencies]
+scimera = { version = "0.1.0", path = "../..", default-features = false }
+
+[lints]
+workspace = true

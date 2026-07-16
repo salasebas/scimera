@@ -1,7 +1,7 @@
 mod patch_support;
 
 use patch_support::registry_with_license_extension;
-use scim_rs::v2::{
+use scimera::v2::{
     error::PatchError, user::Email, Group, PatchApplier, PatchRequest, SchemaRegistry, ScimError,
     ScimType, User,
 };

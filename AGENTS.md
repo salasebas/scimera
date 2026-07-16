@@ -1,4 +1,4 @@
-# scim-rs Agent Guide
+# scimera Agent Guide
 
 This is a Rust workspace for SCIM 2.0 types and helpers. Keep this file short
 and operational: it should tell agents how to work in the repo, not restate the
@@ -6,10 +6,11 @@ README.
 
 ## Repo Shape
 
-- `src/` contains the current implementation crate, published as `scim-rs`.
+- `src/` contains the current implementation crate, published as `scimera`.
+- `crates/` contains the publishable compatibility facade, which reexports the
+  root implementation and forwards its features.
 - `tests/` contains integration tests for public API behavior.
-- The workspace currently has one package, but keep commands workspace-aware so
-  future crates can be added without changing the workflow.
+- The workspace contains these two packages; full gates must cover both.
 - The workspace forbids unsafe code.
 
 ## Working Rules
@@ -33,41 +34,23 @@ README.
 
 ## Checks
 
-Run the narrowest checks that cover the touched code plus plausible side
-effects:
+Run focused checks while iterating, then use the workspace gate before handing
+off changes:
 
 ```bash
 cargo fmt --all --check
-cargo clippy -p scim-rs --all-targets --all-features -- -D warnings
-cargo nextest run -p scim-rs
-cargo test -p scim-rs --doc
-```
-
-Use workspace-wide checks when touching shared configuration, workspace
-features, release metadata, or multiple crates:
-
-```bash
 cargo clippy --workspace --all-targets --all-features -- -D warnings
-cargo nextest run --workspace
+cargo check --workspace --no-default-features
+cargo check --workspace --all-features
+cargo nextest run --workspace --all-features
+cargo test --workspace --doc --all-features
+cargo test -p scimera --examples --all-features
+cargo doc --workspace --all-features --no-deps
 ```
 
-For feature boundaries, also check:
-
-```bash
-cargo check -p scim-rs --no-default-features
-```
-
-For PR/release gates that should match CI optional-feature coverage, also run:
-
-```bash
-cargo test --all-features
-cargo test --examples --all-features
-cargo doc --all-features --no-deps
-```
-
-For standards, parser, or protocol plans, run the all-features tests even when
-the narrow package checks pass, because feature-gated conformance cases should
-not be skipped locally. Also run:
+For standards, parser, or protocol plans, run the full workspace gate above
+because feature-gated conformance cases should not be skipped locally. Also
+run:
 
 ```bash
 python3 -m unittest discover -s scripts/tests -p 'test_*.py'
@@ -75,8 +58,9 @@ python3 scripts/check_rfc_traceability.py
 ```
 
 If `cargo-nextest` is not installed, install it with
-`cargo install --locked cargo-nextest`, or use `cargo test` as a fallback and
-say so in the final note.
+`cargo install --locked cargo-nextest`, or use
+`cargo test --workspace --all-features` as a fallback and say so in the final
+note.
 
 ## Rust Style
 

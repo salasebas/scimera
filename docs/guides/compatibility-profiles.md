@@ -8,10 +8,10 @@ Compatibility normalization is opt-in through `ScimConfig` and
 `CompatibilityProfile`. JSON helpers are explicit message and resource
 boundaries. This keeps provider shaping separate from strict SCIM validation.
 Exact symbols are documented in rustdoc on
-[docs.rs](https://docs.rs/scim-rs).
+[docs.rs](https://docs.rs/scimera).
 
 ```rust
-use scim_rs::v2::{CompatibilityProfile, ScimConfig};
+use scimera::v2::{CompatibilityProfile, ScimConfig};
 
 let config = ScimConfig::new()
     .profile(CompatibilityProfile::MicrosoftEntra);

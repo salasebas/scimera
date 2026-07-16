@@ -1,13 +1,13 @@
 use std::error::Error as _;
 
 #[cfg(feature = "http")]
-use scim_rs::v2::error::HttpError;
-use scim_rs::v2::error::{
+use scimera::v2::error::HttpError;
+use scimera::v2::error::{
     BulkError, FilterError, InternalError, JsonError, MutabilityError, OperationContext,
     PatchError, PathError, ProtocolError, ResourceError, SchemaError, SearchError, SensitiveError,
     ServiceError, UniquenessScope,
 };
-use scim_rs::v2::{ErrorResponse, ScimError, ScimStatus, ScimType, ERROR_SCHEMA};
+use scimera::v2::{ErrorResponse, ScimError, ScimStatus, ScimType, ERROR_SCHEMA};
 use serde_json::json;
 
 #[test]

@@ -1,7 +1,7 @@
 //! Framework-agnostic SCIM 2.0 protocol engine for Rust.
 //!
 //! ```
-//! use scim_rs::v2::{ResourceKind, CORE_USER_SCHEMA};
+//! use scimera::v2::{ResourceKind, CORE_USER_SCHEMA};
 //!
 //! assert_eq!(ResourceKind::User.schema_urn(), CORE_USER_SCHEMA);
 //! assert_eq!(ResourceKind::Group.endpoint(), "/Groups");

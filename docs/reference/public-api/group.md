@@ -16,20 +16,20 @@ Domain key: `group`. See the [global index](README.md) for scope and regeneratio
 
 | Public path | Kind | Feature | Summary |
 |---|---|---|---|
-| scim_rs::v2::group | module | core | SCIM Group resource. |
-| scim_rs::v2::group::builder | module | core | Group builder. |
-| scim_rs::v2::group::builder::GroupBuilder | struct | core | Builder for [`Group`]. |
-| scim_rs::v2::group::group | module | core | SCIM Group resource. |
-| scim_rs::v2::group::group::Group | struct | core | SCIM 2.0 Group resource. |
-| scim_rs::v2::group::member | module | core | SCIM Group member complex attribute. |
-| scim_rs::v2::group::member::Member | struct | core | Member reference in a Group resource. |
-| scim_rs::v2::group::validation | module | core | Group validation helpers. |
-| scim_rs::v2::group::validation::validate_group | function | core | Performs lightweight Group validation. |
+| scimera::v2::group | module | core | SCIM Group resource. |
+| scimera::v2::group::builder | module | core | Group builder. |
+| scimera::v2::group::builder::GroupBuilder | struct | core | Builder for [`Group`]. |
+| scimera::v2::group::group | module | core | SCIM Group resource. |
+| scimera::v2::group::group::Group | struct | core | SCIM 2.0 Group resource. |
+| scimera::v2::group::member | module | core | SCIM Group member complex attribute. |
+| scimera::v2::group::member::Member | struct | core | Member reference in a Group resource. |
+| scimera::v2::group::validation | module | core | Group validation helpers. |
+| scimera::v2::group::validation::validate_group | function | core | Performs lightweight Group validation. |
 
 ## Public definitions and types
 
 <details>
-<summary><code>scim_rs::v2::group</code> — module</summary>
+<summary><code>scimera::v2::group</code> — module</summary>
 
 - Summary: SCIM Group resource.
 - Source: `src/v2/group/mod.rs:1`
@@ -42,7 +42,7 @@ pub mod group
 </details>
 
 <details>
-<summary><code>scim_rs::v2::group::builder</code> — module</summary>
+<summary><code>scimera::v2::group::builder</code> — module</summary>
 
 - Summary: Group builder.
 - Source: `src/v2/group/builder.rs:1`
@@ -55,7 +55,7 @@ pub mod builder
 </details>
 
 <details>
-<summary><code>scim_rs::v2::group::builder::GroupBuilder</code> — struct</summary>
+<summary><code>scimera::v2::group::builder::GroupBuilder</code> — struct</summary>
 
 - Summary: Builder for [`Group`].
 - Source: `src/v2/group/builder.rs:7`
@@ -70,7 +70,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Default`, `
 </details>
 
 <details>
-<summary><code>scim_rs::v2::group::group</code> — module</summary>
+<summary><code>scimera::v2::group::group</code> — module</summary>
 
 - Summary: SCIM Group resource.
 - Source: `src/v2/group/group.rs:1`
@@ -83,7 +83,7 @@ pub mod group
 </details>
 
 <details>
-<summary><code>scim_rs::v2::group::group::Group</code> — struct</summary>
+<summary><code>scimera::v2::group::group::Group</code> — struct</summary>
 
 - Summary: SCIM 2.0 Group resource.
 - Source: `src/v2/group/group.rs:13`
@@ -98,7 +98,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scim_rs::v2::group::member</code> — module</summary>
+<summary><code>scimera::v2::group::member</code> — module</summary>
 
 - Summary: SCIM Group member complex attribute.
 - Source: `src/v2/group/member.rs:1`
@@ -111,7 +111,7 @@ pub mod member
 </details>
 
 <details>
-<summary><code>scim_rs::v2::group::member::Member</code> — struct</summary>
+<summary><code>scimera::v2::group::member::Member</code> — struct</summary>
 
 - Summary: Member reference in a Group resource.
 - Source: `src/v2/group/member.rs:8`
@@ -126,7 +126,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scim_rs::v2::group::validation</code> — module</summary>
+<summary><code>scimera::v2::group::validation</code> — module</summary>
 
 - Summary: Group validation helpers.
 - Source: `src/v2/group/validation.rs:1`
@@ -139,7 +139,7 @@ pub mod validation
 </details>
 
 <details>
-<summary><code>scim_rs::v2::group::validation::validate_group</code> — function</summary>
+<summary><code>scimera::v2::group::validation::validate_group</code> — function</summary>
 
 - Summary: Performs lightweight Group validation.
 - Source: `src/v2/group/validation.rs:6`
@@ -155,57 +155,57 @@ pub fn validate_group(group: &crate::v2::Group, require_display_name: bool) -> R
 
 | Owner | Kind | Name | Type or payload | Role |
 |---|---|---|---|---|
-| scim_rs::v2::group::group::Group | field | schemas | Vec<String> | Schema URNs active on this resource. |
-| scim_rs::v2::group::group::Group | field | id | Option<crate::v2::ScimId> | Server-assigned identifier. |
-| scim_rs::v2::group::group::Group | field | external_id | Option<crate::v2::ExternalId> | Client-assigned external id. |
-| scim_rs::v2::group::group::Group | field | display_name | Option<String> | Group display name. |
-| scim_rs::v2::group::group::Group | field | members | Vec<crate::v2::group::Member> | Members. |
-| scim_rs::v2::group::group::Group | field | meta | Option<crate::v2::Meta> | Resource metadata. |
-| scim_rs::v2::group::group::Group | field | extensions | indexmap::IndexMap<String, serde_json::Value> | Extension containers and unknown top-level fields. |
-| scim_rs::v2::group::member::Member | field | value | Option<crate::v2::ScimId> | Member resource id. |
-| scim_rs::v2::group::member::Member | field | ref_ | Option<String> | Member reference URI. |
-| scim_rs::v2::group::member::Member | field | display | Option<String> | Display value. |
-| scim_rs::v2::group::member::Member | field | type_ | Option<String> | Member type. |
+| scimera::v2::group::group::Group | field | schemas | Vec<String> | Schema URNs active on this resource. |
+| scimera::v2::group::group::Group | field | id | Option<crate::v2::ScimId> | Server-assigned identifier. |
+| scimera::v2::group::group::Group | field | external_id | Option<crate::v2::ExternalId> | Client-assigned external id. |
+| scimera::v2::group::group::Group | field | display_name | Option<String> | Group display name. |
+| scimera::v2::group::group::Group | field | members | Vec<crate::v2::group::Member> | Members. |
+| scimera::v2::group::group::Group | field | meta | Option<crate::v2::Meta> | Resource metadata. |
+| scimera::v2::group::group::Group | field | extensions | indexmap::IndexMap<String, serde_json::Value> | Extension containers and unknown top-level fields. |
+| scimera::v2::group::member::Member | field | value | Option<crate::v2::ScimId> | Member resource id. |
+| scimera::v2::group::member::Member | field | ref_ | Option<String> | Member reference URI. |
+| scimera::v2::group::member::Member | field | display | Option<String> | Display value. |
+| scimera::v2::group::member::Member | field | type_ | Option<String> | Member type. |
 
 ## Constructors and associated functions
 
 | Owner | Kind | Name | Parameters | Returns | Role |
 |---|---|---|---|---|---|
-| scim_rs::v2::group::group::Group | associated function | builder | — | GroupBuilder | Starts a Group builder. |
-| scim_rs::v2::group::group::Group | associated function | from_json_slice | input: &[u8] | Result<Self, crate::v2::ScimError> | Parses a Group from JSON bytes without running schema validation. |
-| scim_rs::v2::group::group::Group | associated function | from_json_str | input: &str | Result<Self, crate::v2::ScimError> | Parses a Group from a JSON string without running schema validation. |
-| scim_rs::v2::group::group::Group | associated function | from_json_value | value: serde_json::Value | Result<Self, crate::v2::ScimError> | Parses a Group from a JSON value without running schema validation. |
-| scim_rs::v2::group::validation | free function | validate_group | group: &crate::v2::Group, require_display_name: bool | Result<(), crate::v2::ScimError> | Performs lightweight Group validation. |
+| scimera::v2::group::group::Group | associated function | builder | — | GroupBuilder | Starts a Group builder. |
+| scimera::v2::group::group::Group | associated function | from_json_slice | input: &[u8] | Result<Self, crate::v2::ScimError> | Parses a Group from JSON bytes without running schema validation. |
+| scimera::v2::group::group::Group | associated function | from_json_str | input: &str | Result<Self, crate::v2::ScimError> | Parses a Group from a JSON string without running schema validation. |
+| scimera::v2::group::group::Group | associated function | from_json_value | value: serde_json::Value | Result<Self, crate::v2::ScimError> | Parses a Group from a JSON value without running schema validation. |
+| scimera::v2::group::validation | free function | validate_group | group: &crate::v2::Group, require_display_name: bool | Result<(), crate::v2::ScimError> | Performs lightweight Group validation. |
 
 ## Chainable builder methods
 
 | Owner | Kind | Name | Parameters | Returns | Role |
 |---|---|---|---|---|---|
-| scim_rs::v2::group::builder::GroupBuilder | chainable builder method | display_name | self: Self, display_name: impl Into<String> | Self | Sets displayName. |
-| scim_rs::v2::group::builder::GroupBuilder | chainable builder method | external_id | self: Self, external_id: impl Into<ExternalId> | Self | Sets the external id. |
-| scim_rs::v2::group::builder::GroupBuilder | chainable builder method | id | self: Self, id: impl Into<ScimId> | Self | Sets the id. |
-| scim_rs::v2::group::builder::GroupBuilder | chainable builder method | member | self: Self, value: impl Into<ScimId> | Self | Adds a member by value. |
-| scim_rs::v2::group::builder::GroupBuilder | chainable builder method | member_attr | self: Self, member: Member | Self | Adds a member object. |
+| scimera::v2::group::builder::GroupBuilder | chainable builder method | display_name | self: Self, display_name: impl Into<String> | Self | Sets displayName. |
+| scimera::v2::group::builder::GroupBuilder | chainable builder method | external_id | self: Self, external_id: impl Into<ExternalId> | Self | Sets the external id. |
+| scimera::v2::group::builder::GroupBuilder | chainable builder method | id | self: Self, id: impl Into<ScimId> | Self | Sets the id. |
+| scimera::v2::group::builder::GroupBuilder | chainable builder method | member | self: Self, value: impl Into<ScimId> | Self | Adds a member by value. |
+| scimera::v2::group::builder::GroupBuilder | chainable builder method | member_attr | self: Self, member: Member | Self | Adds a member object. |
 
 ## Methods, trait members, and re-exports
 
 | Owner | Kind | Name | Parameters | Returns | Role |
 |---|---|---|---|---|---|
-| scim_rs::v2::group::builder::GroupBuilder | method | build | self: Self | Group | Builds the group. |
-| scim_rs::v2::group::builder::GroupBuilder | method | try_extension | self: Self, urn: impl Into<String>, value: serde_json::Value | Result<Self, ScimError> | Tries to add an arbitrary extension object. |
-| scim_rs::v2::group::group::Group | method | display_name | self: &Self | Option<&str> | Returns the displayName attribute. |
-| scim_rs::v2::group::group::Group | method | extension | self: &Self, urn: &str | Option<&serde_json::Value> | Returns an extension container by schema URN. |
-| scim_rs::v2::group::group::Group | method | external_id | self: &Self | Option<&str> | Returns the externalId attribute. |
-| scim_rs::v2::group::group::Group | method | id | self: &Self | Option<&str> | Returns the group id. |
-| scim_rs::v2::group::group::Group | method | remove_extension | self: &mut Self, urn: &str | Option<serde_json::Value> | Removes an extension container by schema URN. |
-| scim_rs::v2::group::group::Group | method | set_extension | self: &mut Self, urn: impl Into<String>, value: serde_json::Value | Result<(), ScimError> | Adds an extension container to this resource. |
-| scim_rs::v2::group::group::Group | method | to_json_string | self: &Self | Result<String, crate::v2::ScimError> | Serializes this Group to a JSON string. |
-| scim_rs::v2::group::group::Group | method | to_json_value | self: &Self | Result<serde_json::Value, crate::v2::ScimError> | Serializes this Group to a JSON value. |
+| scimera::v2::group::builder::GroupBuilder | method | build | self: Self | Group | Builds the group. |
+| scimera::v2::group::builder::GroupBuilder | method | try_extension | self: Self, urn: impl Into<String>, value: serde_json::Value | Result<Self, ScimError> | Tries to add an arbitrary extension object. |
+| scimera::v2::group::group::Group | method | display_name | self: &Self | Option<&str> | Returns the displayName attribute. |
+| scimera::v2::group::group::Group | method | extension | self: &Self, urn: &str | Option<&serde_json::Value> | Returns an extension container by schema URN. |
+| scimera::v2::group::group::Group | method | external_id | self: &Self | Option<&str> | Returns the externalId attribute. |
+| scimera::v2::group::group::Group | method | id | self: &Self | Option<&str> | Returns the group id. |
+| scimera::v2::group::group::Group | method | remove_extension | self: &mut Self, urn: &str | Option<serde_json::Value> | Removes an extension container by schema URN. |
+| scimera::v2::group::group::Group | method | set_extension | self: &mut Self, urn: impl Into<String>, value: serde_json::Value | Result<(), ScimError> | Adds an extension container to this resource. |
+| scimera::v2::group::group::Group | method | to_json_string | self: &Self | Result<String, crate::v2::ScimError> | Serializes this Group to a JSON string. |
+| scimera::v2::group::group::Group | method | to_json_value | self: &Self | Result<serde_json::Value, crate::v2::ScimError> | Serializes this Group to a JSON value. |
 
 ### Re-exports
 
 | Public path | Source item | Feature | Declared at |
 |---|---|---|---|
-| scim_rs::v2::group::Group | group::Group | core | src/v2/group/mod.rs:10 |
-| scim_rs::v2::group::GroupBuilder | builder::GroupBuilder | core | src/v2/group/mod.rs:9 |
-| scim_rs::v2::group::Member | member::Member | core | src/v2/group/mod.rs:11 |
+| scimera::v2::group::Group | group::Group | core | src/v2/group/mod.rs:10 |
+| scimera::v2::group::GroupBuilder | builder::GroupBuilder | core | src/v2/group/mod.rs:9 |
+| scimera::v2::group::Member | member::Member | core | src/v2/group/mod.rs:11 |

@@ -16,42 +16,42 @@ Domain key: `user`. See the [global index](README.md) for scope and regeneration
 
 | Public path | Kind | Feature | Summary |
 |---|---|---|---|
-| scim_rs::v2::user | module | core | SCIM User resource and complex attributes. |
-| scim_rs::v2::user::address | module | core | SCIM address complex attribute. |
-| scim_rs::v2::user::address::Address | struct | core | Postal address. |
-| scim_rs::v2::user::builder | module | core | User builder. |
-| scim_rs::v2::user::builder::UserBuilder | struct | core | Builder for [`User`]. |
-| scim_rs::v2::user::email | module | core | SCIM email complex attribute. |
-| scim_rs::v2::user::email::Email | struct | core | Email address value. |
-| scim_rs::v2::user::entitlement | module | core | SCIM entitlement complex attribute. |
-| scim_rs::v2::user::entitlement::Entitlement | struct | core | User entitlement. |
-| scim_rs::v2::user::im | module | core | SCIM instant messaging complex attribute. |
-| scim_rs::v2::user::im::Im | struct | core | Instant messaging handle. |
-| scim_rs::v2::user::name | module | core | SCIM User name complex attribute. |
-| scim_rs::v2::user::name::Name | struct | core | Structured user name. |
-| scim_rs::v2::user::phone_number | module | core | SCIM phone number complex attribute. |
-| scim_rs::v2::user::phone_number::PhoneNumber | struct | core | Phone number value. |
-| scim_rs::v2::user::photo | module | core | SCIM photo complex attribute. |
-| scim_rs::v2::user::photo::Photo | struct | core | Photo reference. |
-| scim_rs::v2::user::role | module | core | SCIM role complex attribute. |
-| scim_rs::v2::user::role::Role | struct | core | User role. |
-| scim_rs::v2::user::user | module | core | SCIM User resource. |
-| scim_rs::v2::user::user::GroupMembership | struct | core | User group membership reference returned on User resources. |
-| scim_rs::v2::user::user::User | struct | core | SCIM 2.0 User resource. |
-| scim_rs::v2::user::validation | module | core | User validation helpers. |
-| scim_rs::v2::user::validation::canonical_email_identity | function | core | Returns the canonical lowercased email identity for a User. |
-| scim_rs::v2::user::validation::is_usable_email_address | function | core | Returns true when a string is usable as a simple email address. |
-| scim_rs::v2::user::validation::validate_email_identity | function | core | Validates that a User can be provisioned by email identity. |
-| scim_rs::v2::user::validation::validate_email_values | function | core | Validates all supplied `emails` values for email-style provisioning. |
-| scim_rs::v2::user::validation::validate_primary_count | function | core | Validates that at most one item in a multi-valued attribute is primary. |
-| scim_rs::v2::user::validation::validate_user | function | core | Performs lightweight User validation. |
-| scim_rs::v2::user::x509_certificate | module | core | SCIM X.509 certificate complex attribute. |
-| scim_rs::v2::user::x509_certificate::X509Certificate | struct | core | X.509 certificate value. |
+| scimera::v2::user | module | core | SCIM User resource and complex attributes. |
+| scimera::v2::user::address | module | core | SCIM address complex attribute. |
+| scimera::v2::user::address::Address | struct | core | Postal address. |
+| scimera::v2::user::builder | module | core | User builder. |
+| scimera::v2::user::builder::UserBuilder | struct | core | Builder for [`User`]. |
+| scimera::v2::user::email | module | core | SCIM email complex attribute. |
+| scimera::v2::user::email::Email | struct | core | Email address value. |
+| scimera::v2::user::entitlement | module | core | SCIM entitlement complex attribute. |
+| scimera::v2::user::entitlement::Entitlement | struct | core | User entitlement. |
+| scimera::v2::user::im | module | core | SCIM instant messaging complex attribute. |
+| scimera::v2::user::im::Im | struct | core | Instant messaging handle. |
+| scimera::v2::user::name | module | core | SCIM User name complex attribute. |
+| scimera::v2::user::name::Name | struct | core | Structured user name. |
+| scimera::v2::user::phone_number | module | core | SCIM phone number complex attribute. |
+| scimera::v2::user::phone_number::PhoneNumber | struct | core | Phone number value. |
+| scimera::v2::user::photo | module | core | SCIM photo complex attribute. |
+| scimera::v2::user::photo::Photo | struct | core | Photo reference. |
+| scimera::v2::user::role | module | core | SCIM role complex attribute. |
+| scimera::v2::user::role::Role | struct | core | User role. |
+| scimera::v2::user::user | module | core | SCIM User resource. |
+| scimera::v2::user::user::GroupMembership | struct | core | User group membership reference returned on User resources. |
+| scimera::v2::user::user::User | struct | core | SCIM 2.0 User resource. |
+| scimera::v2::user::validation | module | core | User validation helpers. |
+| scimera::v2::user::validation::canonical_email_identity | function | core | Returns the canonical lowercased email identity for a User. |
+| scimera::v2::user::validation::is_usable_email_address | function | core | Returns true when a string is usable as a simple email address. |
+| scimera::v2::user::validation::validate_email_identity | function | core | Validates that a User can be provisioned by email identity. |
+| scimera::v2::user::validation::validate_email_values | function | core | Validates all supplied `emails` values for email-style provisioning. |
+| scimera::v2::user::validation::validate_primary_count | function | core | Validates that at most one item in a multi-valued attribute is primary. |
+| scimera::v2::user::validation::validate_user | function | core | Performs lightweight User validation. |
+| scimera::v2::user::x509_certificate | module | core | SCIM X.509 certificate complex attribute. |
+| scimera::v2::user::x509_certificate::X509Certificate | struct | core | X.509 certificate value. |
 
 ## Public definitions and types
 
 <details>
-<summary><code>scim_rs::v2::user</code> — module</summary>
+<summary><code>scimera::v2::user</code> — module</summary>
 
 - Summary: SCIM User resource and complex attributes.
 - Source: `src/v2/user/mod.rs:1`
@@ -64,7 +64,7 @@ pub mod user
 </details>
 
 <details>
-<summary><code>scim_rs::v2::user::address</code> — module</summary>
+<summary><code>scimera::v2::user::address</code> — module</summary>
 
 - Summary: SCIM address complex attribute.
 - Source: `src/v2/user/address.rs:1`
@@ -77,7 +77,7 @@ pub mod address
 </details>
 
 <details>
-<summary><code>scim_rs::v2::user::address::Address</code> — struct</summary>
+<summary><code>scimera::v2::user::address::Address</code> — struct</summary>
 
 - Summary: Postal address.
 - Source: `src/v2/user/address.rs:6`
@@ -92,7 +92,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scim_rs::v2::user::builder</code> — module</summary>
+<summary><code>scimera::v2::user::builder</code> — module</summary>
 
 - Summary: User builder.
 - Source: `src/v2/user/builder.rs:1`
@@ -105,7 +105,7 @@ pub mod builder
 </details>
 
 <details>
-<summary><code>scim_rs::v2::user::builder::UserBuilder</code> — struct</summary>
+<summary><code>scimera::v2::user::builder::UserBuilder</code> — struct</summary>
 
 - Summary: Builder for [`User`].
 - Source: `src/v2/user/builder.rs:11`
@@ -120,7 +120,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Default`, `
 </details>
 
 <details>
-<summary><code>scim_rs::v2::user::email</code> — module</summary>
+<summary><code>scimera::v2::user::email</code> — module</summary>
 
 - Summary: SCIM email complex attribute.
 - Source: `src/v2/user/email.rs:1`
@@ -133,7 +133,7 @@ pub mod email
 </details>
 
 <details>
-<summary><code>scim_rs::v2::user::email::Email</code> — struct</summary>
+<summary><code>scimera::v2::user::email::Email</code> — struct</summary>
 
 - Summary: Email address value.
 - Source: `src/v2/user/email.rs:6`
@@ -148,7 +148,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scim_rs::v2::user::entitlement</code> — module</summary>
+<summary><code>scimera::v2::user::entitlement</code> — module</summary>
 
 - Summary: SCIM entitlement complex attribute.
 - Source: `src/v2/user/entitlement.rs:1`
@@ -161,7 +161,7 @@ pub mod entitlement
 </details>
 
 <details>
-<summary><code>scim_rs::v2::user::entitlement::Entitlement</code> — struct</summary>
+<summary><code>scimera::v2::user::entitlement::Entitlement</code> — struct</summary>
 
 - Summary: User entitlement.
 - Source: `src/v2/user/entitlement.rs:6`
@@ -176,7 +176,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scim_rs::v2::user::im</code> — module</summary>
+<summary><code>scimera::v2::user::im</code> — module</summary>
 
 - Summary: SCIM instant messaging complex attribute.
 - Source: `src/v2/user/im.rs:1`
@@ -189,7 +189,7 @@ pub mod im
 </details>
 
 <details>
-<summary><code>scim_rs::v2::user::im::Im</code> — struct</summary>
+<summary><code>scimera::v2::user::im::Im</code> — struct</summary>
 
 - Summary: Instant messaging handle.
 - Source: `src/v2/user/im.rs:6`
@@ -204,7 +204,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scim_rs::v2::user::name</code> — module</summary>
+<summary><code>scimera::v2::user::name</code> — module</summary>
 
 - Summary: SCIM User name complex attribute.
 - Source: `src/v2/user/name.rs:1`
@@ -217,7 +217,7 @@ pub mod name
 </details>
 
 <details>
-<summary><code>scim_rs::v2::user::name::Name</code> — struct</summary>
+<summary><code>scimera::v2::user::name::Name</code> — struct</summary>
 
 - Summary: Structured user name.
 - Source: `src/v2/user/name.rs:6`
@@ -232,7 +232,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scim_rs::v2::user::phone_number</code> — module</summary>
+<summary><code>scimera::v2::user::phone_number</code> — module</summary>
 
 - Summary: SCIM phone number complex attribute.
 - Source: `src/v2/user/phone_number.rs:1`
@@ -245,7 +245,7 @@ pub mod phone_number
 </details>
 
 <details>
-<summary><code>scim_rs::v2::user::phone_number::PhoneNumber</code> — struct</summary>
+<summary><code>scimera::v2::user::phone_number::PhoneNumber</code> — struct</summary>
 
 - Summary: Phone number value.
 - Source: `src/v2/user/phone_number.rs:6`
@@ -260,7 +260,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scim_rs::v2::user::photo</code> — module</summary>
+<summary><code>scimera::v2::user::photo</code> — module</summary>
 
 - Summary: SCIM photo complex attribute.
 - Source: `src/v2/user/photo.rs:1`
@@ -273,7 +273,7 @@ pub mod photo
 </details>
 
 <details>
-<summary><code>scim_rs::v2::user::photo::Photo</code> — struct</summary>
+<summary><code>scimera::v2::user::photo::Photo</code> — struct</summary>
 
 - Summary: Photo reference.
 - Source: `src/v2/user/photo.rs:6`
@@ -288,7 +288,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scim_rs::v2::user::role</code> — module</summary>
+<summary><code>scimera::v2::user::role</code> — module</summary>
 
 - Summary: SCIM role complex attribute.
 - Source: `src/v2/user/role.rs:1`
@@ -301,7 +301,7 @@ pub mod role
 </details>
 
 <details>
-<summary><code>scim_rs::v2::user::role::Role</code> — struct</summary>
+<summary><code>scimera::v2::user::role::Role</code> — struct</summary>
 
 - Summary: User role.
 - Source: `src/v2/user/role.rs:6`
@@ -316,7 +316,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scim_rs::v2::user::user</code> — module</summary>
+<summary><code>scimera::v2::user::user</code> — module</summary>
 
 - Summary: SCIM User resource.
 - Source: `src/v2/user/user.rs:1`
@@ -329,7 +329,7 @@ pub mod user
 </details>
 
 <details>
-<summary><code>scim_rs::v2::user::user::GroupMembership</code> — struct</summary>
+<summary><code>scimera::v2::user::user::GroupMembership</code> — struct</summary>
 
 - Summary: User group membership reference returned on User resources.
 - Source: `src/v2/user/user.rs:18`
@@ -344,7 +344,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scim_rs::v2::user::user::User</code> — struct</summary>
+<summary><code>scimera::v2::user::user::User</code> — struct</summary>
 
 - Summary: SCIM 2.0 User resource.
 - Source: `src/v2/user/user.rs:36`
@@ -359,7 +359,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scim_rs::v2::user::validation</code> — module</summary>
+<summary><code>scimera::v2::user::validation</code> — module</summary>
 
 - Summary: User validation helpers.
 - Source: `src/v2/user/validation.rs:1`
@@ -372,7 +372,7 @@ pub mod validation
 </details>
 
 <details>
-<summary><code>scim_rs::v2::user::validation::canonical_email_identity</code> — function</summary>
+<summary><code>scimera::v2::user::validation::canonical_email_identity</code> — function</summary>
 
 - Summary: Returns the canonical lowercased email identity for a User.
 - Source: `src/v2/user/validation.rs:130`
@@ -385,7 +385,7 @@ pub fn canonical_email_identity(user: &crate::v2::User) -> Result<String, crate:
 </details>
 
 <details>
-<summary><code>scim_rs::v2::user::validation::is_usable_email_address</code> — function</summary>
+<summary><code>scimera::v2::user::validation::is_usable_email_address</code> — function</summary>
 
 - Summary: Returns true when a string is usable as a simple email address.
 - Source: `src/v2/user/validation.rs:91`
@@ -398,7 +398,7 @@ pub fn is_usable_email_address(value: &str) -> bool
 </details>
 
 <details>
-<summary><code>scim_rs::v2::user::validation::validate_email_identity</code> — function</summary>
+<summary><code>scimera::v2::user::validation::validate_email_identity</code> — function</summary>
 
 - Summary: Validates that a User can be provisioned by email identity.
 - Source: `src/v2/user/validation.rs:162`
@@ -411,7 +411,7 @@ pub fn validate_email_identity(user: &crate::v2::User) -> Result<(), crate::v2::
 </details>
 
 <details>
-<summary><code>scim_rs::v2::user::validation::validate_email_values</code> — function</summary>
+<summary><code>scimera::v2::user::validation::validate_email_values</code> — function</summary>
 
 - Summary: Validates all supplied `emails` values for email-style provisioning.
 - Source: `src/v2/user/validation.rs:108`
@@ -424,7 +424,7 @@ pub fn validate_email_values(user: &crate::v2::User) -> Result<(), crate::v2::Sc
 </details>
 
 <details>
-<summary><code>scim_rs::v2::user::validation::validate_primary_count</code> — function</summary>
+<summary><code>scimera::v2::user::validation::validate_primary_count</code> — function</summary>
 
 - Summary: Validates that at most one item in a multi-valued attribute is primary.
 - Source: `src/v2/user/validation.rs:10`
@@ -437,7 +437,7 @@ pub fn validate_primary_count<'a, T, impl IntoIterator<Item = &'a T>: IntoIterat
 </details>
 
 <details>
-<summary><code>scim_rs::v2::user::validation::validate_user</code> — function</summary>
+<summary><code>scimera::v2::user::validation::validate_user</code> — function</summary>
 
 - Summary: Performs lightweight User validation.
 - Source: `src/v2/user/validation.rs:33`
@@ -450,7 +450,7 @@ pub fn validate_user(user: &crate::v2::User, require_user_name: bool) -> Result<
 </details>
 
 <details>
-<summary><code>scim_rs::v2::user::x509_certificate</code> — module</summary>
+<summary><code>scimera::v2::user::x509_certificate</code> — module</summary>
 
 - Summary: SCIM X.509 certificate complex attribute.
 - Source: `src/v2/user/x509_certificate.rs:1`
@@ -463,7 +463,7 @@ pub mod x509_certificate
 </details>
 
 <details>
-<summary><code>scim_rs::v2::user::x509_certificate::X509Certificate</code> — struct</summary>
+<summary><code>scimera::v2::user::x509_certificate::X509Certificate</code> — struct</summary>
 
 - Summary: X.509 certificate value.
 - Source: `src/v2/user/x509_certificate.rs:6`
@@ -481,146 +481,146 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 
 | Owner | Kind | Name | Type or payload | Role |
 |---|---|---|---|---|
-| scim_rs::v2::user::address::Address | field | formatted | Option<String> | Formatted address. |
-| scim_rs::v2::user::address::Address | field | street_address | Option<String> | Street address. |
-| scim_rs::v2::user::address::Address | field | locality | Option<String> | Locality. |
-| scim_rs::v2::user::address::Address | field | region | Option<String> | Region. |
-| scim_rs::v2::user::address::Address | field | postal_code | Option<String> | Postal code. |
-| scim_rs::v2::user::address::Address | field | country | Option<String> | Country. |
-| scim_rs::v2::user::address::Address | field | type_ | Option<String> | Address type. |
-| scim_rs::v2::user::address::Address | field | primary | Option<bool> | Whether this is primary. |
-| scim_rs::v2::user::email::Email | field | value | Option<String> | Email value. |
-| scim_rs::v2::user::email::Email | field | display | Option<String> | Display value. |
-| scim_rs::v2::user::email::Email | field | type_ | Option<String> | Email type. |
-| scim_rs::v2::user::email::Email | field | primary | Option<bool> | Whether this is primary. |
-| scim_rs::v2::user::entitlement::Entitlement | field | value | Option<String> | Entitlement value. |
-| scim_rs::v2::user::entitlement::Entitlement | field | display | Option<String> | Display value. |
-| scim_rs::v2::user::entitlement::Entitlement | field | type_ | Option<String> | Entitlement type. |
-| scim_rs::v2::user::entitlement::Entitlement | field | primary | Option<bool> | Whether this is primary. |
-| scim_rs::v2::user::im::Im | field | value | Option<String> | Handle value. |
-| scim_rs::v2::user::im::Im | field | display | Option<String> | Display value. |
-| scim_rs::v2::user::im::Im | field | type_ | Option<String> | IM type. |
-| scim_rs::v2::user::im::Im | field | primary | Option<bool> | Whether this is primary. |
-| scim_rs::v2::user::name::Name | field | formatted | Option<String> | Formatted full name. |
-| scim_rs::v2::user::name::Name | field | family_name | Option<String> | Family name. |
-| scim_rs::v2::user::name::Name | field | given_name | Option<String> | Given name. |
-| scim_rs::v2::user::name::Name | field | middle_name | Option<String> | Middle name. |
-| scim_rs::v2::user::name::Name | field | honorific_prefix | Option<String> | Honorific prefix. |
-| scim_rs::v2::user::name::Name | field | honorific_suffix | Option<String> | Honorific suffix. |
-| scim_rs::v2::user::phone_number::PhoneNumber | field | value | Option<String> | Phone number value. |
-| scim_rs::v2::user::phone_number::PhoneNumber | field | display | Option<String> | Display value. |
-| scim_rs::v2::user::phone_number::PhoneNumber | field | type_ | Option<String> | Phone number type. |
-| scim_rs::v2::user::phone_number::PhoneNumber | field | primary | Option<bool> | Whether this is primary. |
-| scim_rs::v2::user::photo::Photo | field | value | Option<String> | Photo URI. |
-| scim_rs::v2::user::photo::Photo | field | display | Option<String> | Display value. |
-| scim_rs::v2::user::photo::Photo | field | type_ | Option<String> | Photo type. |
-| scim_rs::v2::user::photo::Photo | field | primary | Option<bool> | Whether this is primary. |
-| scim_rs::v2::user::role::Role | field | value | Option<String> | Role value. |
-| scim_rs::v2::user::role::Role | field | display | Option<String> | Display value. |
-| scim_rs::v2::user::role::Role | field | type_ | Option<String> | Role type. |
-| scim_rs::v2::user::role::Role | field | primary | Option<bool> | Whether this is primary. |
-| scim_rs::v2::user::user::GroupMembership | field | value | Option<crate::v2::ScimId> | Group identifier. |
-| scim_rs::v2::user::user::GroupMembership | field | ref_ | Option<String> | Reference URI. |
-| scim_rs::v2::user::user::GroupMembership | field | display | Option<String> | Display value. |
-| scim_rs::v2::user::user::GroupMembership | field | type_ | Option<String> | Membership type. |
-| scim_rs::v2::user::user::User | field | schemas | Vec<String> | Schema URNs active on this resource. |
-| scim_rs::v2::user::user::User | field | id | Option<crate::v2::ScimId> | Server-assigned identifier. |
-| scim_rs::v2::user::user::User | field | external_id | Option<crate::v2::ExternalId> | Client-assigned external id. |
-| scim_rs::v2::user::user::User | field | user_name | Option<String> | User name. |
-| scim_rs::v2::user::user::User | field | name | Option<crate::v2::user::Name> | Structured name. |
-| scim_rs::v2::user::user::User | field | display_name | Option<String> | Display name. |
-| scim_rs::v2::user::user::User | field | nick_name | Option<String> | Nickname. |
-| scim_rs::v2::user::user::User | field | profile_url | Option<String> | Profile URL. |
-| scim_rs::v2::user::user::User | field | title | Option<String> | Title. |
-| scim_rs::v2::user::user::User | field | user_type | Option<String> | User type. |
-| scim_rs::v2::user::user::User | field | preferred_language | Option<String> | Preferred language. |
-| scim_rs::v2::user::user::User | field | locale | Option<String> | Locale. |
-| scim_rs::v2::user::user::User | field | timezone | Option<String> | Timezone. |
-| scim_rs::v2::user::user::User | field | active | Option<bool> | Active flag. |
-| scim_rs::v2::user::user::User | field | password | Option<String> | Write-only password accepted on input and omitted from serialized responses. |
-| scim_rs::v2::user::user::User | field | emails | Vec<crate::v2::user::Email> | Email addresses. |
-| scim_rs::v2::user::user::User | field | phone_numbers | Vec<crate::v2::user::PhoneNumber> | Phone numbers. |
-| scim_rs::v2::user::user::User | field | ims | Vec<crate::v2::user::Im> | Instant messaging handles. |
-| scim_rs::v2::user::user::User | field | photos | Vec<crate::v2::user::Photo> | Photos. |
-| scim_rs::v2::user::user::User | field | addresses | Vec<crate::v2::user::Address> | Addresses. |
-| scim_rs::v2::user::user::User | field | groups | Vec<GroupMembership> | Groups. |
-| scim_rs::v2::user::user::User | field | entitlements | Vec<crate::v2::user::Entitlement> | Entitlements. |
-| scim_rs::v2::user::user::User | field | roles | Vec<crate::v2::user::Role> | Roles. |
-| scim_rs::v2::user::user::User | field | x509_certificates | Vec<crate::v2::user::X509Certificate> | X.509 certificates. |
-| scim_rs::v2::user::user::User | field | meta | Option<crate::v2::Meta> | Resource metadata. |
-| scim_rs::v2::user::user::User | field | enterprise_user | Option<crate::v2::enterprise_user::EnterpriseUser> | Standard EnterpriseUser extension. |
-| scim_rs::v2::user::user::User | field | extensions | indexmap::IndexMap<String, serde_json::Value> | Custom extension containers and unknown top-level fields. |
-| scim_rs::v2::user::x509_certificate::X509Certificate | field | value | Option<String> | Certificate value. |
-| scim_rs::v2::user::x509_certificate::X509Certificate | field | display | Option<String> | Display value. |
-| scim_rs::v2::user::x509_certificate::X509Certificate | field | type_ | Option<String> | Certificate type. |
-| scim_rs::v2::user::x509_certificate::X509Certificate | field | primary | Option<bool> | Whether this is primary. |
+| scimera::v2::user::address::Address | field | formatted | Option<String> | Formatted address. |
+| scimera::v2::user::address::Address | field | street_address | Option<String> | Street address. |
+| scimera::v2::user::address::Address | field | locality | Option<String> | Locality. |
+| scimera::v2::user::address::Address | field | region | Option<String> | Region. |
+| scimera::v2::user::address::Address | field | postal_code | Option<String> | Postal code. |
+| scimera::v2::user::address::Address | field | country | Option<String> | Country. |
+| scimera::v2::user::address::Address | field | type_ | Option<String> | Address type. |
+| scimera::v2::user::address::Address | field | primary | Option<bool> | Whether this is primary. |
+| scimera::v2::user::email::Email | field | value | Option<String> | Email value. |
+| scimera::v2::user::email::Email | field | display | Option<String> | Display value. |
+| scimera::v2::user::email::Email | field | type_ | Option<String> | Email type. |
+| scimera::v2::user::email::Email | field | primary | Option<bool> | Whether this is primary. |
+| scimera::v2::user::entitlement::Entitlement | field | value | Option<String> | Entitlement value. |
+| scimera::v2::user::entitlement::Entitlement | field | display | Option<String> | Display value. |
+| scimera::v2::user::entitlement::Entitlement | field | type_ | Option<String> | Entitlement type. |
+| scimera::v2::user::entitlement::Entitlement | field | primary | Option<bool> | Whether this is primary. |
+| scimera::v2::user::im::Im | field | value | Option<String> | Handle value. |
+| scimera::v2::user::im::Im | field | display | Option<String> | Display value. |
+| scimera::v2::user::im::Im | field | type_ | Option<String> | IM type. |
+| scimera::v2::user::im::Im | field | primary | Option<bool> | Whether this is primary. |
+| scimera::v2::user::name::Name | field | formatted | Option<String> | Formatted full name. |
+| scimera::v2::user::name::Name | field | family_name | Option<String> | Family name. |
+| scimera::v2::user::name::Name | field | given_name | Option<String> | Given name. |
+| scimera::v2::user::name::Name | field | middle_name | Option<String> | Middle name. |
+| scimera::v2::user::name::Name | field | honorific_prefix | Option<String> | Honorific prefix. |
+| scimera::v2::user::name::Name | field | honorific_suffix | Option<String> | Honorific suffix. |
+| scimera::v2::user::phone_number::PhoneNumber | field | value | Option<String> | Phone number value. |
+| scimera::v2::user::phone_number::PhoneNumber | field | display | Option<String> | Display value. |
+| scimera::v2::user::phone_number::PhoneNumber | field | type_ | Option<String> | Phone number type. |
+| scimera::v2::user::phone_number::PhoneNumber | field | primary | Option<bool> | Whether this is primary. |
+| scimera::v2::user::photo::Photo | field | value | Option<String> | Photo URI. |
+| scimera::v2::user::photo::Photo | field | display | Option<String> | Display value. |
+| scimera::v2::user::photo::Photo | field | type_ | Option<String> | Photo type. |
+| scimera::v2::user::photo::Photo | field | primary | Option<bool> | Whether this is primary. |
+| scimera::v2::user::role::Role | field | value | Option<String> | Role value. |
+| scimera::v2::user::role::Role | field | display | Option<String> | Display value. |
+| scimera::v2::user::role::Role | field | type_ | Option<String> | Role type. |
+| scimera::v2::user::role::Role | field | primary | Option<bool> | Whether this is primary. |
+| scimera::v2::user::user::GroupMembership | field | value | Option<crate::v2::ScimId> | Group identifier. |
+| scimera::v2::user::user::GroupMembership | field | ref_ | Option<String> | Reference URI. |
+| scimera::v2::user::user::GroupMembership | field | display | Option<String> | Display value. |
+| scimera::v2::user::user::GroupMembership | field | type_ | Option<String> | Membership type. |
+| scimera::v2::user::user::User | field | schemas | Vec<String> | Schema URNs active on this resource. |
+| scimera::v2::user::user::User | field | id | Option<crate::v2::ScimId> | Server-assigned identifier. |
+| scimera::v2::user::user::User | field | external_id | Option<crate::v2::ExternalId> | Client-assigned external id. |
+| scimera::v2::user::user::User | field | user_name | Option<String> | User name. |
+| scimera::v2::user::user::User | field | name | Option<crate::v2::user::Name> | Structured name. |
+| scimera::v2::user::user::User | field | display_name | Option<String> | Display name. |
+| scimera::v2::user::user::User | field | nick_name | Option<String> | Nickname. |
+| scimera::v2::user::user::User | field | profile_url | Option<String> | Profile URL. |
+| scimera::v2::user::user::User | field | title | Option<String> | Title. |
+| scimera::v2::user::user::User | field | user_type | Option<String> | User type. |
+| scimera::v2::user::user::User | field | preferred_language | Option<String> | Preferred language. |
+| scimera::v2::user::user::User | field | locale | Option<String> | Locale. |
+| scimera::v2::user::user::User | field | timezone | Option<String> | Timezone. |
+| scimera::v2::user::user::User | field | active | Option<bool> | Active flag. |
+| scimera::v2::user::user::User | field | password | Option<String> | Write-only password accepted on input and omitted from serialized responses. |
+| scimera::v2::user::user::User | field | emails | Vec<crate::v2::user::Email> | Email addresses. |
+| scimera::v2::user::user::User | field | phone_numbers | Vec<crate::v2::user::PhoneNumber> | Phone numbers. |
+| scimera::v2::user::user::User | field | ims | Vec<crate::v2::user::Im> | Instant messaging handles. |
+| scimera::v2::user::user::User | field | photos | Vec<crate::v2::user::Photo> | Photos. |
+| scimera::v2::user::user::User | field | addresses | Vec<crate::v2::user::Address> | Addresses. |
+| scimera::v2::user::user::User | field | groups | Vec<GroupMembership> | Groups. |
+| scimera::v2::user::user::User | field | entitlements | Vec<crate::v2::user::Entitlement> | Entitlements. |
+| scimera::v2::user::user::User | field | roles | Vec<crate::v2::user::Role> | Roles. |
+| scimera::v2::user::user::User | field | x509_certificates | Vec<crate::v2::user::X509Certificate> | X.509 certificates. |
+| scimera::v2::user::user::User | field | meta | Option<crate::v2::Meta> | Resource metadata. |
+| scimera::v2::user::user::User | field | enterprise_user | Option<crate::v2::enterprise_user::EnterpriseUser> | Standard EnterpriseUser extension. |
+| scimera::v2::user::user::User | field | extensions | indexmap::IndexMap<String, serde_json::Value> | Custom extension containers and unknown top-level fields. |
+| scimera::v2::user::x509_certificate::X509Certificate | field | value | Option<String> | Certificate value. |
+| scimera::v2::user::x509_certificate::X509Certificate | field | display | Option<String> | Display value. |
+| scimera::v2::user::x509_certificate::X509Certificate | field | type_ | Option<String> | Certificate type. |
+| scimera::v2::user::x509_certificate::X509Certificate | field | primary | Option<bool> | Whether this is primary. |
 
 ## Constructors and associated functions
 
 | Owner | Kind | Name | Parameters | Returns | Role |
 |---|---|---|---|---|---|
-| scim_rs::v2::user::user::User | associated function | builder | — | UserBuilder | Starts a User builder. |
-| scim_rs::v2::user::user::User | associated function | from_json_slice | input: &[u8] | Result<Self, crate::v2::ScimError> | Parses a User from JSON bytes without running schema validation. |
-| scim_rs::v2::user::user::User | associated function | from_json_str | input: &str | Result<Self, crate::v2::ScimError> | Parses a User from a JSON string without running schema validation. |
-| scim_rs::v2::user::user::User | associated function | from_json_value | value: serde_json::Value | Result<Self, crate::v2::ScimError> | Parses a User from a JSON value without running schema validation. |
-| scim_rs::v2::user::validation | free function | canonical_email_identity | user: &crate::v2::User | Result<String, crate::v2::ScimError> | Returns the canonical lowercased email identity for a User. |
-| scim_rs::v2::user::validation | free function | is_usable_email_address | value: &str | bool | Returns true when a string is usable as a simple email address. |
-| scim_rs::v2::user::validation | free function | validate_email_identity | user: &crate::v2::User | Result<(), crate::v2::ScimError> | Validates that a User can be provisioned by email identity. |
-| scim_rs::v2::user::validation | free function | validate_email_values | user: &crate::v2::User | Result<(), crate::v2::ScimError> | Validates all supplied `emails` values for email-style provisioning. |
-| scim_rs::v2::user::validation | free function | validate_primary_count | values: impl IntoIterator<Item = &'a T>, primary: impl Fn(&T) -> Option<bool>, attribute: &str | Result<(), crate::v2::ScimError> | Validates that at most one item in a multi-valued attribute is primary. |
-| scim_rs::v2::user::validation | free function | validate_user | user: &crate::v2::User, require_user_name: bool | Result<(), crate::v2::ScimError> | Performs lightweight User validation. |
+| scimera::v2::user::user::User | associated function | builder | — | UserBuilder | Starts a User builder. |
+| scimera::v2::user::user::User | associated function | from_json_slice | input: &[u8] | Result<Self, crate::v2::ScimError> | Parses a User from JSON bytes without running schema validation. |
+| scimera::v2::user::user::User | associated function | from_json_str | input: &str | Result<Self, crate::v2::ScimError> | Parses a User from a JSON string without running schema validation. |
+| scimera::v2::user::user::User | associated function | from_json_value | value: serde_json::Value | Result<Self, crate::v2::ScimError> | Parses a User from a JSON value without running schema validation. |
+| scimera::v2::user::validation | free function | canonical_email_identity | user: &crate::v2::User | Result<String, crate::v2::ScimError> | Returns the canonical lowercased email identity for a User. |
+| scimera::v2::user::validation | free function | is_usable_email_address | value: &str | bool | Returns true when a string is usable as a simple email address. |
+| scimera::v2::user::validation | free function | validate_email_identity | user: &crate::v2::User | Result<(), crate::v2::ScimError> | Validates that a User can be provisioned by email identity. |
+| scimera::v2::user::validation | free function | validate_email_values | user: &crate::v2::User | Result<(), crate::v2::ScimError> | Validates all supplied `emails` values for email-style provisioning. |
+| scimera::v2::user::validation | free function | validate_primary_count | values: impl IntoIterator<Item = &'a T>, primary: impl Fn(&T) -> Option<bool>, attribute: &str | Result<(), crate::v2::ScimError> | Validates that at most one item in a multi-valued attribute is primary. |
+| scimera::v2::user::validation | free function | validate_user | user: &crate::v2::User, require_user_name: bool | Result<(), crate::v2::ScimError> | Performs lightweight User validation. |
 
 ## Chainable builder methods
 
 | Owner | Kind | Name | Parameters | Returns | Role |
 |---|---|---|---|---|---|
-| scim_rs::v2::user::builder::UserBuilder | chainable builder method | active | self: Self, active: bool | Self | Sets whether the user is active. |
-| scim_rs::v2::user::builder::UserBuilder | chainable builder method | display_name | self: Self, display_name: impl Into<String> | Self | Sets display name. |
-| scim_rs::v2::user::builder::UserBuilder | chainable builder method | email | self: Self, value: impl Into<String> | Self | Adds a work email with `value`. |
-| scim_rs::v2::user::builder::UserBuilder | chainable builder method | email_attr | self: Self, email: Email | Self | Adds an email object. |
-| scim_rs::v2::user::builder::UserBuilder | chainable builder method | enterprise_user | self: Self, extension: EnterpriseUser | Self | Adds the EnterpriseUser extension. |
-| scim_rs::v2::user::builder::UserBuilder | chainable builder method | external_id | self: Self, external_id: impl Into<ExternalId> | Self | Sets the external id. |
-| scim_rs::v2::user::builder::UserBuilder | chainable builder method | id | self: Self, id: impl Into<ScimId> | Self | Sets the id. |
-| scim_rs::v2::user::builder::UserBuilder | chainable builder method | name | self: Self, name: Name | Self | Sets a structured name. |
-| scim_rs::v2::user::builder::UserBuilder | chainable builder method | user_name | self: Self, user_name: impl Into<String> | Self | Sets the userName attribute. |
+| scimera::v2::user::builder::UserBuilder | chainable builder method | active | self: Self, active: bool | Self | Sets whether the user is active. |
+| scimera::v2::user::builder::UserBuilder | chainable builder method | display_name | self: Self, display_name: impl Into<String> | Self | Sets display name. |
+| scimera::v2::user::builder::UserBuilder | chainable builder method | email | self: Self, value: impl Into<String> | Self | Adds a work email with `value`. |
+| scimera::v2::user::builder::UserBuilder | chainable builder method | email_attr | self: Self, email: Email | Self | Adds an email object. |
+| scimera::v2::user::builder::UserBuilder | chainable builder method | enterprise_user | self: Self, extension: EnterpriseUser | Self | Adds the EnterpriseUser extension. |
+| scimera::v2::user::builder::UserBuilder | chainable builder method | external_id | self: Self, external_id: impl Into<ExternalId> | Self | Sets the external id. |
+| scimera::v2::user::builder::UserBuilder | chainable builder method | id | self: Self, id: impl Into<ScimId> | Self | Sets the id. |
+| scimera::v2::user::builder::UserBuilder | chainable builder method | name | self: Self, name: Name | Self | Sets a structured name. |
+| scimera::v2::user::builder::UserBuilder | chainable builder method | user_name | self: Self, user_name: impl Into<String> | Self | Sets the userName attribute. |
 
 ## Methods, trait members, and re-exports
 
 | Owner | Kind | Name | Parameters | Returns | Role |
 |---|---|---|---|---|---|
-| scim_rs::v2::user::builder::UserBuilder | method | build | self: Self | User | Builds the user. |
-| scim_rs::v2::user::builder::UserBuilder | method | try_extension | self: Self, urn: impl Into<String>, value: serde_json::Value | Result<Self, ScimError> | Tries to add an arbitrary extension object. |
-| scim_rs::v2::user::user::User | method | clear_enterprise_user | self: &mut Self | () | Removes the standard EnterpriseUser extension. |
-| scim_rs::v2::user::user::User | method | enterprise_user | self: &Self | Option<&EnterpriseUser> | Returns the standard EnterpriseUser extension when present. |
-| scim_rs::v2::user::user::User | method | enterprise_user_mut | self: &mut Self | Option<&mut EnterpriseUser> | Returns a mutable standard EnterpriseUser extension when present. |
-| scim_rs::v2::user::user::User | method | extension | self: &Self, urn: &str | Option<&serde_json::Value> | Returns a custom extension container by schema URN. |
-| scim_rs::v2::user::user::User | method | external_id | self: &Self | Option<&str> | Returns the externalId attribute. |
-| scim_rs::v2::user::user::User | method | id | self: &Self | Option<&str> | Returns the user id. |
-| scim_rs::v2::user::user::User | method | remove_extension | self: &mut Self, urn: &str | Option<serde_json::Value> | Removes an extension container by schema URN. |
-| scim_rs::v2::user::user::User | method | set_enterprise_user | self: &mut Self, extension: EnterpriseUser | () | Sets the standard EnterpriseUser extension. |
-| scim_rs::v2::user::user::User | method | set_extension | self: &mut Self, urn: impl Into<String>, value: serde_json::Value | Result<(), crate::v2::ScimError> | Adds an extension container to this resource. |
-| scim_rs::v2::user::user::User | method | to_json_string | self: &Self | Result<String, crate::v2::ScimError> | Serializes this User to a JSON string. |
-| scim_rs::v2::user::user::User | method | to_json_value | self: &Self | Result<serde_json::Value, crate::v2::ScimError> | Serializes this User to a JSON value. |
-| scim_rs::v2::user::user::User | method | user_name | self: &Self | Option<&str> | Returns the userName attribute. |
+| scimera::v2::user::builder::UserBuilder | method | build | self: Self | User | Builds the user. |
+| scimera::v2::user::builder::UserBuilder | method | try_extension | self: Self, urn: impl Into<String>, value: serde_json::Value | Result<Self, ScimError> | Tries to add an arbitrary extension object. |
+| scimera::v2::user::user::User | method | clear_enterprise_user | self: &mut Self | () | Removes the standard EnterpriseUser extension. |
+| scimera::v2::user::user::User | method | enterprise_user | self: &Self | Option<&EnterpriseUser> | Returns the standard EnterpriseUser extension when present. |
+| scimera::v2::user::user::User | method | enterprise_user_mut | self: &mut Self | Option<&mut EnterpriseUser> | Returns a mutable standard EnterpriseUser extension when present. |
+| scimera::v2::user::user::User | method | extension | self: &Self, urn: &str | Option<&serde_json::Value> | Returns a custom extension container by schema URN. |
+| scimera::v2::user::user::User | method | external_id | self: &Self | Option<&str> | Returns the externalId attribute. |
+| scimera::v2::user::user::User | method | id | self: &Self | Option<&str> | Returns the user id. |
+| scimera::v2::user::user::User | method | remove_extension | self: &mut Self, urn: &str | Option<serde_json::Value> | Removes an extension container by schema URN. |
+| scimera::v2::user::user::User | method | set_enterprise_user | self: &mut Self, extension: EnterpriseUser | () | Sets the standard EnterpriseUser extension. |
+| scimera::v2::user::user::User | method | set_extension | self: &mut Self, urn: impl Into<String>, value: serde_json::Value | Result<(), crate::v2::ScimError> | Adds an extension container to this resource. |
+| scimera::v2::user::user::User | method | to_json_string | self: &Self | Result<String, crate::v2::ScimError> | Serializes this User to a JSON string. |
+| scimera::v2::user::user::User | method | to_json_value | self: &Self | Result<serde_json::Value, crate::v2::ScimError> | Serializes this User to a JSON value. |
+| scimera::v2::user::user::User | method | user_name | self: &Self | Option<&str> | Returns the userName attribute. |
 
 ### Re-exports
 
 | Public path | Source item | Feature | Declared at |
 |---|---|---|---|
-| scim_rs::v2::user::Address | address::Address | core | src/v2/user/mod.rs:18 |
-| scim_rs::v2::user::Email | email::Email | core | src/v2/user/mod.rs:20 |
-| scim_rs::v2::user::EnterpriseUser | crate::v2::enterprise_user::EnterpriseUser | core | src/v2/user/mod.rs:17 |
-| scim_rs::v2::user::Entitlement | entitlement::Entitlement | core | src/v2/user/mod.rs:21 |
-| scim_rs::v2::user::GroupMembership | user::GroupMembership | core | src/v2/user/mod.rs:27 |
-| scim_rs::v2::user::Im | im::Im | core | src/v2/user/mod.rs:22 |
-| scim_rs::v2::user::Name | name::Name | core | src/v2/user/mod.rs:23 |
-| scim_rs::v2::user::PhoneNumber | phone_number::PhoneNumber | core | src/v2/user/mod.rs:24 |
-| scim_rs::v2::user::Photo | photo::Photo | core | src/v2/user/mod.rs:25 |
-| scim_rs::v2::user::Role | role::Role | core | src/v2/user/mod.rs:26 |
-| scim_rs::v2::user::User | user::User | core | src/v2/user/mod.rs:27 |
-| scim_rs::v2::user::UserBuilder | builder::UserBuilder | core | src/v2/user/mod.rs:19 |
-| scim_rs::v2::user::X509Certificate | x509_certificate::X509Certificate | core | src/v2/user/mod.rs:32 |
-| scim_rs::v2::user::canonical_email_identity | validation::canonical_email_identity | core | src/v2/user/mod.rs:29 |
-| scim_rs::v2::user::is_usable_email_address | validation::is_usable_email_address | core | src/v2/user/mod.rs:29 |
-| scim_rs::v2::user::validate_email_identity | validation::validate_email_identity | core | src/v2/user/mod.rs:29 |
-| scim_rs::v2::user::validate_email_values | validation::validate_email_values | core | src/v2/user/mod.rs:30 |
+| scimera::v2::user::Address | address::Address | core | src/v2/user/mod.rs:18 |
+| scimera::v2::user::Email | email::Email | core | src/v2/user/mod.rs:20 |
+| scimera::v2::user::EnterpriseUser | crate::v2::enterprise_user::EnterpriseUser | core | src/v2/user/mod.rs:17 |
+| scimera::v2::user::Entitlement | entitlement::Entitlement | core | src/v2/user/mod.rs:21 |
+| scimera::v2::user::GroupMembership | user::GroupMembership | core | src/v2/user/mod.rs:27 |
+| scimera::v2::user::Im | im::Im | core | src/v2/user/mod.rs:22 |
+| scimera::v2::user::Name | name::Name | core | src/v2/user/mod.rs:23 |
+| scimera::v2::user::PhoneNumber | phone_number::PhoneNumber | core | src/v2/user/mod.rs:24 |
+| scimera::v2::user::Photo | photo::Photo | core | src/v2/user/mod.rs:25 |
+| scimera::v2::user::Role | role::Role | core | src/v2/user/mod.rs:26 |
+| scimera::v2::user::User | user::User | core | src/v2/user/mod.rs:27 |
+| scimera::v2::user::UserBuilder | builder::UserBuilder | core | src/v2/user/mod.rs:19 |
+| scimera::v2::user::X509Certificate | x509_certificate::X509Certificate | core | src/v2/user/mod.rs:32 |
+| scimera::v2::user::canonical_email_identity | validation::canonical_email_identity | core | src/v2/user/mod.rs:29 |
+| scimera::v2::user::is_usable_email_address | validation::is_usable_email_address | core | src/v2/user/mod.rs:29 |
+| scimera::v2::user::validate_email_identity | validation::validate_email_identity | core | src/v2/user/mod.rs:29 |
+| scimera::v2::user::validate_email_values | validation::validate_email_values | core | src/v2/user/mod.rs:30 |

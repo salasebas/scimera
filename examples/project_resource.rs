@@ -1,4 +1,4 @@
-use scim_rs::v2::{Projection, User};
+use scimera::v2::{Projection, User};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let user = User::builder()

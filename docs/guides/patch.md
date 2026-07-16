@@ -6,11 +6,11 @@
 
 The patch domain represents SCIM PATCH requests, parses SCIM patch paths, and
 applies operations to JSON, User, and Group values. Exact APIs are documented
-in rustdoc on [docs.rs](https://docs.rs/scim-rs); this document describes the
+in rustdoc on [docs.rs](https://docs.rs/scimera); this document describes the
 protocol workflow.
 
 ```rust
-use scim_rs::v2::{PatchRequest, ScimLimits};
+use scimera::v2::{PatchRequest, ScimLimits};
 
 let request = PatchRequest::from_json_value(serde_json::json!({
     "schemas": ["urn:ietf:params:scim:api:messages:2.0:PatchOp"],

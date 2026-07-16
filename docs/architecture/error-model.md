@@ -6,7 +6,7 @@ The error domain separates semantic library failures from the RFC 7644
 `ErrorResponse` sent on the wire. Semantic errors preserve typed reasons and
 their diagnostic source chains. A single explicit projection assigns the HTTP
 status, optional `scimType`, and redacted public detail. Exact current forms
-are documented in rustdoc on [docs.rs](https://docs.rs/scim-rs).
+are documented in rustdoc on [docs.rs](https://docs.rs/scimera).
 
 This document records the implemented typed-error contract. It does not change
 the serialized `ErrorResponse` shape.
@@ -44,7 +44,7 @@ The focused reason types are `ProtocolError`, `FilterError`, `PathError`,
 `ProjectionError`, `SearchError`, `SchemaError`, `ResourceError`, `PatchError`,
 `BulkError`, feature-gated `HttpError`, `ETagError`, `SecurityEventError`,
 `JsonError`, `ServiceError`, and `InternalError`. They live under
-`scim_rs::v2::error`, are public and documented, and are non-exhaustive when
+`scimera::v2::error`, are public and documented, and are non-exhaustive when
 callers may need to match them. `ProtocolError` remains narrow: it represents
 validation failures for a status, a `scimType`, or raw `ErrorResponse` fields;
 it is not a generic carrier for domain failures.
@@ -70,11 +70,11 @@ adapter-owned outcomes that are not produced by library semantics.
 
 The crate-root facade continues to re-export only `ScimError`,
 `ErrorResponse`, `ScimStatus`, and `ScimType` from the error domain. Callers
-that need reason types import them from `scim_rs::v2::error`.
+that need reason types import them from `scimera::v2::error`.
 
 ```rust,ignore
-use scim_rs::v2::error::FilterError;
-use scim_rs::v2::{ErrorResponse, ScimError};
+use scimera::v2::error::FilterError;
+use scimera::v2::{ErrorResponse, ScimError};
 
 fn inspect_and_convert(error: &ScimError) -> ErrorResponse {
     match error {

@@ -1,4 +1,4 @@
-use scim_rs::v2::{schema::SchemaAttribute, AttributeType, Schema, SchemaRegistry};
+use scimera::v2::{schema::SchemaAttribute, AttributeType, Schema, SchemaRegistry};
 
 pub(crate) fn registry_with_license_extension(
     urn: &str,

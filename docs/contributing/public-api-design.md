@@ -1,8 +1,8 @@
 # Public API design rules
 
-> **Normative:** these rules govern new and changed public Rust APIs in `scim-rs`.
+> **Normative:** these rules govern new and changed public Rust APIs in `scimera`.
 
-The canonical import surface is `scim_rs::v2::{...}`. Public domain modules
+The canonical import surface is `scimera::v2::{...}`. Public domain modules
 remain available when they make a call site clearer, but implementation
 modules are private by default.
 
@@ -34,9 +34,9 @@ modules are private by default.
 Prefer a typed, fallible boundary:
 
 ```rust
-use scim_rs::v2::{PatchRequest, ScimLimits};
+use scimera::v2::{PatchRequest, ScimLimits};
 
-fn parse_patch(body: &str, limits: ScimLimits) -> Result<PatchRequest, scim_rs::v2::ScimError> {
+fn parse_patch(body: &str, limits: ScimLimits) -> Result<PatchRequest, scimera::v2::ScimError> {
     let request = PatchRequest::from_json_str(body)?;
     request.validate_with_limits(limits)?;
     Ok(request)
@@ -53,9 +53,9 @@ pub fn patch(body: String, strict: bool, limit: Option<usize>) -> Result<PatchRe
 Prefer a named builder chain when several optional policy choices exist:
 
 ```rust
-use scim_rs::v2::{BulkPlanner, BulkRequest, ScimLimits};
+use scimera::v2::{BulkPlanner, BulkRequest, ScimLimits};
 
-# fn plan(request: BulkRequest) -> Result<(), scim_rs::v2::ScimError> {
+# fn plan(request: BulkRequest) -> Result<(), scimera::v2::ScimError> {
 let plan = BulkPlanner::new(request)
     .limits(ScimLimits::default())
     .resolve_dependencies()?;
@@ -80,7 +80,7 @@ builder, or JSON methods. The correct shape follows the type category below.
 
 ## Facade and re-export rules
 
-- A broadly useful domain type SHOULD be re-exported from `scim_rs::v2`.
+- A broadly useful domain type SHOULD be re-exported from `scimera::v2`.
 - A specialized reason type or implementation detail SHOULD stay under its
   domain module.
 - A re-export MUST NOT expose a private parser, lexer, raw representation, or

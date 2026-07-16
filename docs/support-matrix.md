@@ -1,13 +1,13 @@
 # Support Matrix
 
-This matrix summarizes what `scim-rs` currently supports and where callers must
+This matrix summarizes what `scimera` currently supports and where callers must
 provide service-specific behavior. It is a public summary of the evidence in
 [RFC Traceability](rfcs/README.md), the
 [architecture records](architecture/README.md), the
 [vendor fixture policy](../fixtures/vendors/README.md), and
 [contributor policy](../CONTRIBUTING.md).
 
-`scim-rs` is a SCIM protocol engine. It is not a SCIM server, storage layer,
+`scimera` is a SCIM protocol engine. It is not a SCIM server, storage layer,
 authorization system, route framework, tenant model, queue, JWT/SET delivery
 implementation, or provider-approved integration.
 
@@ -35,7 +35,7 @@ implementation, or provider-approved integration.
 
 ## Adapter-Owned Responsibilities
 
-The service or adapter using `scim-rs` owns:
+The service or adapter using `scimera` owns:
 
 - Authentication, authorization, bearer-token handling, anonymous-request
   policy, `/Me` subject resolution, and per-attribute access control.

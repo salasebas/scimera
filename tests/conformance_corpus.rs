@@ -1,6 +1,6 @@
 #![cfg(feature = "testkit")]
 
-use scim_rs::v2::{
+use scimera::v2::{
     BulkOperationResponse, BulkPlanner, BulkRequest, CompatibilityProfile, ConformanceCase,
     ConformanceCaseKind, Filter, MaybeFilter, PatchApplier, PatchPath, PatchRequest, Projection,
     SchemaRegistry, ScimConfig, ScimError, ScimType, TolerantListQuery,

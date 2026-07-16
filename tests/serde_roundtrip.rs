@@ -1,4 +1,4 @@
-use scim_rs::v2::{
+use scimera::v2::{
     group::Member, user::GroupMembership, EnterpriseUser, ErrorResponse, Group, PatchRequest,
     ScimId, ScimType, User, CORE_GROUP_SCHEMA, CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA,
 };
@@ -146,7 +146,7 @@ fn relationship_references_serialize_ref_fields() -> Result<(), Box<dyn std::err
 
 #[test]
 fn list_response_preserves_uppercase_resources() -> Result<(), Box<dyn std::error::Error>> {
-    let response = scim_rs::v2::ListResponse::new(vec![json!({"id": "usr_123"})])
+    let response = scimera::v2::ListResponse::new(vec![json!({"id": "usr_123"})])
         .total_results(1)
         .start_index(1)
         .items_per_page(1);

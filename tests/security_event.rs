@@ -1,4 +1,4 @@
-use scim_rs::v2::{
+use scimera::v2::{
     ProvisioningEventPayload, ScimError, ScimStatus, ScimType, SecurityEventAudience,
     SecurityEventClaims, SecurityEventMap, SecurityEventPayload, SCIM_EVENT_URI_FEED_ADD,
     SCIM_EVENT_URI_MISC_ASYNC_RESPONSE, SCIM_EVENT_URI_PROVISIONING_CREATE_FULL,
@@ -415,7 +415,7 @@ fn security_event_known_payload_decode_preserves_typed_source(
     assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
     assert!(matches!(
         &error,
-        ScimError::SecurityEvent(scim_rs::v2::error::SecurityEventError::PayloadDecode { .. })
+        ScimError::SecurityEvent(scimera::v2::error::SecurityEventError::PayloadDecode { .. })
     ));
     assert!(error
         .source()
@@ -452,7 +452,7 @@ fn security_event_output_failure_is_internal() -> Result<(), Box<dyn std::error:
     let source = serde_json::from_str::<serde_json::Value>("{")
         .err()
         .ok_or_else(|| std::io::Error::other("expected a serde error source"))?;
-    let error: ScimError = scim_rs::v2::error::SecurityEventError::Output { source }.into();
+    let error: ScimError = scimera::v2::error::SecurityEventError::Output { source }.into();
 
     assert_eq!(error.status(), ScimStatus::INTERNAL_SERVER_ERROR);
     assert_eq!(error.scim_type(), None);

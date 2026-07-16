@@ -2,17 +2,24 @@
 release_always = false
 dependencies_update = false
 pr_labels = ["release"]
-pr_name = "release: scim-rs{% if version %} v{{ version }}{% endif %}"
+pr_name = "release: scimera{% if version %} v{{ version }}{% endif %}"
 git_tag_enable = false
 git_release_enable = false
 semver_check = false
 
 [[package]]
-name = "scim-rs"
-version_group = "scim-rs"
+name = "scimera"
 changelog_path = "CHANGELOG.md"
+changelog_include = ["scim-rs"]
 git_tag_enable = true
 git_tag_name = "v{{ version }}"
 git_release_enable = true
-git_release_name = "scim-rs v{{ version }}"
+git_release_name = "scimera v{{ version }}"
+semver_check = true
+
+[[package]]
+name = "scim-rs"
+changelog_update = false
+git_tag_enable = false
+git_release_enable = false
 semver_check = true

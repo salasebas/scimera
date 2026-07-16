@@ -1,7 +1,7 @@
 # RFC Traceability
 
 This directory is the canonical, requirement-oriented record of how
-`scim-rs` relates to the published SCIM specifications. It records both crate
+`scimera` relates to the published SCIM specifications. It records both crate
 behavior and behavior deliberately left to an adapter or deployment. It is not
 a claim that the crate is a complete SCIM server.
 

@@ -1,5 +1,5 @@
-use scim_rs::v2::error::ProtocolError;
-use scim_rs::v2::{
+use scimera::v2::error::ProtocolError;
+use scimera::v2::{
     AttributeType, AuthenticationScheme, BulkConfig, BulkRequest, ErrorResponse, FilterConfig,
     Group, ListResponse, Meta, PaginationConfig, PaginationMethod, PatchRequest, ResourceType,
     Schema, SchemaRegistry, ScimError, ScimLimits, SearchRequest, SecurityEventsAsyncRequest,
@@ -116,7 +116,7 @@ fn service_provider_config_builder_sets_capabilities() -> Result<(), Box<dyn std
                 .primary(true),
         )
         .meta(Meta::for_kind(
-            scim_rs::v2::ResourceKind::ServiceProviderConfig,
+            scimera::v2::ResourceKind::ServiceProviderConfig,
         ))
         .build();
 
@@ -386,7 +386,7 @@ fn discovery_resource_meta_roundtrips() -> Result<(), Box<dyn std::error::Error>
 
 #[test]
 fn discovery_list_helpers_return_valid_list_responses() -> Result<(), Box<dyn std::error::Error>> {
-    let schema_list = scim_rs::v2::SchemaRegistry::scim_v2().schemas_list_response();
+    let schema_list = scimera::v2::SchemaRegistry::scim_v2().schemas_list_response();
     schema_list.validate()?;
     assert!(schema_list
         .resources

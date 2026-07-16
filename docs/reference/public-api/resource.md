@@ -17,26 +17,26 @@ Domain key: `resource`. See the [global index](README.md) for scope and regenera
 
 | Public path | Kind | Feature | Summary |
 |---|---|---|---|
-| scim_rs::v2::resource | module | core | Common SCIM resource types. |
-| scim_rs::v2::resource::any | module | core | Heterogeneous SCIM resource dispatch. |
-| scim_rs::v2::resource::any::AnyResource | enum | core | A built-in SCIM resource with type selected from its schema URN. |
-| scim_rs::v2::resource::common | module | core | Shared resource helpers. |
-| scim_rs::v2::resource::common::ResourceKind | enum | core | Built-in SCIM resource kinds defined by RFC 7643 and RFC 7644. |
-| scim_rs::v2::resource::common::ResourceTypeName | struct | core | Name of a SCIM ResourceType. |
-| scim_rs::v2::resource::common::ScimDateTime | type alias | core | SCIM date-time type. |
-| scim_rs::v2::resource::external_id | module | core | SCIM external identifier type. |
-| scim_rs::v2::resource::external_id::ExternalId | struct | core | Client-defined external identifier for a SCIM resource. |
-| scim_rs::v2::resource::id | module | core | SCIM resource identifier type. |
-| scim_rs::v2::resource::id::ScimId | struct | core | Stable identifier for a SCIM resource. |
-| scim_rs::v2::resource::meta | module | core | SCIM `meta` attribute. |
-| scim_rs::v2::resource::meta::Meta | struct | core | Common SCIM metadata attached to resources. |
-| scim_rs::v2::resource::schemas | module | core | SCIM schema URN type. |
-| scim_rs::v2::resource::schemas::SchemaUrn | struct | core | SCIM schema URN. |
+| scimera::v2::resource | module | core | Common SCIM resource types. |
+| scimera::v2::resource::any | module | core | Heterogeneous SCIM resource dispatch. |
+| scimera::v2::resource::any::AnyResource | enum | core | A built-in SCIM resource with type selected from its schema URN. |
+| scimera::v2::resource::common | module | core | Shared resource helpers. |
+| scimera::v2::resource::common::ResourceKind | enum | core | Built-in SCIM resource kinds defined by RFC 7643 and RFC 7644. |
+| scimera::v2::resource::common::ResourceTypeName | struct | core | Name of a SCIM ResourceType. |
+| scimera::v2::resource::common::ScimDateTime | type alias | core | SCIM date-time type. |
+| scimera::v2::resource::external_id | module | core | SCIM external identifier type. |
+| scimera::v2::resource::external_id::ExternalId | struct | core | Client-defined external identifier for a SCIM resource. |
+| scimera::v2::resource::id | module | core | SCIM resource identifier type. |
+| scimera::v2::resource::id::ScimId | struct | core | Stable identifier for a SCIM resource. |
+| scimera::v2::resource::meta | module | core | SCIM `meta` attribute. |
+| scimera::v2::resource::meta::Meta | struct | core | Common SCIM metadata attached to resources. |
+| scimera::v2::resource::schemas | module | core | SCIM schema URN type. |
+| scimera::v2::resource::schemas::SchemaUrn | struct | core | SCIM schema URN. |
 
 ## Public definitions and types
 
 <details>
-<summary><code>scim_rs::v2::resource</code> — module</summary>
+<summary><code>scimera::v2::resource</code> — module</summary>
 
 - Summary: Common SCIM resource types.
 - Source: `src/v2/resource/mod.rs:1`
@@ -49,7 +49,7 @@ pub mod resource
 </details>
 
 <details>
-<summary><code>scim_rs::v2::resource::any</code> — module</summary>
+<summary><code>scimera::v2::resource::any</code> — module</summary>
 
 - Summary: Heterogeneous SCIM resource dispatch.
 - Source: `src/v2/resource/any.rs:1`
@@ -62,7 +62,7 @@ pub mod any
 </details>
 
 <details>
-<summary><code>scim_rs::v2::resource::any::AnyResource</code> — enum</summary>
+<summary><code>scimera::v2::resource::any::AnyResource</code> — enum</summary>
 
 - Summary: A built-in SCIM resource with type selected from its schema URN.
 - Source: `src/v2/resource/any.rs:15`
@@ -77,7 +77,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scim_rs::v2::resource::common</code> — module</summary>
+<summary><code>scimera::v2::resource::common</code> — module</summary>
 
 - Summary: Shared resource helpers.
 - Source: `src/v2/resource/common.rs:1`
@@ -90,7 +90,7 @@ pub mod common
 </details>
 
 <details>
-<summary><code>scim_rs::v2::resource::common::ResourceKind</code> — enum</summary>
+<summary><code>scimera::v2::resource::common::ResourceKind</code> — enum</summary>
 
 - Summary: Built-in SCIM resource kinds defined by RFC 7643 and RFC 7644.
 - Source: `src/v2/resource/common.rs:14`
@@ -105,7 +105,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scim_rs::v2::resource::common::ResourceTypeName</code> — struct</summary>
+<summary><code>scimera::v2::resource::common::ResourceTypeName</code> — struct</summary>
 
 - Summary: Name of a SCIM ResourceType.
 - Source: `src/v2/resource/common.rs:70`
@@ -120,7 +120,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scim_rs::v2::resource::common::ScimDateTime</code> — type alias</summary>
+<summary><code>scimera::v2::resource::common::ScimDateTime</code> — type alias</summary>
 
 - Summary: SCIM date-time type.
 - Source: `src/v2/resource/common.rs:9`
@@ -133,7 +133,7 @@ pub type ScimDateTime = time::OffsetDateTime
 </details>
 
 <details>
-<summary><code>scim_rs::v2::resource::external_id</code> — module</summary>
+<summary><code>scimera::v2::resource::external_id</code> — module</summary>
 
 - Summary: SCIM external identifier type.
 - Source: `src/v2/resource/external_id.rs:1`
@@ -146,7 +146,7 @@ pub mod external_id
 </details>
 
 <details>
-<summary><code>scim_rs::v2::resource::external_id::ExternalId</code> — struct</summary>
+<summary><code>scimera::v2::resource::external_id::ExternalId</code> — struct</summary>
 
 - Summary: Client-defined external identifier for a SCIM resource.
 - Source: `src/v2/resource/external_id.rs:8`
@@ -161,7 +161,7 @@ Trait implementations: `Any`, `AsRef<str>`, `Borrow<T>`, `BorrowMut<T>`, `Clone`
 </details>
 
 <details>
-<summary><code>scim_rs::v2::resource::id</code> — module</summary>
+<summary><code>scimera::v2::resource::id</code> — module</summary>
 
 - Summary: SCIM resource identifier type.
 - Source: `src/v2/resource/id.rs:1`
@@ -174,7 +174,7 @@ pub mod id
 </details>
 
 <details>
-<summary><code>scim_rs::v2::resource::id::ScimId</code> — struct</summary>
+<summary><code>scimera::v2::resource::id::ScimId</code> — struct</summary>
 
 - Summary: Stable identifier for a SCIM resource.
 - Source: `src/v2/resource/id.rs:8`
@@ -189,7 +189,7 @@ Trait implementations: `Any`, `AsRef<str>`, `Borrow<T>`, `BorrowMut<T>`, `Clone`
 </details>
 
 <details>
-<summary><code>scim_rs::v2::resource::meta</code> — module</summary>
+<summary><code>scimera::v2::resource::meta</code> — module</summary>
 
 - Summary: SCIM `meta` attribute.
 - Source: `src/v2/resource/meta.rs:1`
@@ -202,7 +202,7 @@ pub mod meta
 </details>
 
 <details>
-<summary><code>scim_rs::v2::resource::meta::Meta</code> — struct</summary>
+<summary><code>scimera::v2::resource::meta::Meta</code> — struct</summary>
 
 - Summary: Common SCIM metadata attached to resources.
 - Source: `src/v2/resource/meta.rs:8`
@@ -217,7 +217,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scim_rs::v2::resource::schemas</code> — module</summary>
+<summary><code>scimera::v2::resource::schemas</code> — module</summary>
 
 - Summary: SCIM schema URN type.
 - Source: `src/v2/resource/schemas.rs:1`
@@ -230,7 +230,7 @@ pub mod schemas
 </details>
 
 <details>
-<summary><code>scim_rs::v2::resource::schemas::SchemaUrn</code> — struct</summary>
+<summary><code>scimera::v2::resource::schemas::SchemaUrn</code> — struct</summary>
 
 - Summary: SCIM schema URN.
 - Source: `src/v2/resource/schemas.rs:10`
@@ -248,69 +248,69 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 
 | Owner | Kind | Name | Type or payload | Role |
 |---|---|---|---|---|
-| scim_rs::v2::resource::any::AnyResource | variant | User | (Box<crate::v2::User>) | SCIM User resource. |
-| scim_rs::v2::resource::any::AnyResource | variant | Group | (Box<crate::v2::Group>) | SCIM Group resource. |
-| scim_rs::v2::resource::any::AnyResource | variant | Schema | (Box<crate::v2::Schema>) | SCIM Schema discovery document. |
-| scim_rs::v2::resource::any::AnyResource | variant | ResourceType | (Box<crate::v2::ResourceType>) | SCIM ResourceType discovery document. |
-| scim_rs::v2::resource::any::AnyResource | variant | ServiceProviderConfig | (Box<crate::v2::ServiceProviderConfig>) | SCIM ServiceProviderConfig discovery document. |
-| scim_rs::v2::resource::common::ResourceKind | variant | User | — | SCIM User resources. |
-| scim_rs::v2::resource::common::ResourceKind | variant | Group | — | SCIM Group resources. |
-| scim_rs::v2::resource::common::ResourceKind | variant | ServiceProviderConfig | — | SCIM ServiceProviderConfig resource. |
-| scim_rs::v2::resource::common::ResourceKind | variant | ResourceType | — | SCIM ResourceType resources. |
-| scim_rs::v2::resource::common::ResourceKind | variant | Schema | — | SCIM Schema resources. |
-| scim_rs::v2::resource::meta::Meta | field | resource_type | Option<String> | Resource type name, such as `User` or `Group`. |
-| scim_rs::v2::resource::meta::Meta | field | created | Option<crate::v2::ScimDateTime> | Resource creation time. |
-| scim_rs::v2::resource::meta::Meta | field | last_modified | Option<crate::v2::ScimDateTime> | Last modification time. |
-| scim_rs::v2::resource::meta::Meta | field | location | Option<String> | Canonical resource location. |
-| scim_rs::v2::resource::meta::Meta | field | version | Option<String> | Resource entity tag. |
+| scimera::v2::resource::any::AnyResource | variant | User | (Box<crate::v2::User>) | SCIM User resource. |
+| scimera::v2::resource::any::AnyResource | variant | Group | (Box<crate::v2::Group>) | SCIM Group resource. |
+| scimera::v2::resource::any::AnyResource | variant | Schema | (Box<crate::v2::Schema>) | SCIM Schema discovery document. |
+| scimera::v2::resource::any::AnyResource | variant | ResourceType | (Box<crate::v2::ResourceType>) | SCIM ResourceType discovery document. |
+| scimera::v2::resource::any::AnyResource | variant | ServiceProviderConfig | (Box<crate::v2::ServiceProviderConfig>) | SCIM ServiceProviderConfig discovery document. |
+| scimera::v2::resource::common::ResourceKind | variant | User | — | SCIM User resources. |
+| scimera::v2::resource::common::ResourceKind | variant | Group | — | SCIM Group resources. |
+| scimera::v2::resource::common::ResourceKind | variant | ServiceProviderConfig | — | SCIM ServiceProviderConfig resource. |
+| scimera::v2::resource::common::ResourceKind | variant | ResourceType | — | SCIM ResourceType resources. |
+| scimera::v2::resource::common::ResourceKind | variant | Schema | — | SCIM Schema resources. |
+| scimera::v2::resource::meta::Meta | field | resource_type | Option<String> | Resource type name, such as `User` or `Group`. |
+| scimera::v2::resource::meta::Meta | field | created | Option<crate::v2::ScimDateTime> | Resource creation time. |
+| scimera::v2::resource::meta::Meta | field | last_modified | Option<crate::v2::ScimDateTime> | Last modification time. |
+| scimera::v2::resource::meta::Meta | field | location | Option<String> | Canonical resource location. |
+| scimera::v2::resource::meta::Meta | field | version | Option<String> | Resource entity tag. |
 
 ## Constructors and associated functions
 
 | Owner | Kind | Name | Parameters | Returns | Role |
 |---|---|---|---|---|---|
-| scim_rs::v2::resource::any::AnyResource | associated function | from_json_slice | input: &[u8] | Result<Self, ScimError> | Deserializes a heterogeneous SCIM resource from JSON bytes. |
-| scim_rs::v2::resource::any::AnyResource | associated function | from_json_str | input: &str | Result<Self, ScimError> | Deserializes a heterogeneous SCIM resource from a JSON string. |
-| scim_rs::v2::resource::any::AnyResource | associated function | from_value | value: Value | Result<Self, ScimError> | Deserializes a heterogeneous SCIM resource from JSON. |
-| scim_rs::v2::resource::common::ResourceTypeName | constructor | new | value: impl Into<String> | Self | Creates a resource type name. |
-| scim_rs::v2::resource::external_id::ExternalId | constructor | new | value: impl Into<String> | Self | Creates an external id. |
-| scim_rs::v2::resource::id::ScimId | constructor | new | value: impl Into<String> | Self | Creates a SCIM id. |
-| scim_rs::v2::resource::meta::Meta | constructor | for_kind | kind: ResourceKind | Self | Creates metadata for a resource kind. |
-| scim_rs::v2::resource::meta::Meta | constructor | group | — | Self | Creates metadata for a Group resource. |
-| scim_rs::v2::resource::meta::Meta | constructor | user | — | Self | Creates metadata for a User resource. |
-| scim_rs::v2::resource::schemas::SchemaUrn | constructor | new | value: impl Into<String> | Self | Creates a schema URN. |
+| scimera::v2::resource::any::AnyResource | associated function | from_json_slice | input: &[u8] | Result<Self, ScimError> | Deserializes a heterogeneous SCIM resource from JSON bytes. |
+| scimera::v2::resource::any::AnyResource | associated function | from_json_str | input: &str | Result<Self, ScimError> | Deserializes a heterogeneous SCIM resource from a JSON string. |
+| scimera::v2::resource::any::AnyResource | associated function | from_value | value: Value | Result<Self, ScimError> | Deserializes a heterogeneous SCIM resource from JSON. |
+| scimera::v2::resource::common::ResourceTypeName | constructor | new | value: impl Into<String> | Self | Creates a resource type name. |
+| scimera::v2::resource::external_id::ExternalId | constructor | new | value: impl Into<String> | Self | Creates an external id. |
+| scimera::v2::resource::id::ScimId | constructor | new | value: impl Into<String> | Self | Creates a SCIM id. |
+| scimera::v2::resource::meta::Meta | constructor | for_kind | kind: ResourceKind | Self | Creates metadata for a resource kind. |
+| scimera::v2::resource::meta::Meta | constructor | group | — | Self | Creates metadata for a Group resource. |
+| scimera::v2::resource::meta::Meta | constructor | user | — | Self | Creates metadata for a User resource. |
+| scimera::v2::resource::schemas::SchemaUrn | constructor | new | value: impl Into<String> | Self | Creates a schema URN. |
 
 ## Chainable builder methods
 
 | Owner | Kind | Name | Parameters | Returns | Role |
 |---|---|---|---|---|---|
-| scim_rs::v2::resource::meta::Meta | chainable builder method | created | self: Self, created: ScimDateTime | Self | Sets creation time. |
-| scim_rs::v2::resource::meta::Meta | chainable builder method | last_modified | self: Self, last_modified: ScimDateTime | Self | Sets last modification time. |
-| scim_rs::v2::resource::meta::Meta | chainable builder method | location | self: Self, location: impl Into<String> | Self | Sets canonical location. |
-| scim_rs::v2::resource::meta::Meta | chainable builder method | version | self: Self, version: impl Into<String> | Self | Sets resource version. |
+| scimera::v2::resource::meta::Meta | chainable builder method | created | self: Self, created: ScimDateTime | Self | Sets creation time. |
+| scimera::v2::resource::meta::Meta | chainable builder method | last_modified | self: Self, last_modified: ScimDateTime | Self | Sets last modification time. |
+| scimera::v2::resource::meta::Meta | chainable builder method | location | self: Self, location: impl Into<String> | Self | Sets canonical location. |
+| scimera::v2::resource::meta::Meta | chainable builder method | version | self: Self, version: impl Into<String> | Self | Sets resource version. |
 
 ## Methods, trait members, and re-exports
 
 | Owner | Kind | Name | Parameters | Returns | Role |
 |---|---|---|---|---|---|
-| scim_rs::v2::resource::any::AnyResource | method | into_value | self: Self | Result<Value, ScimError> | Converts the resource back into JSON. |
-| scim_rs::v2::resource::any::AnyResource | method | kind | self: &Self | ResourceKind | Returns this resource's built-in kind. |
-| scim_rs::v2::resource::common::ResourceKind | method | endpoint | self: Self | &'static str | Returns the standard collection endpoint for this resource kind. |
-| scim_rs::v2::resource::common::ResourceKind | method | resource_type | self: Self | &'static str | Returns the standard SCIM resource type name. |
-| scim_rs::v2::resource::common::ResourceKind | method | schema_urn | self: Self | &'static str | Returns the core schema URN for this resource kind. |
-| scim_rs::v2::resource::common::ResourceTypeName | method | as_str | self: &Self | &str | Returns the inner string. |
-| scim_rs::v2::resource::external_id::ExternalId | method | as_str | self: &Self | &str | Returns the external id as a string slice. |
-| scim_rs::v2::resource::id::ScimId | method | as_str | self: &Self | &str | Returns the id as a string slice. |
-| scim_rs::v2::resource::schemas::SchemaUrn | method | as_str | self: &Self | &str | Returns the URN as a string slice. |
+| scimera::v2::resource::any::AnyResource | method | into_value | self: Self | Result<Value, ScimError> | Converts the resource back into JSON. |
+| scimera::v2::resource::any::AnyResource | method | kind | self: &Self | ResourceKind | Returns this resource's built-in kind. |
+| scimera::v2::resource::common::ResourceKind | method | endpoint | self: Self | &'static str | Returns the standard collection endpoint for this resource kind. |
+| scimera::v2::resource::common::ResourceKind | method | resource_type | self: Self | &'static str | Returns the standard SCIM resource type name. |
+| scimera::v2::resource::common::ResourceKind | method | schema_urn | self: Self | &'static str | Returns the core schema URN for this resource kind. |
+| scimera::v2::resource::common::ResourceTypeName | method | as_str | self: &Self | &str | Returns the inner string. |
+| scimera::v2::resource::external_id::ExternalId | method | as_str | self: &Self | &str | Returns the external id as a string slice. |
+| scimera::v2::resource::id::ScimId | method | as_str | self: &Self | &str | Returns the id as a string slice. |
+| scimera::v2::resource::schemas::SchemaUrn | method | as_str | self: &Self | &str | Returns the URN as a string slice. |
 
 ### Re-exports
 
 | Public path | Source item | Feature | Declared at |
 |---|---|---|---|
-| scim_rs::v2::resource::AnyResource | any::AnyResource | core | src/v2/resource/mod.rs:11 |
-| scim_rs::v2::resource::ExternalId | external_id::ExternalId | core | src/v2/resource/mod.rs:13 |
-| scim_rs::v2::resource::Meta | meta::Meta | core | src/v2/resource/mod.rs:15 |
-| scim_rs::v2::resource::ResourceKind | common::ResourceKind | core | src/v2/resource/mod.rs:12 |
-| scim_rs::v2::resource::ResourceTypeName | common::ResourceTypeName | core | src/v2/resource/mod.rs:12 |
-| scim_rs::v2::resource::SchemaUrn | schemas::SchemaUrn | core | src/v2/resource/mod.rs:16 |
-| scim_rs::v2::resource::ScimDateTime | common::ScimDateTime | core | src/v2/resource/mod.rs:12 |
-| scim_rs::v2::resource::ScimId | id::ScimId | core | src/v2/resource/mod.rs:14 |
+| scimera::v2::resource::AnyResource | any::AnyResource | core | src/v2/resource/mod.rs:11 |
+| scimera::v2::resource::ExternalId | external_id::ExternalId | core | src/v2/resource/mod.rs:13 |
+| scimera::v2::resource::Meta | meta::Meta | core | src/v2/resource/mod.rs:15 |
+| scimera::v2::resource::ResourceKind | common::ResourceKind | core | src/v2/resource/mod.rs:12 |
+| scimera::v2::resource::ResourceTypeName | common::ResourceTypeName | core | src/v2/resource/mod.rs:12 |
+| scimera::v2::resource::SchemaUrn | schemas::SchemaUrn | core | src/v2/resource/mod.rs:16 |
+| scimera::v2::resource::ScimDateTime | common::ScimDateTime | core | src/v2/resource/mod.rs:12 |
+| scimera::v2::resource::ScimId | id::ScimId | core | src/v2/resource/mod.rs:14 |

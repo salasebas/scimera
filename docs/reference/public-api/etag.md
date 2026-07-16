@@ -17,20 +17,20 @@ Domain key: `etag`. See the [global index](README.md) for scope and regeneration
 
 | Public path | Kind | Feature | Summary |
 |---|---|---|---|
-| scim_rs::v2::etag | module | core | SCIM ETag parsing and helpers. |
-| scim_rs::v2::etag::ETag | struct | core | Parsed SCIM entity tag. |
-| scim_rs::v2::etag::ETagStrength | enum | core | HTTP entity-tag validator strength. |
-| scim_rs::v2::etag::hash | module | core | ETag hash helpers. |
-| scim_rs::v2::etag::hash::weak_sha256 | function | core | Builds a weak SHA-256 ETag from canonical serde JSON bytes. |
-| scim_rs::v2::etag::parser | module | core | ETag parser. |
-| scim_rs::v2::etag::parser::parse_etag | function | core | Parses a strong or weak ETag value. |
-| scim_rs::v2::etag::strong | module | core | Strong ETag helpers. |
-| scim_rs::v2::etag::weak | module | core | Weak ETag helpers. |
+| scimera::v2::etag | module | core | SCIM ETag parsing and helpers. |
+| scimera::v2::etag::ETag | struct | core | Parsed SCIM entity tag. |
+| scimera::v2::etag::ETagStrength | enum | core | HTTP entity-tag validator strength. |
+| scimera::v2::etag::hash | module | core | ETag hash helpers. |
+| scimera::v2::etag::hash::weak_sha256 | function | core | Builds a weak SHA-256 ETag from canonical serde JSON bytes. |
+| scimera::v2::etag::parser | module | core | ETag parser. |
+| scimera::v2::etag::parser::parse_etag | function | core | Parses a strong or weak ETag value. |
+| scimera::v2::etag::strong | module | core | Strong ETag helpers. |
+| scimera::v2::etag::weak | module | core | Weak ETag helpers. |
 
 ## Public definitions and types
 
 <details>
-<summary><code>scim_rs::v2::etag</code> — module</summary>
+<summary><code>scimera::v2::etag</code> — module</summary>
 
 - Summary: SCIM ETag parsing and helpers.
 - Source: `src/v2/etag/mod.rs:1`
@@ -43,7 +43,7 @@ pub mod etag
 </details>
 
 <details>
-<summary><code>scim_rs::v2::etag::ETag</code> — struct</summary>
+<summary><code>scimera::v2::etag::ETag</code> — struct</summary>
 
 - Summary: Parsed SCIM entity tag.
 - Source: `src/v2/etag/mod.rs:14`
@@ -58,7 +58,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scim_rs::v2::etag::ETagStrength</code> — enum</summary>
+<summary><code>scimera::v2::etag::ETagStrength</code> — enum</summary>
 
 - Summary: HTTP entity-tag validator strength.
 - Source: `src/v2/etag/mod.rs:21`
@@ -73,7 +73,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scim_rs::v2::etag::hash</code> — module</summary>
+<summary><code>scimera::v2::etag::hash</code> — module</summary>
 
 - Summary: ETag hash helpers.
 - Source: `src/v2/etag/hash.rs:1`
@@ -86,7 +86,7 @@ pub mod hash
 </details>
 
 <details>
-<summary><code>scim_rs::v2::etag::hash::weak_sha256</code> — function</summary>
+<summary><code>scimera::v2::etag::hash::weak_sha256</code> — function</summary>
 
 - Summary: Builds a weak SHA-256 ETag from canonical serde JSON bytes.
 - Source: `src/v2/etag/hash.rs:8`
@@ -99,7 +99,7 @@ pub fn weak_sha256<T: serde::Serialize>(value: &T) -> Result<crate::v2::ETag, cr
 </details>
 
 <details>
-<summary><code>scim_rs::v2::etag::parser</code> — module</summary>
+<summary><code>scimera::v2::etag::parser</code> — module</summary>
 
 - Summary: ETag parser.
 - Source: `src/v2/etag/parser.rs:1`
@@ -112,7 +112,7 @@ pub mod parser
 </details>
 
 <details>
-<summary><code>scim_rs::v2::etag::parser::parse_etag</code> — function</summary>
+<summary><code>scimera::v2::etag::parser::parse_etag</code> — function</summary>
 
 - Summary: Parses a strong or weak ETag value.
 - Source: `src/v2/etag/parser.rs:7`
@@ -125,7 +125,7 @@ pub fn parse_etag(input: &str) -> Result<crate::v2::ETag, crate::v2::ScimError>
 </details>
 
 <details>
-<summary><code>scim_rs::v2::etag::strong</code> — module</summary>
+<summary><code>scimera::v2::etag::strong</code> — module</summary>
 
 - Summary: Strong ETag helpers.
 - Source: `src/v2/etag/strong.rs:1`
@@ -138,7 +138,7 @@ pub mod strong
 </details>
 
 <details>
-<summary><code>scim_rs::v2::etag::weak</code> — module</summary>
+<summary><code>scimera::v2::etag::weak</code> — module</summary>
 
 - Summary: Weak ETag helpers.
 - Source: `src/v2/etag/weak.rs:1`
@@ -154,20 +154,20 @@ pub mod weak
 
 | Owner | Kind | Name | Type or payload | Role |
 |---|---|---|---|---|
-| scim_rs::v2::etag::ETagStrength | variant | Strong | — | Strong ETag. |
-| scim_rs::v2::etag::ETagStrength | variant | Weak | — | Weak ETag. |
+| scimera::v2::etag::ETagStrength | variant | Strong | — | Strong ETag. |
+| scimera::v2::etag::ETagStrength | variant | Weak | — | Weak ETag. |
 
 ## Constructors and associated functions
 
 | Owner | Kind | Name | Parameters | Returns | Role |
 |---|---|---|---|---|---|
-| scim_rs::v2::etag::ETag | associated function | parse | input: &str | Result<Self, ScimError> | Parses a strong or weak ETag. |
-| scim_rs::v2::etag::ETag | associated function | strong | value: impl Into<String> | Result<Self, ScimError> | Creates a strong ETag from an opaque value. |
-| scim_rs::v2::etag::ETag | associated function | weak | value: impl Into<String> | Result<Self, ScimError> | Creates a weak ETag from an opaque value. |
-| scim_rs::v2::etag::ETag | associated function | weak_sha256 | value: &T | Result<Self, ScimError> | Builds a stable weak SHA-256 ETag from a serializable value. |
-| scim_rs::v2::etag::ETag | constructor | new | strength: ETagStrength, value: impl Into<String> | Result<Self, ScimError> | Creates an ETag from a validator strength and opaque value. |
-| scim_rs::v2::etag::hash | free function | weak_sha256 | value: &T | Result<crate::v2::ETag, crate::v2::ScimError> | Builds a weak SHA-256 ETag from canonical serde JSON bytes. |
-| scim_rs::v2::etag::parser | free function | parse_etag | input: &str | Result<crate::v2::ETag, crate::v2::ScimError> | Parses a strong or weak ETag value. |
+| scimera::v2::etag::ETag | associated function | parse | input: &str | Result<Self, ScimError> | Parses a strong or weak ETag. |
+| scimera::v2::etag::ETag | associated function | strong | value: impl Into<String> | Result<Self, ScimError> | Creates a strong ETag from an opaque value. |
+| scimera::v2::etag::ETag | associated function | weak | value: impl Into<String> | Result<Self, ScimError> | Creates a weak ETag from an opaque value. |
+| scimera::v2::etag::ETag | associated function | weak_sha256 | value: &T | Result<Self, ScimError> | Builds a stable weak SHA-256 ETag from a serializable value. |
+| scimera::v2::etag::ETag | constructor | new | strength: ETagStrength, value: impl Into<String> | Result<Self, ScimError> | Creates an ETag from a validator strength and opaque value. |
+| scimera::v2::etag::hash | free function | weak_sha256 | value: &T | Result<crate::v2::ETag, crate::v2::ScimError> | Builds a weak SHA-256 ETag from canonical serde JSON bytes. |
+| scimera::v2::etag::parser | free function | parse_etag | input: &str | Result<crate::v2::ETag, crate::v2::ScimError> | Parses a strong or weak ETag value. |
 
 ## Chainable builder methods
 
@@ -177,18 +177,18 @@ _None._
 
 | Owner | Kind | Name | Parameters | Returns | Role |
 |---|---|---|---|---|---|
-| scim_rs::v2::etag::ETag | method | is_weak | self: &Self | bool | Returns true when this is a weak ETag. |
-| scim_rs::v2::etag::ETag | method | strength | self: &Self | ETagStrength | Returns the entity-tag validator strength. |
-| scim_rs::v2::etag::ETag | method | to_header_value | self: &Self | Result<http::HeaderValue, ScimError> | Builds a typed HTTP header value for safe adapter emission. |
-| scim_rs::v2::etag::ETag | method | value | self: &Self | &str | Returns the opaque tag value without quotes. |
+| scimera::v2::etag::ETag | method | is_weak | self: &Self | bool | Returns true when this is a weak ETag. |
+| scimera::v2::etag::ETag | method | strength | self: &Self | ETagStrength | Returns the entity-tag validator strength. |
+| scimera::v2::etag::ETag | method | to_header_value | self: &Self | Result<http::HeaderValue, ScimError> | Builds a typed HTTP header value for safe adapter emission. |
+| scimera::v2::etag::ETag | method | value | self: &Self | &str | Returns the opaque tag value without quotes. |
 
 ### Re-exports
 
 | Public path | Source item | Feature | Declared at |
 |---|---|---|---|
-| scim_rs::v2::etag::strong::ETag | super::ETag | core | src/v2/etag/strong.rs:3 |
-| scim_rs::v2::etag::strong::ETagStrength | super::ETagStrength | core | src/v2/etag/strong.rs:3 |
-| scim_rs::v2::etag::weak::ETag | super::ETag | core | src/v2/etag/weak.rs:3 |
-| scim_rs::v2::etag::weak::ETagStrength | super::ETagStrength | core | src/v2/etag/weak.rs:3 |
-| scim_rs::v2::etag::weak::weak_sha256 | super::hash::weak_sha256 | core | src/v2/etag/weak.rs:3 |
-| scim_rs::v2::etag::weak_sha256 | hash::weak_sha256 | core | src/v2/etag/mod.rs:8 |
+| scimera::v2::etag::strong::ETag | super::ETag | core | src/v2/etag/strong.rs:3 |
+| scimera::v2::etag::strong::ETagStrength | super::ETagStrength | core | src/v2/etag/strong.rs:3 |
+| scimera::v2::etag::weak::ETag | super::ETag | core | src/v2/etag/weak.rs:3 |
+| scimera::v2::etag::weak::ETagStrength | super::ETagStrength | core | src/v2/etag/weak.rs:3 |
+| scimera::v2::etag::weak::weak_sha256 | super::hash::weak_sha256 | core | src/v2/etag/weak.rs:3 |
+| scimera::v2::etag::weak_sha256 | hash::weak_sha256 | core | src/v2/etag/mod.rs:8 |

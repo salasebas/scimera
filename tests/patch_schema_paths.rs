@@ -1,4 +1,4 @@
-use scim_rs::v2::{
+use scimera::v2::{
     error::{OperationKind, PatchError, PatchOperationKind},
     PatchApplier, PatchRequest, Projection, SchemaRegistry, ScimError, ScimStatus, ScimType,
     CORE_GROUP_SCHEMA, CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA,
@@ -457,7 +457,7 @@ fn patch_path_deserializes_as_typed_path() -> Result<(), Box<dyn std::error::Err
 #[test]
 fn patch_path_allows_closing_bracket_inside_filter_string() -> Result<(), Box<dyn std::error::Error>>
 {
-    let path = scim_rs::v2::PatchPath::parse(r#"emails[value eq "a]b"].type"#)?;
+    let path = scimera::v2::PatchPath::parse(r#"emails[value eq "a]b"].type"#)?;
 
     assert_eq!(path.to_string(), r#"emails[value eq "a]b"].type"#);
     Ok(())
@@ -465,7 +465,7 @@ fn patch_path_allows_closing_bracket_inside_filter_string() -> Result<(), Box<dy
 
 #[test]
 fn patch_path_rejects_nested_value_path_filter() -> Result<(), Box<dyn std::error::Error>> {
-    let error = scim_rs::v2::PatchPath::parse(r#"emails[value[type eq "work"]].value"#)
+    let error = scimera::v2::PatchPath::parse(r#"emails[value[type eq "work"]].value"#)
         .err()
         .ok_or_else(|| std::io::Error::other("expected invalid nested value filter"))?;
 
@@ -475,7 +475,7 @@ fn patch_path_rejects_nested_value_path_filter() -> Result<(), Box<dyn std::erro
 
 #[test]
 fn patch_path_rejects_schema_qualified_value_filter() -> Result<(), Box<dyn std::error::Error>> {
-    let error = scim_rs::v2::PatchPath::parse(&format!(
+    let error = scimera::v2::PatchPath::parse(&format!(
         r#"emails[{CORE_USER_SCHEMA}:userName eq "bjensen"].value"#
     ))
     .err()

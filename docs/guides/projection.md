@@ -7,10 +7,10 @@
 Projection models the SCIM `attributes` and `excludedAttributes` query
 parameters, validates their attribute paths, and applies the result to JSON,
 User, or Group values. Exact APIs are documented in rustdoc on
-[docs.rs](https://docs.rs/scim-rs).
+[docs.rs](https://docs.rs/scimera).
 
 ```rust
-use scim_rs::v2::{Projection, ScimLimits};
+use scimera::v2::{Projection, ScimLimits};
 
 let projection = Projection::from_query_strict_with_limits(
     Some("userName,displayName"),
