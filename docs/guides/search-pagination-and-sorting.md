@@ -77,8 +77,10 @@ values sort last ascending and first descending.
 `ListResponse::validate` requires exactly the ListResponse schema, validates
 `itemsPerPage` against `Resources`, and checks index-page consistency. Empty
 index pages may start beyond `totalResults`. Cursor responses may omit
-`totalResults` and `startIndex`, may carry next and previous cursors, and reject
-a previous cursor on the first page.
+`totalResults` and `startIndex`, and may carry next and previous cursors. The
+current validator only identifies some first/final-page shapes; see the known
+RFC 9865 gaps in [RFC traceability](../rfcs/rfc9865.md) before treating it as a
+complete cursor-response conformance boundary.
 
 `ListResponse<AnyResource>` dispatches heterogeneous built-in resources by
 top-level schema URN. User and Group require explicit discriminators;

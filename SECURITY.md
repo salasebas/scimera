@@ -36,4 +36,5 @@ not a server boundary.
 
 For the public support boundary and standards evidence, see
 [`docs/support-matrix.md`](docs/support-matrix.md) and
-[`docs/standards-traceability.md`](docs/standards-traceability.md).
+[`docs/rfcs/README.md`](docs/rfcs/README.md). Security requirements and
+adapter/deployment ownership must be recorded in the matching per-RFC file.

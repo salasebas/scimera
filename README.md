@@ -21,8 +21,10 @@ It provides the protocol pieces needed to build SCIM integrations:
 - vendor compatibility profiles
 
 For current support boundaries, see the public
-[Support Matrix](docs/support-matrix.md). Standards evidence is tracked in
-[Standards Traceability](docs/standards-traceability.md).
+[Support Matrix](docs/support-matrix.md). Initial standards evidence maps and
+the literal-audit method live in [RFC Traceability](docs/rfcs/README.md), with
+audit state summarized in the
+[RFC Coverage Dashboard](docs/rfcs/coverage.md).
 
 Use it inside your own SCIM server, RustAuth plugin, Axum handler, Actix
 service, test suite, or provisioning integration. The core crate does not

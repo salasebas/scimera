@@ -53,6 +53,36 @@ The generator invokes nightly rustdoc JSON by default. Use `--input PATH` to
 reuse an existing `scim_rs.json`, and `--output PATH` to select a generated
 reference directory.
 
+## Standards traceability
+
+Every change that adds, removes, or alters SCIM behavior must update the
+canonical [per-RFC record](docs/rfcs/README.md). Trace each affected normative
+statement to its requirement level and applicability, owner, enforcement
+point, public API, implementation, tests, and fixture. When a fixture does not
+apply, record an explicit reason. Do not use a section summary as a substitute
+for individual requirement cards.
+
+`SHOULD`/`RECOMMENDED` is an expected default with justified deviations; it is
+not automatically a feature flag. `MAY`/`OPTIONAL` describes optional behavior.
+`MUST NOT`/`SHALL NOT` needs a named enforcement point, such as parsing,
+validation, serialization, operation logic, or an adapter contract.
+
+Run the structural documentation gate together with the relevant all-feature
+tests:
+
+```bash
+python3 -m unittest discover -s scripts/tests -p 'test_*.py'
+python3 scripts/check_rfc_traceability.py
+cargo test --all-features
+cargo test --examples --all-features
+cargo doc --all-features --no-deps
+```
+
+The checker verifies record shape and local links. It does not prove semantic
+conformance. An RFC may be called complete only after its literal normative
+inventory, errata review, evidence, and independent review satisfy the gates in
+the traceability method. Until then, do not publish a coverage percentage.
+
 ## Dependency Policy
 
 Keep runtime dependencies small and protocol-focused. The default feature set

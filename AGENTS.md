@@ -25,6 +25,11 @@ README.
 - If a user has local changes, preserve them and work around them.
 - Keep non-mechanical diffs reviewable. If a change grows large, split it into
   the smallest coherent stages.
+- For any SCIM behavior change, update all affected records under `docs/rfcs/`
+  using `docs/rfcs/README.md` and `docs/rfcs/TEMPLATE.md`. Trace requirement
+  level, owner, enforcement, public API, implementation, tests, and fixture (or
+  an explicit reason that no fixture applies). Identifying every affected RFC
+  remains a required human review step.
 
 ## Checks
 
@@ -62,7 +67,12 @@ cargo doc --all-features --no-deps
 
 For standards, parser, or protocol plans, run the all-features tests even when
 the narrow package checks pass, because feature-gated conformance cases should
-not be skipped locally.
+not be skipped locally. Also run:
+
+```bash
+python3 -m unittest discover -s scripts/tests -p 'test_*.py'
+python3 scripts/check_rfc_traceability.py
+```
 
 If `cargo-nextest` is not installed, install it with
 `cargo install --locked cargo-nextest`, or use `cargo test` as a fallback and
@@ -118,6 +128,9 @@ Add regression tests for security fixes.
 ## Docs And Releases
 
 - Keep README claims aligned with `CHANGELOG.md` and implemented behavior.
+- Keep `docs/support-matrix.md` concise; canonical requirement evidence belongs
+  in `docs/rfcs/`. Do not publish RFC completion percentages while the
+  normative inventory is incomplete.
 - Do not hardcode future release versions in docs. This workspace uses
   release-plz and Conventional Commits to decide the next version.
 - Keep `SECURITY.md` updated when adding security-sensitive behavior.

@@ -2,7 +2,7 @@
 
 This matrix summarizes what `scim-rs` currently supports and where callers must
 provide service-specific behavior. It is a public summary of the evidence in
-[Standards Traceability](standards-traceability.md), the
+[RFC Traceability](rfcs/README.md), the
 [architecture records](architecture/README.md), the
 [vendor fixture policy](../fixtures/vendors/README.md), and
 [contributor policy](../CONTRIBUTING.md).
@@ -79,15 +79,17 @@ provider support claims.
 | Standard | Current status | Boundary or gap |
 |---|---|---|
 | RFC 7642 | SCIM concepts are represented through protocol resource and message shapes | End-to-end provisioning workflows and deployment security controls are adapter-owned |
-| RFC 7643 | Core User, Group, EnterpriseUser, discovery schemas, metadata, and representative fixtures are implemented and tested | Password policy, lifecycle policy, global uniqueness, and persistence are adapter-owned |
-| RFC 7644 | Protocol helpers cover request/message shapes, filters, search, ListResponse, PATCH, Bulk, errors, media type helpers, ETags, and discovery payloads | Authentication, authorization, routing, storage, tenancy, and protocol security operations are adapter-owned |
-| RFC 9865 | Cursor request/response DTOs, validation, ServiceProviderConfig advertisement, and cursor error types are implemented | Cursor storage, expiration, invalidation, confidentiality, authorization continuity, and stable backend ordering are adapter-owned |
-| RFC 9967 | Decoded claim/event payload DTOs, ServiceProviderConfig metadata, and async response metadata helpers are implemented | JWT/JWS handling, SET transport, streams, event storage, event recovery, and privacy filtering are adapter-owned |
+| RFC 7643 | Core User, Group, EnterpriseUser, discovery schemas, metadata, and representative fixtures have substantial support | Attribute-name case handling, reference validation, full metadata parity, lifecycle policy, global uniqueness, persistence, and the literal requirement audit remain incomplete or adapter-owned |
+| RFC 7644 | Protocol helpers cover request/message shapes, filters, search, ListResponse, PATCH, Bulk planning, errors, media type helpers, ETags, and discovery payloads | The crate does not execute a CRUD server; routing, authentication, authorization, persistence, version routing, comprehensive Unicode comparison, tenancy, and protocol security operations remain missing or adapter-owned |
+| RFC 9865 | Cursor request/response DTOs, ServiceProviderConfig advertisement, validation helpers, and cursor error types have partial support | Known response-shape and capability-validation gaps remain; cursor storage, expiration, confidentiality, authorization continuity, and stable backend ordering are adapter-owned |
+| RFC 9967 | Decoded claim/event payload DTOs, ServiceProviderConfig metadata, and async response metadata helpers have partial support | Known path and cross-event invariants remain; JWT/JWS handling, SET transport, streams, event storage, recovery, and privacy filtering are adapter-owned |
 | RFC 9944 | Device and EndpointApp schemas are not bundled | Device support needs a separate implementation plan, fixtures, tests, and threat-model review |
 
 This matrix is not a vendor conformance or standards certification claim. Future
-public compliance claims should update [Standards Traceability](standards-traceability.md)
-with matching code and test evidence.
+public compliance claims must update the matching
+[per-RFC record](rfcs/README.md) with public API, implementation, test, and
+fixture evidence. The [coverage dashboard](rfcs/coverage.md) explains why no
+percentage is currently available.
 
 ## Not Implemented
 

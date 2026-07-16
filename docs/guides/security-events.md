@@ -55,9 +55,9 @@ cargo run --example security_event
 
 | Type | Role | Main construction or parsing entry point |
 |---|---|---|
-| `SecurityEventTokenClaims` | Decoded SET claims | `from_json_*`, `validate` |
+| `SecurityEventClaims` | Decoded SET claims | `from_json_*`, `validate` |
 | `SecurityEventPayload` | Typed SCIM event payload | constructors/JSON helpers |
-| `SecurityEventUri` | Standard event identifier | parser/constant mapping |
+| Event URI constants | Standard event identifiers | `SCIM_*_EVENT_URI` constants |
 | Security-event capability DTOs | Discovery metadata | builders/constructors |
 
 ## Workflow
@@ -73,7 +73,7 @@ cargo run --example security_event
 | Condition | Crate behavior |
 |---|---|
 | Malformed decoded claims or event payload | Structured security-event error |
-| Unknown/invalid standard event URI | Rejected at strict boundary |
+| Unknown/custom event URI | Preserved as an unknown payload after structural validation |
 | Invalid signature, issuer trust, replay, or encryption | Adapter-owned |
 | Sensitive event disclosure | Adapter privacy/authorization policy |
 
