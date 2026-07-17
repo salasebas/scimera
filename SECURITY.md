@@ -29,16 +29,29 @@ raw strings to response headers.
 
 Adapters remain responsible for authentication, bearer-token handling, tenant
 isolation, route authorization, bounded request extraction, storage uniqueness
-and atomicity, protocol policy and limits, async job semantics, outcome-to-event
-mapping, SET generation/signing/verification, event authorization and recovery,
-and any decision involving caller identity or directory state.
+and per-operation atomicity, durable audit/outbox intent, protocol policy and
+limits, independently authorized async completion retrieval, outcome-to-event
+mapping, SET generation, invocation or orchestration of protected
+signing/encryption/verification operations, resulting trust and authorization
+decisions, durable persistence before acknowledgement, recovery and privacy
+decisions, and any decision involving caller identity or directory state.
 
 Deployments remain responsible for TLS and peer trust, secrets and signing-key
-protection, runtime quotas, rate limiting and backpressure, reliable queues and
-transport, log protection/retention/access, and jurisdictional or regulatory
-policy. Decoded RFC 9967 DTOs do not establish JWT validity, SET trust, or
+and trust-anchor custody, protected cryptographic facilities, runtime quotas,
+rate limiting and backpressure, reliable push/poll queues and transport,
+acknowledgement only after explicit adapter persistence confirmation, log
+protection/retention/access, and jurisdictional or regulatory policy. Decoded
+RFC 9967 DTOs do not establish JWT validity, SET trust, persistence, or
 delivery. `scimera` is a protocol engine, not a server or operational trust
 boundary.
+
+Logs, diagnostics, errors, unauthorized/non-SET responses, and ordinary SCIM
+resource responses must not expose caller credentials, passwords, raw bearer
+or SET tokens, signing keys, private key material, or unsafe internals. A
+separately authenticated and authorized protected RFC 9967 delivery endpoint
+may return its intended signed or encrypted SET to the authorized recipient.
+Authorized `User.password` create, replace, or PATCH input remains valid
+writeOnly SCIM input, but it must never be logged, echoed, or disclosed.
 
 For the public support boundary and standards evidence, see
 [`docs/support-matrix.md`](docs/support-matrix.md) and

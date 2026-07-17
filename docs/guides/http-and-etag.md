@@ -52,6 +52,21 @@ targets. Resource identifiers remain raw path segments: URL decoding,
 normalization, tenant scoping, and subject resolution are adapter-owned so the
 protocol layer does not accidentally reinterpret identifier boundaries.
 
+An RFC 9967 `Location`, transaction ID, or job ID is correlation data, not a
+bearer credential. Every completion or result-retrieval request independently
+establishes authentication (or an explicitly permitted bounded caller
+context), tenant, and authorization before lookup or disclosure. Responses and
+errors must not reveal whether an unauthorized cross-tenant result exists.
+
+For a state-changing operation, validate the intended state before commit.
+After persistence supplies the committed identifier, `meta`, version,
+location, and ETag, apply response authorization, projection, returned/writeOnly
+rules, and minimization, then validate that exact final resource/message and
+header set before serialization. A final-response validation failure does not
+roll back already committed state; the adapter must return a safe bounded
+failure and truthfully audit the mutation, response-construction, and delivery
+states for recovery.
+
 ## Related docs
 
 - [010 Errors and error responses](error-handling.md)
@@ -82,7 +97,10 @@ cargo run --example http_helpers --all-features
 2. Load the adapter's current resource version.
 3. Evaluate preconditions with crate helpers.
 4. Perform the authorized operation in the adapter.
-5. Build framework-specific status, headers, and body.
+5. After a commit, materialize the committed identifier, `meta`, version,
+   location, and ETag; authorize, project, and minimize the response; validate
+   that exact final resource or message and header set; then serialize and
+   transport the framework-specific response.
 
 ## Validation, limits, and errors
 
@@ -99,7 +117,7 @@ cargo run --example http_helpers --all-features
 |---|---|
 | ETag parsing and conditional decision logic | Persisted version generation and lookup |
 | HTTP-neutral SCIM media metadata | Framework request/response types and routes |
-| Optional async response DTOs | Job execution, polling, and delivery |
+| Optional async response DTOs | Job execution and persistence; independently authenticated, tenant-scoped, authorized polling; and delivery |
 
 ## Related reference
 

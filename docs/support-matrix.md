@@ -26,7 +26,7 @@ request preconditions and postconditions that an integration must finish.
 | PATCH | PatchOp message validation, path parsing, schema-aware JSON and typed appliers, primary normalization, extension writes, and rollback on failed multi-operation PATCH requests | [PATCH](guides/patch.md), [reference fixtures](../fixtures/reference/scim_v2/patch_operations/README.md) | Storage transactions, concurrency control, persistence, and authorization around PATCH are adapter-owned |
 | Bulk | Bulk request/response validation, `bulkId:` dependency planning, cycle rejection, payload limits, and `failOnErrors` response limiting | [Bulk](guides/bulk.md) | Bulk execution, job semantics, and transaction isolation are adapter-owned; durable queues and operational backpressure are deployment-owned |
 | ETags and HTTP-neutral metadata | ETag parsing/formatting, conditional request evaluation, SCIM media-type helpers, and async response metadata when optional features are enabled | [HTTP and ETag](guides/http-and-etag.md) | Persisting versions, choosing validators, response construction, status selection, and framework integration are adapter-owned |
-| RFC 9967 decoded event support | Decoded Security Event claim and event payload DTOs, security event capability metadata, and optional async HTTP metadata helpers | [Security events](guides/security-events.md) | JWT/JWS trust, outcome-to-event mapping, event authorization/state/recovery, and reliable SET delivery remain adapter/deployment responsibilities |
+| RFC 9967 decoded event support | Decoded Security Event claim and event payload DTOs, security event capability metadata, and optional async HTTP metadata helpers | [Security events](guides/security-events.md) | Adapters own SET generation and the signing/encryption/verification application workflow, including invocation/orchestration of protected operations, plus trust, authorization, persistence/recovery, and privacy; deployments own key/trust-anchor custody, protected cryptographic facilities, and reliable push/poll transport |
 
 ## Optional Feature Support
 
@@ -53,20 +53,26 @@ The service or adapter using `scimera` owns application behavior:
   pagination windows.
 - Cursor token generation, storage, signing, expiration, invalidation,
   confidentiality, authorization continuity, and forged-cursor detection.
-- Bulk execution, async job semantics, polling endpoints, application retries,
-  protocol limits, and transaction isolation.
-- Outcome-to-event mapping, JWT/JWS validation before decoded claims are
-  trusted, SET signing/verification/encryption, event authorization, stream
-  registration, event persistence, and recovery workflow.
-- Consent enforcement, privacy filtering, safe audit event emission, provider
-  onboarding, and marketplace/gallery publication.
+- Bulk execution, async job semantics, independently authenticated,
+  tenant-scoped and authorized polling endpoints, application retries,
+  protocol limits, and per-operation transaction isolation with truthful
+  per-operation Bulk outcomes.
+- Outcome-to-event mapping, SET generation, invocation or orchestration of
+  protected signing/encryption/verification, trust decisions before decoded
+  claims are used, event authorization, stream registration, durable
+  direct/indirect persistence before acknowledgement, recovery workflow, and
+  privacy/minimization policy.
+- Consent enforcement, privacy filtering, durable minimized audit/outbox
+  recording with truthful external-delivery state, provider onboarding, and
+  marketplace/gallery publication.
 
 The deployment or operator owns operational controls:
 
-- TLS, peer and proxy trust, certificate lifecycle, secrets, signing keys, and
-  trust anchors.
+- TLS, peer and proxy trust, certificate lifecycle, secrets, signing-key and
+  trust-anchor custody, and protected signing/verification facilities.
 - Runtime quotas, rate limiting, concurrency, backpressure, reliable queues and
-  event transport, retry infrastructure, and capacity protection.
+  push/poll event transport, retry infrastructure, acknowledgement only after
+  explicit adapter persistence confirmation, and capacity protection.
 - Audit-log protection, retention, access, export, and disposal.
 - Cache lifetime policy, jurisdictional and regulatory policy, backup,
   disaster recovery, and incident response.
@@ -97,7 +103,7 @@ provider support claims.
 | RFC 7643 | Core User, Group, EnterpriseUser, discovery schemas, metadata, and representative fixtures have substantial support | Attribute-name case handling, reference validation, full metadata parity, lifecycle policy, global uniqueness, persistence, and the literal requirement audit remain incomplete or adapter-owned |
 | RFC 7644 | Protocol helpers cover request/message shapes, filters, search, ListResponse, PATCH, Bulk planning, errors, media type helpers, ETags, and discovery payloads | The crate does not execute a CRUD server; routing, authentication, authorization, persistence, version routing, comprehensive Unicode comparison, tenancy, and protocol security operations remain missing or adapter-owned |
 | RFC 9865 | Cursor request/response DTOs, ServiceProviderConfig advertisement, validation helpers, and cursor error types have partial support | Known response-shape and capability-validation gaps remain; cursor storage, expiration, confidentiality, authorization continuity, and stable backend ordering are adapter-owned |
-| RFC 9967 | Decoded claim/event payload DTOs, ServiceProviderConfig metadata, and async response metadata helpers have partial support | Known path and cross-event invariants remain; JWT/JWS handling, SET transport, streams, event storage, recovery, and privacy filtering are adapter-owned |
+| RFC 9967 | Decoded claim/event payload DTOs, ServiceProviderConfig metadata, and async response metadata helpers have partial support | Known path and cross-event invariants remain; adapters own SET generation and protected cryptographic-workflow/trust/persistence/privacy decisions, while deployments own key/trust-anchor custody, protected cryptographic facilities, and reliable push/poll transport |
 | RFC 9944 | Device and EndpointApp schemas are not bundled | Device support needs a separate implementation plan, fixtures, tests, and threat-model review |
 
 This matrix is not a vendor conformance or standards certification claim. Future

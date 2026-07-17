@@ -1,8 +1,10 @@
 # Security Events
 
 > **Purpose and ownership:** the crate models decoded RFC 9967 event claims and
-> payloads; adapters own token and event decisions, while deployments own key
-> protection and reliable delivery.
+> payloads; adapters own token generation, the signing/encryption/verification
+> application workflow, trust, persistence, recovery, and privacy, while
+> deployments own key/trust-material custody, protected cryptographic
+> facilities, and reliable transport.
 
 ## Scope
 
@@ -35,10 +37,18 @@ claims.validate()?;
 
 Validated claims require non-empty core claims, a SCIM `sub_id`, valid event
 payloads, and transaction data where async responses require it. Decoding JSON
-does not authenticate a SET. An adapter must verify JWS/JWT integrity and
-issuer policy before handing decoded claims to this API, then decide event
-authorization, replay, persistence, and recovery policy. The deployment
-protects trust material and operates reliable delivery.
+does not authenticate a SET. An adapter invokes or orchestrates protected
+verification/decryption, establishes JWS/JWT integrity and issuer policy before
+using decoded claims, then decides event authorization, replay, persistence,
+recovery, and privacy policy. The deployment supplies the protected
+cryptographic facility, but key and trust-anchor custody remains
+deployment-owned.
+
+Every asynchronous completion or result-retrieval request independently
+establishes authentication or an explicitly permitted bounded caller context,
+tenant, and authorization. A `Location`, transaction ID, or job ID is not a
+bearer credential. Lookup and errors must not disclose whether an unauthorized
+cross-tenant event or result exists.
 
 ## Related docs
 
@@ -64,14 +74,45 @@ cargo run --example security_event
 | Event URI constants | Standard event identifiers | `SCIM_*_EVENT_URI` constants |
 | Security-event capability DTOs | Discovery metadata | builders/constructors |
 
-## Workflow
+## Publisher workflow
 
-1. Verify and decode JWT/JWS/JWE in the adapter.
-2. Parse decoded claims with crate JSON helpers.
-3. Validate required event structure and typed payloads.
-4. Apply event authorization, privacy, and replay policy.
-5. Persist event and recovery state in the adapter, then hand authorized events
-   to deployment-owned reliable delivery.
+1. The adapter binds an authorized, committed application outcome to an event
+   and applies audience, privacy, minimization, and replay/transaction policy.
+2. The adapter constructs and validates the claims and payload with crate
+   helpers.
+3. The adapter owns and completes the SET signing/encryption application
+   workflow: it authorizes the recipient, generates the SET, and invokes or
+   orchestrates protected signing and encryption through a
+   deployment-operated cryptographic facility, without exposing key material
+   to application data, logs, or responses.
+4. The adapter durably records publisher event and recovery state before
+   claiming application completion or delivery eligibility.
+5. The deployment pushes or exposes the signed/encrypted SET through its
+   reliable, protected transport and records retries, backpressure, and actual
+   delivery state without treating token construction as delivery.
+
+## Receiver workflow
+
+1. The deployment receives the SET over a protected push or poll transport and
+   hands it to the adapter without logging or exposing the raw token.
+2. The adapter invokes or orchestrates protected verification/decryption and
+   decides issuer/audience trust, replay, authorization, and privacy policy.
+   The deployment-custodied trust material is used only inside the protected
+   cryptographic facility.
+3. The adapter parses and validates decoded claims and typed payloads with
+   crate helpers, then applies authorized application behavior.
+4. The adapter durably persists the event, application outcome, acknowledgement
+   eligibility, and recovery state for direct delivery, or durably persists
+   the indirect-delivery reference and recovery state before acknowledgement.
+5. The deployment waits for explicit adapter confirmation of that durable
+   persistence before acknowledging receipt. Persistence failure or missing
+   confirmation must not be acknowledged as success; retry/recovery state must
+   preserve the actual outcome.
+
+Logs, diagnostics, errors, unauthorized/non-SET responses, and ordinary SCIM
+resource responses never expose raw SETs. A separately authenticated and
+authorized protected SET delivery endpoint may return its intended signed or
+encrypted token to the authorized recipient.
 
 ## Validation, limits, and errors
 
@@ -79,16 +120,17 @@ cargo run --example security_event
 |---|---|
 | Malformed decoded claims or event payload | Structured security-event error |
 | Unknown/custom event URI | Preserved as an unknown payload after structural validation |
-| Invalid signature, issuer trust, replay, or encryption | Adapter-owned |
+| Invalid signature, issuer trust, replay, or encryption | Adapter-owned cryptographic-workflow and trust decision using a deployment-protected facility |
 | Sensitive event disclosure | Adapter privacy/authorization policy |
+| Receiver persistence failure | No acknowledgement; adapter recovery state and deployment retry preserve the actual outcome |
 
 ## Ownership boundary
 
 | Crate-owned | Adapter-owned | Deployment-owned |
 |---|---|---|
-| Decoded claim and payload DTOs | JWT/JWS validity and issuer/audience trust decisions, JWE policy | Signing/verification key and trust-anchor protection |
-| Event URI constants and structural validation | Stream semantics, event persistence, recovery state | Reliable push/poll transport, queues, retry/backpressure, and monitoring |
-| Capability metadata shapes | Replay defense, event authorization, privacy | Secret lifecycle and disaster recovery |
+| Decoded claim and payload DTOs | Publisher SET generation, recipient authorization, and the signing/encryption application workflow, including invocation/orchestration of protected operations | Signing/verification key and trust-anchor custody and protected cryptographic facilities |
+| Event URI constants and structural validation | Invocation/orchestration of protected verification/decryption; receiver trust and authorization decisions; durable direct/indirect persistence, acknowledgement eligibility, and recovery | Reliable push/poll transport, queues, retry/backpressure, TLS, and acknowledgement only after explicit persistence confirmation |
+| Capability metadata shapes | Replay defense, event/application state, and privacy/minimization policy | Secret lifecycle, monitoring, and disaster recovery |
 
 ## Related reference
 
