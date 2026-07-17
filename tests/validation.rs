@@ -1,10 +1,15 @@
-use scim_rs::v2::enterprise_user::Manager;
-use scim_rs::v2::{
+use scimera::v2::enterprise_user::Manager;
+use scimera::v2::error::{
+    AttributeError, ExtensionError, JsonValueKind, MutabilityError, MutabilityRule, SchemaError,
+    SchemaSetError, SensitiveError, SensitiveRule,
+};
+use scimera::v2::{
     canonical_email_identity, is_usable_email_address,
     schema::{Mutability, Returned},
     validate_email_identity, AttributeType, EnterpriseUser, Group, Meta, ResourceOperation,
-    ResourceType, Schema, SchemaAttribute, SchemaRegistry, ScimType, User, ValidationMode,
-    CORE_GROUP_SCHEMA, CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA, RESOURCE_TYPE_SCHEMA,
+    ResourceType, Schema, SchemaAttribute, SchemaRegistry, ScimError, ScimStatus, ScimType, User,
+    ValidationMode, CORE_GROUP_SCHEMA, CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA,
+    RESOURCE_TYPE_SCHEMA,
 };
 
 fn user_resource_with(
@@ -20,6 +25,17 @@ fn user_resource_with(
         .ok_or_else(|| std::io::Error::other("expected user resource object"))?
         .insert(name.to_owned(), value);
     Ok(resource)
+}
+
+struct FailingSerialize;
+
+impl serde::Serialize for FailingSerialize {
+    fn serialize<S>(&self, _serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+        Err(serde::ser::Error::custom("serde-validation-sentinel"))
+    }
 }
 
 #[test]
@@ -172,7 +188,11 @@ fn generic_validation_rejects_invalid_binary_values() -> Result<(), Box<dyn std:
         .ok_or_else(|| std::io::Error::other("expected invalid binary value error"))?;
 
     assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
-    assert!(error.detail().contains("base64"));
+    assert!(matches!(
+        error,
+        ScimError::Schema(SchemaError::Attribute(AttributeError::Base64 { ref path }))
+            if path == &format!("{CORE_USER_SCHEMA}.x509Certificates.value")
+    ));
     Ok(())
 }
 
@@ -211,7 +231,12 @@ fn strict_generic_validation_rejects_top_level_core_schema_object(
         .ok_or_else(|| std::io::Error::other("expected invalidValue error"))?;
 
     assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
-    assert!(error.detail().contains("top-level resource schema"));
+    assert!(matches!(
+        error,
+        ScimError::Schema(SchemaError::Extension(ExtensionError::TopLevelObject {
+            ref schema
+        })) if schema == CORE_USER_SCHEMA
+    ));
     Ok(())
 }
 
@@ -231,7 +256,12 @@ fn strict_generic_validation_rejects_duplicate_schema_urns(
         .ok_or_else(|| std::io::Error::other("expected invalidValue error"))?;
 
     assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
-    assert!(error.detail().contains("duplicate schema URI"));
+    assert!(matches!(
+        error,
+        ScimError::Schema(SchemaError::SchemaSet(SchemaSetError::Duplicate {
+            ref schema
+        })) if schema == CORE_USER_SCHEMA
+    ));
     Ok(())
 }
 
@@ -253,7 +283,10 @@ fn strict_generic_validation_rejects_extension_without_top_level_schema(
         .ok_or_else(|| std::io::Error::other("expected invalidValue error"))?;
 
     assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
-    assert!(error.detail().contains("top-level resource schema"));
+    assert!(matches!(
+        error,
+        ScimError::Schema(SchemaError::SchemaSet(SchemaSetError::MissingTopLevel))
+    ));
     Ok(())
 }
 
@@ -274,9 +307,12 @@ fn strict_generic_validation_rejects_multiple_top_level_schemas(
         .ok_or_else(|| std::io::Error::other("expected invalidValue error"))?;
 
     assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
-    assert!(error
-        .detail()
-        .contains("multiple top-level resource schemas"));
+    assert!(matches!(
+        error,
+        ScimError::Schema(SchemaError::SchemaSet(
+            SchemaSetError::AmbiguousTopLevel { ref schemas }
+        )) if schemas == &[CORE_USER_SCHEMA.to_owned(), CORE_GROUP_SCHEMA.to_owned()]
+    ));
     Ok(())
 }
 
@@ -316,7 +352,12 @@ fn typed_user_validation_rejects_raw_enterprise_extension_map(
         .ok_or_else(|| std::io::Error::other("expected raw EnterpriseUser rejection"))?;
 
     assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
-    assert!(error.detail().contains("User.enterprise_user"));
+    assert!(matches!(
+        error,
+        ScimError::Schema(SchemaError::Extension(
+            ExtensionError::TypedContainerRequired { ref schema, ref path }
+        )) if schema == ENTERPRISE_USER_SCHEMA && path == "User.enterprise_user"
+    ));
     Ok(())
 }
 
@@ -343,7 +384,13 @@ fn strict_typed_user_validation_calls_enterprise_user_validator(
         .ok_or_else(|| std::io::Error::other("expected EnterpriseUser validation error"))?;
 
     assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
-    assert!(error.detail().contains("EnterpriseUser.manager.value"));
+    assert!(matches!(
+        error,
+        ScimError::Schema(SchemaError::Attribute(AttributeError::Policy {
+            ref path,
+            ref rule
+        })) if path == "EnterpriseUser.manager.value" && rule == "nonEmpty"
+    ));
     Ok(())
 }
 
@@ -363,7 +410,12 @@ fn strict_generic_validation_rejects_declared_extension_without_object(
         .ok_or_else(|| std::io::Error::other("expected invalidValue error"))?;
 
     assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
-    assert!(error.detail().contains("extension object is missing"));
+    assert!(matches!(
+        error,
+        ScimError::Schema(SchemaError::Extension(ExtensionError::MissingObject {
+            ref schema
+        })) if schema == ENTERPRISE_USER_SCHEMA
+    ));
     Ok(())
 }
 
@@ -387,7 +439,15 @@ fn strict_generic_validation_enforces_required_resource_type_extensions(
         .ok_or_else(|| std::io::Error::other("expected required extension error"))?;
 
     assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
-    assert!(error.detail().contains("requires schema extension"));
+    assert!(matches!(
+        error,
+        ScimError::Schema(SchemaError::Extension(
+            ExtensionError::MissingRequiredSchema {
+                ref resource_schema,
+                ref extension_schema
+            }
+        )) if resource_schema == CORE_USER_SCHEMA && extension_schema == ENTERPRISE_USER_SCHEMA
+    ));
 
     let declared_without_object = serde_json::json!({
         "schemas": [CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA],
@@ -401,7 +461,12 @@ fn strict_generic_validation_enforces_required_resource_type_extensions(
         .ok_or_else(|| std::io::Error::other("expected required extension object error"))?;
 
     assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
-    assert!(error.detail().contains("extension object is missing"));
+    assert!(matches!(
+        error,
+        ScimError::Schema(SchemaError::Extension(ExtensionError::MissingObject {
+            ref schema
+        })) if schema == ENTERPRISE_USER_SCHEMA
+    ));
 
     let valid = serde_json::json!({
         "schemas": [CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA],
@@ -471,7 +536,12 @@ fn strict_generic_validation_accepts_registered_custom_resource_type(
         .ok_or_else(|| std::io::Error::other("expected missing required attribute error"))?;
 
     assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
-    assert!(error.detail().contains("displayName is required"));
+    assert!(matches!(
+        error,
+        ScimError::Schema(SchemaError::Attribute(AttributeError::MissingRequired {
+            ref path
+        })) if path == &format!("{schema_urn}.displayName")
+    ));
     Ok(())
 }
 
@@ -552,8 +622,15 @@ fn strict_generic_validation_rejects_unlisted_registered_extension(
         .ok_or_else(|| std::io::Error::other("expected unlisted extension error"))?;
 
     assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
-    assert!(error.detail().contains("does not allow schema extension"));
-    assert!(error.detail().contains(urn));
+    assert!(matches!(
+        error,
+        ScimError::Schema(SchemaError::Extension(
+            ExtensionError::WrongApplicability {
+                ref resource_schema,
+                ref extension_schema
+            }
+        )) if resource_schema == CORE_USER_SCHEMA && extension_schema == urn
+    ));
     Ok(())
 }
 
@@ -595,7 +672,18 @@ fn response_operation_validation_rejects_user_password() -> Result<(), Box<dyn s
         .ok_or_else(|| std::io::Error::other("expected sensitive response error"))?;
 
     assert_eq!(error.scim_type(), Some(ScimType::Sensitive));
-    assert!(error.detail().contains("password"));
+    assert_eq!(error.status(), ScimStatus::FORBIDDEN);
+    assert!(matches!(
+        &error,
+        ScimError::Schema(SchemaError::Sensitive(SensitiveError::Policy {
+            path,
+            rule: SensitiveRule::WriteOnly,
+            operation: ResourceOperation::Response
+        })) if path == &format!("{CORE_USER_SCHEMA}.password")
+    ));
+    let wire = serde_json::to_string(&error.to_error_response())?;
+    assert!(!wire.contains("secret"));
+    assert!(!wire.contains("password"));
 
     let user: User = serde_json::from_value(resource)?;
     let error = registry
@@ -622,7 +710,14 @@ fn patch_result_operation_validation_rejects_write_only_password(
         .ok_or_else(|| std::io::Error::other("expected sensitive patch result error"))?;
 
     assert_eq!(error.scim_type(), Some(ScimType::Sensitive));
-    assert!(error.detail().contains("password"));
+    assert!(matches!(
+        error,
+        ScimError::Schema(SchemaError::Sensitive(SensitiveError::Policy {
+            ref path,
+            rule: SensitiveRule::WriteOnly,
+            operation: ResourceOperation::PatchResult
+        })) if path == &format!("{CORE_USER_SCHEMA}.password")
+    ));
     Ok(())
 }
 
@@ -664,7 +759,19 @@ fn response_operation_validation_rejects_sensitive_extension_metadata(
             .ok_or_else(|| std::io::Error::other("expected sensitive extension error"))?;
 
         assert_eq!(error.scim_type(), Some(ScimType::Sensitive));
-        assert!(error.detail().contains(attribute));
+        let expected_rule = if attribute == "apiToken" {
+            SensitiveRule::WriteOnly
+        } else {
+            SensitiveRule::ReturnedNever
+        };
+        assert!(matches!(
+            error,
+            ScimError::Schema(SchemaError::Sensitive(SensitiveError::Policy {
+                ref path,
+                rule,
+                operation: ResourceOperation::Response
+            })) if path == &format!("{urn}.{attribute}") && rule == expected_rule
+        ));
     }
     Ok(())
 }
@@ -702,7 +809,15 @@ fn create_and_replace_operation_validation_reject_read_only_user_attributes(
                 .ok_or_else(|| std::io::Error::other("expected readOnly operation error"))?;
 
             assert_eq!(error.scim_type(), Some(ScimType::Mutability));
-            assert!(error.detail().contains(attribute));
+            assert!(matches!(
+                error,
+                ScimError::Schema(SchemaError::Mutability(MutabilityError::Operation {
+                    ref path,
+                    rule: MutabilityRule::ReadOnly,
+                    operation: actual_operation
+                })) if path == &format!("{CORE_USER_SCHEMA}.{attribute}")
+                    && actual_operation == operation
+            ));
         }
     }
     Ok(())
@@ -723,7 +838,14 @@ fn typed_group_operation_validation_rejects_read_only_create_id(
         .ok_or_else(|| std::io::Error::other("expected group readOnly operation error"))?;
 
     assert_eq!(error.scim_type(), Some(ScimType::Mutability));
-    assert!(error.detail().contains("id"));
+    assert!(matches!(
+        error,
+        ScimError::Schema(SchemaError::Mutability(MutabilityError::Operation {
+            ref path,
+            rule: MutabilityRule::ReadOnly,
+            operation: ResourceOperation::CreateRequest
+        })) if path == &format!("{CORE_GROUP_SCHEMA}.id")
+    ));
     Ok(())
 }
 
@@ -774,8 +896,16 @@ fn structural_validation_rejects_invalid_meta_version() -> Result<(), Box<dyn st
         .ok_or_else(|| std::io::Error::other("expected invalid meta.version error"))?;
 
     assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
-    assert!(error.detail().contains("meta.version"));
-    assert!(!error.detail().contains("not-an-etag"));
+    assert!(matches!(
+        &error,
+        ScimError::Schema(SchemaError::Attribute(AttributeError::ETag {
+            path,
+            source: _
+        })) if path == &format!("{CORE_USER_SCHEMA}.meta.version")
+    ));
+    assert!(std::error::Error::source(&error).is_some());
+    let wire = serde_json::to_string(&error.to_error_response())?;
+    assert!(!wire.contains("not-an-etag"));
     Ok(())
 }
 
@@ -791,7 +921,13 @@ fn typed_user_validation_rejects_invalid_meta_version() -> Result<(), Box<dyn st
         .ok_or_else(|| std::io::Error::other("expected invalid user meta.version error"))?;
 
     assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
-    assert!(error.detail().contains("meta.version"));
+    assert!(matches!(
+        error,
+        ScimError::Schema(SchemaError::Attribute(AttributeError::ETag {
+            ref path,
+            source: _
+        })) if path == &format!("{CORE_USER_SCHEMA}.meta.version")
+    ));
     Ok(())
 }
 
@@ -807,7 +943,154 @@ fn typed_group_validation_rejects_invalid_meta_version() -> Result<(), Box<dyn s
         .ok_or_else(|| std::io::Error::other("expected invalid group meta.version error"))?;
 
     assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
-    assert!(error.detail().contains("meta.version"));
+    assert!(matches!(
+        error,
+        ScimError::Schema(SchemaError::Attribute(AttributeError::ETag {
+            ref path,
+            source: _
+        })) if path == &format!("{CORE_GROUP_SCHEMA}.meta.version")
+    ));
+    Ok(())
+}
+
+#[test]
+fn output_operation_wraps_malformed_server_resource_as_internal(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let resource = serde_json::json!({
+        "schemas": [CORE_USER_SCHEMA],
+        "userName": "sebas@example.com",
+        "active": "not-a-boolean"
+    });
+    let registry = SchemaRegistry::scim_v2();
+    let validator = registry.validator();
+
+    let response_error = validator
+        .validate_resource_for_operation(&resource, ResourceOperation::Response)
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected malformed server resource error"))?;
+    assert_eq!(response_error.status(), ScimStatus::INTERNAL_SERVER_ERROR);
+    assert_eq!(response_error.scim_type(), None);
+    assert!(matches!(
+        &response_error,
+        ScimError::Schema(SchemaError::ServerResource {
+            operation: ResourceOperation::Response,
+            source
+        }) if matches!(
+            source.as_ref(),
+            ScimError::Schema(SchemaError::Attribute(AttributeError::Type {
+                path,
+                expected: JsonValueKind::Boolean,
+                actual: JsonValueKind::String
+            })) if path == &format!("{CORE_USER_SCHEMA}.active")
+        )
+    ));
+
+    let request_error = validator
+        .validate_resource_for_operation(&resource, ResourceOperation::CreateRequest)
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected malformed request resource error"))?;
+    assert_eq!(request_error.status(), ScimStatus::BAD_REQUEST);
+    assert_eq!(request_error.scim_type(), Some(ScimType::InvalidValue));
+    Ok(())
+}
+
+#[test]
+fn date_time_validation_preserves_parse_source_and_redacts_value(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let sentinel = "invalid-time-sentinel";
+    let resource = serde_json::json!({
+        "schemas": [CORE_USER_SCHEMA],
+        "userName": "sebas@example.com",
+        "meta": {"created": sentinel}
+    });
+    let error = SchemaRegistry::scim_v2()
+        .validator()
+        .validate_resource(&resource)
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected date-time error"))?;
+
+    assert!(matches!(
+        &error,
+        ScimError::Schema(SchemaError::Attribute(AttributeError::DateTime {
+            path,
+            source: _
+        })) if path == &format!("{CORE_USER_SCHEMA}.meta.created")
+    ));
+    assert!(std::error::Error::source(&error).is_some());
+    assert!(!serde_json::to_string(&error.to_error_response())?.contains(sentinel));
+    Ok(())
+}
+
+#[test]
+fn schema_serialization_preserves_serde_source_and_redacts_diagnostic(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let source = serde_json::to_value(FailingSerialize)
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected serde serialization error"))?;
+    let error = ScimError::from(SchemaError::Serialization {
+        target: "validation-sentinel-target".to_owned(),
+        source,
+    });
+
+    assert_eq!(error.status(), ScimStatus::INTERNAL_SERVER_ERROR);
+    assert_eq!(error.scim_type(), None);
+    assert!(matches!(
+        &error,
+        ScimError::Schema(SchemaError::Serialization { target, source })
+            if target == "validation-sentinel-target"
+                && source.classify() == serde_json::error::Category::Data
+    ));
+    assert_eq!(error.public_detail(), "An internal server error occurred.");
+    let wire = serde_json::to_string(&error.to_error_response())?;
+    assert!(!wire.contains("serde-validation-sentinel"));
+    assert!(!wire.contains("validation-sentinel-target"));
+    Ok(())
+}
+
+#[test]
+fn canonical_value_reason_redacts_rejected_value() -> Result<(), Box<dyn std::error::Error>> {
+    let sentinel = "canonical-value-sentinel";
+    let user: User = serde_json::from_value(serde_json::json!({
+        "schemas": [CORE_USER_SCHEMA],
+        "userName": "sebas@example.com",
+        "emails": [{"value": "sebas@example.com", "type": sentinel}]
+    }))?;
+    let error = SchemaRegistry::scim_v2()
+        .validator()
+        .mode(ValidationMode::Strict)
+        .validate_user(&user)
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected canonical value error"))?;
+
+    assert!(matches!(
+        &error,
+        ScimError::Schema(SchemaError::Attribute(AttributeError::CanonicalValue {
+            path
+        })) if path == "emails.type"
+    ));
+    assert!(!serde_json::to_string(&error.to_error_response())?.contains(sentinel));
+    Ok(())
+}
+
+#[test]
+fn enterprise_extension_decode_preserves_serde_source_and_redacts_data(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let sentinel = "extension-data-sentinel";
+    let mut user = User::builder().user_name("sebas@example.com").build();
+    let error = user
+        .set_extension(ENTERPRISE_USER_SCHEMA, serde_json::json!(sentinel))
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected extension decode error"))?;
+
+    assert!(matches!(
+        &error,
+        ScimError::Schema(SchemaError::Extension(ExtensionError::Decode {
+            schema,
+            source: _
+        })) if schema == ENTERPRISE_USER_SCHEMA
+    ));
+    assert!(std::error::Error::source(&error).is_some());
+    assert!(!serde_json::to_string(&error.to_error_response())?.contains(sentinel));
     Ok(())
 }
 

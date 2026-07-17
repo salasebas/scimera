@@ -1,7 +1,10 @@
 mod patch_support;
 
 use patch_support::registry_with_license_extension;
-use scim_rs::v2::{user::Email, Group, PatchApplier, PatchRequest, SchemaRegistry, ScimType, User};
+use scimera::v2::{
+    error::PatchError, user::Email, Group, PatchApplier, PatchRequest, SchemaRegistry, ScimError,
+    ScimType, User,
+};
 use serde_json::json;
 #[test]
 fn applies_replace_to_typed_user() -> Result<(), Box<dyn std::error::Error>> {
@@ -74,6 +77,10 @@ fn typed_user_patch_rolls_back_when_patched_shape_cannot_deserialize(
         .ok_or_else(|| std::io::Error::other("expected typed deserialization error"))?;
 
     assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
+    let ScimError::Patch(PatchError::ResultValidation { source }) = &error else {
+        return Err(std::io::Error::other("expected typed User result validation error").into());
+    };
+    assert_eq!(source.scim_type(), Some(ScimType::InvalidValue));
     assert_eq!(user, original);
     Ok(())
 }
@@ -99,6 +106,10 @@ fn typed_group_patch_rolls_back_when_patched_shape_cannot_deserialize(
         .ok_or_else(|| std::io::Error::other("expected typed deserialization error"))?;
 
     assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
+    let ScimError::Patch(PatchError::ResultValidation { source }) = &error else {
+        return Err(std::io::Error::other("expected typed Group result validation error").into());
+    };
+    assert_eq!(source.scim_type(), Some(ScimType::InvalidValue));
     assert_eq!(group, original);
     Ok(())
 }

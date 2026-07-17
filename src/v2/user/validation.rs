@@ -1,6 +1,10 @@
 //! User validation helpers.
 
-use crate::v2::{ScimError, User};
+use crate::v2::{error::AttributeError, ScimError, User};
+
+fn attribute_error(reason: AttributeError) -> ScimError {
+    crate::v2::error::SchemaError::from(reason).into()
+}
 
 /// Validates that at most one item in a multi-valued attribute is primary.
 pub fn validate_primary_count<'a, T>(
@@ -16,9 +20,11 @@ where
         .filter(|value| primary(value).unwrap_or(false))
         .count();
     if primary_count > 1 {
-        return Err(ScimError::invalid_value(format!(
-            "{attribute} may contain at most one primary value"
-        )));
+        return Err(attribute_error(AttributeError::PrimaryCardinality {
+            path: attribute.to_owned(),
+            maximum: 1,
+            actual: primary_count,
+        }));
     }
     Ok(())
 }
@@ -26,7 +32,9 @@ where
 /// Performs lightweight User validation.
 pub fn validate_user(user: &User, require_user_name: bool) -> Result<(), ScimError> {
     if require_user_name && user.user_name.as_deref().is_none_or(str::is_empty) {
-        return Err(ScimError::invalid_value("User.userName is required"));
+        return Err(attribute_error(AttributeError::MissingRequired {
+            path: "User.userName".to_owned(),
+        }));
     }
     validate_primary_count(&user.emails, |value| value.primary, "emails")?;
     validate_primary_count(&user.phone_numbers, |value| value.primary, "phoneNumbers")?;
@@ -101,12 +109,15 @@ pub fn validate_email_values(user: &User) -> Result<(), ScimError> {
     validate_primary_count(&user.emails, |value| value.primary, "emails")?;
     for email in &user.emails {
         let Some(value) = email.value.as_deref() else {
-            return Err(ScimError::invalid_value("emails.value is required"));
+            return Err(attribute_error(AttributeError::MissingRequired {
+                path: "emails.value".to_owned(),
+            }));
         };
         if !is_usable_email_address(value) {
-            return Err(ScimError::invalid_value(
-                "emails.value must be a usable email address",
-            ));
+            return Err(attribute_error(AttributeError::Policy {
+                path: "emails.value".to_owned(),
+                rule: "usableEmailAddress".to_owned(),
+            }));
         }
     }
     Ok(())
@@ -122,7 +133,11 @@ pub fn canonical_email_identity(user: &User) -> Result<String, ScimError> {
         .as_deref()
         .map(str::trim)
         .filter(|value| !value.is_empty())
-        .ok_or_else(|| ScimError::invalid_value("userName is required"))?;
+        .ok_or_else(|| {
+            attribute_error(AttributeError::MissingRequired {
+                path: "userName".to_owned(),
+            })
+        })?;
     validate_email_values(user)?;
 
     let selected = user
@@ -135,9 +150,10 @@ pub fn canonical_email_identity(user: &User) -> Result<String, ScimError> {
         .trim();
 
     if !is_usable_email_address(selected) {
-        return Err(ScimError::invalid_value(
-            "userName and emails.value must resolve to a usable email address",
-        ));
+        return Err(attribute_error(AttributeError::Policy {
+            path: "userName|emails.value".to_owned(),
+            rule: "resolvesToUsableEmailAddress".to_owned(),
+        }));
     }
     Ok(selected.to_ascii_lowercase())
 }
@@ -154,9 +170,9 @@ fn validate_type_values<'a>(
 ) -> Result<(), ScimError> {
     for value in values {
         if !canonical.contains(&value) {
-            return Err(ScimError::invalid_value(format!(
-                "{attribute} has non-canonical value: {value}"
-            )));
+            return Err(attribute_error(AttributeError::CanonicalValue {
+                path: attribute.to_owned(),
+            }));
         }
     }
     Ok(())

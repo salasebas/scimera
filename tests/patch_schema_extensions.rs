@@ -1,10 +1,11 @@
 mod patch_support;
 
 use patch_support::registry_with_license_extension;
-use scim_rs::v2::{
+use scimera::v2::{
+    error::{OperationKind, PatchError, PatchOperationKind},
     schema::{Mutability, SchemaAttribute},
-    AttributeType, PatchApplier, PatchRequest, Schema, SchemaRegistry, ScimType, CORE_USER_SCHEMA,
-    ENTERPRISE_USER_SCHEMA,
+    AttributeType, PatchApplier, PatchRequest, Schema, SchemaRegistry, ScimError, ScimStatus,
+    ScimType, CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA,
 };
 use serde_json::json;
 #[test]
@@ -474,6 +475,15 @@ fn multi_operation_patch_rolls_back_prior_success_when_later_operation_fails(
         .ok_or_else(|| std::io::Error::other("expected mutability error"))?;
 
     assert_eq!(error.scim_type(), Some(ScimType::Mutability));
+    let ScimError::Patch(PatchError::Mutability { context, source }) = &error else {
+        return Err(std::io::Error::other("expected indexed mutability error").into());
+    };
+    assert_eq!(context.index, 1);
+    assert_eq!(
+        context.operation,
+        OperationKind::Patch(PatchOperationKind::Replace)
+    );
+    assert_eq!(source.scim_type(), Some(ScimType::Mutability));
     assert_eq!(user, original);
     Ok(())
 }
@@ -498,7 +508,12 @@ fn schema_aware_patch_rejects_unknown_resource_schema_entries(
         .err()
         .ok_or_else(|| std::io::Error::other("expected unknown schema error"))?;
 
-    assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
+    assert_eq!(error.status(), ScimStatus::INTERNAL_SERVER_ERROR);
+    assert_eq!(error.scim_type(), None);
+    assert!(matches!(
+        error,
+        ScimError::Patch(PatchError::ExistingTarget { .. })
+    ));
     assert_eq!(user["userName"], "old@example.com");
     Ok(())
 }

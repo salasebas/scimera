@@ -23,6 +23,6 @@
     ]
   },
   "expect": {
-    "errorScimType": "invalidValue"
+    "errorStatus": 500
   }
 }

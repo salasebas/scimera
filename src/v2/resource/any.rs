@@ -4,6 +4,7 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::{Map, Value};
 
 use crate::v2::{
+    error::{JsonValueKind, ResourceError},
     Group, ResourceKind, ResourceType, Schema, ScimError, ServiceProviderConfig, User,
     CORE_GROUP_SCHEMA, CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA, RESOURCE_TYPE_SCHEMA,
     SCHEMA_SCHEMA, SERVICE_PROVIDER_CONFIG_SCHEMA,
@@ -25,6 +26,24 @@ pub enum AnyResource {
 }
 
 impl AnyResource {
+    /// Deserializes a heterogeneous SCIM resource from a JSON string.
+    ///
+    /// Unlike direct serde deserialization, this canonical helper preserves a
+    /// structured [`ScimError`] for both JSON decoding and semantic dispatch.
+    pub fn from_json_str(input: &str) -> Result<Self, ScimError> {
+        let value = crate::v2::resource::json::from_json_str_with_target(input, "AnyResource")?;
+        Self::from_value(value)
+    }
+
+    /// Deserializes a heterogeneous SCIM resource from JSON bytes.
+    ///
+    /// Unlike direct serde deserialization, this canonical helper preserves a
+    /// structured [`ScimError`] for both JSON decoding and semantic dispatch.
+    pub fn from_json_slice(input: &[u8]) -> Result<Self, ScimError> {
+        let value = crate::v2::resource::json::from_json_slice_with_target(input, "AnyResource")?;
+        Self::from_value(value)
+    }
+
     /// Deserializes a heterogeneous SCIM resource from JSON.
     pub fn from_value(value: Value) -> Result<Self, ScimError> {
         match schemas(&value)? {
@@ -47,10 +66,12 @@ impl AnyResource {
 
     /// Converts the resource back into JSON.
     pub fn into_value(self) -> Result<Value, ScimError> {
-        serde_json::to_value(self).map_err(|error| {
-            ScimError::internal(format!(
-                "failed to serialize heterogeneous resource: {error}"
-            ))
+        serde_json::to_value(self).map_err(|source| {
+            ResourceError::Serialization {
+                target: "AnyResource".to_owned(),
+                source,
+            }
+            .into()
         })
     }
 }
@@ -71,6 +92,11 @@ impl Serialize for AnyResource {
 }
 
 impl<'de> Deserialize<'de> for AnyResource {
+    /// Deserializes through serde's text-only error channel.
+    ///
+    /// Prefer [`AnyResource::from_json_str`], [`AnyResource::from_json_slice`],
+    /// or [`AnyResource::from_value`] when the structured semantic reason and
+    /// source chain must remain available.
     fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
     where
         D: Deserializer<'de>,
@@ -82,9 +108,7 @@ impl<'de> Deserialize<'de> for AnyResource {
 
 fn dispatch_with_schemas(value: Value, schemas: &[String]) -> Result<AnyResource, ScimError> {
     if schemas.is_empty() {
-        return Err(ScimError::invalid_value(
-            "schemas cannot be empty for heterogeneous resource dispatch",
-        ));
+        return Err(dispatch_error("schemas is empty"));
     }
 
     let mut matched = Vec::new();
@@ -106,24 +130,24 @@ fn dispatch_with_schemas(value: Value, schemas: &[String]) -> Result<AnyResource
             .iter()
             .any(|schema| schema == ENTERPRISE_USER_SCHEMA) =>
         {
-            Err(ScimError::invalid_value(
-                "EnterpriseUser extension schema requires a User schema for heterogeneous dispatch",
+            Err(dispatch_error(
+                "EnterpriseUser extension schema requires a User schema",
             ))
         }
-        [] => Err(ScimError::invalid_value(
+        [] => Err(dispatch_error(
             "schemas contains no recognized top-level SCIM resource schema",
         )),
-        _ => Err(ScimError::invalid_value(
-            "ambiguous heterogeneous resource schemas",
-        )),
+        _ => Err(dispatch_error("ambiguous heterogeneous resource schemas")),
     }
 }
 
 fn dispatch_without_schemas(value: Value) -> Result<AnyResource, ScimError> {
     let Value::Object(object) = value else {
-        return Err(ScimError::invalid_value(
-            "heterogeneous SCIM resource must be a JSON object",
-        ));
+        return Err(ResourceError::Shape {
+            expected: JsonValueKind::Object,
+            actual: JsonValueKind::of(&value),
+        }
+        .into());
     };
 
     let schema_like = object.get("attributes").is_some_and(Value::is_array);
@@ -149,10 +173,10 @@ fn dispatch_without_schemas(value: Value) -> Result<AnyResource, ScimError> {
             with_default_schemas(object, SERVICE_PROVIDER_CONFIG_SCHEMA),
             AnyResource::ServiceProviderConfig,
         ),
-        (false, false, false) => Err(ScimError::invalid_value(
+        (false, false, false) => Err(dispatch_error(
             "cannot determine heterogeneous SCIM resource type without schemas",
         )),
-        _ => Err(ScimError::invalid_value(
+        _ => Err(dispatch_error(
             "ambiguous heterogeneous resource shape without schemas",
         )),
     }
@@ -162,19 +186,24 @@ fn schemas(value: &Value) -> Result<Option<Vec<String>>, ScimError> {
     let Some(schemas) = value.get("schemas") else {
         return Ok(None);
     };
-    let schemas = schemas
-        .as_array()
-        .ok_or_else(|| ScimError::invalid_value("schemas must be an array"))?;
+    let schemas = schemas.as_array().ok_or_else(|| ResourceError::Shape {
+        expected: JsonValueKind::Array,
+        actual: JsonValueKind::of(schemas),
+    })?;
     schemas
         .iter()
         .map(|schema| {
             schema
                 .as_str()
                 .map(ToOwned::to_owned)
-                .ok_or_else(|| ScimError::invalid_value("schemas entries must be strings"))
+                .ok_or_else(|| ResourceError::Shape {
+                    expected: JsonValueKind::String,
+                    actual: JsonValueKind::of(schema),
+                })
         })
         .collect::<Result<Vec<_>, _>>()
         .map(Some)
+        .map_err(Into::into)
 }
 
 fn kind_for_top_level_schema(schema: &str) -> Option<ResourceKind> {
@@ -203,10 +232,16 @@ fn deserialize_resource<T>(
 where
     T: serde::de::DeserializeOwned,
 {
-    let resource = serde_json::from_value::<T>(value).map_err(|error| {
-        ScimError::invalid_value(format!(
-            "failed to deserialize heterogeneous SCIM resource: {error}"
-        ))
+    let resource = serde_json::from_value::<T>(value).map_err(|source| ResourceError::Decode {
+        target: std::any::type_name::<T>().to_owned(),
+        source,
     })?;
     Ok(variant(Box::new(resource)))
+}
+
+fn dispatch_error(reason: &str) -> ScimError {
+    ResourceError::Dispatch {
+        reason: reason.to_owned(),
+    }
+    .into()
 }

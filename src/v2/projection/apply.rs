@@ -3,12 +3,14 @@
 use serde_json::{Map, Value};
 
 use crate::v2::{
+    error::{JsonValueKind, PathBoundary, ProjectionError, ProjectionSelector},
     schema::{AttributeType, Returned, SchemaAttribute},
     Projection, SchemaRegistry, ScimError, ScimPath,
 };
 
 /// Applies projection to JSON.
 pub fn apply_json(projection: &Projection, value: &Value) -> Result<Value, ScimError> {
+    ensure_resource_object(value)?;
     let mut projected = if projection.attributes().is_empty() {
         value.clone()
     } else {
@@ -30,6 +32,7 @@ pub fn apply_json_with_registry(
     value: &Value,
     registry: &SchemaRegistry,
 ) -> Result<Value, ScimError> {
+    ensure_resource_object(value)?;
     let schemas = resource_schemas(value, registry)?;
     validate_projection_paths(projection.attributes(), &schemas, registry)?;
     validate_projection_paths(projection.excluded_attributes(), &schemas, registry)?;
@@ -51,6 +54,16 @@ pub fn apply_json_with_registry(
     Ok(projected)
 }
 
+fn ensure_resource_object(value: &Value) -> Result<(), ScimError> {
+    if value.is_object() {
+        return Ok(());
+    }
+    Err(ProjectionError::InvalidResourceType {
+        actual: JsonValueKind::of(value),
+    }
+    .into())
+}
+
 fn include_only(value: &Value, paths: &[String]) -> Result<Value, ScimError> {
     let mut output = Value::Object(Map::new());
     for always in ["schemas", "id"] {
@@ -59,7 +72,7 @@ fn include_only(value: &Value, paths: &[String]) -> Result<Value, ScimError> {
         }
     }
     for path in paths {
-        let parsed = ScimPath::parse(path)?;
+        let parsed = parse_projection_path(path)?;
         let components = parsed.json_components();
         include_projected_components(&mut output, value, &components)?;
     }
@@ -80,9 +93,10 @@ fn include_projected_components(
     let Some(projected) = project_value(source, rest) else {
         return Ok(());
     };
+    let actual = JsonValueKind::of(output);
     let output = output
         .as_object_mut()
-        .ok_or_else(|| ScimError::invalid_path("projection target is not an object"))?;
+        .ok_or_else(|| ScimError::from(ProjectionError::InvalidResourceType { actual }))?;
     match output.get_mut(first) {
         Some(existing) => merge_projected_value(existing, projected),
         None => {
@@ -144,7 +158,7 @@ fn merge_projected_value(target: &mut Value, source: Value) {
 }
 
 fn remove_path(value: &mut Value, path: &str) -> Result<(), ScimError> {
-    let parsed = ScimPath::parse(path)?;
+    let parsed = parse_projection_path(path)?;
     let components = parsed.json_components();
     if components.is_empty() {
         return Ok(());
@@ -171,16 +185,18 @@ fn set_components(
         if current.is_null() {
             *current = Value::Object(Map::new());
         }
+        let actual = JsonValueKind::of(current);
         let object = current
             .as_object_mut()
-            .ok_or_else(|| ScimError::invalid_path("projection parent is not an object"))?;
+            .ok_or_else(|| ScimError::from(ProjectionError::InvalidResourceType { actual }))?;
         current = object
             .entry(component.clone())
             .or_insert_with(|| Value::Object(Map::new()));
     }
+    let actual = JsonValueKind::of(current);
     let object = current
         .as_object_mut()
-        .ok_or_else(|| ScimError::invalid_path("projection parent is not an object"))?;
+        .ok_or_else(|| ScimError::from(ProjectionError::InvalidResourceType { actual }))?;
     object.insert(components[components.len() - 1].clone(), source);
     Ok(())
 }
@@ -212,22 +228,25 @@ fn resource_schemas(value: &Value, registry: &SchemaRegistry) -> Result<Vec<Stri
         .get("schemas")
         .and_then(Value::as_array)
         .ok_or_else(|| {
-            ScimError::invalid_value("registry-aware projection requires resource schemas")
+            ScimError::from(ProjectionError::ResourceFault {
+                diagnostic: "registry-aware projection requires resource schemas".to_owned(),
+            })
         })?;
     let schemas = schemas
         .iter()
         .map(|schema| {
             schema.as_str().map(ToOwned::to_owned).ok_or_else(|| {
-                ScimError::invalid_value(
-                    "schemas entries must be strings for registry-aware projection",
-                )
+                ScimError::from(ProjectionError::ResourceFault {
+                    diagnostic: "resource schemas entry is not a string".to_owned(),
+                })
             })
         })
         .collect::<Result<Vec<_>, _>>()?;
     if let Some(schema) = registry.unknown_schema_id(&schemas) {
-        return Err(ScimError::invalid_value(format!(
-            "unknown schema in resource schemas: {schema}"
-        )));
+        return Err(ProjectionError::RegistryFault {
+            diagnostic: format!("resource references unknown schema {schema}"),
+        }
+        .into());
     }
     reject_inactive_extension_objects(value, &schemas)?;
     Ok(schemas)
@@ -239,9 +258,10 @@ fn reject_inactive_extension_objects(value: &Value, schemas: &[String]) -> Resul
     };
     for urn in object.keys().filter(|key| key.starts_with("urn:")) {
         if !schemas.iter().any(|schema| schema == urn) {
-            return Err(ScimError::invalid_value(format!(
-                "extension data requires schema URN in schemas: {urn}"
-            )));
+            return Err(ProjectionError::ResourceFault {
+                diagnostic: format!("extension data is inactive for schema {urn}"),
+            }
+            .into());
         }
     }
     Ok(())
@@ -256,11 +276,13 @@ fn validate_projection_paths(
         if path == "schemas" {
             continue;
         }
-        let parsed = ScimPath::parse(path)?;
+        let parsed = parse_projection_path(path)?;
         registry
             .attribute_for_path(schemas, &parsed)
             .ok_or_else(|| {
-                ScimError::invalid_path(format!("unknown projection attribute: {path}"))
+                ScimError::from(ProjectionError::UnknownAttribute {
+                    path: path.to_owned(),
+                })
             })?;
     }
     Ok(())
@@ -285,7 +307,7 @@ fn prune_returned_metadata(
             continue;
         }
 
-        let path = ScimPath::parse(&key)?;
+        let path = parse_projection_path(&key)?;
         if let Some(attribute) = registry.attribute_for_path(schemas, &path) {
             if prune_attribute_value(object.get_mut(&key), attribute, &key, projection)? {
                 object.remove(&key);
@@ -309,7 +331,7 @@ fn prune_extension_object(
     let keys = extension.keys().cloned().collect::<Vec<_>>();
     for key in keys {
         let path = format!("{urn}:{key}");
-        let parsed = ScimPath::parse(&path)?;
+        let parsed = parse_projection_path(&path)?;
         if let Some(attribute) = registry.attribute_for_path(schemas, &parsed) {
             if prune_attribute_value(extension.get_mut(&key), attribute, &path, projection)? {
                 extension.remove(&key);
@@ -553,7 +575,7 @@ fn restore_always_sub_attribute(
 }
 
 fn restore_always_path(target: &mut Value, source: &Value, path: &str) -> Result<(), ScimError> {
-    let components = ScimPath::parse(path)?.json_components();
+    let components = parse_projection_path(path)?.json_components();
     include_projected_components(target, source, &components)
 }
 
@@ -573,25 +595,40 @@ fn returned_for_path(
     if path == "schemas" {
         return Ok(Some(Returned::Always));
     }
-    let path = ScimPath::parse(path)?;
+    let path = parse_projection_path(path)?;
     registry
         .attribute_for_path(schemas, &path)
         .map(|attribute| Some(attribute.returned))
-        .ok_or_else(|| ScimError::invalid_path(format!("unknown projection attribute: {path}")))
+        .ok_or_else(|| {
+            ScimError::from(ProjectionError::UnknownAttribute {
+                path: path.to_string(),
+            })
+        })
 }
 
 fn is_explicitly_requested(projection: &Projection, path: &str) -> Result<bool, ScimError> {
     if projection.attributes().is_empty() {
         return Ok(false);
     }
-    let target = ScimPath::parse(path)?.json_components();
+    let target = parse_projection_path(path)?.json_components();
     for requested in projection.attributes() {
-        let requested = ScimPath::parse(requested)?.json_components();
+        let requested = parse_projection_path(requested)?.json_components();
         if is_prefix(&target, &requested) {
             return Ok(true);
         }
     }
     Ok(false)
+}
+
+fn parse_projection_path(path: &str) -> Result<ScimPath, ScimError> {
+    ScimPath::parse_at_boundary(path, PathBoundary::Attributes).map_err(|source| {
+        ProjectionError::Path {
+            selector: ProjectionSelector::Attributes,
+            index: 0,
+            source,
+        }
+        .into()
+    })
 }
 
 fn is_prefix(prefix: &[String], values: &[String]) -> bool {

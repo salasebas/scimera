@@ -1,7 +1,11 @@
 //! SCIM BulkResponse.
 
 use crate::v2::{
-    error::error_response::validate_status_string, resource::schemas::validate_message_schema,
+    error::{
+        error_response::validate_status_string, BulkError, OperationContext, OperationPhase,
+        SchemaError,
+    },
+    resource::schemas::validate_message_schema,
     ETag, ScimError, BULK_RESPONSE_SCHEMA,
 };
 
@@ -27,9 +31,13 @@ impl BulkResponse {
 
     /// Validates protocol-level BulkResponse shape.
     pub fn validate(&self) -> Result<(), ScimError> {
-        validate_message_schema(&self.schemas, BULK_RESPONSE_SCHEMA, "BulkResponse")?;
-        for operation in &self.operations {
-            operation.validate()?;
+        validate_message_schema(&self.schemas, BULK_RESPONSE_SCHEMA, "BulkResponse").map_err(
+            |source| BulkError::Invariant {
+                source: Box::new(source),
+            },
+        )?;
+        for (index, operation) in self.operations.iter().enumerate() {
+            operation.validate_at(index)?;
         }
         Ok(())
     }
@@ -60,15 +68,39 @@ pub struct BulkOperationResponse {
 impl BulkOperationResponse {
     /// Validates protocol-level Bulk operation response shape.
     pub fn validate(&self) -> Result<(), ScimError> {
-        if self.method.trim().is_empty() {
-            return Err(ScimError::invalid_value(
-                "BulkResponse operation method must not be empty",
-            ));
-        }
-        validate_status_string(&self.status)?;
+        self.validate_at(0)
+    }
+
+    pub(crate) fn validate_at(&self, index: usize) -> Result<(), ScimError> {
+        let context = || {
+            OperationContext::new(index, self.method.as_str())
+                .with_phase(OperationPhase::ResponseValidation)
+        };
+        validate_method(&self.method).map_err(|source| BulkError::ResponseValidation {
+            context: context(),
+            source: Box::new(source),
+        })?;
+        validate_status_string(&self.status).map_err(|source| BulkError::ResponseValidation {
+            context: context(),
+            source: Box::new(source),
+        })?;
         if let Some(version) = &self.version {
-            ETag::parse(version)?;
+            ETag::parse(version).map_err(|source| BulkError::ResponseValidation {
+                context: context(),
+                source: Box::new(source),
+            })?;
         }
         Ok(())
+    }
+}
+
+fn validate_method(method: &str) -> Result<(), ScimError> {
+    if matches!(method, "POST" | "PUT" | "PATCH" | "DELETE") {
+        Ok(())
+    } else {
+        Err(SchemaError::InvalidValue {
+            path: "BulkResponse.Operations.method".to_owned(),
+        }
+        .into())
     }
 }

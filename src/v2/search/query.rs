@@ -1,7 +1,8 @@
 //! SCIM GET query helpers.
 
 use crate::v2::{
-    search::pagination::{invalid_cursor, validate_optional_cursor},
+    error::{JsonError, JsonValueKind, ProjectionError, ProjectionSelector, SearchError},
+    search::pagination::validate_optional_cursor,
     Filter, InvalidFilter, MaybeFilter, Pagination, Projection, ScimError, ScimLimits, SortOrder,
     SortSpec,
 };
@@ -28,6 +29,82 @@ pub struct ListQuery {
 }
 
 impl ListQuery {
+    /// Parses a JSON list query while preserving structured semantic errors.
+    pub fn from_json_str(input: &str) -> Result<Self, ScimError> {
+        let raw = serde_json::from_str(input).map_err(query_json_error)?;
+        Self::from_raw(raw, ScimLimits::default())
+    }
+
+    /// Parses JSON list-query bytes while preserving structured semantic errors.
+    pub fn from_json_slice(input: &[u8]) -> Result<Self, ScimError> {
+        let raw = serde_json::from_slice(input).map_err(query_json_error)?;
+        Self::from_raw(raw, ScimLimits::default())
+    }
+
+    /// Parses a JSON list-query value while preserving structured semantic errors.
+    pub fn from_json_value(value: serde_json::Value) -> Result<Self, ScimError> {
+        let raw = serde_json::from_value(value).map_err(query_json_error)?;
+        Self::from_raw(raw, ScimLimits::default())
+    }
+
+    fn from_raw(raw: RawListQuery, limits: ScimLimits) -> Result<Self, ScimError> {
+        crate::v2::projection::parser::validate_projection_list(
+            &raw.attributes,
+            ProjectionSelector::Attributes,
+            limits,
+        )?;
+        crate::v2::projection::parser::validate_projection_list(
+            &raw.excluded_attributes,
+            ProjectionSelector::ExcludedAttributes,
+            limits,
+        )?;
+        let filter = raw
+            .filter
+            .as_deref()
+            .map(|value| Filter::parse_with_limits(value, limits))
+            .transpose()?;
+        let sort_order = raw
+            .sort_order
+            .as_deref()
+            .map(parse_sort_order)
+            .transpose()?;
+        let start_index = raw
+            .start_index
+            .as_ref()
+            .map(|value| {
+                json_integer(value, "startIndex").and_then(Pagination::normalize_start_index)
+            })
+            .transpose()?;
+        let count = raw
+            .count
+            .as_ref()
+            .map(|value| json_integer(value, "count").and_then(Pagination::normalize_count))
+            .transpose()?;
+        let mut query = Self {
+            attributes: raw.attributes,
+            excluded_attributes: raw.excluded_attributes,
+            filter,
+            sort_by: raw.sort_by,
+            sort_order,
+            start_index,
+            count,
+            cursor: raw.cursor,
+        };
+        normalize_start_index_when_index_paginating(
+            &mut query.start_index,
+            query.count,
+            query.cursor.as_deref(),
+        );
+        validate_pagination_fields(
+            query.start_index,
+            query.count,
+            query.cursor.as_deref(),
+            limits.max_search_results,
+        )?;
+        query.sort_spec()?;
+        Ok(query)
+    }
+
     /// Parses a query object from key/value pairs.
     pub fn from_pairs<'a>(
         pairs: impl IntoIterator<Item = (&'a str, &'a str)>,
@@ -43,9 +120,13 @@ impl ListQuery {
         let mut query = Self::default();
         for (key, value) in pairs {
             match key {
-                "attributes" => query.attributes = parse_path_list(value, limits)?,
+                "attributes" => {
+                    query.attributes =
+                        parse_path_list(value, ProjectionSelector::Attributes, limits)?;
+                }
                 "excludedAttributes" => {
-                    query.excluded_attributes = parse_path_list(value, limits)?;
+                    query.excluded_attributes =
+                        parse_path_list(value, ProjectionSelector::ExcludedAttributes, limits)?;
                 }
                 "filter" => query.filter = Some(Filter::parse_with_limits(value, limits)?),
                 "sortBy" => query.sort_by = Some(value.to_owned()),
@@ -132,6 +213,17 @@ impl ListQuery {
         crate::v2::projection::parser::validate_strict_projection_lists(
             &self.attributes,
             &self.excluded_attributes,
+        )?;
+        let limits = ScimLimits::default();
+        crate::v2::projection::parser::validate_projection_list(
+            &self.attributes,
+            ProjectionSelector::Attributes,
+            limits,
+        )?;
+        crate::v2::projection::parser::validate_projection_list(
+            &self.excluded_attributes,
+            ProjectionSelector::ExcludedAttributes,
+            limits,
         )
     }
 
@@ -142,7 +234,7 @@ impl ListQuery {
 }
 
 /// Parsed query parameters that capture malformed filters.
-#[derive(Debug, Clone, Default, PartialEq)]
+#[derive(Debug, Default)]
 pub struct TolerantListQuery {
     /// Requested projection attributes.
     pub attributes: Vec<String>,
@@ -163,6 +255,80 @@ pub struct TolerantListQuery {
 }
 
 impl TolerantListQuery {
+    /// Parses a JSON list query while retaining malformed filters as data.
+    pub fn from_json_str(input: &str) -> Result<Self, ScimError> {
+        let raw = serde_json::from_str(input).map_err(query_json_error)?;
+        Self::from_raw(raw, ScimLimits::default())
+    }
+
+    /// Parses JSON list-query bytes while retaining malformed filters as data.
+    pub fn from_json_slice(input: &[u8]) -> Result<Self, ScimError> {
+        let raw = serde_json::from_slice(input).map_err(query_json_error)?;
+        Self::from_raw(raw, ScimLimits::default())
+    }
+
+    /// Parses a JSON list-query value while retaining malformed filters as data.
+    pub fn from_json_value(value: serde_json::Value) -> Result<Self, ScimError> {
+        let raw = serde_json::from_value(value).map_err(query_json_error)?;
+        Self::from_raw(raw, ScimLimits::default())
+    }
+
+    fn from_raw(raw: RawListQuery, limits: ScimLimits) -> Result<Self, ScimError> {
+        crate::v2::projection::parser::validate_projection_list(
+            &raw.attributes,
+            ProjectionSelector::Attributes,
+            limits,
+        )?;
+        crate::v2::projection::parser::validate_projection_list(
+            &raw.excluded_attributes,
+            ProjectionSelector::ExcludedAttributes,
+            limits,
+        )?;
+        let sort_order = raw
+            .sort_order
+            .as_deref()
+            .map(parse_sort_order)
+            .transpose()?;
+        let start_index = raw
+            .start_index
+            .as_ref()
+            .map(|value| {
+                json_integer(value, "startIndex").and_then(Pagination::normalize_start_index)
+            })
+            .transpose()?;
+        let count = raw
+            .count
+            .as_ref()
+            .map(|value| json_integer(value, "count").and_then(Pagination::normalize_count))
+            .transpose()?;
+        let mut query = Self {
+            attributes: raw.attributes,
+            excluded_attributes: raw.excluded_attributes,
+            filter: raw
+                .filter
+                .as_deref()
+                .map(|value| MaybeFilter::parse_with_limits(value, limits)),
+            sort_by: raw.sort_by,
+            sort_order,
+            start_index,
+            count,
+            cursor: raw.cursor,
+        };
+        normalize_start_index_when_index_paginating(
+            &mut query.start_index,
+            query.count,
+            query.cursor.as_deref(),
+        );
+        validate_pagination_fields(
+            query.start_index,
+            query.count,
+            query.cursor.as_deref(),
+            limits.max_search_results,
+        )?;
+        query.sort_spec()?;
+        Ok(query)
+    }
+
     /// Parses a query object from key/value pairs, keeping invalid filters as data.
     pub fn from_pairs<'a>(
         pairs: impl IntoIterator<Item = (&'a str, &'a str)>,
@@ -178,9 +344,13 @@ impl TolerantListQuery {
         let mut query = Self::default();
         for (key, value) in pairs {
             match key {
-                "attributes" => query.attributes = parse_path_list(value, limits)?,
+                "attributes" => {
+                    query.attributes =
+                        parse_path_list(value, ProjectionSelector::Attributes, limits)?;
+                }
                 "excludedAttributes" => {
-                    query.excluded_attributes = parse_path_list(value, limits)?;
+                    query.excluded_attributes =
+                        parse_path_list(value, ProjectionSelector::ExcludedAttributes, limits)?;
                 }
                 "filter" => query.filter = Some(MaybeFilter::parse_with_limits(value, limits)),
                 "sortBy" => query.sort_by = Some(value.to_owned()),
@@ -272,6 +442,17 @@ impl TolerantListQuery {
         crate::v2::projection::parser::validate_strict_projection_lists(
             &self.attributes,
             &self.excluded_attributes,
+        )?;
+        let limits = ScimLimits::default();
+        crate::v2::projection::parser::validate_projection_list(
+            &self.attributes,
+            ProjectionSelector::Attributes,
+            limits,
+        )?;
+        crate::v2::projection::parser::validate_projection_list(
+            &self.excluded_attributes,
+            ProjectionSelector::ExcludedAttributes,
+            limits,
         )
     }
 
@@ -303,7 +484,34 @@ impl TryFrom<TolerantListQuery> for ListQuery {
     }
 }
 
-fn parse_path_list(value: &str, limits: ScimLimits) -> Result<Vec<String>, ScimError> {
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct RawListQuery {
+    #[serde(default)]
+    attributes: Vec<String>,
+    #[serde(default)]
+    excluded_attributes: Vec<String>,
+    filter: Option<String>,
+    sort_by: Option<String>,
+    sort_order: Option<String>,
+    start_index: Option<serde_json::Value>,
+    count: Option<serde_json::Value>,
+    cursor: Option<String>,
+}
+
+fn query_json_error(source: serde_json::Error) -> ScimError {
+    JsonError::Decode {
+        target: "ListQuery".to_owned(),
+        source,
+    }
+    .into()
+}
+
+fn parse_path_list(
+    value: &str,
+    selector: ProjectionSelector,
+    limits: ScimLimits,
+) -> Result<Vec<String>, ScimError> {
     let mut paths = Vec::new();
     for item in value.split(',') {
         let item = item.trim();
@@ -311,10 +519,15 @@ fn parse_path_list(value: &str, limits: ScimLimits) -> Result<Vec<String>, ScimE
             continue;
         }
         if paths.len() == limits.max_projection_paths {
-            return Err(ScimError::too_many("projection path limit exceeded"));
+            return Err(ProjectionError::LimitExceeded {
+                actual: paths.len() + 1,
+                maximum: limits.max_projection_paths,
+            }
+            .into());
         }
         paths.push(item.to_owned());
     }
+    crate::v2::projection::parser::validate_projection_list(&paths, selector, limits)?;
     Ok(paths)
 }
 
@@ -337,9 +550,12 @@ fn parse_sort_order(value: &str) -> Result<SortOrder, ScimError> {
     match value {
         "ascending" => Ok(SortOrder::Ascending),
         "descending" => Ok(SortOrder::Descending),
-        _ => Err(ScimError::invalid_value(format!(
-            "unsupported sortOrder: {value}"
-        ))),
+        _ => Err(SearchError::FieldParse {
+            field: "sortOrder",
+            expected: "ascending or descending",
+            actual: None,
+        }
+        .into()),
     }
 }
 
@@ -352,9 +568,41 @@ fn parse_count(value: &str) -> Result<usize, ScimError> {
 }
 
 fn parse_i128(value: &str, field: &str) -> Result<i128, ScimError> {
-    value
-        .parse()
-        .map_err(|_| ScimError::invalid_value(format!("{field} must be an integer")))
+    value.parse().map_err(|_| {
+        SearchError::FieldParse {
+            field: match field {
+                "startIndex" => "startIndex",
+                "count" => "count",
+                _ => "pagination",
+            },
+            expected: "integer",
+            actual: None,
+        }
+        .into()
+    })
+}
+
+fn json_integer(value: &serde_json::Value, field: &'static str) -> Result<i128, ScimError> {
+    let serde_json::Value::Number(number) = value else {
+        return Err(SearchError::FieldParse {
+            field,
+            expected: "integer",
+            actual: Some(JsonValueKind::of(value)),
+        }
+        .into());
+    };
+    if let Some(value) = number.as_i64() {
+        return Ok(i128::from(value));
+    }
+    if let Some(value) = number.as_u64() {
+        return Ok(i128::from(value));
+    }
+    Err(SearchError::FieldParse {
+        field,
+        expected: "integer",
+        actual: Some(JsonValueKind::Number),
+    }
+    .into())
 }
 
 fn normalize_start_index_when_index_paginating(
@@ -375,7 +623,7 @@ fn validate_pagination_fields(
 ) -> Result<(), ScimError> {
     validate_optional_cursor(cursor)?;
     if cursor.is_some() && start_index.is_some() {
-        return Err(invalid_cursor("cursor cannot be combined with startIndex"));
+        return Err(SearchError::InvalidCursor.into());
     }
     if cursor.is_some() && start_index.is_none() {
         if let Some(count) = count {

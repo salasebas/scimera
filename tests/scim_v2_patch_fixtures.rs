@@ -1,4 +1,4 @@
-use scim_rs::v2::{Group, PatchApplier, PatchRequest, User};
+use scimera::v2::{Group, PatchApplier, PatchRequest, User};
 use serde_json::{json, Value};
 
 fn apply_fixture(fixture: &str, target: &mut Value) -> Result<(), Box<dyn std::error::Error>> {

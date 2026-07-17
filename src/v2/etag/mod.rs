@@ -7,7 +7,7 @@ pub mod weak;
 
 pub use hash::weak_sha256;
 
-use crate::v2::ScimError;
+use crate::v2::{error::ETagError, ScimError};
 
 /// Parsed SCIM entity tag.
 #[derive(Debug, Clone, Eq, PartialEq, Hash)]
@@ -74,9 +74,8 @@ impl ETag {
     /// Builds a typed HTTP header value for safe adapter emission.
     #[cfg(feature = "http")]
     pub fn to_header_value(&self) -> Result<http::HeaderValue, ScimError> {
-        http::HeaderValue::from_bytes(self.to_string().as_bytes()).map_err(|error| {
-            ScimError::invalid_value(format!("invalid ETag header value: {error}"))
-        })
+        http::HeaderValue::from_bytes(self.to_string().as_bytes())
+            .map_err(|source| ETagError::HeaderEmission { source }.into())
     }
 }
 
@@ -102,9 +101,7 @@ pub(crate) fn validate_opaque_tag(value: &str) -> Result<(), ScimError> {
     if value.bytes().all(is_etagc) {
         Ok(())
     } else {
-        Err(ScimError::invalid_value(
-            "ETag opaque value contains an invalid character",
-        ))
+        Err(ETagError::InvalidOpaque.into())
     }
 }
 

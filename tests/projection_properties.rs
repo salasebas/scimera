@@ -1,6 +1,9 @@
 use proptest::prelude::*;
 use proptest::test_runner::TestCaseError;
-use scim_rs::v2::{ListQuery, Projection, ScimLimits, ScimPath, ScimType};
+use scimera::v2::{
+    error::{PathBoundary, PathError, ProjectionError, ProjectionSelector},
+    ListQuery, Projection, ScimError, ScimLimits, ScimPath, ScimType,
+};
 
 fn projection_path() -> impl Strategy<Value = &'static str> {
     prop_oneof![
@@ -106,7 +109,19 @@ fn projection_rejects_invalid_attribute_path() -> Result<(), Box<dyn std::error:
         .err()
         .ok_or_else(|| std::io::Error::other("expected invalid projection path error"))?;
 
-    assert_eq!(error.scim_type(), Some(ScimType::InvalidPath));
+    assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
+    assert!(matches!(
+        error,
+        ScimError::Projection(ProjectionError::Path {
+            selector: ProjectionSelector::Attributes,
+            index: 0,
+            source: PathError::UnsupportedNesting {
+                boundary: PathBoundary::Attributes,
+                actual: 3,
+                maximum: 2,
+            },
+        })
+    ));
     Ok(())
 }
 

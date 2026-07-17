@@ -3,6 +3,7 @@
 use indexmap::IndexMap;
 
 use crate::v2::{
+    error::SchemaError,
     schema::{ResourceType, ResourceTypeExtension, SchemaAttribute, Validator},
     Schema, ScimError, ScimPath,
 };
@@ -82,17 +83,18 @@ impl SchemaRegistry {
         required: bool,
     ) -> Result<(), ScimError> {
         if !self.resource_types.contains_key(core_schema) {
-            return Err(ScimError::invalid_value(format!(
-                "resource type is not registered for core schema: {core_schema}"
-            )));
+            return Err(SchemaError::RegistryFault {
+                subject: core_schema.to_owned(),
+            }
+            .into());
         }
 
         let schema_id = schema.id.clone();
         self.register_schema(schema)?;
         let resource_type = self.resource_types.get_mut(core_schema).ok_or_else(|| {
-            ScimError::invalid_value(format!(
-                "resource type is not registered for core schema: {core_schema}"
-            ))
+            ScimError::from(SchemaError::RegistryFault {
+                subject: core_schema.to_owned(),
+            })
         })?;
 
         if let Some(extension) = resource_type
@@ -114,7 +116,10 @@ impl SchemaRegistry {
     /// Registers a custom schema.
     pub fn register_schema(&mut self, schema: Schema) -> Result<(), ScimError> {
         if schema.id.is_empty() {
-            return Err(ScimError::invalid_value("schema id is required"));
+            return Err(SchemaError::Definition {
+                path: "Schema.id".to_owned(),
+            }
+            .into());
         }
         self.schemas.insert(schema.id.clone(), schema);
         Ok(())
@@ -123,30 +128,35 @@ impl SchemaRegistry {
     /// Registers a ResourceType document for schema-aware resource validation.
     pub fn register_resource_type(&mut self, resource_type: ResourceType) -> Result<(), ScimError> {
         if resource_type.schema.is_empty() {
-            return Err(ScimError::invalid_value(
-                "resource type schema URI is required",
-            ));
+            return Err(SchemaError::Definition {
+                path: "ResourceType.schema".to_owned(),
+            }
+            .into());
         }
         if resource_type.name.is_empty() {
-            return Err(ScimError::invalid_value("resource type name is required"));
+            return Err(SchemaError::Definition {
+                path: "ResourceType.name".to_owned(),
+            }
+            .into());
         }
         if !self.contains(&resource_type.schema) {
-            return Err(ScimError::invalid_value(format!(
-                "resource type core schema is not registered: {}",
-                resource_type.schema
-            )));
+            return Err(SchemaError::RegistryFault {
+                subject: resource_type.schema.clone(),
+            }
+            .into());
         }
         for extension in &resource_type.schema_extensions {
             if extension.schema.is_empty() {
-                return Err(ScimError::invalid_value(
-                    "resource type extension schema URI is required",
-                ));
+                return Err(SchemaError::Definition {
+                    path: "ResourceType.schemaExtensions.schema".to_owned(),
+                }
+                .into());
             }
             if !self.contains(&extension.schema) {
-                return Err(ScimError::invalid_value(format!(
-                    "resource type extension schema is not registered: {}",
-                    extension.schema
-                )));
+                return Err(SchemaError::RegistryFault {
+                    subject: extension.schema.clone(),
+                }
+                .into());
             }
         }
         self.resource_types

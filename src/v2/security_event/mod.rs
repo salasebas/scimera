@@ -9,6 +9,7 @@ use serde::{de::Error as _, ser::SerializeMap, Deserialize, Deserializer, Serial
 use serde_json::Value;
 
 use crate::v2::{
+    error::{SecurityEventError, SecurityEventPayloadKind},
     BulkOperationResponse, ScimError, SCIM_EVENT_URI_FEED_ADD, SCIM_EVENT_URI_FEED_REMOVE,
     SCIM_EVENT_URI_MISC_ASYNC_RESPONSE, SCIM_EVENT_URI_PROVISIONING_ACTIVATE,
     SCIM_EVENT_URI_PROVISIONING_CREATE_FULL, SCIM_EVENT_URI_PROVISIONING_CREATE_NOTICE,
@@ -18,6 +19,10 @@ use crate::v2::{
 };
 
 /// Decoded RFC 9967 Security Event Token claims.
+///
+/// The canonical `from_json_*` helpers preserve structured payload errors.
+/// Direct serde deserialization is supported for compatibility, but serde's
+/// text-only error channel cannot retain a nested [`SecurityEventError`].
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 pub struct SecurityEventClaims {
     /// Unique token identifier.
@@ -42,50 +47,70 @@ pub struct SecurityEventClaims {
 }
 
 impl SecurityEventClaims {
-    /// Parses and validates decoded event claims from a JSON string.
+    /// Parses a JSON string and validates all claim and event invariants.
     pub fn from_json_str(input: &str) -> Result<Self, ScimError> {
         let claims = Self::from_json_str_raw(input)?;
         claims.validate()?;
         Ok(claims)
     }
 
-    /// Parses and validates decoded event claims from JSON bytes.
+    /// Parses JSON bytes and validates all claim and event invariants.
     pub fn from_json_slice(input: &[u8]) -> Result<Self, ScimError> {
         let claims = Self::from_json_slice_raw(input)?;
         claims.validate()?;
         Ok(claims)
     }
 
-    /// Parses and validates decoded event claims from a JSON value.
+    /// Parses a JSON value and validates all claim and event invariants.
     pub fn from_json_value(value: Value) -> Result<Self, ScimError> {
         let claims = Self::from_json_value_raw(value)?;
         claims.validate()?;
         Ok(claims)
     }
 
-    /// Parses decoded event claims from a JSON string without validation.
+    /// Parses claims and typed payload DTOs without semantic validation.
+    ///
+    /// Unlike direct serde deserialization, this helper preserves structured
+    /// [`SecurityEventError`] payload failures. Call [`Self::validate`] before
+    /// trusting claim or payload semantics.
     pub fn from_json_str_raw(input: &str) -> Result<Self, ScimError> {
-        crate::v2::resource::json::from_json_str(input)
+        let raw: RawSecurityEventClaims =
+            crate::v2::resource::json::from_json_str_with_target(input, "SecurityEventClaims")?;
+        Self::try_from(raw)
     }
 
-    /// Parses decoded event claims from JSON bytes without validation.
+    /// Parses claims and typed payload DTOs without semantic validation.
+    ///
+    /// This preserves structured payload failures; call [`Self::validate`]
+    /// before trusting claim or payload semantics.
     pub fn from_json_slice_raw(input: &[u8]) -> Result<Self, ScimError> {
-        crate::v2::resource::json::from_json_slice(input)
+        let raw: RawSecurityEventClaims =
+            crate::v2::resource::json::from_json_slice_with_target(input, "SecurityEventClaims")?;
+        Self::try_from(raw)
     }
 
-    /// Parses decoded event claims from a JSON value without validation.
+    /// Parses claims and typed payload DTOs without semantic validation.
+    ///
+    /// This preserves structured payload failures; call [`Self::validate`]
+    /// before trusting claim or payload semantics.
     pub fn from_json_value_raw(value: Value) -> Result<Self, ScimError> {
-        crate::v2::resource::json::from_json_value(value)
+        let raw: RawSecurityEventClaims = serde_json::from_value(value).map_err(|source| {
+            crate::v2::error::JsonError::Decode {
+                target: "SecurityEventClaims".to_owned(),
+                source,
+            }
+        })?;
+        Self::try_from(raw)
     }
 
     /// Serializes decoded event claims to a JSON string.
     pub fn to_json_string(&self) -> Result<String, ScimError> {
-        crate::v2::resource::json::to_json_string(self)
+        serde_json::to_string(self).map_err(|source| SecurityEventError::Output { source }.into())
     }
 
     /// Serializes decoded event claims to a JSON value.
     pub fn to_json_value(&self) -> Result<Value, ScimError> {
-        crate::v2::resource::json::to_json_value(self)
+        serde_json::to_value(self).map_err(|source| SecurityEventError::Output { source }.into())
     }
 
     /// Validates RFC 9967 decoded claim and payload invariants.
@@ -95,9 +120,7 @@ impl SecurityEventClaims {
         self.aud.validate()?;
         self.sub_id.validate()?;
         if self.extra.contains_key("sub") {
-            return Err(ScimError::invalid_value(
-                "SCIM security events use sub_id and must not use sub",
-            ));
+            return Err(invalid_value("sub"));
         }
         if let Some(txn) = &self.txn {
             validate_non_empty("txn", txn)?;
@@ -106,11 +129,40 @@ impl SecurityEventClaims {
         if self.events.contains_async_response()
             && !matches!(self.txn.as_deref(), Some(txn) if !txn.trim().is_empty())
         {
-            return Err(ScimError::invalid_value(
-                "async response events require a txn claim",
-            ));
+            return Err(invalid_value("txn"));
         }
         Ok(())
+    }
+}
+
+#[derive(Deserialize)]
+struct RawSecurityEventClaims {
+    jti: String,
+    iat: u64,
+    iss: String,
+    aud: SecurityEventAudience,
+    #[serde(rename = "sub_id")]
+    sub_id: ScimSubjectId,
+    txn: Option<String>,
+    events: BTreeMap<String, Value>,
+    #[serde(flatten, default)]
+    extra: BTreeMap<String, Value>,
+}
+
+impl TryFrom<RawSecurityEventClaims> for SecurityEventClaims {
+    type Error = ScimError;
+
+    fn try_from(raw: RawSecurityEventClaims) -> Result<Self, Self::Error> {
+        Ok(Self {
+            jti: raw.jti,
+            iat: raw.iat,
+            iss: raw.iss,
+            aud: raw.aud,
+            sub_id: raw.sub_id,
+            txn: raw.txn,
+            events: SecurityEventMap::from_raw(raw.events)?,
+            extra: raw.extra,
+        })
     }
 }
 
@@ -131,7 +183,7 @@ impl SecurityEventAudience {
             Self::Single(value) => validate_non_empty("aud", value),
             Self::Multiple(values) => {
                 if values.is_empty() {
-                    return Err(ScimError::invalid_value("aud must not be empty"));
+                    return Err(invalid_value("aud"));
                 }
                 for value in values {
                     validate_non_empty("aud entry", value)?;
@@ -164,7 +216,7 @@ impl ScimSubjectId {
     /// Validates the SCIM subject identifier.
     pub fn validate(&self) -> Result<(), ScimError> {
         if self.format != "scim" {
-            return Err(ScimError::invalid_value("sub_id format must be scim"));
+            return Err(invalid_value("sub_id.format"));
         }
         validate_non_empty("sub_id.uri", &self.uri)?;
         if let Some(external_id) = &self.external_id {
@@ -182,6 +234,15 @@ impl ScimSubjectId {
 pub struct SecurityEventMap(BTreeMap<String, SecurityEventPayload>);
 
 impl SecurityEventMap {
+    fn from_raw(raw: BTreeMap<String, Value>) -> Result<Self, ScimError> {
+        let mut events = BTreeMap::new();
+        for (uri, value) in raw {
+            let payload = SecurityEventPayload::from_uri_value_raw(&uri, value)?;
+            events.insert(uri, payload);
+        }
+        Ok(Self(events))
+    }
+
     /// Creates an empty event map.
     #[must_use]
     pub const fn new() -> Self {
@@ -225,7 +286,7 @@ impl SecurityEventMap {
     /// Validates all event payloads.
     pub fn validate(&self) -> Result<(), ScimError> {
         if self.0.is_empty() {
-            return Err(ScimError::invalid_value("events must not be empty"));
+            return Err(invalid_value("events"));
         }
         for (uri, payload) in &self.0 {
             payload.validate_for_uri(uri)?;
@@ -257,13 +318,7 @@ impl<'de> Deserialize<'de> for SecurityEventMap {
         D: Deserializer<'de>,
     {
         let raw = BTreeMap::<String, Value>::deserialize(deserializer)?;
-        let mut events = BTreeMap::new();
-        for (uri, value) in raw {
-            let payload =
-                SecurityEventPayload::from_uri_value_raw(&uri, value).map_err(D::Error::custom)?;
-            events.insert(uri, payload);
-        }
-        Ok(Self(events))
+        Self::from_raw(raw).map_err(D::Error::custom)
     }
 }
 
@@ -309,40 +364,53 @@ impl SecurityEventPayload {
     /// Decodes an event payload from an event URI and JSON payload without validation.
     pub fn from_uri_value_raw(uri: &str, value: Value) -> Result<Self, ScimError> {
         match uri {
-            SCIM_EVENT_URI_FEED_ADD => decode_payload(value).map(Self::FeedAdd),
-            SCIM_EVENT_URI_FEED_REMOVE => decode_payload(value).map(Self::FeedRemove),
+            SCIM_EVENT_URI_FEED_ADD => {
+                decode_payload(value, SecurityEventPayloadKind::Empty).map(Self::FeedAdd)
+            }
+            SCIM_EVENT_URI_FEED_REMOVE => {
+                decode_payload(value, SecurityEventPayloadKind::Empty).map(Self::FeedRemove)
+            }
             SCIM_EVENT_URI_PROVISIONING_CREATE_FULL => {
-                decode_payload(value).map(|payload| Self::ProvisioningCreateFull(Box::new(payload)))
+                decode_payload(value, SecurityEventPayloadKind::Provisioning)
+                    .map(|payload| Self::ProvisioningCreateFull(Box::new(payload)))
             }
-            SCIM_EVENT_URI_PROVISIONING_CREATE_NOTICE => decode_payload(value)
-                .map(|payload| Self::ProvisioningCreateNotice(Box::new(payload))),
+            SCIM_EVENT_URI_PROVISIONING_CREATE_NOTICE => {
+                decode_payload(value, SecurityEventPayloadKind::Provisioning)
+                    .map(|payload| Self::ProvisioningCreateNotice(Box::new(payload)))
+            }
             SCIM_EVENT_URI_PROVISIONING_PATCH_FULL => {
-                decode_payload(value).map(|payload| Self::ProvisioningPatchFull(Box::new(payload)))
+                decode_payload(value, SecurityEventPayloadKind::Provisioning)
+                    .map(|payload| Self::ProvisioningPatchFull(Box::new(payload)))
             }
-            SCIM_EVENT_URI_PROVISIONING_PATCH_NOTICE => decode_payload(value)
-                .map(|payload| Self::ProvisioningPatchNotice(Box::new(payload))),
+            SCIM_EVENT_URI_PROVISIONING_PATCH_NOTICE => {
+                decode_payload(value, SecurityEventPayloadKind::Provisioning)
+                    .map(|payload| Self::ProvisioningPatchNotice(Box::new(payload)))
+            }
             SCIM_EVENT_URI_PROVISIONING_PUT_FULL => {
-                decode_payload(value).map(|payload| Self::ProvisioningPutFull(Box::new(payload)))
+                decode_payload(value, SecurityEventPayloadKind::Provisioning)
+                    .map(|payload| Self::ProvisioningPutFull(Box::new(payload)))
             }
             SCIM_EVENT_URI_PROVISIONING_PUT_NOTICE => {
-                decode_payload(value).map(|payload| Self::ProvisioningPutNotice(Box::new(payload)))
+                decode_payload(value, SecurityEventPayloadKind::Provisioning)
+                    .map(|payload| Self::ProvisioningPutNotice(Box::new(payload)))
             }
             SCIM_EVENT_URI_PROVISIONING_DELETE => {
-                decode_payload(value).map(Self::ProvisioningDelete)
+                decode_payload(value, SecurityEventPayloadKind::Empty).map(Self::ProvisioningDelete)
             }
             SCIM_EVENT_URI_PROVISIONING_ACTIVATE => {
-                decode_payload(value).map(Self::ProvisioningActivate)
+                decode_payload(value, SecurityEventPayloadKind::Empty)
+                    .map(Self::ProvisioningActivate)
             }
             SCIM_EVENT_URI_PROVISIONING_DEACTIVATE => {
-                decode_payload(value).map(Self::ProvisioningDeactivate)
+                decode_payload(value, SecurityEventPayloadKind::Empty)
+                    .map(Self::ProvisioningDeactivate)
             }
             SCIM_EVENT_URI_MISC_ASYNC_RESPONSE => {
-                decode_payload(value).map(|payload| Self::AsyncResponse(Box::new(payload)))
+                decode_payload(value, SecurityEventPayloadKind::AsyncResponse)
+                    .map(|payload| Self::AsyncResponse(Box::new(payload)))
             }
             _ if value.is_object() => Ok(Self::Unknown(Box::new(value))),
-            _ => Err(ScimError::invalid_value(
-                "security event payload must be a JSON object",
-            )),
+            _ => Err(invalid_value("events payload")),
         }
     }
 
@@ -370,28 +438,20 @@ impl SecurityEventPayload {
         validate_non_empty("event URI", uri)?;
         if let Self::Unknown(payload) = self {
             if is_standard_event_uri(uri) {
-                return Err(ScimError::invalid_value(
-                    "known SCIM event URI requires a matching payload variant",
-                ));
+                return Err(invalid_value("events payload"));
             }
             return if payload.is_object() {
                 Ok(())
             } else {
-                Err(ScimError::invalid_value(
-                    "unknown security event payload must be a JSON object",
-                ))
+                Err(invalid_value("events payload"))
             };
         }
 
         let Some(expected) = self.expected_uri() else {
-            return Err(ScimError::invalid_value(
-                "security event payload variant cannot be validated for URI",
-            ));
+            return Err(invalid_value("events payload"));
         };
         if uri != expected {
-            return Err(ScimError::invalid_value(
-                "security event payload variant does not match event URI",
-            ));
+            return Err(invalid_value("events URI"));
         }
         self.validate()
     }
@@ -453,9 +513,7 @@ impl EmptyEventPayload {
         if self.extra.is_empty() {
             Ok(())
         } else {
-            Err(ScimError::invalid_value(
-                "event payload must not contain attributes",
-            ))
+            Err(invalid_value("events payload"))
         }
     }
 }
@@ -482,52 +540,49 @@ impl ProvisioningEventPayload {
     /// Validates a `full` provisioning payload.
     pub fn validate_full(&self) -> Result<(), ScimError> {
         if self.attributes.is_some() {
-            return Err(ScimError::invalid_value(
-                "full provisioning events must not include attributes",
-            ));
+            return Err(invalid_value("events.attributes"));
         }
         match &self.data {
             Some(Value::Object(_)) => Ok(()),
-            Some(_) => Err(ScimError::invalid_value(
-                "full provisioning event data must be a JSON object",
-            )),
-            None => Err(ScimError::invalid_value(
-                "full provisioning events require data",
-            )),
+            Some(_) => Err(invalid_value("events.data")),
+            None => Err(invalid_value("events.data")),
         }
     }
 
     /// Validates a `notice` provisioning payload.
     pub fn validate_notice(&self) -> Result<(), ScimError> {
         if self.data.is_some() {
-            return Err(ScimError::invalid_value(
-                "notice provisioning events must not include data",
-            ));
+            return Err(invalid_value("events.data"));
         }
-        let attributes = self.attributes.as_ref().ok_or_else(|| {
-            ScimError::invalid_value("notice provisioning events require attributes")
-        })?;
+        let attributes = self
+            .attributes
+            .as_ref()
+            .ok_or_else(|| invalid_value("events.attributes"))?;
         for attribute in attributes {
-            validate_non_empty("attributes entry", attribute)?;
+            validate_non_empty("events.attributes entry", attribute)?;
         }
         Ok(())
     }
 }
 
-fn decode_payload<T>(value: Value) -> Result<T, ScimError>
+fn decode_payload<T>(value: Value, kind: SecurityEventPayloadKind) -> Result<T, ScimError>
 where
     T: for<'de> Deserialize<'de>,
 {
-    serde_json::from_value(value).map_err(|error| {
-        ScimError::invalid_value(format!("invalid security event payload: {error}"))
-    })
+    serde_json::from_value(value)
+        .map_err(|source| SecurityEventError::PayloadDecode { kind, source }.into())
 }
 
-fn validate_non_empty(name: &str, value: &str) -> Result<(), ScimError> {
+fn invalid_value(field: &'static str) -> ScimError {
+    SecurityEventError::InvalidValue {
+        field: field.to_owned(),
+    }
+    .into()
+}
+
+fn validate_non_empty(field: &'static str, value: &str) -> Result<(), ScimError> {
     if value.trim().is_empty() {
-        Err(ScimError::invalid_value(format!(
-            "{name} must not be empty"
-        )))
+        Err(invalid_value(field))
     } else {
         Ok(())
     }

@@ -1,10 +1,11 @@
-use scim_rs::v2::{
-    ProvisioningEventPayload, ScimType, SecurityEventAudience, SecurityEventClaims,
-    SecurityEventMap, SecurityEventPayload, SCIM_EVENT_URI_FEED_ADD,
+use scimera::v2::{
+    ProvisioningEventPayload, ScimError, ScimStatus, ScimType, SecurityEventAudience,
+    SecurityEventClaims, SecurityEventMap, SecurityEventPayload, SCIM_EVENT_URI_FEED_ADD,
     SCIM_EVENT_URI_MISC_ASYNC_RESPONSE, SCIM_EVENT_URI_PROVISIONING_CREATE_FULL,
     SCIM_EVENT_URI_PROVISIONING_PATCH_NOTICE,
 };
 use serde_json::json;
+use std::error::Error as _;
 
 #[test]
 fn security_event_feed_add_fixture_deserializes_and_validates(
@@ -366,5 +367,94 @@ fn security_event_map_accepts_unknown_object_payload_for_custom_uri(
     events.validate()?;
 
     assert_eq!(events.len(), 1);
+    Ok(())
+}
+
+#[test]
+fn security_event_malformed_outer_json_is_invalid_syntax_and_redacted(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let sentinel = "secret-event-sentinel";
+    let input = format!(r#"{{"jti":"{sentinel}","events":{{"#);
+    let error = SecurityEventClaims::from_json_str(&input)
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected malformed JSON error"))?;
+
+    assert_eq!(error.status(), ScimStatus::BAD_REQUEST);
+    assert_eq!(error.scim_type(), Some(ScimType::InvalidSyntax));
+    assert!(!error
+        .to_error_response()
+        .detail
+        .as_deref()
+        .unwrap_or_default()
+        .contains(sentinel));
+    Ok(())
+}
+
+#[test]
+fn security_event_known_payload_decode_preserves_typed_source(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let error = SecurityEventClaims::from_json_value_raw(json!({
+        "jti": "6164f3bbf6ff41a88dc94f18cb0620e8",
+        "iat": 1458505044,
+        "iss": "https://scim.example.com",
+        "aud": ["https://scim.example.com/Feeds/98d52461fa5bbc879593b7754"],
+        "sub_id": {
+            "format": "scim",
+            "uri": "/Users/44f6142df96bd6ab61e7521d9"
+        },
+        "events": {
+            "urn:ietf:params:scim:event:prov:create:full": {
+                "attributes": "not-an-array"
+            }
+        }
+    }))
+    .err()
+    .ok_or_else(|| std::io::Error::other("expected payload decode error"))?;
+
+    assert_eq!(error.status(), ScimStatus::BAD_REQUEST);
+    assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
+    assert!(matches!(
+        &error,
+        ScimError::SecurityEvent(scimera::v2::error::SecurityEventError::PayloadDecode { .. })
+    ));
+    assert!(error
+        .source()
+        .is_some_and(|source| source.is::<serde_json::Error>()));
+    Ok(())
+}
+
+#[test]
+fn security_event_payload_error_does_not_expose_uri_or_value(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let sentinel_uri = "urn:example:secret:event";
+    let sentinel_value = "secret-payload-sentinel";
+    let error = SecurityEventPayload::from_uri_value_raw(sentinel_uri, json!(sentinel_value))
+        .err()
+        .ok_or_else(|| std::io::Error::other("a scalar extension payload must fail"))?;
+    let response = error.to_error_response();
+
+    assert_eq!(response.scim_type.as_deref(), Some("invalidValue"));
+    assert!(!response
+        .detail
+        .as_deref()
+        .unwrap_or_default()
+        .contains(sentinel_uri));
+    assert!(!response
+        .detail
+        .as_deref()
+        .unwrap_or_default()
+        .contains(sentinel_value));
+    Ok(())
+}
+
+#[test]
+fn security_event_output_failure_is_internal() -> Result<(), Box<dyn std::error::Error>> {
+    let source = serde_json::from_str::<serde_json::Value>("{")
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected a serde error source"))?;
+    let error: ScimError = scimera::v2::error::SecurityEventError::Output { source }.into();
+
+    assert_eq!(error.status(), ScimStatus::INTERNAL_SERVER_ERROR);
+    assert_eq!(error.scim_type(), None);
     Ok(())
 }

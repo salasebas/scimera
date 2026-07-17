@@ -1,6 +1,7 @@
-use scim_rs::v2::{
-    ListQuery, SchemaRegistry, ScimType, SearchRequest, SortOrder, SortSpec, CORE_USER_SCHEMA,
-    ENTERPRISE_USER_SCHEMA,
+use scimera::v2::{
+    error::{JsonValueKind, PathBoundary, PathError, SearchError},
+    ListQuery, SchemaRegistry, ScimError, ScimStatus, ScimType, SearchRequest, SortOrder, SortSpec,
+    CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA,
 };
 use serde_json::{json, Value};
 
@@ -73,7 +74,12 @@ fn registry_sorting_rejects_unknown_sort_by_attribute() -> Result<(), Box<dyn st
         .err()
         .ok_or_else(|| std::io::Error::other("expected unknown sortBy error"))?;
 
+    assert_eq!(error.status(), ScimStatus::BAD_REQUEST);
     assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
+    assert!(matches!(
+        error,
+        ScimError::Search(SearchError::UnknownSortAttribute { .. })
+    ));
 
     let mut schema_free_resources = vec![
         json!({"id": "2", "localOnly": "beta"}),
@@ -102,7 +108,12 @@ fn registry_sorting_rejects_unknown_extension_sort_by() -> Result<(), Box<dyn st
     .err()
     .ok_or_else(|| std::io::Error::other("expected unknown extension sortBy error"))?;
 
+    assert_eq!(error.status(), ScimStatus::BAD_REQUEST);
     assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
+    assert!(matches!(
+        error,
+        ScimError::Search(SearchError::UnknownSortAttribute { .. })
+    ));
     Ok(())
 }
 
@@ -119,7 +130,12 @@ fn registry_sorting_requires_resource_schemas() -> Result<(), Box<dyn std::error
         .err()
         .ok_or_else(|| std::io::Error::other("expected missing schemas sortBy error"))?;
 
-    assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
+    assert_eq!(error.status(), ScimStatus::INTERNAL_SERVER_ERROR);
+    assert_eq!(error.scim_type(), None);
+    assert!(matches!(
+        error,
+        ScimError::Search(SearchError::MissingResourceSchemas)
+    ));
     Ok(())
 }
 
@@ -139,7 +155,12 @@ fn registry_sorting_rejects_unknown_resource_schema_entries(
         .err()
         .ok_or_else(|| std::io::Error::other("expected unknown schema sortBy error"))?;
 
-    assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
+    assert_eq!(error.status(), ScimStatus::INTERNAL_SERVER_ERROR);
+    assert_eq!(error.scim_type(), None);
+    assert!(matches!(
+        error,
+        ScimError::Search(SearchError::ResourceFault { .. })
+    ));
     Ok(())
 }
 
@@ -296,6 +317,67 @@ fn rejects_filtered_or_blank_sort_paths() -> Result<(), Box<dyn std::error::Erro
 
     assert_eq!(blank_error.scim_type(), Some(ScimType::InvalidValue));
     assert_eq!(filtered_error.scim_type(), Some(ScimType::InvalidValue));
+    Ok(())
+}
+
+#[test]
+fn sorting_distinguishes_bad_request_path_from_bad_resource_value(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let request_error = SortSpec::new("name.family.given", SortOrder::Ascending)
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected sort path error"))?;
+    assert_eq!(request_error.status(), ScimStatus::BAD_REQUEST);
+    assert!(matches!(
+        request_error,
+        ScimError::Search(SearchError::SortPath {
+            source: PathError::UnsupportedNesting {
+                boundary: PathBoundary::Sort,
+                actual: 3,
+                maximum: 2,
+            },
+        })
+    ));
+
+    let sentinel = "sort-resource-secret-123";
+    let mut resources = vec![json!({"userName": {sentinel: true}})];
+    let resource_error = SortSpec::new("userName", SortOrder::Ascending)?
+        .sort_json_values(&mut resources)
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected sort value type error"))?;
+    let response = resource_error.to_error_response();
+    assert_eq!(resource_error.status(), ScimStatus::INTERNAL_SERVER_ERROR);
+    assert!(matches!(
+        resource_error,
+        ScimError::Search(SearchError::SortValueType {
+            actual: JsonValueKind::Object,
+            ..
+        })
+    ));
+    assert!(!response
+        .detail
+        .as_deref()
+        .unwrap_or_default()
+        .contains(sentinel));
+    Ok(())
+}
+
+#[test]
+fn datetime_sort_preserves_resource_parse_source() -> Result<(), Box<dyn std::error::Error>> {
+    let registry = SchemaRegistry::scim_v2();
+    let mut resources = vec![json!({
+        "schemas": [CORE_USER_SCHEMA],
+        "meta": {"lastModified": "not-a-date"}
+    })];
+    let error = SortSpec::new("meta.lastModified", SortOrder::Ascending)?
+        .sort_json_values_with_registry(&mut resources, &registry)
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected resource dateTime error"))?;
+
+    assert_eq!(error.status(), ScimStatus::INTERNAL_SERVER_ERROR);
+    assert!(matches!(
+        error,
+        ScimError::Search(SearchError::ResourceDateTime { .. })
+    ));
     Ok(())
 }
 

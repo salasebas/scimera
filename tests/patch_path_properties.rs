@@ -1,6 +1,6 @@
 use proptest::prelude::*;
 use proptest::test_runner::TestCaseError;
-use scim_rs::v2::{PatchPath, ScimType};
+use scimera::v2::{PatchPath, ScimType};
 
 fn base_attr() -> impl Strategy<Value = &'static str> {
     prop_oneof![

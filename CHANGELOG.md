@@ -6,8 +6,14 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
-- Prepared the next public API shape with typed SCIM identifiers, canonical
-  typed EnterpriseUser access on `User`, and explicit model JSON helper methods.
+- Established `scimera` as the canonical package and import, with a publishable
+  compatibility facade that reexports the same API and forwards every feature.
+- Prepared the next public API shape: resource and external identifiers use the
+  wire-compatible `ScimId` and `ExternalId` newtypes; `User` stores the
+  standard Enterprise User extension once through its singular typed surface;
+  model JSON boundaries use explicit `from_json_*` and `to_json_*` helpers.
+  Compatibility aliases remain limited to builder ergonomics that preserve the
+  JSON wire shape; callers should migrate direct field access to the typed API.
 
 ## [0.1.0] - 2026-06-29
 

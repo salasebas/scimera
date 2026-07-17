@@ -1,4 +1,4 @@
-use scim_rs::v2::{Filter, QueryFieldMapping, QueryOperator, ScimValue};
+use scimera::v2::{Filter, QueryFieldMapping, QueryOperator, ScimValue};
 
 #[test]
 fn maps_user_name_eq_to_caller_field() -> Result<(), Box<dyn std::error::Error>> {

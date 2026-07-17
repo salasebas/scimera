@@ -1,6 +1,7 @@
-use scim_rs::v2::{
-    AnyResource, ListResponse, ResourceKind, CORE_GROUP_SCHEMA, CORE_USER_SCHEMA,
-    ENTERPRISE_USER_SCHEMA, RESOURCE_TYPE_SCHEMA, SCHEMA_SCHEMA,
+use scimera::v2::{
+    error::{JsonBoundary, JsonError, JsonOperation, ResourceError},
+    AnyResource, ListResponse, ResourceKind, ScimError, ScimStatus, ScimType, CORE_GROUP_SCHEMA,
+    CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA, RESOURCE_TYPE_SCHEMA, SCHEMA_SCHEMA,
 };
 use serde_json::json;
 
@@ -119,42 +120,110 @@ fn list_response_deserializes_heterogeneous_resources() -> Result<(), Box<dyn st
 #[test]
 fn rejects_ambiguous_or_missing_resource_discriminators() -> Result<(), Box<dyn std::error::Error>>
 {
-    let ambiguous = serde_json::from_value::<AnyResource>(json!({
+    let ambiguous = AnyResource::from_value(json!({
         "schemas": [CORE_USER_SCHEMA, CORE_GROUP_SCHEMA],
         "userName": "mallory@example.com",
         "displayName": "Mallory"
     }))
     .err()
     .ok_or_else(|| std::io::Error::other("expected ambiguous schemas error"))?;
-    assert!(ambiguous.to_string().contains("ambiguous"));
+    assert!(matches!(
+        ambiguous,
+        ScimError::Resource(ResourceError::Dispatch { .. })
+    ));
 
-    let unknown = serde_json::from_value::<AnyResource>(json!({
+    let unknown = AnyResource::from_value(json!({
         "schemas": ["urn:evil:fake"],
         "userName": "eve@example.com"
     }))
     .err()
     .ok_or_else(|| std::io::Error::other("expected unknown schema error"))?;
-    assert!(unknown.to_string().contains("no recognized"));
+    assert!(matches!(
+        unknown,
+        ScimError::Resource(ResourceError::Dispatch { .. })
+    ));
 
-    let missing = serde_json::from_value::<AnyResource>(json!({
+    let missing = AnyResource::from_value(json!({
         "id": "x-1",
         "externalId": "ext-1"
     }))
     .err()
     .ok_or_else(|| std::io::Error::other("expected missing discriminator error"))?;
-    assert!(missing.to_string().contains("cannot determine"));
+    assert!(matches!(
+        missing,
+        ScimError::Resource(ResourceError::Dispatch { .. })
+    ));
     Ok(())
 }
 
 #[test]
 fn rejects_enterprise_extension_without_user_schema() -> Result<(), Box<dyn std::error::Error>> {
-    let error = serde_json::from_value::<AnyResource>(json!({
+    let error = AnyResource::from_value(json!({
         "schemas": [ENTERPRISE_USER_SCHEMA],
         "userName": "carol@example.com"
     }))
     .err()
     .ok_or_else(|| std::io::Error::other("expected extension-only schemas error"))?;
 
-    assert!(error.to_string().contains("requires a User schema"));
+    assert!(matches!(
+        error,
+        ScimError::Resource(ResourceError::Dispatch { .. })
+    ));
+    Ok(())
+}
+
+#[test]
+fn canonical_json_helper_preserves_decode_source_and_redacts_detail(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let input =
+        r#"{"schemas":["urn:ietf:params:scim:schemas:core:2.0:User"],"userName":"sentinel-secret"#;
+    let error = AnyResource::from_json_str(input)
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected malformed JSON"))?;
+
+    let ScimError::Json(reason) = &error else {
+        return Err(std::io::Error::other("expected typed JSON decode error").into());
+    };
+    assert_eq!(reason.operation(), JsonOperation::Decode);
+    assert_eq!(reason.boundary(), JsonBoundary::Request);
+    assert_eq!(reason.target(), "AnyResource");
+    let JsonError::Decode { source, .. } = reason else {
+        return Err(std::io::Error::other("expected typed JSON decode source").into());
+    };
+    assert_eq!(error.status(), ScimStatus::BAD_REQUEST);
+    assert_eq!(error.scim_type(), Some(ScimType::InvalidSyntax));
+    assert_eq!(error.public_detail(), "The request document is malformed.");
+    assert!(!error
+        .to_error_response()
+        .detail
+        .as_deref()
+        .unwrap_or_default()
+        .contains("sentinel-secret"));
+    assert!(source.is_syntax() || source.is_eof());
+    Ok(())
+}
+
+#[test]
+fn canonical_value_helper_preserves_semantic_dispatch_reason(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let error = AnyResource::from_value(json!({
+        "schemas": ["urn:example:unknown"],
+        "userName": "sentinel-secret"
+    }))
+    .err()
+    .ok_or_else(|| std::io::Error::other("expected resource dispatch error"))?;
+
+    assert!(matches!(
+        error,
+        ScimError::Resource(ResourceError::Dispatch { .. })
+    ));
+    assert_eq!(error.status(), ScimStatus::BAD_REQUEST);
+    assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
+    assert!(!error
+        .to_error_response()
+        .detail
+        .as_deref()
+        .unwrap_or_default()
+        .contains("sentinel-secret"));
     Ok(())
 }

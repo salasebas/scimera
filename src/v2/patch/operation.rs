@@ -11,6 +11,16 @@ pub enum PatchOp {
     Remove,
 }
 
+impl From<PatchOp> for crate::v2::error::PatchOperationKind {
+    fn from(value: PatchOp) -> Self {
+        match value {
+            PatchOp::Add => Self::Add,
+            PatchOp::Replace => Self::Replace,
+            PatchOp::Remove => Self::Remove,
+        }
+    }
+}
+
 impl PatchOp {
     /// Returns the wire string.
     #[must_use]

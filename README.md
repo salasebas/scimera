@@ -1,8 +1,8 @@
-# scim-rs
+# scimera
 
 Framework-agnostic SCIM 2.0 protocol engine for Rust.
 
-`scim-rs` is not a SCIM server. It does not mount routes, store users,
+`scimera` is not a SCIM server. It does not mount routes, store users,
 authenticate requests, or require a web framework.
 
 It provides the protocol pieces needed to build SCIM integrations:
@@ -21,8 +21,10 @@ It provides the protocol pieces needed to build SCIM integrations:
 - vendor compatibility profiles
 
 For current support boundaries, see the public
-[Support Matrix](docs/support-matrix.md). Standards evidence is tracked in
-[Standards Traceability](docs/standards-traceability.md).
+[Support Matrix](docs/support-matrix.md). Initial standards evidence maps and
+the literal-audit method live in [RFC Traceability](docs/rfcs/README.md), with
+audit state summarized in the
+[RFC Coverage Dashboard](docs/rfcs/coverage.md).
 
 Use it inside your own SCIM server, RustAuth plugin, Axum handler, Actix
 service, test suite, or provisioning integration. The core crate does not
@@ -33,13 +35,13 @@ system.
 
 ```toml
 [dependencies]
-scim-rs = "0.1"
+scimera = "0.1"
 ```
 
 ## Example
 
 ```rust
-use scim_rs::v2::{Filter, PatchApplier, PatchRequest, User};
+use scimera::v2::{Filter, PatchApplier, PatchRequest, User};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut user = User::builder()
@@ -69,14 +71,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 | Crate | Scope |
 |---|---|
-| `scim-rs` | Protocol engine: PATCH, filters, projection, sorting, validation, errors, bulk, extensions |
+| `scimera` | Protocol engine: PATCH, filters, projection, sorting, validation, errors, bulk, extensions |
 | `scim_v2` | SCIM models/utilities |
 | `scim-server` | Full SCIM server library with storage/server abstractions |
 | `rustauth-scim` | RustAuth SCIM plugin/adapter |
 
 ## What this crate is not
 
-`scim-rs` does not provide route mounting, request authentication, tenant
+`scimera` does not provide route mounting, request authentication, tenant
 isolation, storage, directory lifecycle workflows, async job execution,
 JWT/SET signing or verification, provider onboarding, or marketplace/gallery
 publication. Those responsibilities belong to the application, adapter, or

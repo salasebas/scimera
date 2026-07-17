@@ -1,6 +1,6 @@
 //! HTTP status code wrapper for SCIM errors.
 
-use super::scim_error::ScimError;
+use super::{ProtocolError, ScimError};
 
 /// HTTP status associated with a SCIM response.
 #[derive(Debug, Clone, Copy, Eq, PartialEq, Hash)]
@@ -15,8 +15,14 @@ impl ScimStatus {
     pub const FORBIDDEN: Self = Self(403);
     /// 404 Not Found.
     pub const NOT_FOUND: Self = Self(404);
+    /// 406 Not Acceptable.
+    pub const NOT_ACCEPTABLE: Self = Self(406);
     /// 409 Conflict.
     pub const CONFLICT: Self = Self(409);
+    /// 413 Content Too Large.
+    pub const PAYLOAD_TOO_LARGE: Self = Self(413);
+    /// 415 Unsupported Media Type.
+    pub const UNSUPPORTED_MEDIA_TYPE: Self = Self(415);
     /// 500 Internal Server Error.
     pub const INTERNAL_SERVER_ERROR: Self = Self(500);
 
@@ -34,9 +40,7 @@ impl ScimStatus {
         if (400..=599).contains(&value) {
             Ok(Self::new_unchecked(value))
         } else {
-            Err(ScimError::invalid_value(format!(
-                "SCIM error status must be in range 400..=599: {value}"
-            )))
+            Err(ProtocolError::InvalidStatusCode { actual: value }.into())
         }
     }
 

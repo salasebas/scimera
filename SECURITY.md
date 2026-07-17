@@ -31,9 +31,10 @@ Adapters remain responsible for authentication, bearer-token handling, tenant
 isolation, route authorization, request body extraction, storage uniqueness,
 rate limits, async job execution, queues, polling endpoints, SET
 generation/signing/verification, event delivery, and any authorization decision
-involving caller identity or directory state. `scim-rs` is a protocol engine,
+involving caller identity or directory state. `scimera` is a protocol engine,
 not a server boundary.
 
 For the public support boundary and standards evidence, see
 [`docs/support-matrix.md`](docs/support-matrix.md) and
-[`docs/standards-traceability.md`](docs/standards-traceability.md).
+[`docs/rfcs/README.md`](docs/rfcs/README.md). Security requirements and
+adapter/deployment ownership must be recorded in the matching per-RFC file.

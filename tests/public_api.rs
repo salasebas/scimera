@@ -1,4 +1,4 @@
-use scim_rs::v2::{
+use scimera::v2::{
     BulkRequest, ErrorResponse, Filter, Group, PatchPath, PatchRequest, Projection, ScimError,
     ScimLimits, ScimPath, ScimStatus, ScimType, User, ENTERPRISE_USER_SCHEMA, PATCH_OP_SCHEMA,
 };
@@ -144,12 +144,25 @@ fn patch_request_json_boundary_validates_patch_schema() -> Result<(), Box<dyn st
 #[test]
 fn error_protocol_helpers_are_available_from_public_facade(
 ) -> Result<(), Box<dyn std::error::Error>> {
+    use scimera::v2::error::ProtocolError;
+
     assert_eq!(ScimStatus::try_from_u16(400)?, ScimStatus::BAD_REQUEST);
 
     ErrorResponse::new(ScimStatus::BAD_REQUEST, Some(ScimType::InvalidValue), "bad").validate()?;
-    ScimError::invalid_value("bad")
-        .to_error_response()
-        .validate()?;
+    let error = ScimError::from(ProtocolError::InvalidStatusCode { actual: 200 });
+    assert!(matches!(
+        error,
+        ScimError::Protocol(ProtocolError::InvalidStatusCode { actual: 200 })
+    ));
+    let response = error.to_error_response();
+    assert_eq!(response.status, "400");
+    assert_eq!(response.scim_type.as_deref(), Some("invalidValue"));
+    assert!(!response
+        .detail
+        .as_deref()
+        .unwrap_or_default()
+        .contains("200"));
+    response.validate()?;
 
     Ok(())
 }

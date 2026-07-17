@@ -1,6 +1,7 @@
-use scim_rs::v2::{
-    PatchApplier, PatchRequest, Projection, SchemaRegistry, ScimType, CORE_GROUP_SCHEMA,
-    CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA,
+use scimera::v2::{
+    error::{OperationKind, PatchError, PatchOperationKind},
+    PatchApplier, PatchRequest, Projection, SchemaRegistry, ScimError, ScimStatus, ScimType,
+    CORE_GROUP_SCHEMA, CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA,
 };
 use serde_json::json;
 #[test]
@@ -56,6 +57,14 @@ fn remove_missing_attribute_returns_no_target_and_rolls_back(
         .ok_or_else(|| std::io::Error::other("expected noTarget error"))?;
 
     assert_eq!(error.scim_type(), Some(ScimType::NoTarget));
+    let ScimError::Patch(PatchError::NoTarget { context }) = &error else {
+        return Err(std::io::Error::other("expected indexed noTarget error").into());
+    };
+    assert_eq!(context.index, 0);
+    assert_eq!(
+        context.operation,
+        OperationKind::Patch(PatchOperationKind::Remove)
+    );
     assert_eq!(user, original);
     Ok(())
 }
@@ -80,12 +89,18 @@ fn filtered_replace_without_match_returns_no_target() -> Result<(), Box<dyn std:
         .ok_or_else(|| std::io::Error::other("expected noTarget error"))?;
 
     assert_eq!(error.scim_type(), Some(ScimType::NoTarget));
+    let ScimError::Patch(PatchError::NoTarget { context }) = &error else {
+        return Err(std::io::Error::other("expected indexed filtered noTarget error").into());
+    };
+    assert_eq!(context.index, 0);
+    assert_eq!(context.path.as_deref(), Some("emails.value"));
     assert_eq!(user, original);
     Ok(())
 }
 
 #[test]
-fn filtered_path_on_non_array_returns_invalid_path() -> Result<(), Box<dyn std::error::Error>> {
+fn filtered_path_on_non_array_is_an_existing_target_fault() -> Result<(), Box<dyn std::error::Error>>
+{
     let mut user = json!({
         "emails": {
             "type": "work",
@@ -102,9 +117,14 @@ fn filtered_path_on_non_array_returns_invalid_path() -> Result<(), Box<dyn std::
     let error = PatchApplier::schema_free()
         .apply_json(&mut user, patch)
         .err()
-        .ok_or_else(|| std::io::Error::other("expected invalidPath error"))?;
+        .ok_or_else(|| std::io::Error::other("expected existing target error"))?;
 
-    assert_eq!(error.scim_type(), Some(ScimType::InvalidPath));
+    assert_eq!(error.status(), ScimStatus::INTERNAL_SERVER_ERROR);
+    assert_eq!(error.scim_type(), None);
+    assert!(matches!(
+        error,
+        ScimError::Patch(PatchError::ExistingTarget { .. })
+    ));
     assert_eq!(user, original);
     Ok(())
 }
@@ -437,7 +457,7 @@ fn patch_path_deserializes_as_typed_path() -> Result<(), Box<dyn std::error::Err
 #[test]
 fn patch_path_allows_closing_bracket_inside_filter_string() -> Result<(), Box<dyn std::error::Error>>
 {
-    let path = scim_rs::v2::PatchPath::parse(r#"emails[value eq "a]b"].type"#)?;
+    let path = scimera::v2::PatchPath::parse(r#"emails[value eq "a]b"].type"#)?;
 
     assert_eq!(path.to_string(), r#"emails[value eq "a]b"].type"#);
     Ok(())
@@ -445,7 +465,7 @@ fn patch_path_allows_closing_bracket_inside_filter_string() -> Result<(), Box<dy
 
 #[test]
 fn patch_path_rejects_nested_value_path_filter() -> Result<(), Box<dyn std::error::Error>> {
-    let error = scim_rs::v2::PatchPath::parse(r#"emails[value[type eq "work"]].value"#)
+    let error = scimera::v2::PatchPath::parse(r#"emails[value[type eq "work"]].value"#)
         .err()
         .ok_or_else(|| std::io::Error::other("expected invalid nested value filter"))?;
 
@@ -455,7 +475,7 @@ fn patch_path_rejects_nested_value_path_filter() -> Result<(), Box<dyn std::erro
 
 #[test]
 fn patch_path_rejects_schema_qualified_value_filter() -> Result<(), Box<dyn std::error::Error>> {
-    let error = scim_rs::v2::PatchPath::parse(&format!(
+    let error = scimera::v2::PatchPath::parse(&format!(
         r#"emails[{CORE_USER_SCHEMA}:userName eq "bjensen"].value"#
     ))
     .err()
@@ -737,6 +757,10 @@ fn patch_applier_rejects_schema_invalid_result_and_rolls_back(
         .ok_or_else(|| std::io::Error::other("expected schema validation error"))?;
 
     assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
+    let ScimError::Patch(PatchError::ResultValidation { source }) = &error else {
+        return Err(std::io::Error::other("expected final PATCH result validation error").into());
+    };
+    assert_eq!(source.scim_type(), Some(ScimType::InvalidValue));
     assert_eq!(user, original);
     Ok(())
 }

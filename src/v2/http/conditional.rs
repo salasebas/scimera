@@ -2,7 +2,10 @@
 
 use super::request::ScimHttpMethod;
 
-use crate::v2::{ETag, ScimError};
+use crate::v2::{
+    error::{HttpError, HttpField, HttpHeader, HttpOrigin, HttpPhase},
+    ETag, ScimError,
+};
 
 /// Decision produced by evaluating HTTP conditional request headers.
 #[derive(Debug, Clone, Copy, Eq, PartialEq, Hash)]
@@ -38,14 +41,14 @@ pub fn evaluate_conditional_headers(
     current: Option<&ETag>,
 ) -> Result<ConditionalRequestDecision, ScimError> {
     if let Some(value) = if_match {
-        let tags = parse_conditional_tags(value)?;
+        let tags = parse_conditional_tags(HttpHeader::IfMatch, value)?;
         if !tags.iter().any(|tag| tag.matches_if_match(current)) {
             return Ok(ConditionalRequestDecision::PreconditionFailed);
         }
     }
 
     if let Some(value) = if_none_match {
-        let tags = parse_conditional_tags(value)?;
+        let tags = parse_conditional_tags(HttpHeader::IfNoneMatch, value)?;
         if tags.iter().any(|tag| tag.matches_if_none_match(current)) {
             return Ok(if_none_match_decision(method));
         }
@@ -96,7 +99,10 @@ fn weak_match(expected: &ETag, current: &ETag) -> bool {
     expected.value() == current.value()
 }
 
-fn parse_conditional_tags(value: &str) -> Result<Vec<ConditionalTag>, ScimError> {
+fn parse_conditional_tags(
+    header: HttpHeader,
+    value: &str,
+) -> Result<Vec<ConditionalTag>, ScimError> {
     let mut tags = Vec::new();
     for item in value.split(',') {
         let item = trim_ows(item);
@@ -110,9 +116,12 @@ fn parse_conditional_tags(value: &str) -> Result<Vec<ConditionalTag>, ScimError>
         }
     }
     if tags.is_empty() {
-        return Err(ScimError::invalid_value(
-            "conditional header must contain at least one ETag",
-        ));
+        return Err(HttpError::InvalidField {
+            field: HttpField::ConditionalHeader(header),
+            phase: HttpPhase::Validate,
+            origin: HttpOrigin::Request,
+        }
+        .into());
     }
     Ok(tags)
 }

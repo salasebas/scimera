@@ -9,7 +9,13 @@ mod schema_lookup;
 use serde_json::Value;
 
 use crate::v2::{
+    error::{OperationContext, OperationPhase, PatchError},
     PatchOp, PatchPath, PatchRequest, SchemaRegistry, ScimError, ScimLimits, ScimPath,
+};
+
+use super::error::{
+    invariant, malformed_target, operation_context, resource_value_failure, target_absent,
+    wrap_operation,
 };
 
 use self::{
@@ -36,7 +42,11 @@ pub fn apply_json(
     let mut patched = target.clone();
     apply_json_operations(&mut patched, patch, limits, registry)?;
     if let Some(registry) = registry {
-        registry.validate_resource(&patched)?;
+        registry
+            .validate_resource(&patched)
+            .map_err(|source| PatchError::ResultValidation {
+                source: Box::new(source),
+            })?;
     }
     *target = patched;
     Ok(())
@@ -49,23 +59,48 @@ fn apply_json_operations(
     registry: Option<&SchemaRegistry>,
 ) -> Result<(), ScimError> {
     if patch.operations.len() > limits.max_patch_operations {
-        return Err(ScimError::too_many("PATCH operation limit exceeded"));
+        return Err(PatchError::LimitExceeded {
+            actual: patch.operations.len(),
+            maximum: limits.max_patch_operations,
+        }
+        .into());
     }
 
-    for operation in patch.operations {
-        if let Some(path) = &operation.path {
-            ensure_mutable_path(target, path, operation.op, registry)?;
-            if matches!(operation.op, PatchOp::Add | PatchOp::Replace) {
-                ensure_extension_schema_for_patch_path(target, path, registry)?;
+    for (index, operation) in patch.operations.into_iter().enumerate() {
+        let context = operation_context(
+            index,
+            operation.op,
+            OperationPhase::Apply,
+            operation.path.as_ref(),
+        );
+        let result = (|| {
+            if let Some(path) = &operation.path {
+                ensure_mutable_path(target, path, operation.op, registry)?;
+                if matches!(operation.op, PatchOp::Add | PatchOp::Replace) {
+                    ensure_extension_schema_for_patch_path(target, path, registry)?;
+                }
             }
-        }
 
-        match operation.op {
-            PatchOp::Add => add(target, operation.path.as_ref(), operation.value, registry)?,
-            PatchOp::Replace => {
-                replace(target, operation.path.as_ref(), operation.value, registry)?
+            match operation.op {
+                PatchOp::Add => add(
+                    target,
+                    operation.path.as_ref(),
+                    operation.value,
+                    registry,
+                    &context,
+                ),
+                PatchOp::Replace => replace(
+                    target,
+                    operation.path.as_ref(),
+                    operation.value,
+                    registry,
+                    &context,
+                ),
+                PatchOp::Remove => remove(target, operation.path.as_ref(), registry, &context),
             }
-            PatchOp::Remove => remove(target, operation.path.as_ref(), registry)?,
+        })();
+        if let Err(source) = result {
+            return Err(wrap_operation(context, source));
         }
     }
 
@@ -77,11 +112,12 @@ fn add(
     path: Option<&PatchPath>,
     value: Option<Value>,
     registry: Option<&SchemaRegistry>,
+    context: &OperationContext,
 ) -> Result<(), ScimError> {
-    let value = value.ok_or_else(|| ScimError::invalid_value("add requires value"))?;
+    let value = value.ok_or_else(|| resource_value_failure("Operations.value"))?;
     match path {
-        Some(path) => set_path(target, path, value, SetMode::Add, registry),
-        None => merge_object(target, value, PatchOp::Add, registry),
+        Some(path) => set_path(target, path, value, SetMode::Add, registry, context),
+        None => merge_object(target, value, PatchOp::Add, registry, context),
     }
 }
 
@@ -90,11 +126,12 @@ fn replace(
     path: Option<&PatchPath>,
     value: Option<Value>,
     registry: Option<&SchemaRegistry>,
+    context: &OperationContext,
 ) -> Result<(), ScimError> {
-    let value = value.ok_or_else(|| ScimError::invalid_value("replace requires value"))?;
+    let value = value.ok_or_else(|| resource_value_failure("Operations.value"))?;
     match path {
-        Some(path) => set_path(target, path, value, SetMode::Replace, registry),
-        None => merge_object(target, value, PatchOp::Replace, registry),
+        Some(path) => set_path(target, path, value, SetMode::Replace, registry, context),
+        None => merge_object(target, value, PatchOp::Replace, registry, context),
     }
 }
 
@@ -102,9 +139,10 @@ fn remove(
     target: &mut Value,
     path: Option<&PatchPath>,
     registry: Option<&SchemaRegistry>,
+    context: &OperationContext,
 ) -> Result<(), ScimError> {
-    let path = path.ok_or_else(|| ScimError::invalid_path("remove requires path"))?;
-    remove_path(target, path, registry)
+    let path = path.ok_or_else(|| resource_value_failure("Operations.path"))?;
+    remove_path(target, path, registry, context)
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -118,19 +156,21 @@ fn merge_object(
     value: Value,
     op: PatchOp,
     registry: Option<&SchemaRegistry>,
+    context: &OperationContext,
 ) -> Result<(), ScimError> {
-    for (key, value) in value.as_object().ok_or_else(|| {
-        ScimError::invalid_value("PATCH value must be an object when path is omitted")
-    })? {
+    for (key, value) in value
+        .as_object()
+        .ok_or_else(|| resource_value_failure("Operations.value"))?
+    {
         ensure_mutable_object_entry(target, key, value, op, registry)?;
     }
 
-    let value = value.as_object().ok_or_else(|| {
-        ScimError::invalid_value("PATCH value must be an object when path is omitted")
-    })?;
+    let value = value
+        .as_object()
+        .ok_or_else(|| resource_value_failure("Operations.value"))?;
 
     for (key, value) in value {
-        apply_pathless_object_entry(target, key, value.clone(), op, registry)?;
+        apply_pathless_object_entry(target, key, value.clone(), op, registry, context)?;
     }
     Ok(())
 }
@@ -141,6 +181,7 @@ fn apply_pathless_object_entry(
     value: Value,
     op: PatchOp,
     registry: Option<&SchemaRegistry>,
+    context: &OperationContext,
 ) -> Result<(), ScimError> {
     if !key.starts_with("urn:") && (matches!(op, PatchOp::Add) || registry.is_some()) {
         let path = PatchPath {
@@ -153,7 +194,7 @@ fn apply_pathless_object_entry(
         } else {
             SetMode::Replace
         };
-        return set_path(target, &path, value, mode, registry);
+        return set_path(target, &path, value, mode, registry, context);
     }
 
     if key.starts_with("urn:") {
@@ -164,7 +205,7 @@ fn apply_pathless_object_entry(
             } else {
                 SetMode::Replace
             };
-            return set_pathless_extension_attributes(target, key, value, mode, registry);
+            return set_pathless_extension_attributes(target, key, value, mode, registry, context);
         }
         if matches!(op, PatchOp::Add) {
             return merge_top_level_object_entry(target, key, value);
@@ -173,7 +214,7 @@ fn apply_pathless_object_entry(
 
     let target = target
         .as_object_mut()
-        .ok_or_else(|| ScimError::invalid_value("PATCH target must be a JSON object"))?;
+        .ok_or_else(|| malformed_target("PATCH target must be a JSON object"))?;
     target.insert(key.to_owned(), value);
     Ok(())
 }
@@ -184,6 +225,7 @@ fn set_pathless_extension_attributes(
     value: Value,
     mode: SetMode,
     registry: Option<&SchemaRegistry>,
+    context: &OperationContext,
 ) -> Result<(), ScimError> {
     let (Some(_), Some(object)) = (registry, value.as_object()) else {
         return merge_top_level_object_entry(target, urn, value);
@@ -196,7 +238,14 @@ fn set_pathless_extension_attributes(
             filter: None,
             sub_attr: None,
         };
-        set_path(target, &path, attribute_value.clone(), mode, registry)?;
+        set_path(
+            target,
+            &path,
+            attribute_value.clone(),
+            mode,
+            registry,
+            context,
+        )?;
     }
     Ok(())
 }
@@ -227,10 +276,10 @@ fn ensure_extension_schema_urn(
     let schemas = target
         .get_mut("schemas")
         .and_then(Value::as_array_mut)
-        .ok_or_else(|| ScimError::invalid_path("schema-aware PATCH requires resource schemas"))?;
+        .ok_or_else(|| malformed_target("schema-aware PATCH requires resource schemas"))?;
     for schema in schemas.iter() {
         let Some(value) = schema.as_str() else {
-            return Err(ScimError::invalid_path(
+            return Err(malformed_target(
                 "schemas entries must be strings for schema-aware PATCH",
             ));
         };
@@ -256,7 +305,7 @@ fn merge_top_level_object_entry(
 ) -> Result<(), ScimError> {
     let target = target
         .as_object_mut()
-        .ok_or_else(|| ScimError::invalid_value("PATCH target must be a JSON object"))?;
+        .ok_or_else(|| malformed_target("PATCH target must be a JSON object"))?;
     match target.get_mut(key) {
         Some(existing) if existing.is_object() && value.is_object() => {
             merge_value_object(existing, &value)
@@ -274,9 +323,10 @@ fn set_path(
     value: Value,
     mode: SetMode,
     registry: Option<&SchemaRegistry>,
+    context: &OperationContext,
 ) -> Result<(), ScimError> {
     if let Some(filter) = &path.filter {
-        return set_filtered_path(target, path, filter, value, mode, registry);
+        return set_filtered_path(target, path, filter, value, mode, registry, context);
     }
 
     let components = json_components_for_patch_path(target, registry, path)?;
@@ -286,14 +336,12 @@ fn set_path(
     };
     let multi_valued = attribute.is_some_and(|attribute| attribute.multi_valued);
     let normalizes_primary = attribute.is_some_and(supports_primary_normalization);
-    let (parent, last) = parent_object_mut(target, &components, true)?;
+    let (parent, last) = parent_object_mut(target, &components, true, Some(context))?;
     match set_action(mode, parent.get(&last), multi_valued, value.is_object()) {
         SetAction::AppendArray => {
             ensure_mutable_added_value(attribute, &value, path.base.as_str())?;
             let Some(Value::Array(values)) = parent.get_mut(&last) else {
-                return Err(ScimError::internal(
-                    "PATCH append target changed unexpectedly",
-                ));
+                return Err(invariant("PATCH append target changed unexpectedly"));
             };
             if normalizes_primary && incoming_primary_count(&value) == 1 {
                 clear_primary_flags(values);
@@ -306,15 +354,11 @@ fn set_path(
         }
         SetAction::MergeObject => {
             let Some(existing) = parent.get(&last) else {
-                return Err(ScimError::internal(
-                    "PATCH merge target changed unexpectedly",
-                ));
+                return Err(invariant("PATCH merge target changed unexpectedly"));
             };
             ensure_mutable_merged_value(attribute, existing, &value, path.base.as_str())?;
             let Some(existing) = parent.get_mut(&last) else {
-                return Err(ScimError::internal(
-                    "PATCH merge target changed unexpectedly",
-                ));
+                return Err(invariant("PATCH merge target changed unexpectedly"));
             };
             merge_value_object(existing, &value)?;
         }
@@ -339,18 +383,16 @@ fn remove_path(
     target: &mut Value,
     path: &PatchPath,
     registry: Option<&SchemaRegistry>,
+    context: &OperationContext,
 ) -> Result<(), ScimError> {
     if let Some(filter) = &path.filter {
-        return remove_filtered_path(target, path, filter, registry);
+        return remove_filtered_path(target, path, filter, registry, context);
     }
 
     let components = json_components_for_patch_path(target, registry, path)?;
-    let (parent, last) = parent_object_mut(target, &components, false)?;
+    let (parent, last) = parent_object_mut(target, &components, false, Some(context))?;
     if parent.remove(&last).is_none() {
-        return Err(ScimError::no_target(format!(
-            "no target for path {}",
-            path.base
-        )));
+        return Err(target_absent(context));
     }
     Ok(())
 }

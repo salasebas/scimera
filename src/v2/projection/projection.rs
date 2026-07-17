@@ -1,6 +1,6 @@
 //! Projection API.
 
-use crate::v2::{ScimError, ScimLimits};
+use crate::v2::{error::ProjectionError, ScimError, ScimLimits};
 
 /// Parsed SCIM projection request.
 #[derive(Debug, Clone, Default, Eq, PartialEq)]
@@ -104,7 +104,7 @@ impl Projection {
         registry: &crate::v2::SchemaRegistry,
     ) -> Result<serde_json::Value, ScimError> {
         let value = serde_json::to_value(user)
-            .map_err(|error| ScimError::internal(format!("failed to serialize user: {error}")))?;
+            .map_err(|source| ScimError::from(ProjectionError::Output { source }))?;
         self.apply_json_with_registry(&value, registry)
     }
 
@@ -124,7 +124,7 @@ impl Projection {
         registry: &crate::v2::SchemaRegistry,
     ) -> Result<serde_json::Value, ScimError> {
         let value = serde_json::to_value(group)
-            .map_err(|error| ScimError::internal(format!("failed to serialize group: {error}")))?;
+            .map_err(|source| ScimError::from(ProjectionError::Output { source }))?;
         self.apply_json_with_registry(&value, registry)
     }
 

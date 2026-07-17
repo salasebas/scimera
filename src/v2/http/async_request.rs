@@ -2,7 +2,10 @@
 
 use http::{HeaderMap, HeaderName, HeaderValue};
 
-use crate::v2::ScimError;
+use crate::v2::{
+    error::{HttpError, HttpField, HttpHeader, HttpOrigin, HttpPhase},
+    ScimError,
+};
 
 /// HTTP `Prefer` header name.
 pub const PREFER_HEADER: &str = "Prefer";
@@ -38,9 +41,12 @@ impl ScimAsyncPreference {
 
     /// Parses one typed `Prefer` header value.
     pub fn from_header_value(value: &HeaderValue) -> Result<Self, ScimError> {
-        let value = value
-            .to_str()
-            .map_err(|error| ScimError::invalid_value(format!("invalid Prefer header: {error}")))?;
+        let value = value.to_str().map_err(|source| HttpError::HeaderToStr {
+            header: HttpHeader::Prefer,
+            phase: HttpPhase::Parse,
+            origin: HttpOrigin::Request,
+            source,
+        })?;
         Self::parse(Some(value))
     }
 
@@ -97,12 +103,27 @@ impl ScimAsyncAcceptedResponse {
     /// Validates the accepted async response metadata.
     pub fn validate(&self) -> Result<(), ScimError> {
         if self.status != http::StatusCode::ACCEPTED {
-            return Err(ScimError::invalid_value(
-                "async accepted response status must be 202",
-            ));
+            return Err(HttpError::InvalidField {
+                field: HttpField::AsyncStatus,
+                phase: HttpPhase::Validate,
+                origin: HttpOrigin::Output,
+            }
+            .into());
         }
-        validate_header_value(SET_TXN_HEADER, &self.transaction_id)?;
-        validate_header_value("Location", &self.location)?;
+        validate_header_value(
+            HttpHeader::SetTxn,
+            HttpField::TransactionId,
+            HttpOrigin::Output,
+            HttpPhase::Validate,
+            &self.transaction_id,
+        )?;
+        validate_header_value(
+            HttpHeader::Location,
+            HttpField::Location,
+            HttpOrigin::Output,
+            HttpPhase::Validate,
+            &self.location,
+        )?;
         Ok(())
     }
 
@@ -118,7 +139,12 @@ impl ScimAsyncAcceptedResponse {
         let mut headers = HeaderMap::new();
         headers.insert(
             HeaderName::from_static("set-txn"),
-            header_value(SET_TXN_HEADER, &self.transaction_id)?,
+            header_value(
+                HttpHeader::SetTxn,
+                HttpOrigin::Output,
+                HttpPhase::Emit,
+                &self.transaction_id,
+            )?,
         );
         headers.insert(
             HeaderName::from_static("preference-applied"),
@@ -126,7 +152,12 @@ impl ScimAsyncAcceptedResponse {
         );
         headers.insert(
             http::header::LOCATION,
-            header_value("Location", &self.location)?,
+            header_value(
+                HttpHeader::Location,
+                HttpOrigin::Output,
+                HttpPhase::Emit,
+                &self.location,
+            )?,
         );
         Ok(headers)
     }
@@ -137,15 +168,31 @@ pub fn bulk_async_transaction_id(
     transaction_id: &str,
     operation_index: usize,
 ) -> Result<String, ScimError> {
-    validate_header_value(SET_TXN_HEADER, transaction_id)?;
+    validate_header_value(
+        HttpHeader::SetTxn,
+        HttpField::TransactionId,
+        HttpOrigin::Output,
+        HttpPhase::Build,
+        transaction_id,
+    )?;
     let operation_transaction_id = format!("{transaction_id}:{operation_index}");
-    validate_header_value(SET_TXN_HEADER, &operation_transaction_id)?;
+    validate_header_value(
+        HttpHeader::SetTxn,
+        HttpField::TransactionId,
+        HttpOrigin::Output,
+        HttpPhase::Build,
+        &operation_transaction_id,
+    )?;
     Ok(operation_transaction_id)
 }
 
 fn parse_prefer_value(value: &str) -> Result<ScimAsyncPreference, ScimError> {
-    HeaderValue::from_str(value)
-        .map_err(|error| ScimError::invalid_value(format!("invalid Prefer header: {error}")))?;
+    HeaderValue::from_str(value).map_err(|source| HttpError::HeaderValue {
+        header: HttpHeader::Prefer,
+        phase: HttpPhase::Parse,
+        origin: HttpOrigin::Request,
+        source,
+    })?;
 
     let mut preference = ScimAsyncPreference::default();
     for item in value
@@ -172,27 +219,69 @@ fn parse_prefer_value(value: &str) -> Result<ScimAsyncPreference, ScimError> {
 }
 
 fn parse_wait_preference(value: Option<&str>) -> Result<u64, ScimError> {
-    let value = value.ok_or_else(|| ScimError::invalid_value("Prefer wait requires seconds"))?;
+    let value = value.ok_or(HttpError::InvalidField {
+        field: HttpField::PreferWait,
+        phase: HttpPhase::Validate,
+        origin: HttpOrigin::Request,
+    })?;
     if value.is_empty() || value.bytes().any(|byte| !byte.is_ascii_digit()) {
-        return Err(ScimError::invalid_value(
-            "Prefer wait must be a non-negative integer",
-        ));
+        return match value.parse::<u64>() {
+            Err(source) => Err(HttpError::Integer {
+                field: HttpField::PreferWait,
+                phase: HttpPhase::Parse,
+                origin: HttpOrigin::Request,
+                source,
+            }
+            .into()),
+            Ok(_) => Err(HttpError::InvalidField {
+                field: HttpField::PreferWait,
+                phase: HttpPhase::Validate,
+                origin: HttpOrigin::Request,
+            }
+            .into()),
+        };
     }
-    value
-        .parse::<u64>()
-        .map_err(|error| ScimError::invalid_value(format!("invalid Prefer wait value: {error}")))
+    value.parse::<u64>().map_err(|source| {
+        HttpError::Integer {
+            field: HttpField::PreferWait,
+            phase: HttpPhase::Parse,
+            origin: HttpOrigin::Request,
+            source,
+        }
+        .into()
+    })
 }
 
-fn validate_header_value(name: &str, value: &str) -> Result<(), ScimError> {
+fn validate_header_value(
+    header: HttpHeader,
+    field: HttpField,
+    origin: HttpOrigin,
+    phase: HttpPhase,
+    value: &str,
+) -> Result<(), ScimError> {
     if value.trim().is_empty() {
-        return Err(ScimError::invalid_value(format!(
-            "{name} must not be empty"
-        )));
+        return Err(HttpError::InvalidField {
+            field,
+            phase,
+            origin,
+        }
+        .into());
     }
-    header_value(name, value).map(|_| ())
+    header_value(header, origin, phase, value).map(|_| ())
 }
 
-fn header_value(name: &str, value: &str) -> Result<HeaderValue, ScimError> {
+fn header_value(
+    header: HttpHeader,
+    origin: HttpOrigin,
+    phase: HttpPhase,
+    value: &str,
+) -> Result<HeaderValue, ScimError> {
     HeaderValue::from_str(value)
-        .map_err(|error| ScimError::invalid_value(format!("invalid {name} header: {error}")))
+        .map_err(|source| HttpError::HeaderValue {
+            header,
+            phase,
+            origin,
+            source,
+        })
+        .map_err(ScimError::from)
 }

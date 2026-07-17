@@ -1,7 +1,8 @@
-use scim_rs::v2::{
+use scimera::v2::{
+    error::{PathBoundary, PathError, ProjectionError, ProjectionSelector},
     schema::{Returned, SchemaAttribute},
-    AttributeType, Group, Projection, Schema, SchemaRegistry, ScimType, User, CORE_USER_SCHEMA,
-    ENTERPRISE_USER_SCHEMA,
+    AttributeType, Group, Projection, Schema, SchemaRegistry, ScimError, ScimStatus, ScimType,
+    User, CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA,
 };
 
 #[test]
@@ -287,6 +288,45 @@ fn projection_accepts_registry_entrypoint() -> Result<(), Box<dyn std::error::Er
 }
 
 #[test]
+fn projection_distinguishes_bad_request_path_from_bad_resource_type(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let request_error = Projection::from_query(Some("name.family.given"), None)
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected projection path error"))?;
+    assert_eq!(request_error.status(), ScimStatus::BAD_REQUEST);
+    assert!(matches!(
+        request_error,
+        ScimError::Projection(ProjectionError::Path {
+            selector: ProjectionSelector::Attributes,
+            index: 0,
+            source: PathError::UnsupportedNesting {
+                boundary: PathBoundary::Attributes,
+                actual: 3,
+                maximum: 2,
+            },
+        })
+    ));
+
+    let projection = Projection::from_query(Some("userName"), None)?;
+    let resource_error = projection
+        .apply_json(&serde_json::json!("resource-secret-123"))
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected resource type error"))?;
+    let response = resource_error.to_error_response();
+    assert_eq!(resource_error.status(), ScimStatus::INTERNAL_SERVER_ERROR);
+    assert!(matches!(
+        resource_error,
+        ScimError::Projection(ProjectionError::InvalidResourceType { .. })
+    ));
+    assert!(!response
+        .detail
+        .as_deref()
+        .unwrap_or_default()
+        .contains("resource-secret-123"));
+    Ok(())
+}
+
+#[test]
 fn registry_projection_rejects_unknown_resource_schema_entries(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let missing = "urn:example:params:scim:schemas:extension:missing:2.0:User";
@@ -302,7 +342,12 @@ fn registry_projection_rejects_unknown_resource_schema_entries(
         .err()
         .ok_or_else(|| std::io::Error::other("expected unknown schema projection error"))?;
 
-    assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
+    assert_eq!(error.status(), ScimStatus::INTERNAL_SERVER_ERROR);
+    assert_eq!(error.scim_type(), None);
+    assert!(matches!(
+        error,
+        ScimError::Projection(ProjectionError::RegistryFault { .. })
+    ));
     Ok(())
 }
 
@@ -321,7 +366,11 @@ fn registry_projection_rejects_unknown_requested_attributes(
         .err()
         .ok_or_else(|| std::io::Error::other("expected unknown requested attribute error"))?;
 
-    assert_eq!(error.scim_type(), Some(ScimType::InvalidPath));
+    assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
+    assert!(matches!(
+        error,
+        ScimError::Projection(ProjectionError::UnknownAttribute { .. })
+    ));
     Ok(())
 }
 
@@ -350,8 +399,14 @@ fn registry_projection_rejects_requested_inactive_extension_data(
         .err()
         .ok_or_else(|| std::io::Error::other("expected inactive extension projection error"))?;
 
-    assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
-    assert!(error.detail().contains(urn));
+    let response = error.to_error_response();
+    assert_eq!(error.status(), ScimStatus::INTERNAL_SERVER_ERROR);
+    assert_eq!(error.scim_type(), None);
+    assert!(matches!(
+        error,
+        ScimError::Projection(ProjectionError::ResourceFault { .. })
+    ));
+    assert!(!response.detail.as_deref().unwrap_or_default().contains(urn));
     Ok(())
 }
 
@@ -380,8 +435,14 @@ fn registry_projection_rejects_default_inactive_extension_data(
         .err()
         .ok_or_else(|| std::io::Error::other("expected inactive extension projection error"))?;
 
-    assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
-    assert!(error.detail().contains(urn));
+    let response = error.to_error_response();
+    assert_eq!(error.status(), ScimStatus::INTERNAL_SERVER_ERROR);
+    assert_eq!(error.scim_type(), None);
+    assert!(matches!(
+        error,
+        ScimError::Projection(ProjectionError::ResourceFault { .. })
+    ));
+    assert!(!response.detail.as_deref().unwrap_or_default().contains(urn));
     Ok(())
 }
 
@@ -403,7 +464,11 @@ fn registry_projection_rejects_unknown_excluded_attributes(
         .err()
         .ok_or_else(|| std::io::Error::other("expected unknown excluded attribute error"))?;
 
-    assert_eq!(error.scim_type(), Some(ScimType::InvalidPath));
+    assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
+    assert!(matches!(
+        error,
+        ScimError::Projection(ProjectionError::UnknownAttribute { .. })
+    ));
     Ok(())
 }
 
@@ -458,7 +523,12 @@ fn typed_user_projection_rejects_custom_extension_without_registry(
         .err()
         .ok_or_else(|| std::io::Error::other("expected unknown extension projection error"))?;
 
-    assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
+    assert_eq!(error.status(), ScimStatus::INTERNAL_SERVER_ERROR);
+    assert_eq!(error.scim_type(), None);
+    assert!(matches!(
+        error,
+        ScimError::Projection(ProjectionError::RegistryFault { .. })
+    ));
     Ok(())
 }
 

@@ -1,137 +1,54 @@
 # Standards Traceability
 
-This document maps the crate's SCIM-related public surface to reviewer-visible
-standards evidence. It is intentionally conservative: `scim-rs` is a protocol
-engine with typed resources, protocol messages, validation helpers, and optional
-HTTP metadata helpers. It is not a SCIM server, storage layer, authorization
-system, JWT or SET implementation, queue, route framework, tenant model, or
-provisioning adapter.
+Detailed SCIM evidence is maintained in the canonical
+[RFC traceability directory](rfcs/README.md). This page is intentionally a
+stable index for existing links; it does not duplicate requirement or
+implementation evidence.
 
-## Scope and Status Vocabulary
+`scimera` is a protocol engine with typed resources, protocol messages,
+validation and operation helpers, and optional HTTP-neutral metadata. It is not
+a SCIM server, router, storage layer, authorization system, tenant model, queue,
+or JWT/SET security and delivery implementation.
 
-- `Implemented and tested`: public crate code exists and at least one test or
-  fixture exercises the mapped behavior.
-- `Implemented but needs stronger tests`: public crate code exists, but the
-  evidence is indirect, partial, or does not cover enough boundary cases to
-  support a stronger claim.
-- `Intentionally out of scope`: the behavior belongs to callers, adapters, or
-  deployment policy rather than this crate.
-- `Not implemented yet`: the standard defines behavior or schemas that the
-  crate does not currently provide.
-- `Needs interpretation`: the standard leaves policy or product choices that
-  need maintainer direction before implementation can be planned.
+## Records
 
-## RFC Source Links
+| Standard | Role | Canonical evidence |
+|---|---|---|
+| RFC 7642 | Informational definitions, scenarios, and requirements | [RFC 7642 record](rfcs/rfc7642.md) |
+| RFC 7643 | Core schema | [RFC 7643 record](rfcs/rfc7643.md) |
+| RFC 7644 | Protocol | [RFC 7644 record](rfcs/rfc7644.md) |
+| RFC 9865 | Cursor pagination extension | [RFC 9865 record](rfcs/rfc9865.md) |
+| RFC 9944 | Device schema extensions | [RFC 9944 record](rfcs/rfc9944.md) |
+| RFC 9967 | Security Event Token profile | [RFC 9967 record](rfcs/rfc9967.md) |
 
-- [RFC 7642: System for Cross-domain Identity Management: Definitions, Overview, Concepts, and Requirements](https://www.rfc-editor.org/info/rfc7642)
-- [RFC 7643: System for Cross-domain Identity Management: Core Schema](https://www.rfc-editor.org/info/rfc7643)
-- [RFC 7644: System for Cross-domain Identity Management: Protocol](https://www.rfc-editor.org/info/rfc7644)
-- [RFC 9865: SCIM Cursor Pagination Extension](https://www.rfc-editor.org/info/rfc9865)
-- [RFC 9967: System for Cross-Domain Identity Management Profile for Security Event Tokens](https://www.rfc-editor.org/info/rfc9967)
-- [RFC 9944: Device Schema Extensions to SCIM](https://www.rfc-editor.org/info/rfc9944)
+The cross-RFC [coverage dashboard](rfcs/coverage.md) records audit state. All
+normative inventories are currently incomplete, so no support percentage is
+published.
 
-## RFC 7642: Definitions, Overview, Concepts, and Use Cases
+## How evidence is recorded
 
-| RFC section | Requirement summary | Status | Crate evidence | Test/fixture evidence | Boundary or gap |
-|---|---|---|---|---|---|
-| [1](https://www.rfc-editor.org/rfc/rfc7642#section-1)-[3](https://www.rfc-editor.org/rfc/rfc7642#section-3) | Model SCIM concepts, actors, identity resources, provisioning flows, and Bulk-style operational scenarios in a reusable protocol layer. | Implemented but needs stronger tests | `src/v2/mod.rs:1-64` exports the versioned protocol surface; `docs/design.md:3-9` documents the storage-agnostic boundary. | `tests/rfc_examples.rs:382-432` validates RFC resource and message fixtures; `tests/bulk.rs:8-64` covers Bulk planning examples. | The crate supports the protocol shapes used by these scenarios, but it does not provide end-to-end scenario orchestration, identity-source connectors, SSO triggers, or provisioning workflows. |
-| [4](https://www.rfc-editor.org/rfc/rfc7642#section-4) | Apply deployment security controls for SCIM use cases. | Intentionally out of scope | `docs/scim-v2-scope.md:43-46` assigns Security Event Token generation, storage, routing, authentication, and authorization to adapters. | N/A | Deployments own transport security, identity proofing, authorization policy, audit, and operational controls. |
+The [traceability method](rfcs/README.md) defines BCP 14 interpretation,
+requirement IDs, ownership, enforcement points, coverage states, evidence
+fields, errata review, and the gates for declaring an RFC complete. The
+[requirement template](rfcs/TEMPLATE.md) links each audited statement to:
 
-## RFC 7643: Core Schema
+```text
+source -> public API -> implementation -> tests -> fixture or explicit reason
+```
 
-| RFC section | Requirement summary | Status | Crate evidence | Test/fixture evidence | Boundary or gap |
-|---|---|---|---|---|---|
-| [2](https://www.rfc-editor.org/rfc/rfc7643#section-2)-[3](https://www.rfc-editor.org/rfc/rfc7643#section-3) | Represent SCIM schemas, attribute characteristics, data types, multi-valued attributes, common attributes, and extension registration. | Implemented and tested | `src/v2/schema/registry.rs:32-45` registers standard schemas; `src/v2/schema/standard/discovery.rs:3-249` defines discovery schema metadata; `src/v2/schema/attribute.rs:30` defines schema attributes. | `tests/schema_registry.rs:180-329` checks standard resource schemas, metadata, and reference attributes; `tests/validation.rs:360-405` checks required extension handling. | Server or global uniqueness checks and persistence-backed constraints remain adapter-owned. |
-| [4.1](https://www.rfc-editor.org/rfc/rfc7643#section-4.1) | Provide the core User resource schema and wire representation, including common complex and multi-valued attributes. | Implemented and tested | `src/v2/user/user.rs:33-120` defines `User` and its standard fields; `src/v2/resource/common.rs:31-48` maps the User schema and endpoint. | `tests/serde_roundtrip.rs:8-87` covers User serde, EnterpriseUser storage, and write-only password omission; `tests/schema_registry.rs:249-328` checks User schema metadata. | Password verification, account lifecycle policy, uniqueness, and persistence are adapter-owned. |
-| [4.2](https://www.rfc-editor.org/rfc/rfc7643#section-4.2)-[4.3](https://www.rfc-editor.org/rfc/rfc7643#section-4.3) | Provide Group resources and the EnterpriseUser extension. | Implemented and tested | `src/v2/group/group.rs:9-32` defines `Group`; `src/v2/enterprise_user/enterprise_user.rs:5-27` defines `EnterpriseUser`; `src/v2/schema/resource_type.rs:78-120` advertises User and Group resource types. | `tests/serde_roundtrip.rs:88-121` covers Group members and relationship `$ref` fields; `tests/schema_registry.rs:209-244` checks ResourceType metadata and EnterpriseUser extension registration. | Group membership authorization and cross-resource referential integrity remain adapter-owned. |
-| [5](https://www.rfc-editor.org/rfc/rfc7643#section-5)-[7](https://www.rfc-editor.org/rfc/rfc7643#section-7) | Provide ServiceProviderConfig, ResourceType, and Schema discovery resources. | Implemented and tested | `src/v2/schema/service_provider_config.rs:5-38` defines `ServiceProviderConfig`; `src/v2/schema/resource_type.rs:5-75` defines `ResourceType` and list helpers; `src/v2/schema/registry.rs:192-195` builds `/Schemas` ListResponse payloads. | `tests/rfc_examples.rs:71-130` covers ServiceProviderConfig serialization and builders; `tests/rfc_examples.rs:281-380` covers ResourceType, Schema, and discovery ListResponse helpers. | Adapters decide runtime capability values, URLs, authentication schemes, and documentation URIs. |
-| [8](https://www.rfc-editor.org/rfc/rfc7643#section-8) | Preserve SCIM JSON field casing and validate representative RFC JSON resources. | Implemented and tested | JSON helpers are exposed on resource and message types, for example `src/v2/user/user.rs:165-170`, `src/v2/group/group.rs:56-79`, and `src/v2/schema/service_provider_config.rs:502-524`. | `tests/rfc_examples.rs:382-410` validates `fixtures/rfc7643/schemas.json`, `fixtures/rfc7643/resource_type_user.json`, and `fixtures/rfc7643/service_provider_config.json`; `tests/serde_roundtrip.rs:8-160` covers SCIM casing. | The fixture set is representative, not a certification suite. |
-| [9](https://www.rfc-editor.org/rfc/rfc7643#section-9) | Avoid leaking sensitive or non-returned attributes and enforce schema metadata where the protocol engine can do so. | Implemented and tested | `src/v2/projection/apply.rs:27-49` applies `returned` metadata; `src/v2/patch/json_applier/mutability.rs:16-79` enforces mutability during PATCH; `src/v2/schema/validation.rs:296` rejects password leakage for operation-aware validation. | `tests/projection.rs:411-834` covers `returned: never`, `request`, and `always`; `tests/patch_schema_paths.rs:113-358` and `tests/patch_schema_immutable.rs:8-82` cover mutability failures. | Authorization, least-privilege decisions, and deployment-specific sensitive attribute policy remain adapter-owned. |
+Section-level evidence in the current records is an initial navigation aid,
+not a substitute for the literal requirement inventory.
 
-## RFC 7644: Protocol
+## Document responsibilities
 
-| RFC section | Requirement summary | Status | Crate evidence | Test/fixture evidence | Boundary or gap |
-|---|---|---|---|---|---|
-| [2](https://www.rfc-editor.org/rfc/rfc7644#section-2) | Authenticate and authorize SCIM requests. | Intentionally out of scope | `docs/design.md:7-9` leaves server policy to callers; `docs/scim-v2-scope.md:43-46` lists authentication and authorization as adapter-owned. | N/A | Callers must provide authentication, authorization, token handling, and anonymous-request policy. |
-| [3.2](https://www.rfc-editor.org/rfc/rfc7644#section-3.2)-[3.6](https://www.rfc-editor.org/rfc/rfc7644#section-3.6) | Normalize standard SCIM endpoints and HTTP method targets for create, read, replace, PATCH, and delete operations. | Implemented but needs stronger tests | Optional `http` helpers define methods and targets in `src/v2/http/request.rs:5-134`, including `/Users`, `/Groups`, `/Schemas`, `/ResourceTypes`, `/ServiceProviderConfig`, `/Bulk`, `.search`, and `/Me`. | `tests/http_request.rs:14-126` covers collection GET, search, Bulk, discovery, content type, and invalid target parsing. | Route mounting, body extraction, PUT semantics, DELETE execution, status selection, and resource persistence remain adapter-owned. `/Me` parsing has weaker direct test coverage than discovery and collection targets. |
-| [3.4.2](https://www.rfc-editor.org/rfc/rfc7644#section-3.4.2)-[3.4.3](https://www.rfc-editor.org/rfc/rfc7644#section-3.4.3) | Parse and validate GET query parameters and POST `SearchRequest` bodies, including filters, sorting, projection, and index pagination. | Implemented and tested | `src/v2/search/query.rs:9-143` implements `ListQuery`; `src/v2/search/request.rs:12-148` implements `SearchRequest`; `src/v2/filter/ast.rs:132-141` exposes strict filter parsing; `src/v2/search/sort.rs:22-92` implements sorting; `src/v2/projection/projection.rs:7-70` implements projection. | `tests/list_query.rs:9-739` covers query/search validation; `tests/filter_parser.rs:4-332`, `tests/filter_evaluator.rs:9-597`, `tests/projection.rs:15-834`, and `tests/sorting.rs:8-302` cover the parser/evaluator/projection/sort behavior. | Actual database search, result authorization, and query pushdown are adapter-owned. |
-| [3.4.2](https://www.rfc-editor.org/rfc/rfc7644#section-3.4.2) response shape | Serialize and validate `ListResponse` payloads, including uppercase `Resources` and index pagination shape. | Implemented and tested | `src/v2/search/list_response.rs:8-99` defines `ListResponse`, `Resources`, pagination fields, and shape validation. | `tests/rfc_examples.rs:58-69` checks SCIM ListResponse shape; `tests/list_query.rs:739-923` checks page consistency and schema validation; `tests/serde_roundtrip.rs:148-159` checks uppercase `Resources`. | The crate does not fetch result pages or count backend resources. |
-| [3.5.2](https://www.rfc-editor.org/rfc/rfc7644#section-3.5.2) | Parse and apply SCIM PATCH operations with path validation, schema-aware mutability checks, and rollback on failure. | Implemented and tested | `src/v2/patch/request.rs:10-55` validates `PatchRequest`; `src/v2/patch/path.rs:9-56` parses paths; `src/v2/patch/applier.rs:61-126` exposes validated JSON and typed appliers. | `tests/patch_applier.rs:5-201`, `tests/patch_json.rs:4-308`, `tests/patch_schema_paths.rs:7-727`, `tests/patch_typed.rs:7-226`, and `tests/scim_v2_patch_fixtures.rs:15-403` cover request shape, operations, schema-aware paths, typed rollback, and copied reference fixtures. | Storage transactions and concurrency control around PATCH are adapter-owned. |
-| [3.7](https://www.rfc-editor.org/rfc/rfc7644#section-3.7) | Parse Bulk requests and responses, validate operations, resolve `bulkId:` dependencies, handle cycles, operation limits, payload limits, and `failOnErrors`. | Implemented and tested | `src/v2/bulk/request.rs:11-72` defines and validates `BulkRequest`; `src/v2/bulk/response.rs:10-41` defines response shapes; `src/v2/bulk/planner.rs:9-184` plans dependencies and response limiting. | `tests/bulk.rs:8-666` covers valid requests, invalid paths, invalid versions, cycle rejection, unknown `bulkId`, payload limits, `failOnErrors`, and response validation; `fixtures/rfc7644/bulk_request.json` is validated by `tests/rfc_examples.rs:412-432`. | Actual operation execution, retries, durable queues, async jobs, and transaction isolation are adapter-owned. |
-| [3.8](https://www.rfc-editor.org/rfc/rfc7644#section-3.8), [3.12](https://www.rfc-editor.org/rfc/rfc7644#section-3.12) | Validate SCIM JSON media type compatibility and serialize standard error responses with `status`, `scimType`, and `detail`. | Implemented and tested | `src/v2/http/request.rs:137-197` validates Content-Type and Accept headers; `src/v2/error/error_response.rs:7-73` defines `ErrorResponse`; `src/v2/error/scim_type.rs:3-75` defines standard `scimType` strings. | `tests/http_request.rs:126-157` covers media type helpers; `tests/error_responses.rs:5-144` covers SCIM error strings and validation; `fixtures/rfc7644/error_response.json` is validated by `tests/rfc_examples.rs:412-432`. | Framework response construction and HTTP status selection remain adapter-owned. |
-| [3.9](https://www.rfc-editor.org/rfc/rfc7644#section-3.9), [3.14](https://www.rfc-editor.org/rfc/rfc7644#section-3.14) | Represent resource version values as ETags and evaluate conditional request headers. | Implemented and tested | `src/v2/etag/mod.rs:12-112` parses strong and weak ETags; `src/v2/http/conditional.rs:28-51` evaluates `If-Match` and `If-None-Match`. | `tests/etag.rs:4-68` covers parsing, construction, invalid values, and weak hashes; `tests/http_conditional.rs` covers conditional request helpers. | Persisting version values, choosing strong versus weak validators, and applying conditional decisions to storage writes are adapter-owned. |
-| [3.10](https://www.rfc-editor.org/rfc/rfc7644#section-3.10) | Parse SCIM attribute notation for filters, projection, sorting, and PATCH paths. | Implemented and tested | `src/v2/filter/path.rs:11-22`, `src/v2/projection/parser.rs:6-28`, and `src/v2/patch/path.rs:9-56` parse SCIM path and projection syntax. | `tests/filter_parser.rs:184-327`, `tests/projection.rs:15-147`, `tests/sorting.rs:289-302`, and `tests/patch_schema_paths.rs:425-457` cover accepted and rejected path shapes. | Backend field mapping is caller-owned; `tests/query_mapping.rs:4-80` shows neutral mapping helpers. |
-| [3.11](https://www.rfc-editor.org/rfc/rfc7644#section-3.11) | Support the `/Me` authenticated subject alias. | Implemented but needs stronger tests | `src/v2/http/request.rs:39-40` and `src/v2/http/request.rs:52-54` recognize `/Me` as a known endpoint. | `tests/http_request.rs:79-104` covers search, Bulk, and discovery targets but does not directly assert `/Me`. | Resolving `/Me` to an authenticated subject is authorization policy and remains adapter-owned. |
-| [4](https://www.rfc-editor.org/rfc/rfc7644#section-4) | Expose ServiceProviderConfig, ResourceTypes, and Schemas discovery endpoints. | Implemented and tested | `src/v2/resource/common.rs:40-49` maps discovery endpoints; `src/v2/schema/service_provider_config.rs:493-535`, `src/v2/schema/resource_type.rs:72-75`, and `src/v2/schema/registry.rs:192-195` build discovery payloads. | `tests/rfc_examples.rs:71-130` and `tests/rfc_examples.rs:348-380` cover discovery payload serialization and valid ListResponse helpers; `tests/resource_kind.rs:7-30` covers endpoint mapping. | Adapters mount the routes and provide deployment-specific capability values. |
-| [5](https://www.rfc-editor.org/rfc/rfc7644#section-5) | Compare internationalized strings according to SCIM attribute metadata such as `caseExact`. | Implemented and tested | `src/v2/filter/evaluate.rs:609-615` parses dateTime values; `src/v2/search/sort.rs:68-92` uses registry metadata for sorting; `src/v2/schema/standard/discovery.rs:56-83` records metadata such as `caseExact`, `mutability`, and `returned`. | `tests/filter_evaluator.rs:69-160` covers case-insensitive and type-aware filter evaluation; `tests/sorting.rs:47-63` covers registry-aware `caseExact` sorting. | Locale-specific collation policy beyond the current metadata-aware behavior is not provided. |
-| [6](https://www.rfc-editor.org/rfc/rfc7644#section-6)-[7](https://www.rfc-editor.org/rfc/rfc7644#section-7) | Enforce tenancy and protocol security requirements. | Intentionally out of scope | `docs/design.md:7-9` and `docs/scim-v2-scope.md:43-46` assign persistence, storage, routing, authentication, and authorization to callers. | N/A | Tenant isolation, TLS, bearer token validation, authorization, rate limiting, audit logging, and abuse controls belong to the service using the crate. |
+- [Support Matrix](support-matrix.md): concise public capability and boundary
+  summary.
+- [RFC coverage](rfcs/coverage.md): cross-RFC audit progress.
+- Per-RFC records: canonical requirements, ownership, gaps, and evidence.
+- [Architecture records](architecture/README.md): durable crate boundaries and
+  invariants.
+- [User guides](guides/README.md): task-oriented usage and adapter workflows.
 
-## RFC 9865: Cursor-Based Pagination
-
-| RFC section | Requirement summary | Status | Crate evidence | Test/fixture evidence | Boundary or gap |
-|---|---|---|---|---|---|
-| [2](https://www.rfc-editor.org/rfc/rfc9865#section-2), [3](https://www.rfc-editor.org/rfc/rfc9865#section-3) | Accept `cursor` alongside `count` for GET and POST search requests, reject ambiguous cursor plus `startIndex`, and keep index pagination behavior separate. | Implemented and tested | `src/v2/search/query.rs:23-27` and `src/v2/search/request.rs:34-42` expose cursor fields; `src/v2/search/query.rs:360-369` and `src/v2/search/request.rs:400-409` validate cursor and index combinations. | `tests/list_query.rs:86-147` covers GET cursor parsing and invalid combinations; `tests/list_query.rs:412-482` covers SearchRequest cursor validation. | Cursor token generation, lookup, and backend paging are adapter-owned. |
-| [2](https://www.rfc-editor.org/rfc/rfc9865#section-2) response attributes | Emit and validate `nextCursor`, `previousCursor`, and optional unknown `totalResults` in ListResponse payloads. | Implemented and tested | `src/v2/search/list_response.rs:25-30` defines cursor response fields; `src/v2/search/list_response.rs:69-99` validates cursor response shape; `src/v2/search/list_response.rs:108-139` provides cursor builders. | `tests/list_query.rs:793-887` covers cursor response serialization, deserialization, unknown totals, invalid cursor characters, and previous-cursor rejection on first page. | Whether a provider can estimate totals is adapter-owned. |
-| [2.1](https://www.rfc-editor.org/rfc/rfc9865#section-2.1) | Use cursor-specific SCIM error types for invalid or expired cursors. | Implemented but needs stronger tests | `src/v2/error/scim_type.rs:24-29` defines `invalidCursor`, `expiredCursor`, and `invalidCount`; `src/v2/search/pagination.rs:76-96` creates `invalidCursor` errors for malformed cursor strings. | `tests/error_responses.rs:125-128` checks cursor scimType mapping; `tests/list_query.rs:98-147` and `tests/list_query.rs:429-482` check invalid cursor handling. | Expired cursor detection requires cursor storage and lifetime policy, so it is adapter-owned. |
-| [2.2](https://www.rfc-editor.org/rfc/rfc9865#section-2.2)-[2.4](https://www.rfc-editor.org/rfc/rfc9865#section-2.4) | Preserve sorting with cursor pagination and support index-only, cursor-only, or mixed pagination advertisement choices. | Implemented and tested | `src/v2/search/sort.rs:22-92` provides sort specs; `src/v2/schema/service_provider_config.rs:110-199` defines `PaginationConfig`; `src/v2/schema/service_provider_config.rs:435-439` adds it to ServiceProviderConfig. | `tests/sorting.rs:8-302` covers sort behavior; `tests/rfc_examples.rs:130-153` checks cursor-and-index ServiceProviderConfig advertisement. | Enforcing stable backend ordering across cursor pages is adapter-owned. |
-| [4](https://www.rfc-editor.org/rfc/rfc9865#section-4) | Advertise cursor support in ServiceProviderConfig with `pagination` metadata and schema attributes. | Implemented and tested | `src/v2/schema/service_provider_config.rs:26-29` includes optional pagination metadata; `src/v2/schema/standard/discovery.rs:180-201` defines the discovery schema attributes. | `tests/rfc_examples.rs:130-153` checks serialized config values; `tests/rfc_examples.rs:223-266` checks the ServiceProviderConfig schema metadata. | Existing default configs omit pagination to avoid advertising support accidentally. |
-| [5](https://www.rfc-editor.org/rfc/rfc9865#section-5) | Protect cursor confidentiality, authorization continuity, invalidation, and availability. | Intentionally out of scope | `docs/search-semantics.md:26-43` states that adapters own cursor generation, storage, expiration, and detection of expired cursors. | N/A | Adapters must keep cursor values opaque, continuously enforce authorization, invalidate cursors when policy changes, and limit cursor resource consumption. |
-
-## RFC 9967: Security Event Tokens Profile
-
-| RFC section | Requirement summary | Status | Crate evidence | Test/fixture evidence | Boundary or gap |
-|---|---|---|---|---|---|
-| [2.1](https://www.rfc-editor.org/rfc/rfc9967#section-2.1)-[2.2](https://www.rfc-editor.org/rfc/rfc9967#section-2.2) | Decode SCIM SET claims with `sub_id`, reject `sub`, validate audiences, transaction identifiers, and URI-keyed event maps. | Implemented and tested | `src/v2/security_event/mod.rs:20-94` defines and validates `SecurityEventClaims`; `src/v2/security_event/mod.rs:96-157` defines audience and subject identifiers; `src/v2/security_event/mod.rs:159-247` defines event maps. | `tests/security_event.rs:10-33`, `tests/security_event.rs:92-111`, and `tests/security_event.rs:198-224` cover decoded fixtures, audience forms, `sub` rejection, and async `txn` requirements; `fixtures/rfc9967/feed_add.json` is used directly. | The module accepts decoded JSON claims only. It does not parse, sign, verify, encrypt, transport, store, or authorize SETs. |
-| [2.3](https://www.rfc-editor.org/rfc/rfc9967#section-2.3)-[2.5](https://www.rfc-editor.org/rfc/rfc9967#section-2.5) | Model feed, provisioning, and asynchronous response event payloads. | Implemented and tested | `src/v2/security_event/mod.rs:249-390` defines standard event payload variants and URI validation; `src/v2/security_event/mod.rs:415-487` validates empty, full, and notice payload shapes. | `tests/security_event.rs:25-90` covers provisioning full, provisioning notice, and async response fixtures; `tests/security_event.rs:116-297` covers invalid payload combinations and custom event URI handling; `fixtures/rfc9967/provisioning_create_full.json`, `fixtures/rfc9967/provisioning_patch_notice.json`, and `fixtures/rfc9967/async_response_error.json` provide fixture evidence. | Interpreting event meaning and applying resource changes are receiver policy. |
-| [3](https://www.rfc-editor.org/rfc/rfc9967#section-3) | Provide `Set-Txn`, `Preference-Applied`, and empty-body 202 Accepted async response metadata helpers. | Implemented and tested | `src/v2/http/async_request.rs:7-17` defines header names and preference values; `src/v2/http/async_request.rs:19-69` parses async preferences; `src/v2/http/async_request.rs:71-143` builds accepted response metadata and Bulk operation transaction ids. | `tests/http_request.rs:159-241` covers async preference parsing, invalid headers, accepted response metadata, and Bulk transaction suffixes. | Async job execution, completion polling endpoints, response delivery, retries, and queues are adapter-owned. |
-| [4](https://www.rfc-editor.org/rfc/rfc9967#section-4) | Advertise SCIM security event capabilities through ServiceProviderConfig. | Implemented and tested | `src/v2/schema/service_provider_config.rs:201-285` defines `SecurityEventsAsyncRequest` and `SecurityEventsConfig`; `src/v2/schema/service_provider_config.rs:442-445` adds config builder support; `src/v2/schema/standard/discovery.rs:202-216` defines schema metadata. | `tests/rfc_examples.rs:154-221` checks serialized security event config, mixed-case async request deserialization, and strict validation; `tests/schema_registry.rs:458-467` checks schema metadata. | Adapters decide which event URIs are actually supported and how events are generated. |
-| [5](https://www.rfc-editor.org/rfc/rfc9967#section-5)-[6](https://www.rfc-editor.org/rfc/rfc9967#section-6) | Protect SET confidentiality, verify event origin, persist events for recovery, and minimize sensitive payloads. | Intentionally out of scope | `src/v2/security_event/mod.rs:1-4` explicitly limits the module to decoded claims and payloads; `docs/scim-v2-scope.md:43-46` assigns SET generation, JWT signing and verification, streams, storage, routing, authentication, and authorization to adapters. | N/A | JWT/JWS handling, SET push or poll delivery, stream registration, event persistence, access control, privacy filtering, and recovery policy belong to the integrating service. |
-
-## RFC 9944: Device Schema Extensions
-
-| RFC section | Requirement summary | Status | Crate evidence | Test/fixture evidence | Boundary or gap |
-|---|---|---|---|---|---|
-| [2](https://www.rfc-editor.org/rfc/rfc9944#section-2)-[3](https://www.rfc-editor.org/rfc/rfc9944#section-3) | Provide the Device ResourceType and core Device schema. | Not implemented yet | `src/v2/schema/registry.rs:32-44` registers only Schema, ResourceType, ServiceProviderConfig, User, Group, and EnterpriseUser in `SchemaRegistry::scim_v2()`; `src/v2/schema/resource_type.rs:40-44` returns only User and Group as standard ResourceTypes. | `rg -n "Device|EndpointApp|RFC 9944|core:2.0:Device|core:2.0:EndpointApp|extension:ble|extension:dpp|endpointAppsExt" src tests fixtures docs` found only the custom-resource validation example at `tests/validation.rs:407-447`. | A future approved plan should add Device schemas, ResourceType metadata, fixtures, and validation tests before any RFC 9944 support claim. |
-| [4](https://www.rfc-editor.org/rfc/rfc9944#section-4)-[6](https://www.rfc-editor.org/rfc/rfc9944#section-6) | Define Device and EndpointApp grouping conventions, EndpointApp ResourceType, and EndpointApp schema. | Not implemented yet | No `Device` or `EndpointApp` public resource type is exported from `src/v2/mod.rs:24-64`. | The same `rg` evidence found no EndpointApp fixture, test, or source implementation. | EndpointApp support needs dedicated models or registered schemas, ResourceType metadata, relationship tests, and protocol fixtures. |
-| [7](https://www.rfc-editor.org/rfc/rfc9944#section-7) | Provide BLE, DPP, Ethernet MAB, FIDO Device Onboard, Zigbee, and EndpointApps extension schemas. | Not implemented yet | No standard device extension URNs appear in source, tests, fixtures, or docs. | The same `rg` evidence found no BLE, DPP, Ethernet MAB, FIDO Device Onboard, Zigbee, or EndpointApps extension fixtures. | The existing `SchemaRegistry::register_schema` and `register_resource_type` APIs can register custom schemas (`src/v2/schema/registry.rs:68-113`), but the RFC 9944 schemas are not bundled. |
-| [8](https://www.rfc-editor.org/rfc/rfc9944#section-8) | Apply device-specific authentication, access control, confidentiality, and operational security guidance. | Needs interpretation | N/A | N/A | Device support would need a maintainer-approved threat model for device identities, EndpointApp trust anchors, client authentication, authorization, and secret-bearing attributes before implementation. |
-| [Appendix A](https://www.rfc-editor.org/rfc/rfc9944#appendix-A)-[Appendix C](https://www.rfc-editor.org/rfc/rfc9944#appendix-C) | Provide JSON Schema, OpenAPI, and FIDO Device Onboarding example representations if the crate chooses to expose those artifacts. | Not implemented yet | The crate has a generic JSON Schema export feature, but no RFC 9944 schemas to export (`docs/feature-matrix.md:53`). | `tests/json_schema.rs` covers generic schema export, not RFC 9944 Device or EndpointApp artifacts. | Artifact generation should follow only after the underlying RFC 9944 schema registry entries exist. |
-
-## Adapter-Owned Responsibilities
-
-The following behavior is explicitly outside this crate's responsibility and
-must be implemented by the service, adapter, or deployment using `scim-rs`:
-
-- Authentication and authorization, including bearer tokens, anonymous-request
-  policy, `/Me` subject resolution, and per-attribute access control.
-- Tenant association, tenant isolation, resource identifier scoping, and
-  tenancy-aware uniqueness.
-- Storage, persistence, global or server uniqueness checks, referential
-  integrity, durable version history, and conflict handling.
-- Route mounting, framework integration, HTTP body extraction, response
-  construction, and endpoint-specific status code policy.
-- Async job execution, queues, polling endpoints, retry behavior, backpressure,
-  rate limiting, and Bulk execution semantics.
-- Cursor token creation, storage, expiration, invalidation, confidentiality,
-  authorization continuity, and forged-cursor detection.
-- JWT and SET signing, verification, encryption, delivery, stream
-  registration, event persistence, event recovery, and Security Event Token
-  authorization.
-- Vendor certification, conformance test-suite selection, deployment hardening,
-  audit logging, TLS configuration, abuse prevention, and privacy filtering.
-
-## Open Gaps and Follow-Up Plans
-
-- RFC 9944 is not implemented. A future plan should decide whether to add typed
-  Device and EndpointApp models, schema-only registry entries, or both.
-- RFC 9967 is decoded-payload support only. JWT, JWS, SET delivery, stream
-  registration, event recovery, and privacy filtering remain adapter work.
-- Cursor pagination exposes DTOs, validation, and ServiceProviderConfig
-  advertisement. Cursor storage, expiration, authorization continuity, and
-  stable backend ordering remain adapter work.
-- `/Me` is recognized by the optional HTTP target parser, but direct test
-  coverage is weaker than other endpoints and subject resolution is
-  adapter-owned.
-- The matrix is not a vendor certification claim. Future public compliance
-  claims should update this document in the same change as the corresponding
-  code and test evidence.
+Run `python3 scripts/check_rfc_traceability.py` after changing any RFC record.
+The checker validates documentation structure and links; passing it is not a
+semantic conformance or interoperability certification.

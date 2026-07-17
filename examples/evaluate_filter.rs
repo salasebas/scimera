@@ -1,4 +1,4 @@
-use scim_rs::v2::Filter;
+use scimera::v2::Filter;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let filter = Filter::parse(r#"active eq true and userName co "@example.com""#)?;

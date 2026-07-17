@@ -1,4 +1,13 @@
-use scim_rs::v2::{ErrorResponse, ScimError, ScimStatus, ScimType, ERROR_SCHEMA};
+use std::error::Error as _;
+
+#[cfg(feature = "http")]
+use scimera::v2::error::HttpError;
+use scimera::v2::error::{
+    BulkError, FilterError, InternalError, JsonError, MutabilityError, OperationContext,
+    PatchError, PathError, ProtocolError, ResourceError, SchemaError, SearchError, SensitiveError,
+    ServiceError, UniquenessScope,
+};
+use scimera::v2::{ErrorResponse, ScimError, ScimStatus, ScimType, ERROR_SCHEMA};
 use serde_json::json;
 
 #[test]
@@ -24,268 +33,459 @@ fn scim_type_wire_strings_roundtrip() -> Result<(), Box<dyn std::error::Error>> 
             .ok_or_else(|| std::io::Error::other(format!("missing scimType {wire_value}")))?;
         assert_eq!(actual, expected);
         assert_eq!(actual.as_str(), wire_value);
-        assert_eq!(actual.to_string(), wire_value);
         assert_eq!(wire_value.parse::<ScimType>()?, expected);
-        assert_eq!(
-            serde_json::from_value::<ScimType>(json!(wire_value))?,
-            expected
-        );
     }
     Ok(())
 }
 
 #[test]
-fn scim_type_rejects_unknown_wire_string() {
-    assert!(ScimType::parse("notAType").is_none());
-    assert!("notAType".parse::<ScimType>().is_err());
-    assert!(serde_json::from_value::<ScimType>(json!("notAType")).is_err());
-}
-
-#[test]
-fn scim_status_try_from_accepts_only_error_statuses() -> Result<(), Box<dyn std::error::Error>> {
-    assert_eq!(ScimStatus::try_from_u16(404)?, ScimStatus::NOT_FOUND);
-    assert_eq!(
-        ScimStatus::try_from(500)?,
-        ScimStatus::INTERNAL_SERVER_ERROR
-    );
-    assert!(ScimStatus::try_from_u16(200).is_err());
-    assert!(ScimStatus::try_from(600).is_err());
-    Ok(())
-}
-
-#[test]
-fn serializes_status_as_string() -> Result<(), Box<dyn std::error::Error>> {
-    let response = ScimError::invalid_filter("Invalid filter syntax").to_error_response();
-    let value = serde_json::to_value(response)?;
-
-    assert_eq!(value["status"], "400");
-    assert_eq!(value["scimType"], "invalidFilter");
-    assert_eq!(value["detail"], "Invalid filter syntax");
-    Ok(())
-}
-
-#[test]
-fn error_response_try_new_rejects_success_status() -> Result<(), Box<dyn std::error::Error>> {
-    let response = ErrorResponse::try_new(400, Some(ScimType::InvalidFilter), "bad filter")?;
-    assert_eq!(response.status, "400");
-
-    assert!(ErrorResponse::try_new(200, None, "not an error").is_err());
-    Ok(())
-}
-
-#[test]
-fn error_response_validation_rejects_bad_shape() -> Result<(), Box<dyn std::error::Error>> {
-    ScimError::invalid_filter("Invalid filter syntax")
-        .to_error_response()
-        .validate()?;
-
-    let extra_schema = ErrorResponse {
-        schemas: vec![ERROR_SCHEMA.to_owned(), "urn:example:extra".to_owned()],
-        status: "400".to_owned(),
-        scim_type: Some(ScimType::InvalidFilter.as_str().to_owned()),
-        detail: Some("bad filter".to_owned()),
-    };
-    assert_eq!(
-        extra_schema
-            .validate()
-            .err()
-            .ok_or_else(|| std::io::Error::other("expected extra schema error"))?
-            .scim_type(),
-        Some(ScimType::InvalidValue)
-    );
-
-    let bad_status = ErrorResponse {
-        schemas: vec![ERROR_SCHEMA.to_owned()],
-        status: "not-a-status".to_owned(),
-        scim_type: None,
-        detail: Some("bad status".to_owned()),
-    };
-    assert_eq!(
-        bad_status
-            .validate()
-            .err()
-            .ok_or_else(|| std::io::Error::other("expected bad status error"))?
-            .scim_type(),
-        Some(ScimType::InvalidValue)
-    );
-
-    let success_status = ErrorResponse {
-        schemas: vec![ERROR_SCHEMA.to_owned()],
-        status: "200".to_owned(),
-        scim_type: None,
-        detail: Some("not an error".to_owned()),
-    };
-    assert_eq!(
-        success_status
-            .validate()
-            .err()
-            .ok_or_else(|| std::io::Error::other("expected success status error"))?
-            .scim_type(),
-        Some(ScimType::InvalidValue)
-    );
-
-    let bad_type = ErrorResponse {
-        schemas: vec![ERROR_SCHEMA.to_owned()],
-        status: "400".to_owned(),
-        scim_type: Some("notAType".to_owned()),
-        detail: Some("bad type".to_owned()),
-    };
-    assert_eq!(
-        bad_type
-            .validate()
-            .err()
-            .ok_or_else(|| std::io::Error::other("expected bad scimType error"))?
-            .scim_type(),
-        Some(ScimType::InvalidValue)
-    );
-    Ok(())
-}
-
-#[test]
-fn error_response_allows_missing_detail() -> Result<(), Box<dyn std::error::Error>> {
-    let response: ErrorResponse = serde_json::from_value(json!({
-        "schemas": [ERROR_SCHEMA],
-        "status": "400",
-        "scimType": "invalidFilter"
-    }))?;
-
-    response.validate()?;
-    assert_eq!(response.detail, None);
-    Ok(())
-}
-
-#[test]
-fn error_response_skips_missing_detail_when_serializing() -> Result<(), Box<dyn std::error::Error>>
-{
-    let response = ErrorResponse {
-        schemas: vec![ERROR_SCHEMA.to_owned()],
-        status: "400".to_owned(),
-        scim_type: Some(ScimType::InvalidFilter.as_str().to_owned()),
-        detail: None,
-    };
-
-    let value = serde_json::to_value(response)?;
-
-    assert!(value.get("detail").is_none());
-    Ok(())
-}
-
-#[test]
-fn cursor_scim_types_map_to_error_response() -> Result<(), Box<dyn std::error::Error>> {
-    let cases = [
-        (ScimType::InvalidCursor, "cursor has invalid characters"),
-        (ScimType::ExpiredCursor, "cursor has expired"),
-    ];
-
-    for (scim_type, detail) in cases {
-        let response =
-            ScimError::new(ScimStatus::BAD_REQUEST, Some(scim_type), detail).to_error_response();
-
-        assert_eq!(response.status, "400");
-        assert_eq!(response.scim_type.as_deref(), Some(scim_type.as_str()));
-        assert_eq!(response.detail.as_deref(), Some(detail));
-        response.validate()?;
-    }
-    Ok(())
-}
-
-#[test]
-fn scim_error_constructors_map_to_status_type_and_detail() -> Result<(), Box<dyn std::error::Error>>
-{
-    let cases = [
+fn core_semantic_errors_follow_the_protocol_matrix() -> Result<(), Box<dyn std::error::Error>> {
+    let context = || OperationContext::new(0, "replace");
+    let decode_source = serde_json::from_str::<serde_json::Value>("{")
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected malformed JSON"))?;
+    let cases: Vec<(&str, ScimError, u16, Option<ScimType>)> = vec![
         (
-            "new",
-            ScimError::new(ScimStatus::UNAUTHORIZED, None, "custom detail"),
-            ScimStatus::UNAUTHORIZED,
-            None,
-        ),
-        (
-            "invalid_filter",
-            ScimError::invalid_filter("invalid filter detail"),
-            ScimStatus::BAD_REQUEST,
+            "filter",
+            FilterError::Malformed {
+                position: 4,
+                diagnostic: "raw-filter-sentinel".to_owned(),
+            }
+            .into(),
+            400,
             Some(ScimType::InvalidFilter),
         ),
         (
-            "invalid_path",
-            ScimError::invalid_path("invalid path detail"),
-            ScimStatus::BAD_REQUEST,
+            "path",
+            PathError::Empty.into(),
+            400,
             Some(ScimType::InvalidPath),
         ),
         (
-            "invalid_value",
-            ScimError::invalid_value("invalid value detail"),
-            ScimStatus::BAD_REQUEST,
+            "invalid value",
+            SchemaError::InvalidValue {
+                path: "userName".to_owned(),
+            }
+            .into(),
+            400,
             Some(ScimType::InvalidValue),
         ),
         (
-            "invalid_syntax",
-            ScimError::invalid_syntax("invalid syntax detail"),
-            ScimStatus::BAD_REQUEST,
+            "malformed JSON",
+            JsonError::Decode {
+                target: "SearchRequest".to_owned(),
+                source: decode_source,
+            }
+            .into(),
+            400,
             Some(ScimType::InvalidSyntax),
         ),
         (
+            "version mismatch",
+            ProtocolError::VersionMismatch {
+                actual: "sentinel-version".to_owned(),
+            }
+            .into(),
+            400,
+            Some(ScimType::InvalidVers),
+        ),
+        (
             "mutability",
-            ScimError::mutability("mutability detail"),
-            ScimStatus::BAD_REQUEST,
+            SchemaError::Mutability(MutabilityError::ReadOnly {
+                path: "id".to_owned(),
+            })
+            .into(),
+            400,
             Some(ScimType::Mutability),
         ),
         (
             "uniqueness",
-            ScimError::uniqueness("uniqueness detail"),
-            ScimStatus::CONFLICT,
+            ServiceError::Uniqueness {
+                attribute: "userName".to_owned(),
+                scope: UniquenessScope::Server,
+            }
+            .into(),
+            409,
             Some(ScimType::Uniqueness),
         ),
         (
-            "too_many",
-            ScimError::too_many("too many detail"),
-            ScimStatus::BAD_REQUEST,
+            "bounded parser",
+            FilterError::LimitExceeded {
+                actual: 11,
+                maximum: 10,
+            }
+            .into(),
+            400,
             Some(ScimType::TooMany),
         ),
         (
-            "not_found",
-            ScimError::not_found("not found detail"),
-            ScimStatus::NOT_FOUND,
+            "bulk operations",
+            BulkError::OperationLimit {
+                actual: 11,
+                maximum: 10,
+            }
+            .into(),
+            413,
             None,
         ),
         (
-            "conflict",
-            ScimError::conflict("conflict detail"),
-            ScimStatus::CONFLICT,
+            "bulk payload",
+            BulkError::PayloadLimit {
+                actual: 1025,
+                maximum: 1024,
+            }
+            .into(),
+            413,
             None,
         ),
         (
-            "no_target",
-            ScimError::no_target("no target detail"),
-            ScimStatus::BAD_REQUEST,
+            "PATCH target",
+            PatchError::NoTarget { context: context() }.into(),
+            400,
             Some(ScimType::NoTarget),
         ),
         (
-            "sensitive",
-            ScimError::sensitive("sensitive detail"),
-            ScimStatus::FORBIDDEN,
+            "invalid cursor",
+            SearchError::InvalidCursor.into(),
+            400,
+            Some(ScimType::InvalidCursor),
+        ),
+        (
+            "expired cursor",
+            SearchError::ExpiredCursor.into(),
+            400,
+            Some(ScimType::ExpiredCursor),
+        ),
+        (
+            "invalid count",
+            SearchError::InvalidCount {
+                actual: 201,
+                maximum: 200,
+            }
+            .into(),
+            400,
+            Some(ScimType::InvalidCount),
+        ),
+        (
+            "sensitive output",
+            ResourceError::Sensitive(SensitiveError::Output {
+                path: "password".to_owned(),
+            })
+            .into(),
+            403,
             Some(ScimType::Sensitive),
         ),
         (
+            "missing resource",
+            ServiceError::NotFound {
+                resource: "User".to_owned(),
+            }
+            .into(),
+            404,
+            None,
+        ),
+        (
+            "resource conflict",
+            ServiceError::Conflict {
+                resource: "User".to_owned(),
+            }
+            .into(),
+            409,
+            None,
+        ),
+        (
             "internal",
-            ScimError::internal("internal detail"),
-            ScimStatus::INTERNAL_SERVER_ERROR,
+            InternalError::Invariant {
+                diagnostic: "backend-message-sentinel".to_owned(),
+            }
+            .into(),
+            500,
             None,
         ),
     ];
 
     for (name, error, expected_status, expected_type) in cases {
-        assert_eq!(error.status(), expected_status, "{name}");
+        assert_eq!(error.status().as_u16(), expected_status, "{name}");
         assert_eq!(error.scim_type(), expected_type, "{name}");
-
-        let response = error.to_error_response();
+        let response = ErrorResponse::from(&error);
         assert_eq!(response.status, expected_status.to_string(), "{name}");
         assert_eq!(
             response.scim_type.as_deref(),
             expected_type.map(ScimType::as_str),
             "{name}"
         );
-        assert_eq!(response.detail.as_deref(), Some(error.detail()), "{name}");
         response.validate()?;
     }
+    Ok(())
+}
+
+#[cfg(feature = "http")]
+#[test]
+fn http_media_errors_follow_the_protocol_matrix() {
+    let cases = [
+        (ScimError::from(HttpError::NotAcceptable), 406),
+        (ScimError::from(HttpError::UnsupportedMediaType), 415),
+    ];
+
+    for (error, status) in cases {
+        assert_eq!(error.status().as_u16(), status);
+        assert_eq!(error.scim_type(), None);
+    }
+}
+
+#[test]
+fn protocol_reason_preserves_structure_but_redacts_wire_detail() {
+    let error = ScimError::from(ProtocolError::UnknownScimType {
+        actual: "token-sentinel".to_owned(),
+    });
+
+    assert!(matches!(
+        error,
+        ScimError::Protocol(ProtocolError::UnknownScimType { ref actual })
+            if actual == "token-sentinel"
+    ));
+    assert!(!error.public_detail().contains("token-sentinel"));
+    assert!(!error
+        .to_error_response()
+        .detail
+        .as_deref()
+        .unwrap_or_default()
+        .contains("token-sentinel"));
+}
+
+#[test]
+fn concrete_source_is_reachable_but_not_public() -> Result<(), Box<dyn std::error::Error>> {
+    let source = serde_json::from_str::<serde_json::Value>("{source-sentinel")
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected malformed JSON"))?;
+    let error = ScimError::from(JsonError::Decode {
+        target: "Resource".to_owned(),
+        source,
+    });
+
+    let mut source = error.source();
+    let mut found_serde_source = false;
+    while let Some(current) = source {
+        found_serde_source |= current.is::<serde_json::Error>();
+        source = current.source();
+    }
+    assert!(found_serde_source);
+    assert!(matches!(
+        &error,
+        ScimError::Json(JsonError::Decode { target, source })
+            if target == "Resource"
+                && matches!(
+                    source.classify(),
+                    serde_json::error::Category::Syntax | serde_json::error::Category::Eof
+                )
+    ));
+    assert_eq!(error.public_detail(), "The request document is malformed.");
+    let wire = serde_json::to_string(&ErrorResponse::from(&error))?;
+    assert!(!wire.contains("Resource"));
+    Ok(())
+}
+
+#[test]
+fn try_new_keeps_raw_adapter_escape_hatch_but_rejects_success_status(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let response = ErrorResponse::try_new(401, None, "authenticate")?;
+
+    assert_eq!(response.status, "401");
+    assert!(matches!(
+        ErrorResponse::try_new(200, None, "not an error"),
+        Err(ScimError::Protocol(ProtocolError::InvalidStatusCode {
+            actual: 200
+        }))
+    ));
+    Ok(())
+}
+
+#[test]
+fn internal_diagnostics_are_always_redacted() -> Result<(), Box<dyn std::error::Error>> {
+    let error = ScimError::from(InternalError::Resource {
+        diagnostic: "backend-message-sentinel".to_owned(),
+    });
+
+    assert!(matches!(
+        &error,
+        ScimError::Internal(InternalError::Resource { diagnostic })
+            if diagnostic == "backend-message-sentinel"
+    ));
+    assert_eq!(error.status(), ScimStatus::INTERNAL_SERVER_ERROR);
+    assert_eq!(error.public_detail(), "An internal server error occurred.");
+    assert!(
+        !serde_json::to_string(&error.to_error_response())?.contains("backend-message-sentinel")
+    );
+    Ok(())
+}
+
+#[test]
+fn server_context_overrides_nested_request_classification() {
+    let nested = ScimError::from(FilterError::Malformed {
+        position: 0,
+        diagnostic: "raw-filter-sentinel".to_owned(),
+    });
+    let delegated = ScimError::from(PatchError::Operation {
+        context: OperationContext::new(1, "replace"),
+        source: Box::new(nested),
+    });
+    assert_eq!(delegated.status(), ScimStatus::BAD_REQUEST);
+    assert_eq!(delegated.scim_type(), Some(ScimType::InvalidFilter));
+
+    let nested = ScimError::from(FilterError::Malformed {
+        position: 0,
+        diagnostic: "raw-filter-sentinel".to_owned(),
+    });
+    let output_owned = ScimError::from(PatchError::ExistingResource {
+        context: OperationContext::new(1, "replace"),
+        source: Box::new(nested),
+    });
+    assert_eq!(output_owned.status(), ScimStatus::INTERNAL_SERVER_ERROR);
+    assert_eq!(output_owned.scim_type(), None);
+    assert_eq!(
+        output_owned.public_detail(),
+        "An internal server error occurred."
+    );
+}
+
+#[test]
+fn patch_typed_encode_and_invariant_failures_are_internal_and_redacted(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let serde_source = serde_json::from_str::<serde_json::Value>("{typed-encode-sentinel")
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected malformed JSON"))?;
+    let typed_encode = ScimError::from(PatchError::TypedEncode {
+        source: Box::new(
+            JsonError::Decode {
+                target: "typed-encode-sentinel".to_owned(),
+                source: serde_source,
+            }
+            .into(),
+        ),
+    });
+    assert_eq!(typed_encode.status(), ScimStatus::INTERNAL_SERVER_ERROR);
+    assert_eq!(typed_encode.scim_type(), None);
+    assert!(!serde_json::to_string(&typed_encode.to_error_response())?
+        .contains("typed-encode-sentinel"));
+
+    let invariant = ScimError::from(PatchError::Invariant {
+        context: OperationContext::new(2, "add"),
+        source: Box::new(
+            InternalError::Invariant {
+                diagnostic: "patch-invariant-sentinel".to_owned(),
+            }
+            .into(),
+        ),
+    });
+    assert_eq!(invariant.status(), ScimStatus::INTERNAL_SERVER_ERROR);
+    assert_eq!(invariant.scim_type(), None);
+    assert!(!serde_json::to_string(&invariant.to_error_response())?
+        .contains("patch-invariant-sentinel"));
+    Ok(())
+}
+
+#[test]
+fn schema_registry_fault_is_internal() {
+    let error = ScimError::from(SchemaError::RegistryFault {
+        subject: "registry-sentinel".to_owned(),
+    });
+
+    assert_eq!(error.status(), ScimStatus::INTERNAL_SERVER_ERROR);
+    assert_eq!(error.scim_type(), None);
+    assert!(!error.public_detail().contains("registry-sentinel"));
+}
+
+#[test]
+fn raw_error_response_rejects_invalid_and_contradictory_protocol_fields() {
+    let cases = [
+        ErrorResponse {
+            schemas: vec![ERROR_SCHEMA.to_owned()],
+            status: "200".to_owned(),
+            scim_type: None,
+            detail: None,
+        },
+        ErrorResponse {
+            schemas: vec![ERROR_SCHEMA.to_owned()],
+            status: "500".to_owned(),
+            scim_type: Some("invalidFilter".to_owned()),
+            detail: None,
+        },
+        ErrorResponse {
+            schemas: vec!["urn:example:wrong".to_owned()],
+            status: "400".to_owned(),
+            scim_type: None,
+            detail: None,
+        },
+        ErrorResponse {
+            schemas: vec![ERROR_SCHEMA.to_owned()],
+            status: "not-a-status".to_owned(),
+            scim_type: None,
+            detail: None,
+        },
+        ErrorResponse {
+            schemas: vec![ERROR_SCHEMA.to_owned()],
+            status: "400".to_owned(),
+            scim_type: Some("not-a-type".to_owned()),
+            detail: None,
+        },
+    ];
+
+    for response in cases {
+        assert!(response.validate().is_err());
+    }
+}
+
+#[test]
+fn contradictory_standard_type_has_typed_protocol_reason() -> Result<(), Box<dyn std::error::Error>>
+{
+    let response = ErrorResponse {
+        schemas: vec![ERROR_SCHEMA.to_owned()],
+        status: "500".to_owned(),
+        scim_type: Some("invalidFilter".to_owned()),
+        detail: None,
+    };
+    let error = response
+        .validate()
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected contradiction"))?;
+
+    assert!(matches!(
+        error,
+        ScimError::Protocol(ProtocolError::ContradictoryStatusType {
+            status: 500,
+            scim_type: ScimType::InvalidFilter,
+        })
+    ));
+    Ok(())
+}
+
+#[test]
+fn error_response_wire_shape_is_unchanged() -> Result<(), Box<dyn std::error::Error>> {
+    let response = ErrorResponse::from(&ScimError::from(FilterError::Malformed {
+        position: 1,
+        diagnostic: "sentinel".to_owned(),
+    }));
+    let value = serde_json::to_value(response)?;
+
+    assert_eq!(
+        value,
+        json!({
+            "schemas": [ERROR_SCHEMA],
+            "status": "400",
+            "scimType": "invalidFilter",
+            "detail": "The filter is invalid."
+        })
+    );
+    Ok(())
+}
+
+#[test]
+fn raw_error_response_still_allows_adapter_owned_status_without_type(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let response = ErrorResponse::new(ScimStatus::UNAUTHORIZED, None, "authenticate");
+
+    response.validate()?;
+    assert_eq!(response.status, "401");
+    assert_eq!(response.detail.as_deref(), Some("authenticate"));
     Ok(())
 }

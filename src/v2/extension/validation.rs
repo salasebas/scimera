@@ -1,6 +1,6 @@
 //! Extension validation helpers.
 
-use crate::v2::{SchemaRegistry, ScimError};
+use crate::v2::{error::ExtensionError, SchemaRegistry, ScimError};
 
 /// Validates that all extension URNs are registered.
 pub fn validate_extension_urns<'a>(
@@ -9,9 +9,12 @@ pub fn validate_extension_urns<'a>(
 ) -> Result<(), ScimError> {
     for urn in urns {
         if urn.starts_with("urn:") && !registry.contains(urn) {
-            return Err(ScimError::invalid_value(format!(
-                "unknown extension schema: {urn}"
-            )));
+            return Err(
+                crate::v2::error::SchemaError::from(ExtensionError::Unknown {
+                    schema: urn.clone(),
+                })
+                .into(),
+            );
         }
     }
     Ok(())

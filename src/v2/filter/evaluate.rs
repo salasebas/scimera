@@ -3,12 +3,14 @@
 use time::{format_description::well_known::Rfc3339, OffsetDateTime};
 
 use crate::v2::{
+    error::{FilterError, JsonValueKind, PathBoundary},
     schema::{validation::is_base64_or_base64url, AttributeType, SchemaAttribute},
     CompareOp, Filter, SchemaRegistry, ScimError, ScimPath, ScimValue,
 };
 
 /// Evaluates a filter against JSON.
 pub fn evaluate_json(filter: &Filter, value: &serde_json::Value) -> Result<bool, ScimError> {
+    ensure_resource_object(value)?;
     EvaluationContext {
         registry: None,
         root: value,
@@ -23,12 +25,26 @@ pub fn evaluate_json_with_registry(
     value: &serde_json::Value,
     registry: &SchemaRegistry,
 ) -> Result<bool, ScimError> {
+    ensure_resource_object(value)?;
     EvaluationContext {
         registry: Some(registry),
         root: value,
         relative_attribute: None,
     }
     .evaluate(filter, value)
+}
+
+fn ensure_resource_object(value: &serde_json::Value) -> Result<(), ScimError> {
+    if value.is_object() {
+        return Ok(());
+    }
+    Err(FilterError::ResourceFault {
+        diagnostic: format!(
+            "filter evaluation requires a resource object, got {:?}",
+            JsonValueKind::of(value)
+        ),
+    }
+    .into())
 }
 
 pub(crate) fn evaluate_json_with_relative_attribute(
@@ -100,7 +116,7 @@ impl<'a> EvaluationContext<'a> {
                         for item in items {
                             if scoped_context.evaluate(filter, item)? {
                                 if let Some(sub_attr) = sub_attr {
-                                    if values_at_components(item, &[sub_attr.to_owned()])
+                                    if values_at_components(item, std::slice::from_ref(sub_attr))
                                         .iter()
                                         .any(is_present)
                                     {
@@ -138,24 +154,26 @@ impl<'a> EvaluationContext<'a> {
             .get("schemas")
             .and_then(serde_json::Value::as_array)
         else {
-            return Err(ScimError::invalid_filter(
-                "registry-aware filter evaluation requires resource schemas",
-            ));
+            return Err(FilterError::ResourceFault {
+                diagnostic: "registry-aware filter evaluation requires resource schemas".to_owned(),
+            }
+            .into());
         };
         let schemas = schemas
             .iter()
             .map(|schema| {
                 schema.as_str().map(ToOwned::to_owned).ok_or_else(|| {
-                    ScimError::invalid_filter(
-                        "registry-aware filter evaluation requires schemas entries to be strings",
-                    )
+                    ScimError::from(FilterError::ResourceFault {
+                        diagnostic: "resource schemas entry is not a string".to_owned(),
+                    })
                 })
             })
             .collect::<Result<Vec<_>, _>>()?;
         if let Some(schema) = registry.unknown_schema_id(&schemas) {
-            return Err(ScimError::invalid_filter(format!(
-                "unknown schema in resource schemas: {schema}"
-            )));
+            return Err(FilterError::ResourceFault {
+                diagnostic: format!("resource references unknown schema {schema}"),
+            }
+            .into());
         }
         registry_attribute_for_filter_path(registry, &schemas, path)
             .map(Some)
@@ -170,9 +188,12 @@ impl<'a> EvaluationContext<'a> {
             return Ok(None);
         };
         if !attribute.multi_valued || attribute.attribute_type != AttributeType::Complex {
-            return Err(ScimError::invalid_filter(format!(
-                "value-path filter requires a multi-valued complex attribute: {path}"
-            )));
+            return Err(FilterError::AttributeTypeMismatch {
+                path: path.to_string(),
+                expected: "multi-valued complex",
+                actual: attribute_type_name(attribute.attribute_type),
+            }
+            .into());
         }
         Ok(Some(attribute))
     }
@@ -232,7 +253,8 @@ fn ensure_known_value_path_sub_attribute(
     let Some(attribute) = attribute else {
         return Ok(());
     };
-    let path = ScimPath::parse(sub_attr)?;
+    let path = ScimPath::parse_at_boundary(sub_attr, PathBoundary::Filter)
+        .map_err(|source| ScimError::from(FilterError::Path { source }))?;
     if attribute_for_relative_path(attribute, &path).is_none() {
         return Err(unknown_filter_attribute(&path));
     }
@@ -240,7 +262,10 @@ fn ensure_known_value_path_sub_attribute(
 }
 
 fn unknown_filter_attribute(path: &ScimPath) -> ScimError {
-    ScimError::invalid_filter(format!("unknown filter attribute: {path}"))
+    FilterError::UnknownAttribute {
+        path: path.to_string(),
+    }
+    .into()
 }
 
 fn find_sub_attribute<'a>(
@@ -327,11 +352,22 @@ fn compare(
 ) -> Result<bool, ScimError> {
     if let Some(attribute) = attribute {
         validate_operator_for_attribute(op, attribute, path)?;
+        if attribute.multi_valued {
+            if let serde_json::Value::Array(values) = actual {
+                for value in values {
+                    if compare(value, op, expected, path, Some(attribute))? {
+                        return Ok(true);
+                    }
+                }
+                return Ok(false);
+            }
+        }
+        validate_resource_value_for_attribute(actual, attribute, path)?;
     }
 
     if let Some(actual_value) = ScimValue::from_json(actual) {
         if attribute.is_some_and(|attribute| attribute.attribute_type == AttributeType::DateTime) {
-            return compare_datetime(&actual_value, op, expected);
+            return compare_datetime(&actual_value, op, expected, path);
         }
         let case_exact = attribute
             .map(|attribute| attribute.case_exact)
@@ -383,6 +419,39 @@ fn compare(
     } else {
         Ok(false)
     }
+}
+
+fn validate_resource_value_for_attribute(
+    value: &serde_json::Value,
+    attribute: &SchemaAttribute,
+    path: &ScimPath,
+) -> Result<(), ScimError> {
+    if value.is_null() {
+        return Ok(());
+    }
+    let valid = match attribute.attribute_type {
+        AttributeType::String
+        | AttributeType::DateTime
+        | AttributeType::Binary
+        | AttributeType::Reference => value.is_string(),
+        AttributeType::Boolean => value.is_boolean(),
+        AttributeType::Decimal => value.is_number(),
+        AttributeType::Integer => value
+            .as_number()
+            .is_some_and(|number| number.as_i64().is_some() || number.as_u64().is_some()),
+        AttributeType::Complex => value.is_object(),
+    };
+    if valid {
+        return Ok(());
+    }
+    Err(FilterError::ResourceFault {
+        diagnostic: format!(
+            "resource value at {path} has kind {:?}; expected {}",
+            JsonValueKind::of(value),
+            attribute_type_name(attribute.attribute_type)
+        ),
+    }
+    .into())
 }
 
 fn validate_operator_for_attribute(
@@ -485,7 +554,7 @@ fn validate_literal_for_attribute(
             let ScimValue::String(value) = expected else {
                 return Err(invalid_literal_for_attribute(expected, attribute, path));
             };
-            parse_filter_datetime(value).map(|_| ())
+            parse_filter_datetime(value, path).map(|_| ())
         }
         AttributeType::Complex => Ok(()),
     }
@@ -496,15 +565,16 @@ fn is_integer_literal(value: &serde_json::Number) -> bool {
 }
 
 fn invalid_operator_for_attribute(
-    op: CompareOp,
+    _op: CompareOp,
     attribute: &SchemaAttribute,
     path: &ScimPath,
 ) -> ScimError {
-    ScimError::invalid_filter(format!(
-        "operator {op} is not valid for {} attribute {}",
-        attribute_type_name(attribute.attribute_type),
-        path
-    ))
+    FilterError::AttributeTypeMismatch {
+        path: path.to_string(),
+        expected: "operator-compatible attribute",
+        actual: attribute_type_name(attribute.attribute_type),
+    }
+    .into()
 }
 
 fn invalid_literal_for_attribute(
@@ -512,11 +582,21 @@ fn invalid_literal_for_attribute(
     attribute: &SchemaAttribute,
     path: &ScimPath,
 ) -> ScimError {
-    ScimError::invalid_filter(format!(
-        "literal {expected} is not valid for {} attribute {}",
-        attribute_type_name(attribute.attribute_type),
-        path
-    ))
+    FilterError::LiteralTypeMismatch {
+        path: path.to_string(),
+        expected: attribute_type_name(attribute.attribute_type),
+        actual: scim_value_kind(expected),
+    }
+    .into()
+}
+
+fn scim_value_kind(value: &ScimValue) -> JsonValueKind {
+    match value {
+        ScimValue::Null => JsonValueKind::Null,
+        ScimValue::Bool(_) => JsonValueKind::Boolean,
+        ScimValue::Number(_) => JsonValueKind::Number,
+        ScimValue::String(_) => JsonValueKind::String,
+    }
 }
 
 fn attribute_type_name(attribute_type: AttributeType) -> &'static str {
@@ -581,19 +661,28 @@ fn ord_number(left: &serde_json::Number, right: &serde_json::Number, op: Compare
     }
 }
 
-fn compare_datetime(left: &ScimValue, op: CompareOp, right: &ScimValue) -> Result<bool, ScimError> {
+fn compare_datetime(
+    left: &ScimValue,
+    op: CompareOp,
+    right: &ScimValue,
+    path: &ScimPath,
+) -> Result<bool, ScimError> {
     let ScimValue::String(left) = left else {
-        return Err(ScimError::invalid_value(
-            "resource dateTime attribute must be a string",
-        ));
+        return Err(FilterError::ResourceFault {
+            diagnostic: format!("resource dateTime at {path} is not a string"),
+        }
+        .into());
     };
     let ScimValue::String(right) = right else {
-        return Err(ScimError::invalid_filter(
-            "dateTime filter comparisons require a string literal",
-        ));
+        return Err(FilterError::LiteralTypeMismatch {
+            path: path.to_string(),
+            expected: "dateTime string",
+            actual: scim_value_kind(right),
+        }
+        .into());
     };
-    let left = parse_resource_datetime(left)?;
-    let right = parse_filter_datetime(right)?;
+    let left = parse_resource_datetime(left, path)?;
+    let right = parse_filter_datetime(right, path)?;
     let matches = match op {
         CompareOp::Eq => left == right,
         CompareOp::Ne => left != right,
@@ -606,14 +695,24 @@ fn compare_datetime(left: &ScimValue, op: CompareOp, right: &ScimValue) -> Resul
     Ok(matches)
 }
 
-fn parse_resource_datetime(value: &str) -> Result<OffsetDateTime, ScimError> {
-    OffsetDateTime::parse(value, &Rfc3339)
-        .map_err(|error| ScimError::invalid_value(format!("invalid resource dateTime: {error}")))
+fn parse_resource_datetime(value: &str, path: &ScimPath) -> Result<OffsetDateTime, ScimError> {
+    OffsetDateTime::parse(value, &Rfc3339).map_err(|source| {
+        FilterError::ResourceDateTime {
+            path: path.to_string(),
+            source,
+        }
+        .into()
+    })
 }
 
-fn parse_filter_datetime(value: &str) -> Result<OffsetDateTime, ScimError> {
-    OffsetDateTime::parse(value, &Rfc3339)
-        .map_err(|error| ScimError::invalid_filter(format!("invalid filter dateTime: {error}")))
+fn parse_filter_datetime(value: &str, path: &ScimPath) -> Result<OffsetDateTime, ScimError> {
+    OffsetDateTime::parse(value, &Rfc3339).map_err(|source| {
+        FilterError::DateTime {
+            path: path.to_string(),
+            source,
+        }
+        .into()
+    })
 }
 
 fn compare_strings(left: &str, op: CompareOp, right: &str, case_exact: bool) -> bool {

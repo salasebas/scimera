@@ -1,13 +1,13 @@
 # Support Matrix
 
-This matrix summarizes what `scim-rs` currently supports and where callers must
+This matrix summarizes what `scimera` currently supports and where callers must
 provide service-specific behavior. It is a public summary of the evidence in
-[Standards Traceability](standards-traceability.md),
-[scim_v2 Parity](scim-v2-parity.md),
-[Vendor Flow Validation](vendor-flow-validation.md), and
-[Dependency Policy](dependency-policy.md).
+[RFC Traceability](rfcs/README.md), the
+[architecture records](architecture/README.md), the
+[vendor fixture policy](../fixtures/vendors/README.md), and
+[contributor policy](../CONTRIBUTING.md).
 
-`scim-rs` is a SCIM protocol engine. It is not a SCIM server, storage layer,
+`scimera` is a SCIM protocol engine. It is not a SCIM server, storage layer,
 authorization system, route framework, tenant model, queue, JWT/SET delivery
 implementation, or provider-approved integration.
 
@@ -15,14 +15,14 @@ implementation, or provider-approved integration.
 
 | Area | Current support | Evidence | Boundary |
 |---|---|---|---|
-| Core resources and discovery | User, Group, EnterpriseUser, Schema, ResourceType, ServiceProviderConfig, ListResponse, SearchRequest, ErrorResponse, PatchRequest, BulkRequest, and BulkResponse protocol shapes | [Standards Traceability](standards-traceability.md), [Feature Matrix](feature-matrix.md) | Runtime endpoint URLs, mounted routes, and advertised deployment capabilities are adapter-owned |
-| Schema registry and validation | Standard SCIM v2 schemas, ResourceType metadata, required attributes, extension handling, canonical values, binary/date values, primary uniqueness, mutability, and operation-aware returned/writeOnly checks | [Standards Traceability](standards-traceability.md), [Validation Semantics](validation-semantics.md) | Global uniqueness, tenant isolation, authorization, and storage-backed referential integrity are adapter-owned |
-| Filters, projection, sorting, and search DTOs | RFC-shaped filter parsing/evaluation, neutral query compilation, projection parsing/application, sorting, SearchRequest/ListQuery parsing, and ListResponse validation | [Filter Semantics](filter-semantics.md), [Projection Semantics](projection-semantics.md), [Search Semantics](search-semantics.md) | Database search, query pushdown, result authorization, and backend result windows are adapter-owned |
-| Cursor pagination DTOs | RFC 9865 cursor request/response fields, cursor/index validation, cursor error types, and ServiceProviderConfig advertisement helpers | [Standards Traceability](standards-traceability.md), [Search Semantics](search-semantics.md) | Cursor creation, signing, lookup, expiration, invalidation, confidentiality, and stable backend ordering are adapter-owned |
-| PATCH | PatchOp message validation, path parsing, schema-aware JSON and typed appliers, primary normalization, extension writes, and rollback on failed multi-operation PATCH requests | [PATCH Semantics](patch-semantics.md), [scim_v2 Parity](scim-v2-parity.md) | Storage transactions, concurrency control, persistence, and authorization around PATCH are adapter-owned |
-| Bulk | Bulk request/response validation, `bulkId:` dependency planning, cycle rejection, payload limits, and `failOnErrors` response limiting | [Standards Traceability](standards-traceability.md), [Feature Matrix](feature-matrix.md) | Bulk operation execution, retries, durable queues, async jobs, and transaction isolation are adapter-owned |
-| ETags and HTTP-neutral metadata | ETag parsing/formatting, conditional request evaluation, SCIM media-type helpers, and async response metadata when optional features are enabled | [Standards Traceability](standards-traceability.md), [Search Semantics](search-semantics.md) | Persisting versions, choosing validators, response construction, status selection, and framework integration are adapter-owned |
-| RFC 9967 decoded event support | Decoded Security Event claim and event payload DTOs, security event capability metadata, and optional async HTTP metadata helpers | [Standards Traceability](standards-traceability.md), [SCIM v2 Scope](scim-v2-scope.md) | JWT/JWS signing, verification, encryption, SET delivery, streams, event persistence, recovery, and event authorization are adapter-owned |
+| Core resources and discovery | User, Group, EnterpriseUser, Schema, ResourceType, ServiceProviderConfig, ListResponse, SearchRequest, ErrorResponse, PatchRequest, BulkRequest, and BulkResponse protocol shapes | [Resource models](guides/resources.md), [schema and validation](guides/schema-validation-and-extensions.md) | Runtime endpoint URLs, mounted routes, and advertised deployment capabilities are adapter-owned |
+| Schema registry and validation | Standard SCIM v2 schemas, ResourceType metadata, required attributes, extension handling, canonical values, binary/date values, primary uniqueness, mutability, and operation-aware returned/writeOnly checks | [Schema and validation](guides/schema-validation-and-extensions.md) | Global uniqueness, tenant isolation, authorization, and storage-backed referential integrity are adapter-owned |
+| Filters, projection, sorting, and search DTOs | RFC-shaped filter parsing/evaluation, neutral query compilation, projection parsing/application, sorting, SearchRequest/ListQuery parsing, and ListResponse validation | [Filter](guides/filters.md), [projection](guides/projection.md), [search](guides/search-pagination-and-sorting.md) | Database search, query pushdown, result authorization, and backend result windows are adapter-owned |
+| Cursor pagination DTOs | RFC 9865 cursor request/response fields, cursor/index validation, cursor error types, and ServiceProviderConfig advertisement helpers | [Search and pagination](guides/search-pagination-and-sorting.md) | Cursor creation, signing, lookup, expiration, invalidation, confidentiality, and stable backend ordering are adapter-owned |
+| PATCH | PatchOp message validation, path parsing, schema-aware JSON and typed appliers, primary normalization, extension writes, and rollback on failed multi-operation PATCH requests | [PATCH](guides/patch.md), [reference fixtures](../fixtures/reference/scim_v2/patch_operations/README.md) | Storage transactions, concurrency control, persistence, and authorization around PATCH are adapter-owned |
+| Bulk | Bulk request/response validation, `bulkId:` dependency planning, cycle rejection, payload limits, and `failOnErrors` response limiting | [Bulk](guides/bulk.md) | Bulk operation execution, retries, durable queues, async jobs, and transaction isolation are adapter-owned |
+| ETags and HTTP-neutral metadata | ETag parsing/formatting, conditional request evaluation, SCIM media-type helpers, and async response metadata when optional features are enabled | [HTTP and ETag](guides/http-and-etag.md) | Persisting versions, choosing validators, response construction, status selection, and framework integration are adapter-owned |
+| RFC 9967 decoded event support | Decoded Security Event claim and event payload DTOs, security event capability metadata, and optional async HTTP metadata helpers | [Security events](guides/security-events.md) | JWT/JWS signing, verification, encryption, SET delivery, streams, event persistence, recovery, and event authorization are adapter-owned |
 
 ## Optional Feature Support
 
@@ -35,7 +35,7 @@ implementation, or provider-approved integration.
 
 ## Adapter-Owned Responsibilities
 
-The service or adapter using `scim-rs` owns:
+The service or adapter using `scimera` owns:
 
 - Authentication, authorization, bearer-token handling, anonymous-request
   policy, `/Me` subject resolution, and per-attribute access control.
@@ -70,24 +70,26 @@ marketplace publication, or provider conformance review.
 | Google Workspace | `GoogleWorkspace` profile is a documented no-op; no source-backed payload deviation is encoded | Live flows, marketplace publication, and provider approval are not validated |
 | JumpCloud | Copied JumpCloud-shaped fixtures exercise null multi-valued array normalization through `CompatibilityProfile::Custom(_)` | There is no first-class JumpCloud profile, and live flows or catalog status are not validated |
 
-See [Vendor Flow Validation](vendor-flow-validation.md) and
-[Compatibility Semantics](compatibility-semantics.md) before making provider
-support claims.
+See [Compatibility profiles](guides/compatibility-profiles.md)
+and the [vendor fixture policy](../fixtures/vendors/README.md) before making
+provider support claims.
 
 ## Standards Traceability Status
 
 | Standard | Current status | Boundary or gap |
 |---|---|---|
 | RFC 7642 | SCIM concepts are represented through protocol resource and message shapes | End-to-end provisioning workflows and deployment security controls are adapter-owned |
-| RFC 7643 | Core User, Group, EnterpriseUser, discovery schemas, metadata, and representative fixtures are implemented and tested | Password policy, lifecycle policy, global uniqueness, and persistence are adapter-owned |
-| RFC 7644 | Protocol helpers cover request/message shapes, filters, search, ListResponse, PATCH, Bulk, errors, media type helpers, ETags, and discovery payloads | Authentication, authorization, routing, storage, tenancy, and protocol security operations are adapter-owned |
-| RFC 9865 | Cursor request/response DTOs, validation, ServiceProviderConfig advertisement, and cursor error types are implemented | Cursor storage, expiration, invalidation, confidentiality, authorization continuity, and stable backend ordering are adapter-owned |
-| RFC 9967 | Decoded claim/event payload DTOs, ServiceProviderConfig metadata, and async response metadata helpers are implemented | JWT/JWS handling, SET transport, streams, event storage, event recovery, and privacy filtering are adapter-owned |
+| RFC 7643 | Core User, Group, EnterpriseUser, discovery schemas, metadata, and representative fixtures have substantial support | Attribute-name case handling, reference validation, full metadata parity, lifecycle policy, global uniqueness, persistence, and the literal requirement audit remain incomplete or adapter-owned |
+| RFC 7644 | Protocol helpers cover request/message shapes, filters, search, ListResponse, PATCH, Bulk planning, errors, media type helpers, ETags, and discovery payloads | The crate does not execute a CRUD server; routing, authentication, authorization, persistence, version routing, comprehensive Unicode comparison, tenancy, and protocol security operations remain missing or adapter-owned |
+| RFC 9865 | Cursor request/response DTOs, ServiceProviderConfig advertisement, validation helpers, and cursor error types have partial support | Known response-shape and capability-validation gaps remain; cursor storage, expiration, confidentiality, authorization continuity, and stable backend ordering are adapter-owned |
+| RFC 9967 | Decoded claim/event payload DTOs, ServiceProviderConfig metadata, and async response metadata helpers have partial support | Known path and cross-event invariants remain; JWT/JWS handling, SET transport, streams, event storage, recovery, and privacy filtering are adapter-owned |
 | RFC 9944 | Device and EndpointApp schemas are not bundled | Device support needs a separate implementation plan, fixtures, tests, and threat-model review |
 
 This matrix is not a vendor conformance or standards certification claim. Future
-public compliance claims should update [Standards Traceability](standards-traceability.md)
-with matching code and test evidence.
+public compliance claims must update the matching
+[per-RFC record](rfcs/README.md) with public API, implementation, test, and
+fixture evidence. The [coverage dashboard](rfcs/coverage.md) explains why no
+percentage is currently available.
 
 ## Not Implemented
 

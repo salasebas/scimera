@@ -1,6 +1,6 @@
 #![cfg(feature = "testkit")]
 
-use scim_rs::v2::{
+use scimera::v2::{
     BulkOperationResponse, BulkPlanner, BulkRequest, CompatibilityProfile, ConformanceCase,
     ConformanceCaseKind, Filter, MaybeFilter, PatchApplier, PatchPath, PatchRequest, Projection,
     SchemaRegistry, ScimConfig, ScimError, ScimType, TolerantListQuery,
@@ -265,14 +265,27 @@ fn assert_scim_result(
     result: Result<(), ScimError>,
     expect: &Value,
 ) -> Result<(), Box<dyn std::error::Error>> {
-    if let Some(expected) = expected_scim_type(expect)? {
-        let error = result
-            .err()
-            .ok_or_else(|| std::io::Error::other("expected SCIM error"))?;
-        assert_eq!(error.scim_type(), Some(expected));
+    let expected_type = expected_scim_type(expect)?;
+    let expected_status = expect
+        .get("errorStatus")
+        .map(|value| {
+            value
+                .as_u64()
+                .ok_or_else(|| std::io::Error::other("errorStatus must be an unsigned integer"))
+        })
+        .transpose()?;
+    if expected_type.is_none() && expected_status.is_none() {
+        result?;
         return Ok(());
     }
-    result?;
+
+    let error = result
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected SCIM error"))?;
+    if let Some(expected) = expected_status {
+        assert_eq!(u64::from(error.status().as_u16()), expected);
+    }
+    assert_eq!(error.scim_type(), expected_type);
     Ok(())
 }
 
