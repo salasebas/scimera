@@ -127,7 +127,7 @@ one RFC paragraph can contain several independently testable duties.
 
 Erratum entries use exact RFC Editor `eidNNNN` URLs. The checker binds each EID
 to a dated, checked-in RFC-to-EID catalog, currently cross-checked against the
-official RFC Editor pages on 2026-07-17. Refresh that catalog from the official
+official RFC Editor pages on 2026-07-16. Refresh that catalog from the official
 pages whenever an errata review resumes or completes. `Errata review:
 complete` means every cataloged EID is present exactly once, no other EID is
 present, and every erratum entry is reviewed. RFCs whose catalog is empty must
@@ -344,12 +344,13 @@ An RFC may be marked complete only when all of these gates are satisfied:
   algorithm, and canonical content digest are present and valid.
 - The structural checker and all relevant all-feature Rust tests pass.
 
-Until the normative inventory stage is `complete`, no percentage is published. A
-percentage over an unknown denominator would look precise while being
-misleading. Once the inventory is audited, percentages may be computed from
-individual cards. The checker calculates the complete requirement percentage
-as `complete / (complete + partial + missing)`; `not-applicable` and
-`definition` cards are excluded from that denominator. Percentages may also be
+Formal metrics remain unavailable until both `Normative inventory` and
+`Implementation audit` are `complete`. A percentage over an unknown inventory
+denominator or an unfinished evidence audit would look precise while being
+misleading. Once both gates are complete, the checker validates the published
+requirement count and calculates the complete requirement percentage as
+`complete / (complete + partial + missing)`; `not-applicable` and `definition`
+cards are excluded from that percentage denominator. Percentages may also be
 broken down by owner for analysis, but they still do not amount to
 interoperability certification.
 

@@ -4,7 +4,31 @@ All notable changes to this project will be documented in this file.
 
 ## Unreleased
 
-## [0.2.0](https://github.com/salasebas/scimera/compare/11325da8f399fc90a320c39797048da93a511a99...v0.2.0) - 2026-07-17
+## [0.1.0](https://github.com/salasebas/scimera/compare/b5b1fa0e09017bbf080d513a505d9eb2d54eca64...v0.1.0) - 2026-07-17 (`scimera`)
+
+### Added
+
+- *(traceability)* freeze RFC 7643 source inventory ([#23](https://github.com/salasebas/scimera/pull/23))
+- [**breaking**] `scimera` 0.1.0 replaces the 0.0.1 re-export facade over
+  `scim-rs` 0.1.0 with the canonical protocol engine. Upgrading includes the
+  typed semantic error model and standardized public protocol surface documented
+  in the `scim-rs` 0.2.0 section below; `scim-rs` 0.2.0 is now the compatibility
+  facade.
+
+### Other
+
+- *(rfc7642)* assign security and cross-RFC ownership ([#28](https://github.com/salasebas/scimera/pull/28))
+- *(rfc7642)* inventory section 3 use-case requirements ([#27](https://github.com/salasebas/scimera/pull/27))
+- *(rfc7642)* inventory concepts and scenario flows ([#26](https://github.com/salasebas/scimera/pull/26))
+- *(rfc9944)* establish phase 0 baseline ([#24](https://github.com/salasebas/scimera/pull/24))
+- *(deps)* bump the cargo-dependencies group across 1 directory with 2 updates ([#18](https://github.com/salasebas/scimera/pull/18))
+- *(rfc7642)* record source manifest and errata ([#22](https://github.com/salasebas/scimera/pull/22))
+- *(rfc7642-001)* harden traceability schema and checker ([#21](https://github.com/salasebas/scimera/pull/21))
+- *(standards)* add RFC traceability framework
+- *(docs)* generate public API reference by domain
+- reorganize architecture and usage guides
+
+## [0.2.0](https://github.com/salasebas/scimera/compare/11325da8f399fc90a320c39797048da93a511a99...v0.2.0) - 2026-07-17 (`scim-rs`)
 
 ### Added
 
@@ -77,7 +101,7 @@ All notable changes to this project will be documented in this file.
 - *(rfc7642)* record source manifest and errata
 - *(deps)* bump the cargo-dependencies group across 1 directory with 2 updates
 
-## [0.1.0] - 2026-06-29
+## [0.1.0] - 2026-06-29 (`scim-rs`)
 
 ### Added
 

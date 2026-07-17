@@ -142,6 +142,61 @@ def reviewed_errata_entries(rfc: int) -> str:
     return errata_entries(rfc, provenance=RFC7642_ERRATA_STATUS)
 
 
+def complete_rfc7642_gate_a_record(
+    path: Path,
+    *,
+    requirement_count: str = "unavailable",
+    percentage: str = "unavailable",
+) -> str:
+    section_entry = """
+### source-rfc7642-002
+
+- Kind: `section`
+- Locator: https://www.rfc-editor.org/rfc/rfc7642.html#section-1
+- Assessment: `reviewed`
+- Disposition: `inventory`
+- Upstream status: `base-rfc`
+- Local treatment: `base`
+- Notes: reviewed inventory source with a matching requirement card
+"""
+    text = add_manifest_entries(
+        record(
+            7642,
+            inventory="complete",
+            errata="complete",
+            independent_review="complete",
+            reviewer="Alice Reviewer",
+            reviewed_at="2026-07-16T12:00:00Z",
+            digest_algorithm="sha256",
+            content_digest="0" * 64,
+            audited_implementation_commit="a" * 40,
+            requirement_count=requirement_count,
+            percentage=percentage,
+            manifest_state="exhaustive",
+            manifest_assessment="reviewed",
+            manifest_disposition="metadata",
+            manifest_upstream_status="base-rfc",
+            manifest_local_treatment="base",
+        ),
+        section_entry
+        + errata_entries(
+            7642,
+            start=3,
+            provenance=RFC7642_ERRATA_STATUS,
+        ),
+    ) + card(7642, "rfc7642-1-001")
+    text = text.replace(
+        "- Notes: placeholder document entry pending a literal source inventory",
+        "- Notes: Unanchored part | terminal disposition: Abstract | "
+        "excluded-informative; Table of Contents | metadata; Status of This "
+        "Memo | metadata; Copyright Notice | excluded-legal; Acknowledgments "
+        "| excluded-informative; Authors' Addresses | excluded-informative. "
+        "Independent review verified exhaustive grouped legacy non-inventory "
+        "coverage.",
+    )
+    return with_digest(path, 7642, text)
+
+
 def card(
     rfc: int,
     identifier: str,
@@ -2021,17 +2076,21 @@ class RfcTraceabilityTests(unittest.TestCase):
             "Locator must not use percent-encoded structural URL delimiters"
         )
 
-    def test_complete_inventory_requires_all_audit_gates(self):
+    def test_complete_inventory_requires_inventory_review_gates(self):
         text = record(
             7642,
             inventory="complete",
-            requirement_count="1",
-            percentage="0.0%",
         ) + card(7642, "rfc7642-1-001")
         self.repo.write_record(7642, text)
         self.assert_error_contains("complete normative inventory requires Errata review: complete")
-        self.assert_error_contains("complete normative inventory requires Implementation audit: complete")
         self.assert_error_contains("complete normative inventory requires Independent review: complete")
+        self.assertFalse(
+            any(
+                "complete normative inventory requires Implementation audit: complete"
+                in error
+                for error in self.repo.errors()
+            )
+        )
 
     def test_complete_inventory_requires_an_exhaustive_reconciled_manifest(self):
         text = record(
@@ -2047,64 +2106,27 @@ class RfcTraceabilityTests(unittest.TestCase):
         self.assert_error_contains("complete normative inventory requires Source manifest: exhaustive")
         self.assert_error_contains("complete normative inventory requires every manifest entry to be reviewed")
 
-    def test_complete_inventory_accepts_reviewed_grouped_document_surrogate(self):
-        section_entry = """
-### source-rfc7642-002
-
-- Kind: `section`
-- Locator: https://www.rfc-editor.org/rfc/rfc7642.html#section-1
-- Assessment: `reviewed`
-- Disposition: `inventory`
-- Upstream status: `base-rfc`
-- Local treatment: `base`
-- Notes: reviewed inventory source with a matching requirement card
-"""
-        text = add_manifest_entries(
-            record(
-                7642,
-                inventory="complete",
-                errata="complete",
-                implementation_audit="complete",
-                independent_review="complete",
-                reviewer="Alice Reviewer",
-                reviewed_at="2026-07-16T12:00:00Z",
-                digest_algorithm="sha256",
-                content_digest="0" * 64,
-                audited_implementation_commit="a" * 40,
-                overall="complete",
-                requirement_count="1",
-                percentage="100.0%",
-                manifest_state="exhaustive",
-                manifest_assessment="reviewed",
-                manifest_disposition="metadata",
-                manifest_upstream_status="base-rfc",
-                manifest_local_treatment="base",
-            ),
-            section_entry
-            + errata_entries(
-                7642,
-                start=3,
-                provenance=RFC7642_ERRATA_STATUS,
-            ),
-        ) + card(
-            7642,
-            "rfc7642-1-001",
-            coverage="complete",
-            notes="none",
+    def test_complete_inventory_accepts_gate_a_with_unavailable_metrics(self):
+        text = complete_rfc7642_gate_a_record(
+            self.repo.rfc_dir / "rfc7642.md"
         )
-        text = text.replace(
-            "- Notes: placeholder document entry pending a literal source inventory",
-            "- Notes: Unanchored part | terminal disposition: Abstract | "
-            "excluded-informative; Table of Contents | metadata; Status of This "
-            "Memo | metadata; Copyright Notice | excluded-legal; Acknowledgments "
-            "| excluded-informative; Authors' Addresses | excluded-informative. "
-            "Independent review verified exhaustive grouped legacy non-inventory "
-            "coverage.",
-        )
-        text = with_digest(self.repo.rfc_dir / "rfc7642.md", 7642, text)
         self.repo.write_record(7642, text)
         self.repo.sync_dashboard()
         self.assertEqual(self.repo.errors(), [])
+
+    def test_complete_inventory_rejects_metrics_before_implementation_audit(self):
+        text = complete_rfc7642_gate_a_record(
+            self.repo.rfc_dir / "rfc7642.md",
+            requirement_count="1",
+            percentage="0.0%",
+        )
+        self.repo.write_record(7642, text)
+        self.assert_error_contains(
+            "Requirement count must be 'unavailable' until the implementation audit is complete"
+        )
+        self.assert_error_contains(
+            "Coverage percentage must be 'unavailable' until the implementation audit is complete"
+        )
 
     def test_reviewed_and_complete_stages_require_review_metadata(self):
         for inventory in ("reviewed", "complete"):

@@ -232,7 +232,7 @@ PLACEHOLDER_REVIEW_VALUES = {
     "unknown",
 }
 
-# RFC Editor errata snapshot cross-checked on 2026-07-17. Refresh this catalog
+# RFC Editor errata snapshot cross-checked on 2026-07-16. Refresh this catalog
 # from the official per-RFC errata pages whenever the checked-in review is
 # resumed or completed.
 RFC_ERRATA = {
@@ -2129,11 +2129,11 @@ def check_repository(root: Path) -> list[str]:
         if inventory in {"not-assessed", "candidate", "reviewed"}:
             if requirement_count is not None and requirement_count != "unavailable":
                 errors.append(
-                    f"{path}: requirement count must be 'unavailable' until the normative inventory is complete"
+                    f"{path}: requirement count must be 'unavailable' until both the normative inventory and implementation audit are complete"
                 )
             if percentage is not None and percentage != "unavailable":
                 errors.append(
-                    f"{path}: coverage percentage must be 'unavailable' until the normative inventory is complete"
+                    f"{path}: coverage percentage must be 'unavailable' until both the normative inventory and implementation audit are complete"
                 )
         elif inventory == "complete":
             expected_inventory = RFC_EXPECTED_INVENTORIES.get(rfc)
@@ -2204,18 +2204,28 @@ def check_repository(root: Path) -> list[str]:
                 errors.append(
                     f"{path}: complete normative inventory has manifest inventory locators without requirement cards: {', '.join(missing_cards)}"
                 )
-            for gate in ("Errata review", "Implementation audit", "Independent review"):
+            for gate in ("Errata review", "Independent review"):
                 if metadata.get(gate) != "complete":
                     errors.append(f"{path}: a complete normative inventory requires {gate}: complete")
-            if requirement_count != str(len(cards)):
-                errors.append(
-                    f"{path}: Requirement count must equal the {len(cards)} parsed requirement cards"
-                )
-            expected_percentage = expected_coverage_percentage(cards)
-            if percentage != expected_percentage:
-                errors.append(
-                    f"{path}: Coverage percentage must be calculated as {expected_percentage!r}, found {percentage!r}"
-                )
+            if metadata.get("Implementation audit") != "complete":
+                if requirement_count != "unavailable":
+                    errors.append(
+                        f"{path}: Requirement count must be 'unavailable' until the implementation audit is complete"
+                    )
+                if percentage != "unavailable":
+                    errors.append(
+                        f"{path}: Coverage percentage must be 'unavailable' until the implementation audit is complete"
+                    )
+            else:
+                if requirement_count != str(len(cards)):
+                    errors.append(
+                        f"{path}: Requirement count must equal the {len(cards)} parsed requirement cards"
+                    )
+                expected_percentage = expected_coverage_percentage(cards)
+                if percentage != expected_percentage:
+                    errors.append(
+                        f"{path}: Coverage percentage must be calculated as {expected_percentage!r}, found {percentage!r}"
+                    )
 
         if metadata.get("Overall coverage") == "complete":
             for gate in (
