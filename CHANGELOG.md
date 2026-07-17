@@ -4,7 +4,7 @@ All notable changes to this project will be documented in this file.
 
 ## Unreleased
 
-## [0.2.0](https://github.com/salasebas/scimera/compare/11325da8f399fc90a320c39797048da93a511a99...v0.2.0) - 2026-07-16
+## [0.2.0](https://github.com/salasebas/scimera/compare/11325da8f399fc90a320c39797048da93a511a99...v0.2.0) - 2026-07-17
 
 ### Added
 
@@ -74,6 +74,8 @@ All notable changes to this project will be documented in this file.
 - *(features)* align feature flags with public API
 - *(schema)* add SCIM metadata parity coverage
 - *(standards)* harden RFC 7642 traceability schema and checker
+- *(rfc7642)* record source manifest and errata
+- *(deps)* bump the cargo-dependencies group across 1 directory with 2 updates
 
 ## [0.1.0] - 2026-06-29
 
