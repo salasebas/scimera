@@ -1,0 +1,25 @@
+{
+  "name": "RFC 9944 minimal EndpointApp awaits standard schema registration",
+  "kind": "schema-validate",
+  "pending": true,
+  "requirement": "rfc9944-6.2-001",
+  "source": "https://www.rfc-editor.org/rfc/rfc9944.html#section-6.2",
+  "decision": {
+    "adr": "docs/adr/rfc9944-endpoints-and-roles.md",
+    "status": "Proposed",
+    "gate": "Gate A"
+  },
+  "input": {
+    "registry": "scim-v2",
+    "resource": {
+      "schemas": ["urn:ietf:params:scim:schemas:core:2.0:EndpointApp"],
+      "id": "00000000-0000-4000-8000-000000000002",
+      "meta": {},
+      "applicationType": "deviceControl",
+      "applicationName": "Synthetic controller"
+    }
+  },
+  "expect": {
+    "valid": true
+  }
+}

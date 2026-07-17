@@ -3,7 +3,7 @@
 use scimera::v2::{
     BulkOperationResponse, BulkPlanner, BulkRequest, CompatibilityProfile, ConformanceCase,
     ConformanceCaseKind, Filter, MaybeFilter, PatchApplier, PatchPath, PatchRequest, Projection,
-    SchemaRegistry, ScimConfig, ScimError, ScimType, TolerantListQuery,
+    SchemaRegistry, ScimConfig, ScimError, ScimType, TolerantListQuery, ValidationMode,
 };
 use serde::Deserialize;
 use serde_json::Value;
@@ -44,6 +44,15 @@ const CASES: &[&str] = &[
     include_str!("../fixtures/conformance/patch_path_parse_invalid_suffix_without_dot.json"),
     include_str!("../fixtures/conformance/patch_path_parse_pending_quoted_bracket.json"),
     include_str!("../fixtures/conformance/tolerant_query_preserves_invalid_filter.json"),
+    include_str!("../fixtures/conformance/schema_validate_strict_user_valid.json"),
+    include_str!("../fixtures/conformance/schema_validate_strict_user_missing_required.json"),
+    include_str!("../fixtures/conformance/rfc9944_device_minimal_pending.json"),
+    include_str!("../fixtures/conformance/rfc9944_endpoint_app_minimal_pending.json"),
+    include_str!("../fixtures/conformance/rfc9944_certificate_info_singular_pending.json"),
+    include_str!(
+        "../fixtures/conformance/rfc9944_certificate_info_empty_local_policy_pending.json"
+    ),
+    include_str!("../fixtures/conformance/rfc9944_zigbee_eui64_pending.json"),
 ];
 
 #[test]
@@ -72,11 +81,42 @@ fn run_case(case: &ConformanceCase) -> Result<(), Box<dyn std::error::Error>> {
         ConformanceCaseKind::VendorNormalize => run_vendor_normalize(&case.input, &case.expect),
         ConformanceCaseKind::PatchApply => run_patch_apply(&case.input, &case.expect),
         ConformanceCaseKind::PatchPathParse => run_patch_path_parse(&case.input, &case.expect),
+        ConformanceCaseKind::SchemaValidate => run_schema_validate(&case.input, &case.expect),
         ConformanceCaseKind::TolerantQuery => run_tolerant_query(&case.input, &case.expect),
-        ConformanceCaseKind::SchemaValidate | ConformanceCaseKind::BulkPlan => {
-            Err(unsupported_case_kind(case.kind))
-        }
+        ConformanceCaseKind::BulkPlan => Err(unsupported_case_kind(case.kind)),
     }
+}
+
+fn run_schema_validate(input: &Value, expect: &Value) -> Result<(), Box<dyn std::error::Error>> {
+    #[derive(Deserialize)]
+    struct Input {
+        resource: Value,
+        registry: String,
+    }
+
+    let input: Input = serde_json::from_value(input.clone())?;
+    let registry = match input.registry.as_str() {
+        "scim-v2" => SchemaRegistry::scim_v2(),
+        value => {
+            return Err(
+                std::io::Error::other(format!("unsupported registry fixture {value:?}")).into(),
+            );
+        }
+    };
+    let result = registry
+        .validator()
+        .mode(ValidationMode::Strict)
+        .validate_resource(&input.resource);
+    if expected_scim_type(expect)?.is_some() {
+        return assert_scim_result(result, expect);
+    }
+
+    assert!(
+        expect_bool(expect, "valid")?,
+        "valid schema case must be true"
+    );
+    result?;
+    Ok(())
 }
 
 fn run_filter_parse(input: &Value, expect: &Value) -> Result<(), Box<dyn std::error::Error>> {
