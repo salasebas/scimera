@@ -39,8 +39,11 @@ This overview helps navigation; it is not the normative inventory.
 ## Source manifest
 
 Declare this metadata `exhaustive` only after every source part and erratum has
-a stable entry and a reviewed terminal disposition. Locators must be exact
-official URLs and unique after normalization.
+a stable entry and a reviewed terminal disposition. Each source part must have
+a stable entry directly or, for eligible legacy non-inventory parts without
+distinct official fragments, through the reviewed grouped-document surrogate
+defined in [the method](README.md). Locators must be exact official URLs and
+unique after normalization.
 
 For `erratum` entries, use only the exact RFC Editor `eidNNNN` URLs assigned to
 this RFC in the checker's dated catalog. Refresh that catalog from the official

@@ -14,6 +14,7 @@ that RFC 9944 is supported.
 ## Reproducible baseline
 
 - Baseline commit: `2d3bb2a5ad49c9f29a48aacdb4fa0c9445010abc`
+- Review-remediation base: `55edbcee511baadcb1d2da21c8d125109411a74e`
 - Captured at: `2026-07-17T05:35:38Z`
 - Workspace state at start: clean, detached HEAD in an existing linked worktree
 - Inventory stage: `candidate`
@@ -43,8 +44,10 @@ that RFC 9944 is supported.
    each card carries its own keyword and applicability context.
 4. A non-exhaustive candidate source manifest records exact RFC Editor
    locators; no unofficial source or invented Errata ID is included.
-5. Pending SchemaValidate cases preserve future-red Device, EndpointApp,
-   certificateInfo, and Zigbee targets without making normal CI fail.
+5. Five pending SchemaValidate cases preserve future-red Device, EndpointApp,
+   certificateInfo singularity, local A-28 empty-object policy, and Zigbee
+   targets without making normal CI fail. Two active RFC 7643 User controls
+   prove that the corpus runner actually uses strict validation.
 6. Focused checks and the complete standards/protocol workspace gate are
    recorded below. No production behavior, public API, dependency, or support
    claim is added.
@@ -69,8 +72,13 @@ Every ambiguity appears exactly once in this index. Every ADR remains
   interpretations before any Phase 1 or later behavior.
 - A-05 remains blocked for certificate container/chain form and trust-anchor
   scope.
+- A-06 remains blocked because RFC 9944 requires a present JSON null while
+  RFC 7643 Section 2.5 treats null and an unassigned attribute equivalently.
+  Neither wire interpretation is selected.
 - A-08 remains blocked between incompatible BLE pairing nesting shapes.
 - A-12 remains blocked on warning versus validation for lowercase IRK guidance.
+- A-28 remains a local, non-RFC empty-certificate policy proposal gated by the
+  authentication ADR; it is not a canonical RFC obligation.
 - A-13 remains blocked on DPP alphabet, padding, decoding, DER/SPKI, and
   curve/method coherence until exact DPP text is approved.
 - A-14 remains blocked on class/channel grammar and ranges until exact DPP text
@@ -85,11 +93,16 @@ Every ambiguity appears exactly once in this index. Every ADR remains
 
 ## Adversarial future-red baseline
 
-The conformance runner supports `schema-validate`, but the four RFC 9944 cases
-remain `pending: true` and are skipped in normal CI. The minimal Device and
-EndpointApp cases are temporarily activated during baseline capture and run
-against `SchemaRegistry::scim_v2()`. The exact nonzero result is recorded in
-the verification table, after which both fixtures are restored to pending.
+The conformance runner has 43 fixture inclusion sites: 42 entries in its
+explicit top-level case list plus the existing nested vendor-patch fixture.
+Its `schema-validate` path uses `ValidationMode::Strict`; an active valid User
+and an active User missing required `userName` form a positive/negative RFC
+7643 control pair. Five future-red cases remain `pending: true` and are skipped
+in normal CI: four navigate RFC 9944 obligations and one navigates the local
+A-28 policy. The minimal Device and EndpointApp cases were temporarily
+activated during baseline capture and run against `SchemaRegistry::scim_v2()`.
+The exact nonzero result is recorded in the verification table, after which
+both fixtures were restored to pending.
 
 The cases are navigation only:
 
@@ -98,11 +111,15 @@ The cases are navigation only:
 - [minimal EndpointApp](../../fixtures/conformance/rfc9944_endpoint_app_minimal_pending.json)
   maps to `rfc9944-6.2-001`;
 - [singular certificateInfo](../../fixtures/conformance/rfc9944_certificate_info_singular_pending.json)
-  maps to `rfc9944-6.3.1-001` and remains Gate A gated;
+  maps to `rfc9944-6.3.1-001` and A-03, and remains Gate A gated;
+- [empty certificateInfo local policy](../../fixtures/conformance/rfc9944_certificate_info_empty_local_policy_pending.json)
+  maps only to A-28 and the authentication ADR; it is not an RFC card;
 - [Zigbee EUI-64](../../fixtures/conformance/rfc9944_zigbee_eui64_pending.json)
   maps to `rfc9944-7.5.1-001` and remains Gate A gated.
 
-None is active conformance evidence.
+The five pending cases are not active conformance evidence. The two active
+strict User controls are evidence only for the RFC 7643 validation path and do
+not promote RFC 9944 coverage.
 
 ## Verification results
 
@@ -110,7 +127,7 @@ None is active conformance evidence.
 |---|---|
 | Temporarily active minimal Device case: `RUSTC_WRAPPER= cargo test --all-features --test conformance_corpus -- --nocapture` | Expected nonzero exit `101`; failed with `unknown schema urn:ietf:params:scim:schemas:core:2.0:Device`; restored to `pending: true` |
 | Temporarily active minimal EndpointApp case: `RUSTC_WRAPPER= cargo test --all-features --test conformance_corpus -- --nocapture` | Expected nonzero exit `101`; failed with `unknown schema urn:ietf:params:scim:schemas:core:2.0:EndpointApp`; restored to `pending: true` |
-| Normal pending corpus: `RUSTC_WRAPPER= cargo test --all-features --test conformance_corpus -- --nocapture` | passed; 1 test passed and 4 RFC 9944 cases skipped as pending |
+| Strict corpus with pending future-red cases: `RUSTC_WRAPPER= cargo test --all-features --test conformance_corpus -- --nocapture` | passed; 1 integration test passed, 43 fixture include sites were compiled (42 top-level cases plus the nested vendor fixture), and 5 future-red cases were skipped as pending |
 | `RUSTC_WRAPPER= cargo fmt --all --check` | passed |
 | `RUSTC_WRAPPER= cargo clippy --workspace --all-targets --all-features -- -D warnings` | passed |
 | `RUSTC_WRAPPER= cargo check --workspace --no-default-features` | passed |
@@ -128,6 +145,11 @@ None is active conformance evidence.
 Every legacy candidate is represented below. A one-to-many mapping means the
 legacy row combined independently testable duties or pseudo-keywords. The
 keyword column makes the legacy level-to-card reconciliation explicit.
+The table contains 113 legacy rows and maps to 161 canonical cards. The
+canonical level distribution is: 1 definition, 6 may, 3 must-not, 49 must,
+7 should, and 95 unkeyed-normative. The 41 lowercase table labels previously
+rendered as uppercase `REQUIRED`/`OPTIONAL` now map to `NONE`; seven genuine
+incorporated uppercase labels retain their source keywords.
 
 | Legacy candidate | Canonical card(s) | Keyword mapping | Disposition |
 |---|---|---|---|
@@ -139,34 +161,34 @@ keyword column makes the legacy level-to-card reconciliation explicit.
 | `9944-1.4-001` | `rfc9944-1.4-001` | `NONE` | candidate; migrated |
 | `9944-1.5-001` | `rfc9944-1.5-001` | `NONE` | candidate; migrated |
 | `9944-2-001` | `rfc9944-2-001` | `NONE` | candidate; migrated |
-| `9944-2.1-001` | `rfc9944-2.1-001`, `rfc9944-2.1-002` | `REQUIRED`, `MUST` | candidate; split into independent duties |
-| `9944-2.1-002` | `rfc9944-2.1-003`, `rfc9944-2.1-004` | `OPTIONAL`, `MUST NOT` | candidate; split into independent duties |
+| `9944-2.1-001` | `rfc9944-2.1-001`, `rfc9944-2.1-002` | `NONE`, `MUST` | candidate; split into independent duties |
+| `9944-2.1-002` | `rfc9944-2.1-003`, `rfc9944-2.1-004` | `NONE`, `MUST NOT` | candidate; split into independent duties |
 | `9944-2.1-003` | `rfc9944-2.1-005` | `MUST` | candidate; migrated |
-| `9944-2.1-004` | `rfc9944-2.1-006`, `rfc9944-2.1-007` | `REQUIRED`, `SHALL` | candidate; split into independent duties |
+| `9944-2.1-004` | `rfc9944-2.1-006`, `rfc9944-2.1-007` | `NONE`, `SHALL` | candidate; split into independent duties |
 | `9944-2.1-005` | `rfc9944-2.1-008`, `rfc9944-2.1-009` | `MUST`, `MUST` | candidate; split into independent duties |
 | `9944-2.1-006` | `rfc9944-2.1-010` | `MUST` | candidate; migrated |
 | `9944-2.1-007` | `rfc9944-2.1-011` | `MUST` | candidate; migrated |
-| `9944-2.1-008` | `rfc9944-2.1-012`, `rfc9944-2.1-013` | `OPTIONAL`, `MUST` | candidate; split into independent duties |
+| `9944-2.1-008` | `rfc9944-2.1-012`, `rfc9944-2.1-013` | `NONE`, `MUST` | candidate; split into independent duties |
 | `9944-3-001` | `rfc9944-3-001` | `NONE` | candidate; migrated |
 | `9944-3.1-001` | `rfc9944-3.1-001`, `rfc9944-3.1-002` | `NONE`, `SHOULD` | candidate; split into independent duties |
-| `9944-3.1-002` | `rfc9944-3.1-003` | `REQUIRED` | candidate; migrated |
-| `9944-3.1-003` | `rfc9944-3.1-004`, `rfc9944-3.1-005` | `OPTIONAL`, `MAY` | candidate; split into independent duties |
-| `9944-3.1-004` | `rfc9944-3.1-006`, `rfc9944-3.1-007` | `OPTIONAL`, `NONE` | candidate; split into independent duties |
-| `9944-3.1-005` | `rfc9944-3.1-008` | `OPTIONAL` | candidate; migrated |
-| `9944-3.1-006` | `rfc9944-3.1-009` | `OPTIONAL` | candidate; migrated |
-| `9944-3.1-007` | `rfc9944-3.1-010` | `OPTIONAL` | candidate; migrated |
-| `9944-3.1-008` | `rfc9944-3.1-011`, `rfc9944-3.1-012`, `rfc9944-3.1-013` | `OPTIONAL`, `SHOULD`, `MAY` | candidate; split into independent duties |
+| `9944-3.1-002` | `rfc9944-3.1-003` | `NONE` | candidate; migrated |
+| `9944-3.1-003` | `rfc9944-3.1-004`, `rfc9944-3.1-005` | `NONE`, `MAY` | candidate; split into independent duties |
+| `9944-3.1-004` | `rfc9944-3.1-006`, `rfc9944-3.1-007` | `NONE`, `NONE` | candidate; split into independent duties |
+| `9944-3.1-005` | `rfc9944-3.1-008` | `NONE` | candidate; migrated |
+| `9944-3.1-006` | `rfc9944-3.1-009` | `NONE` | candidate; migrated |
+| `9944-3.1-007` | `rfc9944-3.1-010` | `NONE` | candidate; migrated |
+| `9944-3.1-008` | `rfc9944-3.1-011`, `rfc9944-3.1-012`, `rfc9944-3.1-013` | `NONE`, `SHOULD`, `MAY` | candidate; split into independent duties |
 | `9944-4-001` | `rfc9944-4-001` | `MUST` | candidate; migrated |
 | `9944-4-002` | `rfc9944-4-002` | `NONE` | candidate; migrated |
 | `9944-5-001` | `rfc9944-5-001` | `NONE` | candidate; migrated |
 | `9944-6-001` | `rfc9944-6-001` | `NONE` | candidate; migrated |
-| `9944-6.1-001` | `rfc9944-6.1-001`, `rfc9944-6.1-002` | `REQUIRED`, `OPTIONAL` | candidate; split into independent duties |
-| `9944-6.2-001` | `rfc9944-6.2-001`, `rfc9944-6.2-002` | `REQUIRED`, `NONE` | candidate; split into independent duties |
-| `9944-6.2-002` | `rfc9944-6.2-003`, `rfc9944-6.2-004` | `REQUIRED`, `NONE` | candidate; split into independent duties |
+| `9944-6.1-001` | `rfc9944-6.1-001`, `rfc9944-6.1-002` | `NONE`, `NONE` | candidate; split into independent duties |
+| `9944-6.2-001` | `rfc9944-6.2-001`, `rfc9944-6.2-002` | `NONE`, `NONE` | candidate; split into independent duties |
+| `9944-6.2-002` | `rfc9944-6.2-003`, `rfc9944-6.2-004` | `NONE`, `NONE` | candidate; split into independent duties |
 | `9944-6.2-003` | `rfc9944-6.2-005`, `rfc9944-6.2-006`, `rfc9944-6.2-007` | `NONE`, `NONE`, `NONE` | candidate; split into independent duties |
 | `9944-6.2-004` | `rfc9944-6.2-008` | `NONE` | candidate; migrated |
-| `9944-6.2-005` | `rfc9944-6.2-009` | `OPTIONAL` | candidate; migrated |
-| `9944-6.3-001` | `rfc9944-6.3.1-001` | `OPTIONAL` | candidate; migrated |
+| `9944-6.2-005` | `rfc9944-6.2-009` | `NONE` | candidate; migrated |
+| `9944-6.3-001` | `rfc9944-6.3.1-001` | `NONE` | candidate; migrated |
 | `9944-6.3-002` | `rfc9944-6.3.1-002`, `rfc9944-6.3.1-003` | `NONE`, `MUST` | candidate; split into independent duties |
 | `9944-6.3-003` | `rfc9944-6.3.1-004`, `rfc9944-6.3.1-005` | `NONE`, `SHALL` | candidate; split into independent duties |
 | `9944-6.3-004` | `rfc9944-6.3.1-006` | `NONE` | candidate; migrated |
@@ -177,7 +199,7 @@ keyword column makes the legacy level-to-card reconciliation explicit.
 | `9944-7-001` | `rfc9944-7-001`, `rfc9944-7-002` | `MUST`, `NONE` | candidate; split into independent duties |
 | `9944-7-002` | `rfc9944-7-003` | `NONE` | candidate; migrated |
 | `9944-7-003` | `rfc9944-7-004` | `NONE` | candidate; migrated |
-| `9944-7-004` | `rfc9944-7-005` | `OPTIONAL` | candidate; migrated |
+| `9944-7-004` | `rfc9944-7-005` | `NONE` | candidate; migrated |
 | `9944-7-005` | `rfc9944-7-006` | `MUST` | candidate; migrated |
 | `9944-9-001` | `rfc9944-9.1-001` | `NONE` | candidate; migrated |
 | `9944-9-002` | `rfc9944-9.1-002` | `NONE` | candidate; migrated |
@@ -191,36 +213,36 @@ keyword column makes the legacy level-to-card reconciliation explicit.
 | `9944-9-010` | `rfc9944-9.2-008` | `NONE` | candidate; migrated |
 | `9944-9-011` | `rfc9944-9.2-009` | `NONE` | candidate; migrated |
 | `9944-9-012` | `rfc9944-9.2-010` | `NONE` | candidate; migrated |
-| `9944-7.1-001` | `rfc9944-7.1.1-001` | `REQUIRED` | candidate; migrated |
+| `9944-7.1-001` | `rfc9944-7.1.1-001` | `NONE` | candidate; migrated |
 | `9944-7.1-002` | `rfc9944-7.1.1-002` | `NONE` | candidate; migrated |
 | `9944-7.1-003` | `rfc9944-7.1.1-003`, `rfc9944-7.1.1-004` | `NONE`, `MUST NOT` | candidate; split into independent duties |
 | `9944-7.1-004` | `rfc9944-7.1.1-005`, `rfc9944-7.1.1-006` | `NONE`, `NONE` | candidate; split into independent duties |
 | `9944-7.1-005` | `rfc9944-7.1.1-007` | `NONE` | candidate; migrated |
-| `9944-7.1-006` | `rfc9944-7.1.2-001` | `REQUIRED` | candidate; migrated |
-| `9944-7.1-007` | `rfc9944-7.1.2-002` | `REQUIRED` | candidate; migrated |
-| `9944-7.1-008` | `rfc9944-7.1.3-001` | `NONE` | candidate; migrated |
-| `9944-7.1-009` | `rfc9944-7.1.3-002` | `REQUIRED` | candidate; migrated |
-| `9944-7.1-010` | `rfc9944-7.1.3-003` | `REQUIRED` | candidate; migrated |
-| `9944-7.1-011` | `rfc9944-7.1.3-004` | `REQUIRED` | candidate; migrated |
-| `9944-7.1-012` | `rfc9944-7.1.3-005` | `REQUIRED` | candidate; migrated |
-| `9944-7.1-013` | `rfc9944-7.1.3-006` | `OPTIONAL` | candidate; migrated |
-| `9944-7.2-001` | `rfc9944-7.2.1-001` | `REQUIRED` | candidate; migrated |
-| `9944-7.2-002` | `rfc9944-7.2.1-002` | `REQUIRED` | candidate; migrated |
-| `9944-7.2-003` | `rfc9944-7.2.1-003` | `OPTIONAL` | candidate; migrated |
-| `9944-7.2-004` | `rfc9944-7.2.1-004` | `OPTIONAL` | candidate; migrated |
-| `9944-7.2-005` | `rfc9944-7.2.2-001` | `OPTIONAL` | candidate; migrated |
-| `9944-7.2-006` | `rfc9944-7.2.2-002` | `OPTIONAL` | candidate; migrated |
-| `9944-7.3-001` | `rfc9944-7.3.1-001` | `REQUIRED` | candidate; migrated |
+| `9944-7.1-006` | `rfc9944-7.1.2-001` | `NONE` | candidate; migrated |
+| `9944-7.1-007` | `rfc9944-7.1.2-002` | `NONE` | candidate; migrated |
+| `9944-7.1-008` | `rfc9944-7.1.3-001`, `rfc9944-7.1.3-007` | `NONE`, `NONE` | candidate; split into shape and no-attribute semantics |
+| `9944-7.1-009` | `rfc9944-7.1.3-002` | `NONE` | candidate; migrated |
+| `9944-7.1-010` | `rfc9944-7.1.3-003` | `NONE` | candidate; migrated |
+| `9944-7.1-011` | `rfc9944-7.1.3-004` | `NONE` | candidate; migrated |
+| `9944-7.1-012` | `rfc9944-7.1.3-005` | `NONE` | candidate; migrated |
+| `9944-7.1-013` | `rfc9944-7.1.3-006` | `NONE` | candidate; migrated |
+| `9944-7.2-001` | `rfc9944-7.2.1-001` | `NONE` | candidate; migrated |
+| `9944-7.2-002` | `rfc9944-7.2.1-002` | `NONE` | candidate; migrated |
+| `9944-7.2-003` | `rfc9944-7.2.1-003` | `NONE` | candidate; migrated |
+| `9944-7.2-004` | `rfc9944-7.2.1-004` | `NONE` | candidate; migrated |
+| `9944-7.2-005` | `rfc9944-7.2.2-001` | `NONE` | candidate; migrated |
+| `9944-7.2-006` | `rfc9944-7.2.2-002` | `NONE` | candidate; migrated |
+| `9944-7.3-001` | `rfc9944-7.3.1-001` | `NONE` | candidate; migrated |
 | `9944-7.3-002` | `rfc9944-7.3.1-002` | `NONE` | candidate; migrated |
 | `9944-7.4-001` | `rfc9944-7.4.1-001` | `MUST` | candidate; migrated |
-| `9944-7.4-002` | `rfc9944-7.4.1-002` | `REQUIRED` | candidate; migrated |
-| `9944-7.5-001` | `rfc9944-7.5.1-001` | `REQUIRED` | candidate; migrated |
-| `9944-7.5-002` | `rfc9944-7.5.2-001` | `REQUIRED` | candidate; migrated |
-| `9944-7.6-001` | `rfc9944-7.6.1-001` | `REQUIRED` | candidate; migrated |
-| `9944-7.6-002` | `rfc9944-7.6.1-002`, `rfc9944-7.6.1-003` | `OPTIONAL`, `NONE` | candidate; split into independent duties |
-| `9944-7.6-003` | `rfc9944-7.6.2-001` | `REQUIRED` | candidate; migrated |
-| `9944-7.6-004` | `rfc9944-7.6.2-002` | `REQUIRED` | candidate; migrated |
-| `9944-7.6-005` | `rfc9944-7.6.2-003` | `REQUIRED` | candidate; migrated |
+| `9944-7.4-002` | `rfc9944-7.4.1-002` | `NONE` | candidate; migrated |
+| `9944-7.5-001` | `rfc9944-7.5.1-001` | `NONE` | candidate; migrated |
+| `9944-7.5-002` | `rfc9944-7.5.2-001` | `NONE` | candidate; migrated |
+| `9944-7.6-001` | `rfc9944-7.6.1-001` | `NONE` | candidate; migrated |
+| `9944-7.6-002` | `rfc9944-7.6.1-002`, `rfc9944-7.6.1-003`, `rfc9944-7.6.1-004` | `NONE`, `NONE`, `NONE` | candidate; split into metadata, omission, and separate-arrangements duties |
+| `9944-7.6-003` | `rfc9944-7.6.2-001` | `NONE` | candidate; migrated |
+| `9944-7.6-004` | `rfc9944-7.6.2-002` | `NONE` | candidate; migrated |
+| `9944-7.6-005` | `rfc9944-7.6.2-003` | `NONE` | candidate; migrated |
 | `9944-8-001` | `rfc9944-8-001` | `MUST` | candidate; migrated |
 | `9944-8.1-001` | `rfc9944-8.1.1-001` | `NONE` | candidate; migrated |
 | `9944-8.1-002` | `rfc9944-8.1.1-002` | `SHOULD` | candidate; migrated |
@@ -241,7 +263,7 @@ keyword column makes the legacy level-to-card reconciliation explicit.
 | `9944-10-008` | `rfc9944-1-016`, `rfc9944-1-017` | `OPTIONAL`, `MUST` | candidate; split into independent duties |
 | `9944-10-009` | `rfc9944-2.1-017`, `rfc9944-2.1-018`, `rfc9944-2.1-019`, `rfc9944-2.1-020` | `OPTIONAL`, `MUST`, `MUST`, `MUST` | candidate; split into independent duties |
 | `9944-10-010` | `rfc9944-6.3.1-012`, `rfc9944-6.3.1-013`, `rfc9944-6.3.1-014` | `MUST`, `MUST`, `MUST` | candidate; split into independent duties |
-| `9944-10-011` | `rfc9944-6.3.1-015`, `rfc9944-6.3.1-016`, `rfc9944-6.3.1-017` | `SHALL`, `SHALL`, `MUST` | candidate; split into independent duties |
+| `9944-10-011` | `rfc9944-6.3.1-004`, `rfc9944-6.3.1-017` | `NONE`, `MUST` | candidate; reconciled to the existing representation card plus trust validation |
 | `9944-10-012` | `rfc9944-3.1-014` | `MAY` | candidate; migrated |
 | `9944-10-013` | `rfc9944-7-007` | `NONE` | candidate; migrated |
 

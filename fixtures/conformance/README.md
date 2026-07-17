@@ -132,7 +132,10 @@ Validates strict projection query semantics.
 ### `schema-validate`
 
 Validates a generic resource with a named registry. The only registry currently
-available to corpus fixtures is `scim-v2`.
+available to corpus fixtures is `scim-v2`. The runner always uses
+`ValidationMode::Strict` for this kind so schema applicability, required
+attributes, and unknown top-level attributes cannot silently pass through the
+default lax convenience path.
 
 ```json
 {
@@ -148,6 +151,13 @@ available to corpus fixtures is `scim-v2`.
 ```
 
 Invalid cases use `expect.scimType`.
+
+Keep one active positive/negative control pair whenever strict schema cases are
+present. The current RFC 7643 controls use a valid User with `userName` and an
+invalid User missing required `userName`; they prove that the strict branch is
+live independently of the five pending future-red cases. Four pending cases
+navigate RFC 9944 cards. The fifth, empty `certificateInfo`, navigates only the
+local A-28 authentication policy and must not be treated as an RFC obligation.
 
 ### `bulk-response`
 

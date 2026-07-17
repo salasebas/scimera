@@ -36,11 +36,14 @@ The remaining proposals are:
 - A-10: propose exact set correspondence between unique `pairingMethods` URNs
   and present registered pairing objects. This cross-field biconditional is not
   explicit enough to implement without Gate A.
-- A-11: propose `isRandom=false` by default, require `isRandom=true` for IRK,
-  prohibit IRK with `separateBroadcastAddress`, and reject non-resolvable
-  private addresses.
+- A-11: keep the explicit `isRandom=false` default, the address-form
+  classifications, the unsupported non-resolvable-private form, and the
+  uppercase prohibition on combining IRK with
+  `separateBroadcastAddress`. Do not infer the reverse rule IRK ⇒
+  `isRandom=true`.
 - A-12: do not elevate lowercase “should only” for IRK to a validation error.
-  Gate A must choose warning, default policy, or validation after security
+  That lowercase sentence is the only source for relating IRK presence back to
+  `isRandom`; Gate A must choose warning, default policy, or validation after
   review.
 
 ## Consequences

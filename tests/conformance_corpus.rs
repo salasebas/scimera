@@ -3,7 +3,7 @@
 use scimera::v2::{
     BulkOperationResponse, BulkPlanner, BulkRequest, CompatibilityProfile, ConformanceCase,
     ConformanceCaseKind, Filter, MaybeFilter, PatchApplier, PatchPath, PatchRequest, Projection,
-    SchemaRegistry, ScimConfig, ScimError, ScimType, TolerantListQuery,
+    SchemaRegistry, ScimConfig, ScimError, ScimType, TolerantListQuery, ValidationMode,
 };
 use serde::Deserialize;
 use serde_json::Value;
@@ -44,9 +44,14 @@ const CASES: &[&str] = &[
     include_str!("../fixtures/conformance/patch_path_parse_invalid_suffix_without_dot.json"),
     include_str!("../fixtures/conformance/patch_path_parse_pending_quoted_bracket.json"),
     include_str!("../fixtures/conformance/tolerant_query_preserves_invalid_filter.json"),
+    include_str!("../fixtures/conformance/schema_validate_strict_user_valid.json"),
+    include_str!("../fixtures/conformance/schema_validate_strict_user_missing_required.json"),
     include_str!("../fixtures/conformance/rfc9944_device_minimal_pending.json"),
     include_str!("../fixtures/conformance/rfc9944_endpoint_app_minimal_pending.json"),
     include_str!("../fixtures/conformance/rfc9944_certificate_info_singular_pending.json"),
+    include_str!(
+        "../fixtures/conformance/rfc9944_certificate_info_empty_local_policy_pending.json"
+    ),
     include_str!("../fixtures/conformance/rfc9944_zigbee_eui64_pending.json"),
 ];
 
@@ -98,7 +103,10 @@ fn run_schema_validate(input: &Value, expect: &Value) -> Result<(), Box<dyn std:
             );
         }
     };
-    let result = registry.validate_resource(&input.resource);
+    let result = registry
+        .validator()
+        .mode(ValidationMode::Strict)
+        .validate_resource(&input.resource);
     if expected_scim_type(expect)?.is_some() {
         return assert_scim_result(result, expect);
     }

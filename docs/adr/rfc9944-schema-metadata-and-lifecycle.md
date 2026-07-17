@@ -26,17 +26,23 @@ This record covers A-06, A-15, A-20, A-22, A-24, A-31, A-32, and A-33.
 
 Use option 2, subject to human Gate A approval.
 
-- A-06: represent the Just Works `key` as required presence with the sole value
-  JSON `null`; null is not equivalent to an absent attribute.
+- A-06: leave Just Works `key` blocked. RFC 9944 describes a required attribute
+  whose value is JSON `null`, while RFC 7643 Section 2.5 says a null value and
+  an unassigned attribute are equivalent and clients may omit unassigned
+  attributes. Gate A must select and justify one wire interpretation; neither
+  candidate is implementation authority.
 - A-15: retain BLE/DPP `Manufacturer` scope only as internal metadata and an
   adapter contract. Do not serialize it as `Schema.uniqueness`, and do not map
   it to `server`. The exact valid wire value remains Gate A gated; `none` is
-  only a proposal.
+  only a proposal. Ethernet MAB remains body Table 5 `None`; Appendix A.6's
+  `Manufacturer` value is a separate editorial conflict, not policy authority.
 - A-20: apply the same separation to endpoint `Enterprise` scope. Do not claim
   server-wide uniqueness. The exact valid wire representation remains gated.
-- A-22: require `applications.$ref` in stored state and responses, prohibit or
-  ignore client ownership in create/replace input according to the common
-  lifecycle contract, and derive it from `value` at the adapter boundary.
+- A-22: require `applications.$ref` in stored state and responses. Following
+  RFC 7644 Sections 3.3 and 3.5.1, Create and Replace accept then ignore a
+  client-supplied read-only value before persistence. The server derives the
+  reference from `value` for new state and preserves or re-derives it for
+  replacement state; the client value never owns persisted state.
 - A-24: add a separate minimum-cardinality constraint for non-empty
   `applications`; `multivalued=true` and `required=true` alone are insufficient.
 - A-31: separate the internal IANA applicability catalog from published
@@ -52,5 +58,6 @@ Use option 2, subject to human Gate A approval.
 
 Future work needs typed create, replace, stored-state, and response validation
 contexts plus an applicability catalog. Generic registry support is not
-RFC 9944 support. Gate A must approve all wire representations before schema
-metadata is implemented.
+RFC 9944 support. A-06 is an explicit STOP gate, not a nullable/const
+implementation choice. Gate A must approve all wire representations before
+schema metadata is implemented.

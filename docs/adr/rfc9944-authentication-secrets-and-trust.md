@@ -36,9 +36,11 @@ Use option 2, subject to human Gate A approval.
 - A-27: return `clientToken` according to `returned=default` only through an
   authorized response pipeline. Never include it in `Debug`, logs, telemetry,
   or public error detail.
-- A-28: reject empty `certificateInfo` and require sufficient material for the
-  selected auth mode. The exact sufficiency rule is coupled to unresolved
-  A-05 and the source-hierarchy ADR's requiredness decision and remains gated.
+- A-28: propose rejecting empty `certificateInfo` and requiring sufficient
+  material for the selected auth mode. This is a local authentication policy,
+  not an RFC 9944 obligation or schema-card constraint. The exact sufficiency
+  rule is coupled to unresolved A-05 and the source-hierarchy ADR's requiredness
+  decision and remains gated.
 - A-29: propose a typed multiple-dNSName policy with fail-closed
   `RejectAmbiguous` as default. IDNA, DNS normalization, and authorization are
   adapter responsibilities and require security review.

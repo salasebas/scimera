@@ -39,9 +39,13 @@ Use option 2, subject to human Gate A approval.
   cited Issuer section 4.1.2.4. SubjectAltName remains Section 4.2.1.6.
 - A-16: propose treating `fdoVoucher` as opaque, case-preserving secret data
   governed by body Table 6 (`writeOnly`, `never`, uniqueness `None`). Appendix
-  metadata does not authorize case-folding or `Manufacturer` uniqueness.
-- A-23: propose `EndpointApp` and `$ref` from the body, not appendix spellings
-  `EndpointApps` and `ref`.
+  A.7 conflicts only on uniqueness (`Manufacturer`); Appendix B.6 separately
+  conflicts by setting `writeOnly:false`. Neither appendix authorizes
+  case-folding, response exposure, or manufacturer uniqueness.
+- A-23: use the body token `EndpointApp` and `$ref`. Correct Appendix A.9's
+  scalar `referenceTypes: "EndpointApps"` to the RFC 7643 Section 7 array form
+  `referenceTypes: ["EndpointApp"]`; independently correct Appendix B.8 `ref`
+  to `$ref`.
 - A-35: do not resolve the `subjectName` requiredness conflict. The table says
   required while prose says not required; operation/authentication contexts
   require Gate A disposition before an API or validator is implemented.

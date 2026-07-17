@@ -1,0 +1,14 @@
+{
+  "name": "strict schema validation rejects a User missing required userName",
+  "kind": "schema-validate",
+  "input": {
+    "registry": "scim-v2",
+    "resource": {
+      "schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
+      "active": true
+    }
+  },
+  "expect": {
+    "scimType": "invalidValue"
+  }
+}

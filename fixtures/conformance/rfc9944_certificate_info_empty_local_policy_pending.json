@@ -1,0 +1,24 @@
+{
+  "name": "local A-28 policy rejects empty RFC 9944 certificateInfo pending Gate A",
+  "kind": "schema-validate",
+  "pending": true,
+  "requirement": "A-28-local-policy",
+  "source": "docs/adr/rfc9944-authentication-secrets-and-trust.md",
+  "decision": {
+    "adr": "docs/adr/rfc9944-authentication-secrets-and-trust.md",
+    "status": "Proposed",
+    "gate": "Gate A"
+  },
+  "input": {
+    "registry": "scim-v2",
+    "resource": {
+      "schemas": ["urn:ietf:params:scim:schemas:core:2.0:EndpointApp"],
+      "applicationType": "telemetry",
+      "applicationName": "Synthetic telemetry receiver",
+      "certificateInfo": {}
+    }
+  },
+  "expect": {
+    "scimType": "invalidValue"
+  }
+}
