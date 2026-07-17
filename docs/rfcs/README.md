@@ -126,10 +126,17 @@ not invent placeholder errata entries.
 
 Some legacy official HTML documents do not expose distinct stable fragments
 for named front- or back-matter parts. Never invent a `#name-*` fragment in
-that case. Keep one entry with the exact document locator, enumerate every
-unanchored named part and its proposed disposition in `Notes`, and keep the
-source manifest non-exhaustive until each part can be represented by its own
-stable official locator.
+that case. For legacy non-inventory parts, one `Kind: document` entry with the
+exact document locator may act as a grouped surrogate. While it is a candidate,
+enumerate every grouped part and its proposed disposition in `Notes`, keep the
+entry at `Assessment: candidate` and `Disposition: pending`, and keep the
+source manifest non-exhaustive. After independent review verifies that the
+enumeration is exhaustive and every part has a terminal non-inventory
+disposition, the surrogate may become `Assessment: reviewed` with terminal
+container `Disposition: metadata`, and the manifest may become exhaustive.
+Unanchored normative or inventory prose still requires a distinct
+source-locator design; the grouped surrogate does not make such prose eligible
+for an exhaustive manifest.
 
 ## Record shape
 

@@ -6,7 +6,7 @@ this directory; the public capability summary remains the
 
 | RFC | Role | Current implementation view | Normative inventory | Errata review | Independent review | Requirements | Percentage |
 |---|---|---|---|---|---|---|---|
-| [RFC 7642](rfc7642.md) | Informational concepts and requirements | `partial` | `candidate` | `complete` | `not-started` | unavailable | unavailable |
+| [RFC 7642](rfc7642.md) | Informational concepts and requirements | `partial` | `candidate` | `in-progress` | `not-started` | unavailable | unavailable |
 | [RFC 7643](rfc7643.md) | Core schema | `partial` | `not-assessed` | `not-started` | `not-started` | unavailable | unavailable |
 | [RFC 7644](rfc7644.md) | Protocol | `partial` | `not-assessed` | `not-started` | `not-started` | unavailable | unavailable |
 | [RFC 9865](rfc9865.md) | Cursor pagination extension | `partial` | `not-assessed` | `not-started` | `not-started` | unavailable | unavailable |
@@ -21,12 +21,13 @@ useful implementation evidence today. It does not answer "what percentage of
 the RFC is complete?"
 
 All requirement counts and percentages remain unavailable because no normative
-inventory is complete. RFC 7642 has a candidate source manifest and completed
-errata review, but its individual cards and independent review are still
-pending. Establishing the denominator requires a literal, section-by-section
-audit, including BCP 14 statements, unkeyed normative prose, definitions, ABNF,
-schema tables, security prose, normative references, and errata. See [the
-method](README.md) and the [requirement-card template](TEMPLATE.md).
+inventory is complete. RFC 7642 has a candidate source manifest and its errata
+review is in progress pending independent acceptance; its individual cards and
+independent review are also still pending. Establishing the denominator
+requires a literal, section-by-section audit, including BCP 14 statements,
+unkeyed normative prose, definitions, ABNF, schema tables, security prose,
+normative references, and errata. See [the method](README.md) and the
+[requirement-card template](TEMPLATE.md).
 
 ## Completion gates
 
