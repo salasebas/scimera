@@ -11,6 +11,10 @@ provide service-specific behavior. It is a public summary of the evidence in
 authorization system, route framework, tenant model, queue, JWT/SET delivery
 implementation, or provider-approved integration.
 
+The [adapter and deployment contract](guides/adapter-and-deployment-contract.md)
+separates crate, application, and operator responsibilities and defines the
+request preconditions and postconditions that an integration must finish.
+
 ## Implemented Protocol Support
 
 | Area | Current support | Evidence | Boundary |
@@ -20,9 +24,9 @@ implementation, or provider-approved integration.
 | Filters, projection, sorting, and search DTOs | RFC-shaped filter parsing/evaluation, neutral query compilation, projection parsing/application, sorting, SearchRequest/ListQuery parsing, and ListResponse validation | [Filter](guides/filters.md), [projection](guides/projection.md), [search](guides/search-pagination-and-sorting.md) | Database search, query pushdown, result authorization, and backend result windows are adapter-owned |
 | Cursor pagination DTOs | RFC 9865 cursor request/response fields, cursor/index validation, cursor error types, and ServiceProviderConfig advertisement helpers | [Search and pagination](guides/search-pagination-and-sorting.md) | Cursor creation, signing, lookup, expiration, invalidation, confidentiality, and stable backend ordering are adapter-owned |
 | PATCH | PatchOp message validation, path parsing, schema-aware JSON and typed appliers, primary normalization, extension writes, and rollback on failed multi-operation PATCH requests | [PATCH](guides/patch.md), [reference fixtures](../fixtures/reference/scim_v2/patch_operations/README.md) | Storage transactions, concurrency control, persistence, and authorization around PATCH are adapter-owned |
-| Bulk | Bulk request/response validation, `bulkId:` dependency planning, cycle rejection, payload limits, and `failOnErrors` response limiting | [Bulk](guides/bulk.md) | Bulk operation execution, retries, durable queues, async jobs, and transaction isolation are adapter-owned |
+| Bulk | Bulk request/response validation, `bulkId:` dependency planning, cycle rejection, payload limits, and `failOnErrors` response limiting | [Bulk](guides/bulk.md) | Bulk execution, job semantics, and transaction isolation are adapter-owned; durable queues and operational backpressure are deployment-owned |
 | ETags and HTTP-neutral metadata | ETag parsing/formatting, conditional request evaluation, SCIM media-type helpers, and async response metadata when optional features are enabled | [HTTP and ETag](guides/http-and-etag.md) | Persisting versions, choosing validators, response construction, status selection, and framework integration are adapter-owned |
-| RFC 9967 decoded event support | Decoded Security Event claim and event payload DTOs, security event capability metadata, and optional async HTTP metadata helpers | [Security events](guides/security-events.md) | JWT/JWS signing, verification, encryption, SET delivery, streams, event persistence, recovery, and event authorization are adapter-owned |
+| RFC 9967 decoded event support | Decoded Security Event claim and event payload DTOs, security event capability metadata, and optional async HTTP metadata helpers | [Security events](guides/security-events.md) | JWT/JWS trust, outcome-to-event mapping, event authorization/state/recovery, and reliable SET delivery remain adapter/deployment responsibilities |
 
 ## Optional Feature Support
 
@@ -33,9 +37,9 @@ implementation, or provider-approved integration.
 | `testkit` | Exposes conformance corpus case metadata for fixture runners | Does not provide a hosted test service or provider conformance program |
 | `json-schema` | Exports dependency-free JSON Schema Draft 2020-12 values from SCIM schema metadata | JSON Schema output is tooling metadata; SCIM registry validation remains the source of truth |
 
-## Adapter-Owned Responsibilities
+## Integration-Owned Responsibilities
 
-The service or adapter using `scimera` owns:
+The service or adapter using `scimera` owns application behavior:
 
 - Authentication, authorization, bearer-token handling, anonymous-request
   policy, `/Me` subject resolution, and per-attribute access control.
@@ -49,12 +53,23 @@ The service or adapter using `scimera` owns:
   pagination windows.
 - Cursor token generation, storage, signing, expiration, invalidation,
   confidentiality, authorization continuity, and forged-cursor detection.
-- Bulk execution, async jobs, queues, polling endpoints, retries, backpressure,
-  rate limiting, and transaction isolation.
-- JWT/JWS handling, SET signing, verification, encryption, delivery, stream
-  registration, event persistence, event recovery, and SET authorization.
-- Deployment hardening, audit logging, TLS configuration, abuse prevention,
-  privacy filtering, provider onboarding, and marketplace/gallery publication.
+- Bulk execution, async job semantics, polling endpoints, application retries,
+  protocol limits, and transaction isolation.
+- Outcome-to-event mapping, JWT/JWS validation before decoded claims are
+  trusted, SET signing/verification/encryption, event authorization, stream
+  registration, event persistence, and recovery workflow.
+- Consent enforcement, privacy filtering, safe audit event emission, provider
+  onboarding, and marketplace/gallery publication.
+
+The deployment or operator owns operational controls:
+
+- TLS, peer and proxy trust, certificate lifecycle, secrets, signing keys, and
+  trust anchors.
+- Runtime quotas, rate limiting, concurrency, backpressure, reliable queues and
+  event transport, retry infrastructure, and capacity protection.
+- Audit-log protection, retention, access, export, and disposal.
+- Cache lifetime policy, jurisdictional and regulatory policy, backup,
+  disaster recovery, and incident response.
 
 ## Vendor Compatibility Status
 
@@ -78,7 +93,7 @@ provider support claims.
 
 | Standard | Current status | Boundary or gap |
 |---|---|---|
-| RFC 7642 | SCIM concepts are represented through protocol resource and message shapes | End-to-end provisioning workflows and deployment security controls are adapter-owned |
+| RFC 7642 | SCIM concepts are represented through protocol resource and message shapes | End-to-end provisioning workflows and deployment security controls follow the [adapter and deployment contract](guides/adapter-and-deployment-contract.md) |
 | RFC 7643 | Core User, Group, EnterpriseUser, discovery schemas, metadata, and representative fixtures have substantial support | Attribute-name case handling, reference validation, full metadata parity, lifecycle policy, global uniqueness, persistence, and the literal requirement audit remain incomplete or adapter-owned |
 | RFC 7644 | Protocol helpers cover request/message shapes, filters, search, ListResponse, PATCH, Bulk planning, errors, media type helpers, ETags, and discovery payloads | The crate does not execute a CRUD server; routing, authentication, authorization, persistence, version routing, comprehensive Unicode comparison, tenancy, and protocol security operations remain missing or adapter-owned |
 | RFC 9865 | Cursor request/response DTOs, ServiceProviderConfig advertisement, validation helpers, and cursor error types have partial support | Known response-shape and capability-validation gaps remain; cursor storage, expiration, confidentiality, authorization continuity, and stable backend ordering are adapter-owned |
@@ -106,7 +121,8 @@ percentage is currently available.
   confidentiality, forged-cursor detection, or backend cursor execution.
 - Bulk operation execution, durable queues, retries, polling endpoints, async
   job workers, or storage transaction isolation.
-- Deployment hardening such as TLS configuration, audit logging, rate limiting,
-  abuse prevention, privacy filtering, or incident response process.
+- Deployment hardening such as TLS configuration, audit-log protection,
+  runtime rate limiting, abuse prevention, privacy controls, or incident
+  response process.
 - `no_std` support or feature flags that change the default validation
   strictness.

@@ -1,6 +1,8 @@
 # Security Events
 
-> **Purpose and ownership:** the crate models decoded RFC 9967 event claims and payloads; adapters own JWT/SET security and delivery.
+> **Purpose and ownership:** the crate models decoded RFC 9967 event claims and
+> payloads; adapters own token and event decisions, while deployments own key
+> protection and reliable delivery.
 
 ## Scope
 
@@ -34,13 +36,15 @@ claims.validate()?;
 Validated claims require non-empty core claims, a SCIM `sub_id`, valid event
 payloads, and transaction data where async responses require it. Decoding JSON
 does not authenticate a SET. An adapter must verify JWS/JWT integrity and
-issuer policy before handing decoded claims to this API, then decide delivery,
-replay, persistence, recovery, and authorization policy itself.
+issuer policy before handing decoded claims to this API, then decide event
+authorization, replay, persistence, and recovery policy. The deployment
+protects trust material and operates reliable delivery.
 
 ## Related docs
 
 - [004 Schema, validation, extensions, and service provider config](../guides/schema-validation-and-extensions.md)
 - [011 HTTP and ETag](http-and-etag.md)
+- [Adapter and deployment contract](adapter-and-deployment-contract.md)
 - [Security-event support boundary](../support-matrix.md)
 
 ## Runnable quickstart
@@ -66,7 +70,8 @@ cargo run --example security_event
 2. Parse decoded claims with crate JSON helpers.
 3. Validate required event structure and typed payloads.
 4. Apply event authorization, privacy, and replay policy.
-5. Persist/deliver/recover events in the adapter.
+5. Persist event and recovery state in the adapter, then hand authorized events
+   to deployment-owned reliable delivery.
 
 ## Validation, limits, and errors
 
@@ -79,11 +84,11 @@ cargo run --example security_event
 
 ## Ownership boundary
 
-| Crate-owned | Adapter-owned |
-|---|---|
-| Decoded claim and payload DTOs | JWT/JWS signing and verification, JWE |
-| Event URI constants and structural validation | Streams, push/poll delivery, persistence, recovery |
-| Capability metadata shapes | Issuer trust, replay defense, authorization, privacy |
+| Crate-owned | Adapter-owned | Deployment-owned |
+|---|---|---|
+| Decoded claim and payload DTOs | JWT/JWS validity and issuer/audience trust decisions, JWE policy | Signing/verification key and trust-anchor protection |
+| Event URI constants and structural validation | Stream semantics, event persistence, recovery state | Reliable push/poll transport, queues, retry/backpressure, and monitoring |
+| Capability metadata shapes | Replay defense, event authorization, privacy | Secret lifecycle and disaster recovery |
 
 ## Related reference
 

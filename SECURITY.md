@@ -28,13 +28,22 @@ ETag helpers validate HTTP entity-tag syntax before values can be represented as
 raw strings to response headers.
 
 Adapters remain responsible for authentication, bearer-token handling, tenant
-isolation, route authorization, request body extraction, storage uniqueness,
-rate limits, async job execution, queues, polling endpoints, SET
-generation/signing/verification, event delivery, and any authorization decision
-involving caller identity or directory state. `scimera` is a protocol engine,
-not a server boundary.
+isolation, route authorization, bounded request extraction, storage uniqueness
+and atomicity, protocol policy and limits, async job semantics, outcome-to-event
+mapping, SET generation/signing/verification, event authorization and recovery,
+and any decision involving caller identity or directory state.
+
+Deployments remain responsible for TLS and peer trust, secrets and signing-key
+protection, runtime quotas, rate limiting and backpressure, reliable queues and
+transport, log protection/retention/access, and jurisdictional or regulatory
+policy. Decoded RFC 9967 DTOs do not establish JWT validity, SET trust, or
+delivery. `scimera` is a protocol engine, not a server or operational trust
+boundary.
 
 For the public support boundary and standards evidence, see
 [`docs/support-matrix.md`](docs/support-matrix.md) and
-[`docs/rfcs/README.md`](docs/rfcs/README.md). Security requirements and
-adapter/deployment ownership must be recorded in the matching per-RFC file.
+[`docs/rfcs/README.md`](docs/rfcs/README.md). The
+[adapter and deployment contract](docs/guides/adapter-and-deployment-contract.md)
+defines the framework-neutral request and operational boundary. Security
+requirements and adapter/deployment ownership must be recorded in the matching
+per-RFC file.
