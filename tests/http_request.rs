@@ -1,6 +1,6 @@
 #![cfg(feature = "http")]
 
-use scim_rs::v2::{
+use scimera::v2::{
     error::{
         HttpError, HttpField, HttpHeader, HttpOrigin, HttpPhase, PathBoundary, PathError,
         SearchError,

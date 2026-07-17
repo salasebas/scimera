@@ -1,6 +1,9 @@
 # Contributing
 
-`scim-rs` is an experimental Rust SCIM 2.0 crate.
+`scimera` is an experimental Rust SCIM 2.0 crate.
+
+The workspace contains the canonical root implementation and a publishable
+compatibility facade under `crates/`; complete gates cover both packages.
 
 ## Setup
 
@@ -18,15 +21,14 @@ opening a pull request:
 
 ```bash
 cargo fmt --all --check
-cargo clippy -p scim-rs --all-targets --all-features -- -D warnings
-cargo nextest run -p scim-rs
-cargo test -p scim-rs --doc --all-features
-cargo check -p scim-rs --no-default-features
-cargo check -p scim-rs --all-features
-cargo tree -e features -p scim-rs --all-features
-cargo test --all-features
-cargo test --examples --all-features
-cargo doc --all-features --no-deps
+cargo clippy --workspace --all-targets --all-features -- -D warnings
+cargo check --workspace --no-default-features
+cargo check --workspace --all-features
+cargo tree -e features -p scimera --all-features
+cargo nextest run --workspace --all-features
+cargo test --workspace --doc --all-features
+cargo test -p scimera --examples --all-features
+cargo doc --workspace --all-features --no-deps
 ```
 
 If `cargo-deny` is installed locally, also run `cargo deny check` for
@@ -50,7 +52,7 @@ python3 scripts/generate_public_api_reference.py --check
 ```
 
 The generator invokes nightly rustdoc JSON by default. Use `--input PATH` to
-reuse an existing `scim_rs.json`, and `--output PATH` to select a generated
+reuse an existing `scimera.json`, and `--output PATH` to select a generated
 reference directory.
 
 ## Standards traceability
@@ -73,9 +75,9 @@ tests:
 ```bash
 python3 -m unittest discover -s scripts/tests -p 'test_*.py'
 python3 scripts/check_rfc_traceability.py
-cargo test --all-features
-cargo test --examples --all-features
-cargo doc --all-features --no-deps
+cargo test --workspace --all-features
+cargo test -p scimera --examples --all-features
+cargo doc --workspace --all-features --no-deps
 ```
 
 The checker verifies record shape and local links. It does not prove semantic

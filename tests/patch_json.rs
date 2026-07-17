@@ -1,4 +1,4 @@
-use scim_rs::v2::{PatchApplier, PatchRequest};
+use scimera::v2::{PatchApplier, PatchRequest};
 use serde_json::json;
 #[test]
 fn applies_rfc_add_member_operation() -> Result<(), Box<dyn std::error::Error>> {

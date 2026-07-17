@@ -1,4 +1,4 @@
-use scim_rs::v2::{ListQuery, ListResponse, User};
+use scimera::v2::{ListQuery, ListResponse, User};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let query = ListQuery::from_pairs([

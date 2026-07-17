@@ -5,7 +5,7 @@ Detailed SCIM evidence is maintained in the canonical
 stable index for existing links; it does not duplicate requirement or
 implementation evidence.
 
-`scim-rs` is a protocol engine with typed resources, protocol messages,
+`scimera` is a protocol engine with typed resources, protocol messages,
 validation and operation helpers, and optional HTTP-neutral metadata. It is not
 a SCIM server, router, storage layer, authorization system, tenant model, queue,
 or JWT/SET security and delivery implementation.

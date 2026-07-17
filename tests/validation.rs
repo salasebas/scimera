@@ -1,9 +1,9 @@
-use scim_rs::v2::enterprise_user::Manager;
-use scim_rs::v2::error::{
+use scimera::v2::enterprise_user::Manager;
+use scimera::v2::error::{
     AttributeError, ExtensionError, JsonValueKind, MutabilityError, MutabilityRule, SchemaError,
     SchemaSetError, SensitiveError, SensitiveRule,
 };
-use scim_rs::v2::{
+use scimera::v2::{
     canonical_email_identity, is_usable_email_address,
     schema::{Mutability, Returned},
     validate_email_identity, AttributeType, EnterpriseUser, Group, Meta, ResourceOperation,

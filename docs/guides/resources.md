@@ -10,7 +10,7 @@ interoperation while keeping protocol correctness in the schema validation
 layer.
 
 ```rust
-use scim_rs::v2::{EnterpriseUser, Group, SchemaRegistry, User};
+use scimera::v2::{EnterpriseUser, Group, SchemaRegistry, User};
 
 let user = User::builder()
     .user_name("ada@example.com")
@@ -25,7 +25,7 @@ SchemaRegistry::scim_v2().validate_user(&user)?;
 Use `AnyResource`, `ExternalId`, `Meta`, `ResourceKind`, `ResourceTypeName`,
 `SchemaUrn`, `ScimDateTime`, and `ScimId` for common resource values. Use
 `User`, `Group`, `EnterpriseUser`, and their builders for standard resources.
-The crate facade is the preferred import surface; [docs.rs](https://docs.rs/scim-rs)
+The crate facade is the preferred import surface; [docs.rs](https://docs.rs/scimera)
 provides the exact rustdoc reference.
 
 ## Resource workflow
@@ -114,5 +114,5 @@ cargo run --example create_user
 ## Related reference
 
 - [Resource API](../reference/public-api/resource.md), [User API](../reference/public-api/user.md), and [Group API](../reference/public-api/group.md)
-- [Rustdoc](https://docs.rs/scim-rs)
+- [Rustdoc](https://docs.rs/scimera)
 - [Support matrix](../support-matrix.md)

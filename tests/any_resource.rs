@@ -1,4 +1,4 @@
-use scim_rs::v2::{
+use scimera::v2::{
     error::{JsonBoundary, JsonError, JsonOperation, ResourceError},
     AnyResource, ListResponse, ResourceKind, ScimError, ScimStatus, ScimType, CORE_GROUP_SCHEMA,
     CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA, RESOURCE_TYPE_SCHEMA, SCHEMA_SCHEMA,

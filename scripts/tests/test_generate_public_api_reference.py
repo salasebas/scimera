@@ -124,14 +124,14 @@ class SyntheticRustdocTests(unittest.TestCase):
         data = {
             "root": 1,
             "paths": {
-                "1": {"crate_id": 0, "path": ["scim_rs"], "kind": "module"},
-                "2": {"crate_id": 0, "path": ["scim_rs", "v2"], "kind": "module"},
-                "3": {"crate_id": 0, "path": ["scim_rs", "v2", "Widget"], "kind": "struct"},
-                "6": {"crate_id": 0, "path": ["scim_rs", "v2", "Mode"], "kind": "enum"},
+                "1": {"crate_id": 0, "path": ["scimera"], "kind": "module"},
+                "2": {"crate_id": 0, "path": ["scimera", "v2"], "kind": "module"},
+                "3": {"crate_id": 0, "path": ["scimera", "v2", "Widget"], "kind": "struct"},
+                "6": {"crate_id": 0, "path": ["scimera", "v2", "Mode"], "kind": "enum"},
             },
             "index": {
                 "1": {
-                    "name": "scim_rs", "visibility": "public", "docs": "Crate.", "attrs": [], "span": None,
+                    "name": "scimera", "visibility": "public", "docs": "Crate.", "attrs": [], "span": None,
                     "inner": {"module": {"is_crate": True, "items": [2], "is_stripped": False}},
                 },
                 "2": {
@@ -165,7 +165,7 @@ class SyntheticRustdocTests(unittest.TestCase):
         documents = GENERATOR.render_documents(data)
         self.assertEqual(set(documents), {Path("README.md"), Path("facade.md")})
         rendered = documents[Path("facade.md")]
-        self.assertIn("<code>scim_rs::v2::Widget</code>", rendered)
+        self.assertIn("<code>scimera::v2::Widget</code>", rendered)
         self.assertIn("| name | String | Widget name. |", rendered)
         self.assertIn("| Fast | — | Fast mode. |", rendered)
         self.assertIn("## Constructors and associated functions", rendered)

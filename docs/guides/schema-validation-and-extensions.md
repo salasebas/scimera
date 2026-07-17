@@ -7,10 +7,10 @@
 This domain models SCIM schema metadata, validates resources and operation
 boundaries, registers extensions, and describes server capabilities through
 `ServiceProviderConfig`. Exact symbols and fields are documented in rustdoc on
-[docs.rs](https://docs.rs/scim-rs).
+[docs.rs](https://docs.rs/scimera).
 
 ```rust
-use scim_rs::v2::{SchemaRegistry, User};
+use scimera::v2::{SchemaRegistry, User};
 
 let user = User::builder().user_name("ada@example.com").build();
 let registry = SchemaRegistry::scim_v2();

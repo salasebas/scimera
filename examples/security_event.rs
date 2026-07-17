@@ -1,4 +1,4 @@
-use scim_rs::v2::{
+use scimera::v2::{
     SecurityEventClaims, SecurityEventPayload, SCIM_EVENT_URI_PROVISIONING_CREATE_NOTICE,
 };
 

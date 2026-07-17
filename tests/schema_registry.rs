@@ -1,4 +1,4 @@
-use scim_rs::v2::{
+use scimera::v2::{
     error::{AttributeError, SchemaError},
     schema::{Mutability, Returned, Uniqueness},
     AttributeType, AuthenticationScheme, ResourceType, Schema, SchemaAttribute, SchemaRegistry,
@@ -577,15 +577,15 @@ fn strict_validation_accepts_serialized_discovery_resources(
 
     registry
         .validator()
-        .mode(scim_rs::v2::ValidationMode::Strict)
+        .mode(scimera::v2::ValidationMode::Strict)
         .validate_resource(&serde_json::to_value(schema(&registry, CORE_USER_SCHEMA)?)?)?;
     registry
         .validator()
-        .mode(scim_rs::v2::ValidationMode::Strict)
+        .mode(scimera::v2::ValidationMode::Strict)
         .validate_resource(&serde_json::to_value(ResourceType::user())?)?;
     registry
         .validator()
-        .mode(scim_rs::v2::ValidationMode::Strict)
+        .mode(scimera::v2::ValidationMode::Strict)
         .validate_resource(&serde_json::to_value(ResourceType::group())?)?;
 
     let config = ServiceProviderConfig::builder()
@@ -593,7 +593,7 @@ fn strict_validation_accepts_serialized_discovery_resources(
         .build();
     registry
         .validator()
-        .mode(scim_rs::v2::ValidationMode::Strict)
+        .mode(scimera::v2::ValidationMode::Strict)
         .validate_resource(&serde_json::to_value(config)?)?;
 
     Ok(())
@@ -605,7 +605,7 @@ fn strict_validation_accepts_discovery_common_attributes() -> Result<(), Box<dyn
     let registry = SchemaRegistry::scim_v2();
     let strict = registry
         .validator()
-        .mode(scim_rs::v2::ValidationMode::Strict);
+        .mode(scimera::v2::ValidationMode::Strict);
 
     let schema_resource = json!({
         "schemas": [SCHEMA_SCHEMA],

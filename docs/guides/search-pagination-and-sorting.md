@@ -7,10 +7,10 @@
 This domain parses SCIM list-query parameters and `SearchRequest` bodies,
 derives projection, filter, pagination, and sorting intent, and validates
 `ListResponse` shapes. It does not query storage or create cursor values. The
-exact API is documented in rustdoc on [docs.rs](https://docs.rs/scim-rs).
+exact API is documented in rustdoc on [docs.rs](https://docs.rs/scimera).
 
 ```rust
-use scim_rs::v2::{ScimLimits, SearchRequest};
+use scimera::v2::{ScimLimits, SearchRequest};
 
 let request = SearchRequest::from_json_value(serde_json::json!({
     "schemas": ["urn:ietf:params:scim:api:messages:2.0:SearchRequest"],

@@ -1,4 +1,4 @@
-use scim_rs::v2::{PatchApplier, PatchRequest, User};
+use scimera::v2::{PatchApplier, PatchRequest, User};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut user = User::builder()

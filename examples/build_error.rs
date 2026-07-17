@@ -1,4 +1,4 @@
-use scim_rs::v2::{error::FilterError, ErrorResponse, ScimError};
+use scimera::v2::{error::FilterError, ErrorResponse, ScimError};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let err = ScimError::from(FilterError::Malformed {

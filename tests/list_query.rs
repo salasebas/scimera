@@ -1,4 +1,4 @@
-use scim_rs::v2::{
+use scimera::v2::{
     error::{
         FilterError, PathBoundary, PathError, ProjectionError, ProjectionSelector, SearchError,
     },

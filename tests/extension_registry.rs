@@ -1,4 +1,4 @@
-use scim_rs::v2::{
+use scimera::v2::{
     AttributeType, ExtensionRegistry, Schema, User, ValidationMode, CORE_USER_SCHEMA,
 };
 

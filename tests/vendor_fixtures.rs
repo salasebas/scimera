@@ -1,4 +1,4 @@
-use scim_rs::v2::{
+use scimera::v2::{
     CompatibilityProfile, Group, PatchApplier, PatchRequest, SchemaRegistry, ScimConfig, User,
     ValidationMode,
 };
@@ -89,7 +89,7 @@ fn normalizes_entra_string_primary_values() -> Result<(), Box<dyn std::error::Er
     );
     SchemaRegistry::scim_v2()
         .validator()
-        .mode(scim_rs::v2::ValidationMode::Strict)
+        .mode(scimera::v2::ValidationMode::Strict)
         .validate_user(&user)?;
     Ok(())
 }

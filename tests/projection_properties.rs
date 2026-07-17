@@ -1,6 +1,6 @@
 use proptest::prelude::*;
 use proptest::test_runner::TestCaseError;
-use scim_rs::v2::{
+use scimera::v2::{
     error::{PathBoundary, PathError, ProjectionError, ProjectionSelector},
     ListQuery, Projection, ScimError, ScimLimits, ScimPath, ScimType,
 };

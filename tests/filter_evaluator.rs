@@ -1,4 +1,4 @@
-use scim_rs::v2::{
+use scimera::v2::{
     error::FilterError, schema::SchemaAttribute, AttributeType, Filter, Schema, SchemaRegistry,
     ScimError, ScimStatus, ScimType, User, CORE_USER_SCHEMA,
 };
@@ -156,7 +156,7 @@ fn datetime_filter_distinguishes_request_and_resource_sources(
     assert_eq!(request_error.scim_type(), Some(ScimType::InvalidFilter));
     assert!(matches!(
         request_error,
-        ScimError::Filter(FilterError::DateTime { source: _, .. })
+        ScimError::Filter(FilterError::DateTime { .. })
     ));
 
     let invalid_resource = json!({
@@ -172,7 +172,7 @@ fn datetime_filter_distinguishes_request_and_resource_sources(
     assert_eq!(resource_error.scim_type(), None);
     assert!(matches!(
         resource_error,
-        ScimError::Filter(FilterError::ResourceDateTime { source: _, .. })
+        ScimError::Filter(FilterError::ResourceDateTime { .. })
     ));
     Ok(())
 }

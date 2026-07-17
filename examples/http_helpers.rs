@@ -1,6 +1,6 @@
 #[cfg(feature = "http")]
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    use scim_rs::v2::{
+    use scimera::v2::{
         http::{
             bulk_async_transaction_id, evaluate_conditional_headers, validate_request_content_type,
             validate_scim_accept, ConditionalRequestDecision, ScimAsyncAcceptedResponse,
@@ -19,11 +19,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     validate_request_content_type(ScimHttpMethod::Patch, Some("application/scim+json"))?;
     validate_scim_accept("application/scim+json, application/json")?;
 
-    let response = scim_rs::v2::http::ScimHttpResponse::json(serde_json::json!({"ok": true}))
+    let response = scimera::v2::http::ScimHttpResponse::json(serde_json::json!({"ok": true}))
         .status(http::StatusCode::OK)
         .content_type_scim_json();
 
-    assert_eq!(response.content_type, scim_rs::v2::SCIM_JSON_CONTENT_TYPE);
+    assert_eq!(response.content_type, scimera::v2::SCIM_JSON_CONTENT_TYPE);
 
     let current = ETag::strong("v1")?;
     let decision =

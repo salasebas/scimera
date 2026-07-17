@@ -7,10 +7,10 @@
 The bulk domain parses and validates SCIM Bulk messages, resolves `bulkId:`
 dependencies, detects cycles, applies configured limits, and constructs a
 bounded `BulkResponse`. Operation execution remains adapter-owned. See the
-exact rustdoc API on [docs.rs](https://docs.rs/scim-rs).
+exact rustdoc API on [docs.rs](https://docs.rs/scimera).
 
 ```rust
-use scim_rs::v2::{BulkPlanner, BulkRequest, ScimLimits};
+use scimera::v2::{BulkPlanner, BulkRequest, ScimLimits};
 
 let limits = ScimLimits::default();
 let raw_body = r#"{

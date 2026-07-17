@@ -17,21 +17,21 @@ Domain key: `compat`. See the [global index](README.md) for scope and regenerati
 
 | Public path | Kind | Feature | Summary |
 |---|---|---|---|
-| scim_rs::v2::compat | module | core | Vendor compatibility profile configuration. |
-| scim_rs::v2::compat::entra | module | core | Microsoft Entra compatibility hooks. |
-| scim_rs::v2::compat::google | module | core | Google Workspace compatibility hooks. |
-| scim_rs::v2::compat::normalization | module | core | Compatibility normalization for real-world SCIM payloads. |
-| scim_rs::v2::compat::normalization::normalize_resource_for_profile | function | core | Normalizes a resource JSON value for a compatibility profile. |
-| scim_rs::v2::compat::okta | module | core | Okta compatibility hooks. |
-| scim_rs::v2::compat::onelogin | module | core | OneLogin compatibility hooks. |
-| scim_rs::v2::compat::profile | module | core | Compatibility profile types. |
-| scim_rs::v2::compat::profile::CompatibilityProfile | enum | core | Compatibility profile for provider-specific tolerance. |
-| scim_rs::v2::compat::profile::ScimConfig | struct | core | SCIM engine configuration. |
+| scimera::v2::compat | module | core | Vendor compatibility profile configuration. |
+| scimera::v2::compat::entra | module | core | Microsoft Entra compatibility hooks. |
+| scimera::v2::compat::google | module | core | Google Workspace compatibility hooks. |
+| scimera::v2::compat::normalization | module | core | Compatibility normalization for real-world SCIM payloads. |
+| scimera::v2::compat::normalization::normalize_resource_for_profile | function | core | Normalizes a resource JSON value for a compatibility profile. |
+| scimera::v2::compat::okta | module | core | Okta compatibility hooks. |
+| scimera::v2::compat::onelogin | module | core | OneLogin compatibility hooks. |
+| scimera::v2::compat::profile | module | core | Compatibility profile types. |
+| scimera::v2::compat::profile::CompatibilityProfile | enum | core | Compatibility profile for provider-specific tolerance. |
+| scimera::v2::compat::profile::ScimConfig | struct | core | SCIM engine configuration. |
 
 ## Public definitions and types
 
 <details>
-<summary><code>scim_rs::v2::compat</code> — module</summary>
+<summary><code>scimera::v2::compat</code> — module</summary>
 
 - Summary: Vendor compatibility profile configuration.
 - Source: `src/v2/compat/mod.rs:1`
@@ -44,7 +44,7 @@ pub mod compat
 </details>
 
 <details>
-<summary><code>scim_rs::v2::compat::entra</code> — module</summary>
+<summary><code>scimera::v2::compat::entra</code> — module</summary>
 
 - Summary: Microsoft Entra compatibility hooks.
 - Source: `src/v2/compat/entra.rs:1`
@@ -57,7 +57,7 @@ pub mod entra
 </details>
 
 <details>
-<summary><code>scim_rs::v2::compat::google</code> — module</summary>
+<summary><code>scimera::v2::compat::google</code> — module</summary>
 
 - Summary: Google Workspace compatibility hooks.
 - Source: `src/v2/compat/google.rs:1`
@@ -70,7 +70,7 @@ pub mod google
 </details>
 
 <details>
-<summary><code>scim_rs::v2::compat::normalization</code> — module</summary>
+<summary><code>scimera::v2::compat::normalization</code> — module</summary>
 
 - Summary: Compatibility normalization for real-world SCIM payloads.
 - Source: `src/v2/compat/normalization.rs:1`
@@ -83,7 +83,7 @@ pub mod normalization
 </details>
 
 <details>
-<summary><code>scim_rs::v2::compat::normalization::normalize_resource_for_profile</code> — function</summary>
+<summary><code>scimera::v2::compat::normalization::normalize_resource_for_profile</code> — function</summary>
 
 - Summary: Normalizes a resource JSON value for a compatibility profile.
 - Source: `src/v2/compat/normalization.rs:32`
@@ -96,7 +96,7 @@ pub fn normalize_resource_for_profile(value: &mut serde_json::Value, profile: &c
 </details>
 
 <details>
-<summary><code>scim_rs::v2::compat::okta</code> — module</summary>
+<summary><code>scimera::v2::compat::okta</code> — module</summary>
 
 - Summary: Okta compatibility hooks.
 - Source: `src/v2/compat/okta.rs:1`
@@ -109,7 +109,7 @@ pub mod okta
 </details>
 
 <details>
-<summary><code>scim_rs::v2::compat::onelogin</code> — module</summary>
+<summary><code>scimera::v2::compat::onelogin</code> — module</summary>
 
 - Summary: OneLogin compatibility hooks.
 - Source: `src/v2/compat/onelogin.rs:1`
@@ -122,7 +122,7 @@ pub mod onelogin
 </details>
 
 <details>
-<summary><code>scim_rs::v2::compat::profile</code> — module</summary>
+<summary><code>scimera::v2::compat::profile</code> — module</summary>
 
 - Summary: Compatibility profile types.
 - Source: `src/v2/compat/profile.rs:1`
@@ -135,7 +135,7 @@ pub mod profile
 </details>
 
 <details>
-<summary><code>scim_rs::v2::compat::profile::CompatibilityProfile</code> — enum</summary>
+<summary><code>scimera::v2::compat::profile::CompatibilityProfile</code> — enum</summary>
 
 - Summary: Compatibility profile for provider-specific tolerance.
 - Source: `src/v2/compat/profile.rs:5`
@@ -150,7 +150,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scim_rs::v2::compat::profile::ScimConfig</code> — struct</summary>
+<summary><code>scimera::v2::compat::profile::ScimConfig</code> — struct</summary>
 
 - Summary: SCIM engine configuration.
 - Source: `src/v2/compat/profile.rs:23`
@@ -168,39 +168,39 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 
 | Owner | Kind | Name | Type or payload | Role |
 |---|---|---|---|---|
-| scim_rs::v2::compat::profile::CompatibilityProfile | variant | StrictRfc | — | Strict RFC behavior. |
-| scim_rs::v2::compat::profile::CompatibilityProfile | variant | Okta | — | Okta compatibility. |
-| scim_rs::v2::compat::profile::CompatibilityProfile | variant | MicrosoftEntra | — | Microsoft Entra compatibility. |
-| scim_rs::v2::compat::profile::CompatibilityProfile | variant | GoogleWorkspace | — | Google Workspace compatibility. |
-| scim_rs::v2::compat::profile::CompatibilityProfile | variant | OneLogin | — | OneLogin compatibility. |
-| scim_rs::v2::compat::profile::CompatibilityProfile | variant | Custom | (String) | Named custom profile. |
+| scimera::v2::compat::profile::CompatibilityProfile | variant | StrictRfc | — | Strict RFC behavior. |
+| scimera::v2::compat::profile::CompatibilityProfile | variant | Okta | — | Okta compatibility. |
+| scimera::v2::compat::profile::CompatibilityProfile | variant | MicrosoftEntra | — | Microsoft Entra compatibility. |
+| scimera::v2::compat::profile::CompatibilityProfile | variant | GoogleWorkspace | — | Google Workspace compatibility. |
+| scimera::v2::compat::profile::CompatibilityProfile | variant | OneLogin | — | OneLogin compatibility. |
+| scimera::v2::compat::profile::CompatibilityProfile | variant | Custom | (String) | Named custom profile. |
 
 ## Constructors and associated functions
 
 | Owner | Kind | Name | Parameters | Returns | Role |
 |---|---|---|---|---|---|
-| scim_rs::v2::compat::normalization | free function | normalize_resource_for_profile | value: &mut serde_json::Value, profile: &crate::v2::CompatibilityProfile | () | Normalizes a resource JSON value for a compatibility profile. |
-| scim_rs::v2::compat::profile::ScimConfig | constructor | new | — | Self | Creates a config with strict defaults. |
+| scimera::v2::compat::normalization | free function | normalize_resource_for_profile | value: &mut serde_json::Value, profile: &crate::v2::CompatibilityProfile | () | Normalizes a resource JSON value for a compatibility profile. |
+| scimera::v2::compat::profile::ScimConfig | constructor | new | — | Self | Creates a config with strict defaults. |
 
 ## Chainable builder methods
 
 | Owner | Kind | Name | Parameters | Returns | Role |
 |---|---|---|---|---|---|
-| scim_rs::v2::compat::profile::ScimConfig | chainable builder method | limits | self: Self, limits: crate::v2::ScimLimits | Self | Sets protocol limits. |
-| scim_rs::v2::compat::profile::ScimConfig | chainable builder method | profile | self: Self, profile: CompatibilityProfile | Self | Sets the compatibility profile. |
+| scimera::v2::compat::profile::ScimConfig | chainable builder method | limits | self: Self, limits: crate::v2::ScimLimits | Self | Sets protocol limits. |
+| scimera::v2::compat::profile::ScimConfig | chainable builder method | profile | self: Self, profile: CompatibilityProfile | Self | Sets the compatibility profile. |
 
 ## Methods, trait members, and re-exports
 
 | Owner | Kind | Name | Parameters | Returns | Role |
 |---|---|---|---|---|---|
-| scim_rs::v2::compat::profile::ScimConfig | method | compatibility_profile | self: &Self | &CompatibilityProfile | Returns the compatibility profile. |
-| scim_rs::v2::compat::profile::ScimConfig | method | normalize_resource | self: &Self, value: &mut serde_json::Value | () | Normalizes a resource JSON value according to the configured profile. |
-| scim_rs::v2::compat::profile::ScimConfig | method | scim_limits | self: &Self | crate::v2::ScimLimits | Returns protocol limits. |
+| scimera::v2::compat::profile::ScimConfig | method | compatibility_profile | self: &Self | &CompatibilityProfile | Returns the compatibility profile. |
+| scimera::v2::compat::profile::ScimConfig | method | normalize_resource | self: &Self, value: &mut serde_json::Value | () | Normalizes a resource JSON value according to the configured profile. |
+| scimera::v2::compat::profile::ScimConfig | method | scim_limits | self: &Self | crate::v2::ScimLimits | Returns protocol limits. |
 
 ### Re-exports
 
 | Public path | Source item | Feature | Declared at |
 |---|---|---|---|
-| scim_rs::v2::compat::CompatibilityProfile | profile::CompatibilityProfile | core | src/v2/compat/mod.rs:11 |
-| scim_rs::v2::compat::ScimConfig | profile::ScimConfig | core | src/v2/compat/mod.rs:11 |
-| scim_rs::v2::compat::normalize_resource_for_profile | normalization::normalize_resource_for_profile | core | src/v2/compat/mod.rs:10 |
+| scimera::v2::compat::CompatibilityProfile | profile::CompatibilityProfile | core | src/v2/compat/mod.rs:11 |
+| scimera::v2::compat::ScimConfig | profile::ScimConfig | core | src/v2/compat/mod.rs:11 |
+| scimera::v2::compat::normalize_resource_for_profile | normalization::normalize_resource_for_profile | core | src/v2/compat/mod.rs:10 |

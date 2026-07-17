@@ -1,6 +1,6 @@
 #![cfg(feature = "json-schema")]
 
-use scim_rs::v2::{SchemaRegistry, CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA, JSON_SCHEMA_DIALECT};
+use scimera::v2::{SchemaRegistry, CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA, JSON_SCHEMA_DIALECT};
 use serde_json::Value;
 
 #[test]

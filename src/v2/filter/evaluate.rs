@@ -116,7 +116,7 @@ impl<'a> EvaluationContext<'a> {
                         for item in items {
                             if scoped_context.evaluate(filter, item)? {
                                 if let Some(sub_attr) = sub_attr {
-                                    if values_at_components(item, &[sub_attr.to_owned()])
+                                    if values_at_components(item, std::slice::from_ref(sub_attr))
                                         .iter()
                                         .any(is_present)
                                     {

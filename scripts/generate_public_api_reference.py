@@ -21,7 +21,7 @@ RUSTDOC_COMMAND = [
     "+nightly",
     "rustdoc",
     "-p",
-    "scim-rs",
+    "scimera",
     "--lib",
     "--locked",
     "--all-features",
@@ -426,7 +426,7 @@ class RustdocReference:
         results = []
         for item_id, path_data in self.paths.items():
             path = path_data.get("path", [])
-            if path[:1] != ["scim_rs"] or path_data.get("crate_id") != 0:
+            if path[:1] != ["scimera"] or path_data.get("crate_id") != 0:
                 continue
             item = self.item(item_id)
             if not item or inner_kind(item) not in PUBLIC_KINDS:
@@ -563,7 +563,7 @@ class RustdocReference:
             if inner_kind(item) != "use" or item.get("visibility") != "public":
                 continue
             parent_path = self.path(self.parent.get(item_id))
-            if not parent_path or parent_path[:1] != ["scim_rs"]:
+            if not parent_path or parent_path[:1] != ["scimera"]:
                 continue
             value = inner_value(item)
             name = "*" if value.get("is_glob") else value.get("name", value.get("source", "_"))
@@ -582,7 +582,7 @@ def render_table(headers: list[str], rows: Iterable[Iterable[str]]) -> list[str]
 
 def item_domain(path: str, item: dict[str, Any]) -> str:
     parts = path.split("::")
-    if parts[:2] != ["scim_rs", "v2"] or len(parts) < 3:
+    if parts[:2] != ["scimera", "v2"] or len(parts) < 3:
         return "facade"
     if len(parts) == 3:
         return parts[2] if inner_kind(item) == "module" else "facade"
@@ -591,7 +591,7 @@ def item_domain(path: str, item: dict[str, Any]) -> str:
 
 def reexport_domain(path: str) -> str:
     parts = path.split("::")
-    if parts[:2] != ["scim_rs", "v2"] or len(parts) < 4:
+    if parts[:2] != ["scimera", "v2"] or len(parts) < 4:
         return "facade"
     return parts[2]
 
@@ -772,7 +772,7 @@ def render_documents(data: dict[str, Any]) -> dict[Path, str]:
     reference = RustdocReference(data)
     items = reference.public_items()
     if not items:
-        raise RustdocShapeError("rustdoc JSON contains no reachable public scim_rs items")
+        raise RustdocShapeError("rustdoc JSON contains no reachable public scimera items")
     grouped_items: dict[str, list[tuple[str, str, dict[str, Any]]]] = defaultdict(list)
     for row in items:
         grouped_items[item_domain(row[0], row[2])].append(row)
@@ -877,7 +877,7 @@ def write_documents(output_dir: Path, documents: dict[Path, str]) -> None:
 def load_or_generate(input_path: Path | None, repo_root: Path) -> dict[str, Any]:
     if input_path is None:
         subprocess.run(RUSTDOC_COMMAND, cwd=repo_root, check=True)
-        input_path = repo_root / "target/doc/scim_rs.json"
+        input_path = repo_root / "target/doc/scimera.json"
     elif not input_path.is_absolute():
         input_path = Path.cwd() / input_path
     try:

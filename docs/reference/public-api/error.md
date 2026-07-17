@@ -16,59 +16,59 @@ Domain key: `error`. See the [global index](README.md) for scope and regeneratio
 
 | Public path | Kind | Feature | Summary |
 |---|---|---|---|
-| scim_rs::v2::error | module | core | SCIM error types and ErrorResponse serialization. |
-| scim_rs::v2::error::error_response | module | core | Standard SCIM ErrorResponse body. |
-| scim_rs::v2::error::error_response::ErrorResponse | struct | core | Serializable SCIM error response. |
-| scim_rs::v2::error::reasons | module | core | Structured reasons carried by [`crate::v2::ScimError`]. |
-| scim_rs::v2::error::reasons::boundaries::ETagError | enum | core | An ETag boundary failed. |
-| scim_rs::v2::error::reasons::boundaries::HttpError | enum | http | An HTTP request or response boundary failed. |
-| scim_rs::v2::error::reasons::boundaries::HttpField | enum | http | A stable field involved in SCIM HTTP processing. |
-| scim_rs::v2::error::reasons::boundaries::HttpHeader | enum | http | A known HTTP header involved in SCIM boundary processing. |
-| scim_rs::v2::error::reasons::boundaries::HttpOrigin | enum | http | The owner of a value at an HTTP boundary. |
-| scim_rs::v2::error::reasons::boundaries::HttpPhase | enum | http | The processing phase in which an HTTP boundary failed. |
-| scim_rs::v2::error::reasons::boundaries::JsonBoundary | enum | core | The owner of a JSON boundary value. |
-| scim_rs::v2::error::reasons::boundaries::JsonError | enum | core | A JSON boundary failed while decoding input or encoding output. |
-| scim_rs::v2::error::reasons::boundaries::JsonOperation | enum | core | The operation performed at a JSON boundary. |
-| scim_rs::v2::error::reasons::boundaries::SecurityEventError | enum | core | A security-event request or output failed. |
-| scim_rs::v2::error::reasons::boundaries::SecurityEventPayloadKind | enum | core | A stable category for a known security-event payload DTO. |
-| scim_rs::v2::error::reasons::internal::InternalError | enum | core | A server-owned operation failed and must not expose diagnostics on the wire. |
-| scim_rs::v2::error::reasons::operations::BulkError | enum | core | A Bulk request, planner, or response operation failed. |
-| scim_rs::v2::error::reasons::operations::BulkOperationMethod | enum | core | Identifies the Bulk method carried by an [`OperationContext`]. |
-| scim_rs::v2::error::reasons::operations::OperationContext | struct | core | Identifies an operation within a multi-operation request. |
-| scim_rs::v2::error::reasons::operations::OperationKind | enum | core | Identifies the operation kind or method without retaining untrusted input. |
-| scim_rs::v2::error::reasons::operations::OperationPhase | enum | core | Identifies the processing phase in which an operation failed. |
-| scim_rs::v2::error::reasons::operations::PatchError | enum | core | A PATCH request or apply operation failed. |
-| scim_rs::v2::error::reasons::operations::PatchOperationKind | enum | core | Identifies the PATCH operation carried by an [`OperationContext`]. |
-| scim_rs::v2::error::reasons::parser_request::FilterError | enum | core | A SCIM filter cannot be parsed or evaluated as a request. |
-| scim_rs::v2::error::reasons::parser_request::JsonValueKind | enum | core | A stable JSON value category used in semantic errors. |
-| scim_rs::v2::error::reasons::parser_request::PathBoundary | enum | core | The request boundary that owns an attribute path. |
-| scim_rs::v2::error::reasons::parser_request::PathError | enum | core | A standalone SCIM attribute or PATCH path is invalid. |
-| scim_rs::v2::error::reasons::parser_request::ProjectionError | enum | core | A projection selector is invalid or exceeds a configured bound. |
-| scim_rs::v2::error::reasons::parser_request::ProjectionSelector | enum | core | Projection request field that owns a path. |
-| scim_rs::v2::error::reasons::parser_request::SearchError | enum | core | A search, pagination, cursor, or sorting request is invalid. |
-| scim_rs::v2::error::reasons::protocol::ProtocolError | enum | core | A protocol-level error value is invalid or internally contradictory. |
-| scim_rs::v2::error::reasons::service::ServiceError | enum | core | A service-layer lookup or uniqueness outcome failed. |
-| scim_rs::v2::error::reasons::service::UniquenessScope | enum | core | Scope at which a service adapter enforces uniqueness. |
-| scim_rs::v2::error::reasons::validation::AttributeError | enum | core | A schema-owned attribute value is invalid. |
-| scim_rs::v2::error::reasons::validation::ExtensionError | enum | core | A SCIM extension declaration or container is invalid. |
-| scim_rs::v2::error::reasons::validation::MutabilityError | enum | core | An attribute mutability rule rejected an operation. |
-| scim_rs::v2::error::reasons::validation::MutabilityRule | enum | core | Attribute mutability rule represented in an operation failure. |
-| scim_rs::v2::error::reasons::validation::ResourceError | enum | core | A SCIM resource failed request or server-state validation. |
-| scim_rs::v2::error::reasons::validation::SchemaError | enum | core | A SCIM schema or request value failed validation. |
-| scim_rs::v2::error::reasons::validation::SchemaSetError | enum | core | A resource's `schemas` set is invalid. |
-| scim_rs::v2::error::reasons::validation::SensitiveError | enum | core | A sensitive-attribute output policy rejected an operation. |
-| scim_rs::v2::error::reasons::validation::SensitiveRule | enum | core | Sensitive output rule represented in an operation failure. |
-| scim_rs::v2::error::scim_error | module | core | Semantic SCIM errors and their protocol projection. |
-| scim_rs::v2::error::scim_error::ScimError | enum | core | A semantic failure produced by SCIM protocol helpers. |
-| scim_rs::v2::error::scim_type | module | core | Standard SCIM error type identifiers. |
-| scim_rs::v2::error::scim_type::ScimType | enum | core | Standard SCIM `scimType` values. |
-| scim_rs::v2::error::status | module | core | HTTP status code wrapper for SCIM errors. |
-| scim_rs::v2::error::status::ScimStatus | struct | core | HTTP status associated with a SCIM response. |
+| scimera::v2::error | module | core | SCIM error types and ErrorResponse serialization. |
+| scimera::v2::error::error_response | module | core | Standard SCIM ErrorResponse body. |
+| scimera::v2::error::error_response::ErrorResponse | struct | core | Serializable SCIM error response. |
+| scimera::v2::error::reasons | module | core | Structured reasons carried by [`crate::v2::ScimError`]. |
+| scimera::v2::error::reasons::boundaries::ETagError | enum | core | An ETag boundary failed. |
+| scimera::v2::error::reasons::boundaries::HttpError | enum | http | An HTTP request or response boundary failed. |
+| scimera::v2::error::reasons::boundaries::HttpField | enum | http | A stable field involved in SCIM HTTP processing. |
+| scimera::v2::error::reasons::boundaries::HttpHeader | enum | http | A known HTTP header involved in SCIM boundary processing. |
+| scimera::v2::error::reasons::boundaries::HttpOrigin | enum | http | The owner of a value at an HTTP boundary. |
+| scimera::v2::error::reasons::boundaries::HttpPhase | enum | http | The processing phase in which an HTTP boundary failed. |
+| scimera::v2::error::reasons::boundaries::JsonBoundary | enum | core | The owner of a JSON boundary value. |
+| scimera::v2::error::reasons::boundaries::JsonError | enum | core | A JSON boundary failed while decoding input or encoding output. |
+| scimera::v2::error::reasons::boundaries::JsonOperation | enum | core | The operation performed at a JSON boundary. |
+| scimera::v2::error::reasons::boundaries::SecurityEventError | enum | core | A security-event request or output failed. |
+| scimera::v2::error::reasons::boundaries::SecurityEventPayloadKind | enum | core | A stable category for a known security-event payload DTO. |
+| scimera::v2::error::reasons::internal::InternalError | enum | core | A server-owned operation failed and must not expose diagnostics on the wire. |
+| scimera::v2::error::reasons::operations::BulkError | enum | core | A Bulk request, planner, or response operation failed. |
+| scimera::v2::error::reasons::operations::BulkOperationMethod | enum | core | Identifies the Bulk method carried by an [`OperationContext`]. |
+| scimera::v2::error::reasons::operations::OperationContext | struct | core | Identifies an operation within a multi-operation request. |
+| scimera::v2::error::reasons::operations::OperationKind | enum | core | Identifies the operation kind or method without retaining untrusted input. |
+| scimera::v2::error::reasons::operations::OperationPhase | enum | core | Identifies the processing phase in which an operation failed. |
+| scimera::v2::error::reasons::operations::PatchError | enum | core | A PATCH request or apply operation failed. |
+| scimera::v2::error::reasons::operations::PatchOperationKind | enum | core | Identifies the PATCH operation carried by an [`OperationContext`]. |
+| scimera::v2::error::reasons::parser_request::FilterError | enum | core | A SCIM filter cannot be parsed or evaluated as a request. |
+| scimera::v2::error::reasons::parser_request::JsonValueKind | enum | core | A stable JSON value category used in semantic errors. |
+| scimera::v2::error::reasons::parser_request::PathBoundary | enum | core | The request boundary that owns an attribute path. |
+| scimera::v2::error::reasons::parser_request::PathError | enum | core | A standalone SCIM attribute or PATCH path is invalid. |
+| scimera::v2::error::reasons::parser_request::ProjectionError | enum | core | A projection selector is invalid or exceeds a configured bound. |
+| scimera::v2::error::reasons::parser_request::ProjectionSelector | enum | core | Projection request field that owns a path. |
+| scimera::v2::error::reasons::parser_request::SearchError | enum | core | A search, pagination, cursor, or sorting request is invalid. |
+| scimera::v2::error::reasons::protocol::ProtocolError | enum | core | A protocol-level error value is invalid or internally contradictory. |
+| scimera::v2::error::reasons::service::ServiceError | enum | core | A service-layer lookup or uniqueness outcome failed. |
+| scimera::v2::error::reasons::service::UniquenessScope | enum | core | Scope at which a service adapter enforces uniqueness. |
+| scimera::v2::error::reasons::validation::AttributeError | enum | core | A schema-owned attribute value is invalid. |
+| scimera::v2::error::reasons::validation::ExtensionError | enum | core | A SCIM extension declaration or container is invalid. |
+| scimera::v2::error::reasons::validation::MutabilityError | enum | core | An attribute mutability rule rejected an operation. |
+| scimera::v2::error::reasons::validation::MutabilityRule | enum | core | Attribute mutability rule represented in an operation failure. |
+| scimera::v2::error::reasons::validation::ResourceError | enum | core | A SCIM resource failed request or server-state validation. |
+| scimera::v2::error::reasons::validation::SchemaError | enum | core | A SCIM schema or request value failed validation. |
+| scimera::v2::error::reasons::validation::SchemaSetError | enum | core | A resource's `schemas` set is invalid. |
+| scimera::v2::error::reasons::validation::SensitiveError | enum | core | A sensitive-attribute output policy rejected an operation. |
+| scimera::v2::error::reasons::validation::SensitiveRule | enum | core | Sensitive output rule represented in an operation failure. |
+| scimera::v2::error::scim_error | module | core | Semantic SCIM errors and their protocol projection. |
+| scimera::v2::error::scim_error::ScimError | enum | core | A semantic failure produced by SCIM protocol helpers. |
+| scimera::v2::error::scim_type | module | core | Standard SCIM error type identifiers. |
+| scimera::v2::error::scim_type::ScimType | enum | core | Standard SCIM `scimType` values. |
+| scimera::v2::error::status | module | core | HTTP status code wrapper for SCIM errors. |
+| scimera::v2::error::status::ScimStatus | struct | core | HTTP status associated with a SCIM response. |
 
 ## Public definitions and types
 
 <details>
-<summary><code>scim_rs::v2::error</code> — module</summary>
+<summary><code>scimera::v2::error</code> — module</summary>
 
 - Summary: SCIM error types and ErrorResponse serialization.
 - Source: `src/v2/error/mod.rs:1`
@@ -81,7 +81,7 @@ pub mod error
 </details>
 
 <details>
-<summary><code>scim_rs::v2::error::error_response</code> — module</summary>
+<summary><code>scimera::v2::error::error_response</code> — module</summary>
 
 - Summary: Standard SCIM ErrorResponse body.
 - Source: `src/v2/error/error_response.rs:1`
@@ -94,7 +94,7 @@ pub mod error_response
 </details>
 
 <details>
-<summary><code>scim_rs::v2::error::error_response::ErrorResponse</code> — struct</summary>
+<summary><code>scimera::v2::error::error_response::ErrorResponse</code> — struct</summary>
 
 - Summary: Serializable SCIM error response.
 - Source: `src/v2/error/error_response.rs:9`
@@ -109,7 +109,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scim_rs::v2::error::reasons</code> — module</summary>
+<summary><code>scimera::v2::error::reasons</code> — module</summary>
 
 - Summary: Structured reasons carried by [`crate::v2::ScimError`].
 - Source: `src/v2/error/reasons/mod.rs:1`
@@ -122,7 +122,7 @@ pub mod reasons
 </details>
 
 <details>
-<summary><code>scim_rs::v2::error::reasons::boundaries::ETagError</code> — enum</summary>
+<summary><code>scimera::v2::error::reasons::boundaries::ETagError</code> — enum</summary>
 
 - Summary: An ETag boundary failed.
 - Source: `src/v2/error/reasons/boundaries.rs:257`
@@ -137,7 +137,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `
 </details>
 
 <details>
-<summary><code>scim_rs::v2::error::reasons::boundaries::HttpError</code> — enum</summary>
+<summary><code>scimera::v2::error::reasons::boundaries::HttpError</code> — enum</summary>
 
 - Summary: An HTTP request or response boundary failed.
 - Source: `src/v2/error/reasons/boundaries.rs:153`
@@ -152,7 +152,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `
 </details>
 
 <details>
-<summary><code>scim_rs::v2::error::reasons::boundaries::HttpField</code> — enum</summary>
+<summary><code>scimera::v2::error::reasons::boundaries::HttpField</code> — enum</summary>
 
 - Summary: A stable field involved in SCIM HTTP processing.
 - Source: `src/v2/error/reasons/boundaries.rs:100`
@@ -167,7 +167,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scim_rs::v2::error::reasons::boundaries::HttpHeader</code> — enum</summary>
+<summary><code>scimera::v2::error::reasons::boundaries::HttpHeader</code> — enum</summary>
 
 - Summary: A known HTTP header involved in SCIM boundary processing.
 - Source: `src/v2/error/reasons/boundaries.rs:79`
@@ -182,7 +182,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scim_rs::v2::error::reasons::boundaries::HttpOrigin</code> — enum</summary>
+<summary><code>scimera::v2::error::reasons::boundaries::HttpOrigin</code> — enum</summary>
 
 - Summary: The owner of a value at an HTTP boundary.
 - Source: `src/v2/error/reasons/boundaries.rs:142`
@@ -197,7 +197,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scim_rs::v2::error::reasons::boundaries::HttpPhase</code> — enum</summary>
+<summary><code>scimera::v2::error::reasons::boundaries::HttpPhase</code> — enum</summary>
 
 - Summary: The processing phase in which an HTTP boundary failed.
 - Source: `src/v2/error/reasons/boundaries.rs:127`
@@ -212,7 +212,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scim_rs::v2::error::reasons::boundaries::JsonBoundary</code> — enum</summary>
+<summary><code>scimera::v2::error::reasons::boundaries::JsonBoundary</code> — enum</summary>
 
 - Summary: The owner of a JSON boundary value.
 - Source: `src/v2/error/reasons/boundaries.rs:16`
@@ -227,7 +227,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scim_rs::v2::error::reasons::boundaries::JsonError</code> — enum</summary>
+<summary><code>scimera::v2::error::reasons::boundaries::JsonError</code> — enum</summary>
 
 - Summary: A JSON boundary failed while decoding input or encoding output.
 - Source: `src/v2/error/reasons/boundaries.rs:26`
@@ -242,7 +242,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `
 </details>
 
 <details>
-<summary><code>scim_rs::v2::error::reasons::boundaries::JsonOperation</code> — enum</summary>
+<summary><code>scimera::v2::error::reasons::boundaries::JsonOperation</code> — enum</summary>
 
 - Summary: The operation performed at a JSON boundary.
 - Source: `src/v2/error/reasons/boundaries.rs:6`
@@ -257,7 +257,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scim_rs::v2::error::reasons::boundaries::SecurityEventError</code> — enum</summary>
+<summary><code>scimera::v2::error::reasons::boundaries::SecurityEventError</code> — enum</summary>
 
 - Summary: A security-event request or output failed.
 - Source: `src/v2/error/reasons/boundaries.rs:299`
@@ -272,7 +272,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `
 </details>
 
 <details>
-<summary><code>scim_rs::v2::error::reasons::boundaries::SecurityEventPayloadKind</code> — enum</summary>
+<summary><code>scimera::v2::error::reasons::boundaries::SecurityEventPayloadKind</code> — enum</summary>
 
 - Summary: A stable category for a known security-event payload DTO.
 - Source: `src/v2/error/reasons/boundaries.rs:287`
@@ -287,7 +287,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scim_rs::v2::error::reasons::internal::InternalError</code> — enum</summary>
+<summary><code>scimera::v2::error::reasons::internal::InternalError</code> — enum</summary>
 
 - Summary: A server-owned operation failed and must not expose diagnostics on the wire.
 - Source: `src/v2/error/reasons/internal.rs:6`
@@ -302,7 +302,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `
 </details>
 
 <details>
-<summary><code>scim_rs::v2::error::reasons::operations::BulkError</code> — enum</summary>
+<summary><code>scimera::v2::error::reasons::operations::BulkError</code> — enum</summary>
 
 - Summary: A Bulk request, planner, or response operation failed.
 - Source: `src/v2/error/reasons/operations.rs:288`
@@ -317,7 +317,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `
 </details>
 
 <details>
-<summary><code>scim_rs::v2::error::reasons::operations::BulkOperationMethod</code> — enum</summary>
+<summary><code>scimera::v2::error::reasons::operations::BulkOperationMethod</code> — enum</summary>
 
 - Summary: Identifies the Bulk method carried by an [`OperationContext`].
 - Source: `src/v2/error/reasons/operations.rs:20`
@@ -332,7 +332,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scim_rs::v2::error::reasons::operations::OperationContext</code> — struct</summary>
+<summary><code>scimera::v2::error::reasons::operations::OperationContext</code> — struct</summary>
 
 - Summary: Identifies an operation within a multi-operation request.
 - Source: `src/v2/error/reasons/operations.rs:103`
@@ -347,7 +347,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scim_rs::v2::error::reasons::operations::OperationKind</code> — enum</summary>
+<summary><code>scimera::v2::error::reasons::operations::OperationKind</code> — enum</summary>
 
 - Summary: Identifies the operation kind or method without retaining untrusted input.
 - Source: `src/v2/error/reasons/operations.rs:34`
@@ -362,7 +362,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scim_rs::v2::error::reasons::operations::OperationPhase</code> — enum</summary>
+<summary><code>scimera::v2::error::reasons::operations::OperationPhase</code> — enum</summary>
 
 - Summary: Identifies the processing phase in which an operation failed.
 - Source: `src/v2/error/reasons/operations.rs:79`
@@ -377,7 +377,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scim_rs::v2::error::reasons::operations::PatchError</code> — enum</summary>
+<summary><code>scimera::v2::error::reasons::operations::PatchError</code> — enum</summary>
 
 - Summary: A PATCH request or apply operation failed.
 - Source: `src/v2/error/reasons/operations.rs:150`
@@ -392,7 +392,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `
 </details>
 
 <details>
-<summary><code>scim_rs::v2::error::reasons::operations::PatchOperationKind</code> — enum</summary>
+<summary><code>scimera::v2::error::reasons::operations::PatchOperationKind</code> — enum</summary>
 
 - Summary: Identifies the PATCH operation carried by an [`OperationContext`].
 - Source: `src/v2/error/reasons/operations.rs:8`
@@ -407,7 +407,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scim_rs::v2::error::reasons::parser_request::FilterError</code> — enum</summary>
+<summary><code>scimera::v2::error::reasons::parser_request::FilterError</code> — enum</summary>
 
 - Summary: A SCIM filter cannot be parsed or evaluated as a request.
 - Source: `src/v2/error/reasons/parser_request.rs:76`
@@ -422,7 +422,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `
 </details>
 
 <details>
-<summary><code>scim_rs::v2::error::reasons::parser_request::JsonValueKind</code> — enum</summary>
+<summary><code>scimera::v2::error::reasons::parser_request::JsonValueKind</code> — enum</summary>
 
 - Summary: A stable JSON value category used in semantic errors.
 - Source: `src/v2/error/reasons/parser_request.rs:22`
@@ -437,7 +437,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scim_rs::v2::error::reasons::parser_request::PathBoundary</code> — enum</summary>
+<summary><code>scimera::v2::error::reasons::parser_request::PathBoundary</code> — enum</summary>
 
 - Summary: The request boundary that owns an attribute path.
 - Source: `src/v2/error/reasons/parser_request.rs:6`
@@ -452,7 +452,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scim_rs::v2::error::reasons::parser_request::PathError</code> — enum</summary>
+<summary><code>scimera::v2::error::reasons::parser_request::PathError</code> — enum</summary>
 
 - Summary: A standalone SCIM attribute or PATCH path is invalid.
 - Source: `src/v2/error/reasons/parser_request.rs:203`
@@ -467,7 +467,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scim_rs::v2::error::reasons::parser_request::ProjectionError</code> — enum</summary>
+<summary><code>scimera::v2::error::reasons::parser_request::ProjectionError</code> — enum</summary>
 
 - Summary: A projection selector is invalid or exceeds a configured bound.
 - Source: `src/v2/error/reasons/parser_request.rs:250`
@@ -482,7 +482,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `
 </details>
 
 <details>
-<summary><code>scim_rs::v2::error::reasons::parser_request::ProjectionSelector</code> — enum</summary>
+<summary><code>scimera::v2::error::reasons::parser_request::ProjectionSelector</code> — enum</summary>
 
 - Summary: Projection request field that owns a path.
 - Source: `src/v2/error/reasons/parser_request.rs:55`
@@ -497,7 +497,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scim_rs::v2::error::reasons::parser_request::SearchError</code> — enum</summary>
+<summary><code>scimera::v2::error::reasons::parser_request::SearchError</code> — enum</summary>
 
 - Summary: A search, pagination, cursor, or sorting request is invalid.
 - Source: `src/v2/error/reasons/parser_request.rs:315`
@@ -512,7 +512,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `
 </details>
 
 <details>
-<summary><code>scim_rs::v2::error::reasons::protocol::ProtocolError</code> — enum</summary>
+<summary><code>scimera::v2::error::reasons::protocol::ProtocolError</code> — enum</summary>
 
 - Summary: A protocol-level error value is invalid or internally contradictory.
 - Source: `src/v2/error/reasons/protocol.rs:8`
@@ -527,7 +527,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `
 </details>
 
 <details>
-<summary><code>scim_rs::v2::error::reasons::service::ServiceError</code> — enum</summary>
+<summary><code>scimera::v2::error::reasons::service::ServiceError</code> — enum</summary>
 
 - Summary: A service-layer lookup or uniqueness outcome failed.
 - Source: `src/v2/error/reasons/service.rs:16`
@@ -542,7 +542,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `
 </details>
 
 <details>
-<summary><code>scim_rs::v2::error::reasons::service::UniquenessScope</code> — enum</summary>
+<summary><code>scimera::v2::error::reasons::service::UniquenessScope</code> — enum</summary>
 
 - Summary: Scope at which a service adapter enforces uniqueness.
 - Source: `src/v2/error/reasons/service.rs:6`
@@ -557,7 +557,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scim_rs::v2::error::reasons::validation::AttributeError</code> — enum</summary>
+<summary><code>scimera::v2::error::reasons::validation::AttributeError</code> — enum</summary>
 
 - Summary: A schema-owned attribute value is invalid.
 - Source: `src/v2/error/reasons/validation.rs:210`
@@ -572,7 +572,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `
 </details>
 
 <details>
-<summary><code>scim_rs::v2::error::reasons::validation::ExtensionError</code> — enum</summary>
+<summary><code>scimera::v2::error::reasons::validation::ExtensionError</code> — enum</summary>
 
 - Summary: A SCIM extension declaration or container is invalid.
 - Source: `src/v2/error/reasons/validation.rs:139`
@@ -587,7 +587,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `
 </details>
 
 <details>
-<summary><code>scim_rs::v2::error::reasons::validation::MutabilityError</code> — enum</summary>
+<summary><code>scimera::v2::error::reasons::validation::MutabilityError</code> — enum</summary>
 
 - Summary: An attribute mutability rule rejected an operation.
 - Source: `src/v2/error/reasons/validation.rs:312`
@@ -602,7 +602,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `
 </details>
 
 <details>
-<summary><code>scim_rs::v2::error::reasons::validation::MutabilityRule</code> — enum</summary>
+<summary><code>scimera::v2::error::reasons::validation::MutabilityRule</code> — enum</summary>
 
 - Summary: Attribute mutability rule represented in an operation failure.
 - Source: `src/v2/error/reasons/validation.rs:302`
@@ -617,7 +617,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scim_rs::v2::error::reasons::validation::ResourceError</code> — enum</summary>
+<summary><code>scimera::v2::error::reasons::validation::ResourceError</code> — enum</summary>
 
 - Summary: A SCIM resource failed request or server-state validation.
 - Source: `src/v2/error/reasons/validation.rs:372`
@@ -632,7 +632,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `
 </details>
 
 <details>
-<summary><code>scim_rs::v2::error::reasons::validation::SchemaError</code> — enum</summary>
+<summary><code>scimera::v2::error::reasons::validation::SchemaError</code> — enum</summary>
 
 - Summary: A SCIM schema or request value failed validation.
 - Source: `src/v2/error/reasons/validation.rs:10`
@@ -647,7 +647,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `
 </details>
 
 <details>
-<summary><code>scim_rs::v2::error::reasons::validation::SchemaSetError</code> — enum</summary>
+<summary><code>scimera::v2::error::reasons::validation::SchemaSetError</code> — enum</summary>
 
 - Summary: A resource's `schemas` set is invalid.
 - Source: `src/v2/error/reasons/validation.rs:81`
@@ -662,7 +662,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `
 </details>
 
 <details>
-<summary><code>scim_rs::v2::error::reasons::validation::SensitiveError</code> — enum</summary>
+<summary><code>scimera::v2::error::reasons::validation::SensitiveError</code> — enum</summary>
 
 - Summary: A sensitive-attribute output policy rejected an operation.
 - Source: `src/v2/error/reasons/validation.rs:350`
@@ -677,7 +677,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `
 </details>
 
 <details>
-<summary><code>scim_rs::v2::error::reasons::validation::SensitiveRule</code> — enum</summary>
+<summary><code>scimera::v2::error::reasons::validation::SensitiveRule</code> — enum</summary>
 
 - Summary: Sensitive output rule represented in an operation failure.
 - Source: `src/v2/error/reasons/validation.rs:340`
@@ -692,7 +692,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scim_rs::v2::error::scim_error</code> — module</summary>
+<summary><code>scimera::v2::error::scim_error</code> — module</summary>
 
 - Summary: Semantic SCIM errors and their protocol projection.
 - Source: `src/v2/error/scim_error.rs:1`
@@ -705,7 +705,7 @@ pub mod scim_error
 </details>
 
 <details>
-<summary><code>scim_rs::v2::error::scim_error::ScimError</code> — enum</summary>
+<summary><code>scimera::v2::error::scim_error::ScimError</code> — enum</summary>
 
 - Summary: A semantic failure produced by SCIM protocol helpers.
 - Source: `src/v2/error/scim_error.rs:22`
@@ -720,7 +720,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `
 </details>
 
 <details>
-<summary><code>scim_rs::v2::error::scim_type</code> — module</summary>
+<summary><code>scimera::v2::error::scim_type</code> — module</summary>
 
 - Summary: Standard SCIM error type identifiers.
 - Source: `src/v2/error/scim_type.rs:1`
@@ -733,7 +733,7 @@ pub mod scim_type
 </details>
 
 <details>
-<summary><code>scim_rs::v2::error::scim_type::ScimType</code> — enum</summary>
+<summary><code>scimera::v2::error::scim_type::ScimType</code> — enum</summary>
 
 - Summary: Standard SCIM `scimType` values.
 - Source: `src/v2/error/scim_type.rs:9`
@@ -748,7 +748,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scim_rs::v2::error::status</code> — module</summary>
+<summary><code>scimera::v2::error::status</code> — module</summary>
 
 - Summary: HTTP status code wrapper for SCIM errors.
 - Source: `src/v2/error/status.rs:1`
@@ -761,7 +761,7 @@ pub mod status
 </details>
 
 <details>
-<summary><code>scim_rs::v2::error::status::ScimStatus</code> — struct</summary>
+<summary><code>scimera::v2::error::status::ScimStatus</code> — struct</summary>
 
 - Summary: HTTP status associated with a SCIM response.
 - Source: `src/v2/error/status.rs:7`
@@ -779,388 +779,388 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 
 | Owner | Kind | Name | Type or payload | Role |
 |---|---|---|---|---|
-| scim_rs::v2::error::error_response::ErrorResponse | field | schemas | Vec<String> | SCIM Error schema URN. |
-| scim_rs::v2::error::error_response::ErrorResponse | field | status | String | HTTP status serialized as a string per RFC 7644. |
-| scim_rs::v2::error::error_response::ErrorResponse | field | scim_type | Option<String> | Optional SCIM error type. |
-| scim_rs::v2::error::error_response::ErrorResponse | field | detail | Option<String> | Optional human-readable error detail. |
-| scim_rs::v2::error::reasons::boundaries::ETagError | variant | Syntax | — | An inbound ETag does not use the required quoted syntax. |
-| scim_rs::v2::error::reasons::boundaries::ETagError | variant | InvalidOpaque | — | An inbound ETag contains a character forbidden in an opaque tag. |
-| scim_rs::v2::error::reasons::boundaries::ETagError | variant | StrengthConstraint | — | An inbound ETag uses an invalid validator-strength marker. |
-| scim_rs::v2::error::reasons::boundaries::ETagError | variant | Hash | { source: serde_json::Error } | Server-side ETag hashing failed while serializing the source value. |
-| scim_rs::v2::error::reasons::boundaries::ETagError | variant | HeaderEmission | { source: http::header::InvalidHeaderValue } | A server-generated ETag cannot be emitted as an HTTP header value. |
-| scim_rs::v2::error::reasons::boundaries::HttpError | variant | UnsupportedMediaType | — | Request media type is unsupported. |
-| scim_rs::v2::error::reasons::boundaries::HttpError | variant | NotAcceptable | — | No supported response representation is acceptable. |
-| scim_rs::v2::error::reasons::boundaries::HttpError | variant | HeaderToStr | { header: HttpHeader, phase: HttpPhase, origin: HttpOrigin, source: http::header::ToStrError } | A typed header value cannot be interpreted as visible text. |
-| scim_rs::v2::error::reasons::boundaries::HttpError | variant | HeaderValue | { header: HttpHeader, phase: HttpPhase, origin: HttpOrigin, source: http::header::InvalidHeaderValue } | A string cannot be represented as an HTTP header value. |
-| scim_rs::v2::error::reasons::boundaries::HttpError | variant | StatusCode | { field: HttpField, phase: HttpPhase, origin: HttpOrigin, source: http::status::InvalidStatusCode } | A numeric HTTP status cannot be represented by the HTTP crate. |
-| scim_rs::v2::error::reasons::boundaries::HttpError | variant | Integer | { field: HttpField, phase: HttpPhase, origin: HttpOrigin, source: std::num::ParseIntError } | An integer-valued HTTP field cannot be parsed. |
-| scim_rs::v2::error::reasons::boundaries::HttpError | variant | Float | { field: HttpField, phase: HttpPhase, origin: HttpOrigin, source: std::num::ParseFloatError } | A floating-point HTTP field cannot be parsed. |
-| scim_rs::v2::error::reasons::boundaries::HttpError | variant | InvalidField | { field: HttpField, phase: HttpPhase, origin: HttpOrigin } | A source-free HTTP field validation failed. |
-| scim_rs::v2::error::reasons::boundaries::HttpField | variant | Path | — | Request path. |
-| scim_rs::v2::error::reasons::boundaries::HttpField | variant | Query | — | Request query. |
-| scim_rs::v2::error::reasons::boundaries::HttpField | variant | ContentTypeParameter | — | A `Content-Type` parameter. |
-| scim_rs::v2::error::reasons::boundaries::HttpField | variant | AcceptQuality | — | An `Accept` quality value. |
-| scim_rs::v2::error::reasons::boundaries::HttpField | variant | PreferWait | — | A `Prefer` wait value. |
-| scim_rs::v2::error::reasons::boundaries::HttpField | variant | ConditionalHeader | (HttpHeader) | A conditional request header value. |
-| scim_rs::v2::error::reasons::boundaries::HttpField | variant | AsyncStatus | — | Asynchronous response status. |
-| scim_rs::v2::error::reasons::boundaries::HttpField | variant | TransactionId | — | Asynchronous transaction identifier. |
-| scim_rs::v2::error::reasons::boundaries::HttpField | variant | Location | — | Asynchronous response location. |
-| scim_rs::v2::error::reasons::boundaries::HttpField | variant | ResponseStatus | — | Server-generated response status. |
-| scim_rs::v2::error::reasons::boundaries::HttpHeader | variant | ContentType | — | `Content-Type`. |
-| scim_rs::v2::error::reasons::boundaries::HttpHeader | variant | Accept | — | `Accept`. |
-| scim_rs::v2::error::reasons::boundaries::HttpHeader | variant | Prefer | — | `Prefer`. |
-| scim_rs::v2::error::reasons::boundaries::HttpHeader | variant | SetTxn | — | `Set-Txn`. |
-| scim_rs::v2::error::reasons::boundaries::HttpHeader | variant | Location | — | `Location`. |
-| scim_rs::v2::error::reasons::boundaries::HttpHeader | variant | IfMatch | — | `If-Match`. |
-| scim_rs::v2::error::reasons::boundaries::HttpHeader | variant | IfNoneMatch | — | `If-None-Match`. |
-| scim_rs::v2::error::reasons::boundaries::HttpOrigin | variant | Request | — | Untrusted request input. |
-| scim_rs::v2::error::reasons::boundaries::HttpOrigin | variant | Output | — | Server-owned output. |
-| scim_rs::v2::error::reasons::boundaries::HttpPhase | variant | Parse | — | Parse an inbound representation. |
-| scim_rs::v2::error::reasons::boundaries::HttpPhase | variant | Validate | — | Validate a parsed representation or metadata value. |
-| scim_rs::v2::error::reasons::boundaries::HttpPhase | variant | Build | — | Build server-owned response metadata. |
-| scim_rs::v2::error::reasons::boundaries::HttpPhase | variant | Emit | — | Emit a server-owned value as an HTTP header. |
-| scim_rs::v2::error::reasons::boundaries::JsonBoundary | variant | Request | — | Untrusted request input owned by the caller. |
-| scim_rs::v2::error::reasons::boundaries::JsonBoundary | variant | Output | — | Server-owned output produced by the library. |
-| scim_rs::v2::error::reasons::boundaries::JsonError | variant | Decode | { target: String, source: serde_json::Error } | An inbound JSON document cannot be decoded into the requested target. |
-| scim_rs::v2::error::reasons::boundaries::JsonError | variant | Encode | { target: String, source: serde_json::Error } | A server-owned value cannot be encoded as JSON. |
-| scim_rs::v2::error::reasons::boundaries::JsonOperation | variant | Decode | — | Decode JSON into a typed value. |
-| scim_rs::v2::error::reasons::boundaries::JsonOperation | variant | Encode | — | Encode a typed value as JSON. |
-| scim_rs::v2::error::reasons::boundaries::SecurityEventError | variant | InvalidValue | { field: String } | A semantic event field is invalid. |
-| scim_rs::v2::error::reasons::boundaries::SecurityEventError | variant | PayloadDecode | { kind: SecurityEventPayloadKind, source: serde_json::Error } | A known event payload cannot be decoded into its concrete DTO. |
-| scim_rs::v2::error::reasons::boundaries::SecurityEventError | variant | Output | { source: serde_json::Error } | Event output serialization failed. |
-| scim_rs::v2::error::reasons::boundaries::SecurityEventPayloadKind | variant | Empty | — | An RFC 9967 event whose payload must be empty. |
-| scim_rs::v2::error::reasons::boundaries::SecurityEventPayloadKind | variant | Provisioning | — | An RFC 9967 provisioning-event payload. |
-| scim_rs::v2::error::reasons::boundaries::SecurityEventPayloadKind | variant | AsyncResponse | — | An RFC 9967 asynchronous Bulk response payload. |
-| scim_rs::v2::error::reasons::internal::InternalError | variant | Serialization | { source: serde_json::Error } | Server-owned serialization failed. |
-| scim_rs::v2::error::reasons::internal::InternalError | variant | Resource | { diagnostic: String } | Server-owned resource state is malformed. |
-| scim_rs::v2::error::reasons::internal::InternalError | variant | Output | { diagnostic: String } | Server output construction failed. |
-| scim_rs::v2::error::reasons::internal::InternalError | variant | Registry | { diagnostic: String } | Server registry state is inconsistent. |
-| scim_rs::v2::error::reasons::internal::InternalError | variant | Invariant | { diagnostic: String } | An internal invariant was violated. |
-| scim_rs::v2::error::reasons::operations::BulkError | variant | Syntax | { source: Box<crate::v2::ScimError> } | The Bulk request document is syntactically invalid. |
-| scim_rs::v2::error::reasons::operations::BulkError | variant | OperationValidation | { context: OperationContext, source: Box<crate::v2::ScimError> } | A Bulk operation is invalid. |
-| scim_rs::v2::error::reasons::operations::BulkError | variant | PathRule | { context: OperationContext, source: Box<crate::v2::ScimError> } | A Bulk operation path violates its method-specific rule. |
-| scim_rs::v2::error::reasons::operations::BulkError | variant | DataRule | { context: OperationContext, source: Box<crate::v2::ScimError> } | A Bulk operation data field violates its method-specific rule. |
-| scim_rs::v2::error::reasons::operations::BulkError | variant | VersionRule | { context: OperationContext, source: Box<crate::v2::ScimError> } | A Bulk operation version field violates its method-specific rule. |
-| scim_rs::v2::error::reasons::operations::BulkError | variant | BulkIdRule | { context: OperationContext, source: Box<crate::v2::ScimError> } | A Bulk operation bulkId field violates its method-specific rule. |
-| scim_rs::v2::error::reasons::operations::BulkError | variant | DuplicateBulkId | { first_index: usize, context: OperationContext } | A Bulk ID duplicates an earlier operation's ID. |
-| scim_rs::v2::error::reasons::operations::BulkError | variant | UnknownBulkId | { context: OperationContext } | A Bulk operation references an unknown Bulk ID. |
-| scim_rs::v2::error::reasons::operations::BulkError | variant | DependencyCycle | { indices: Vec<usize> } | Bulk dependencies contain a cycle. |
-| scim_rs::v2::error::reasons::operations::BulkError | variant | OperationLimit | { actual: usize, maximum: usize } | The operation count exceeds the configured bound. |
-| scim_rs::v2::error::reasons::operations::BulkError | variant | PayloadLimit | { actual: usize, maximum: usize } | The payload size exceeds the configured bound. |
-| scim_rs::v2::error::reasons::operations::BulkError | variant | ResponseValidation | { context: OperationContext, source: Box<crate::v2::ScimError> } | Adapter-produced response validation failed. |
-| scim_rs::v2::error::reasons::operations::BulkError | variant | Invariant | { source: Box<crate::v2::ScimError> } | Bulk planning or execution reached an impossible state. |
-| scim_rs::v2::error::reasons::operations::BulkOperationMethod | variant | Post | — | Creates a resource. |
-| scim_rs::v2::error::reasons::operations::BulkOperationMethod | variant | Put | — | Replaces a resource. |
-| scim_rs::v2::error::reasons::operations::BulkOperationMethod | variant | Patch | — | Applies a PATCH request to a resource. |
-| scim_rs::v2::error::reasons::operations::BulkOperationMethod | variant | Delete | — | Deletes a resource. |
-| scim_rs::v2::error::reasons::operations::OperationContext | field | index | usize | Zero-based operation index. |
-| scim_rs::v2::error::reasons::operations::OperationContext | field | operation | OperationKind | Structured operation kind or method. |
-| scim_rs::v2::error::reasons::operations::OperationContext | field | path | Option<String> | Optional normalized path approved for diagnostics. |
-| scim_rs::v2::error::reasons::operations::OperationContext | field | phase | OperationPhase | Processing phase in which the operation failed. |
-| scim_rs::v2::error::reasons::operations::OperationKind | variant | Patch | (PatchOperationKind) | A PATCH operation. |
-| scim_rs::v2::error::reasons::operations::OperationKind | variant | Bulk | (BulkOperationMethod) | A Bulk request method. |
-| scim_rs::v2::error::reasons::operations::OperationKind | variant | Unknown | — | The kind or method was absent or could not be recognized. |
-| scim_rs::v2::error::reasons::operations::OperationPhase | variant | RequestValidation | — | The operation's request shape or fields are being validated. |
-| scim_rs::v2::error::reasons::operations::OperationPhase | variant | PathResolution | — | The operation path is being parsed or resolved. |
-| scim_rs::v2::error::reasons::operations::OperationPhase | variant | FilterEvaluation | — | A value-path filter is being parsed or evaluated. |
-| scim_rs::v2::error::reasons::operations::OperationPhase | variant | Apply | — | The operation is being applied to a working resource. |
-| scim_rs::v2::error::reasons::operations::OperationPhase | variant | ResultValidation | — | The complete operation result is being validated. |
-| scim_rs::v2::error::reasons::operations::OperationPhase | variant | TypedEncode | — | A typed target is being encoded for operation processing. |
-| scim_rs::v2::error::reasons::operations::OperationPhase | variant | TypedDecode | — | An operation result is being decoded into a typed target. |
-| scim_rs::v2::error::reasons::operations::OperationPhase | variant | Planning | — | Bulk dependencies or execution order are being planned. |
-| scim_rs::v2::error::reasons::operations::OperationPhase | variant | ResponseValidation | — | Adapter-produced Bulk output is being validated. |
-| scim_rs::v2::error::reasons::operations::PatchError | variant | RequestShape | { source: Box<crate::v2::ScimError> } | The PATCH request document has an invalid protocol shape. |
-| scim_rs::v2::error::reasons::operations::PatchError | variant | OperationValidation | { context: OperationContext, source: Box<crate::v2::ScimError> } | A concrete PATCH operation has an invalid request shape or field. |
-| scim_rs::v2::error::reasons::operations::PatchError | variant | Path | { context: OperationContext, source: Box<crate::v2::ScimError> } | An operation path is invalid. |
-| scim_rs::v2::error::reasons::operations::PatchError | variant | Filter | { context: OperationContext, source: Box<crate::v2::ScimError> } | An operation value-path filter is invalid. |
-| scim_rs::v2::error::reasons::operations::PatchError | variant | Mutability | { context: OperationContext, source: Box<crate::v2::ScimError> } | An operation violates an attribute mutability rule. |
-| scim_rs::v2::error::reasons::operations::PatchError | variant | NoTarget | { context: OperationContext } | No resource value matches the PATCH target. |
-| scim_rs::v2::error::reasons::operations::PatchError | variant | LimitExceeded | { actual: usize, maximum: usize } | The request exceeds the configured operation bound. |
-| scim_rs::v2::error::reasons::operations::PatchError | variant | Apply | { context: OperationContext, source: Box<crate::v2::ScimError> } | Applying a request operation failed. |
-| scim_rs::v2::error::reasons::operations::PatchError | variant | ResultValidation | { source: Box<crate::v2::ScimError> } | The resource produced by the complete PATCH request is invalid. |
-| scim_rs::v2::error::reasons::operations::PatchError | variant | TypedEncode | { source: Box<crate::v2::ScimError> } | Encoding a typed target for PATCH processing failed. |
-| scim_rs::v2::error::reasons::operations::PatchError | variant | TypedDecode | { source: Box<crate::v2::ScimError> } | Decoding a PATCH result into a typed target failed. |
-| scim_rs::v2::error::reasons::operations::PatchError | variant | ExistingTarget | { context: OperationContext, source: Box<crate::v2::ScimError> } | The existing PATCH target is malformed server-owned state. |
-| scim_rs::v2::error::reasons::operations::PatchError | variant | Invariant | { context: OperationContext, source: Box<crate::v2::ScimError> } | PATCH processing reached an impossible state. |
-| scim_rs::v2::error::reasons::operations::PatchOperationKind | variant | Add | — | Adds a value to the target resource. |
-| scim_rs::v2::error::reasons::operations::PatchOperationKind | variant | Replace | — | Replaces a value in the target resource. |
-| scim_rs::v2::error::reasons::operations::PatchOperationKind | variant | Remove | — | Removes a value from the target resource. |
-| scim_rs::v2::error::reasons::parser_request::FilterError | variant | Malformed | { position: usize, diagnostic: String } | The filter grammar is malformed. |
-| scim_rs::v2::error::reasons::parser_request::FilterError | variant | Lexical | { position: usize, token_kind: &'static str, source: Option<serde_json::Error> } | The lexer rejected a token without retaining its value. |
-| scim_rs::v2::error::reasons::parser_request::FilterError | variant | Grammar | { position: usize, expected: &'static str } | The grammar expected a stable token category. |
-| scim_rs::v2::error::reasons::parser_request::FilterError | variant | LimitExceeded | { actual: usize, maximum: usize } | A configured parser bound was exceeded. |
-| scim_rs::v2::error::reasons::parser_request::FilterError | variant | LengthLimit | { actual: usize, maximum: usize } | The input exceeded the configured byte-length bound. |
-| scim_rs::v2::error::reasons::parser_request::FilterError | variant | DepthLimit | { actual: usize, maximum: usize } | The AST exceeded the configured nesting-depth bound. |
-| scim_rs::v2::error::reasons::parser_request::FilterError | variant | Path | { source: PathError } | A path nested in a filter is invalid. |
-| scim_rs::v2::error::reasons::parser_request::FilterError | variant | UnsupportedOperator | { position: usize } | A comparison operator is unsupported. |
-| scim_rs::v2::error::reasons::parser_request::FilterError | variant | UnknownAttribute | { path: String } | A schema-aware evaluation cannot resolve an approved path. |
-| scim_rs::v2::error::reasons::parser_request::FilterError | variant | LiteralTypeMismatch | { path: String, expected: &'static str, actual: JsonValueKind } | A filter literal is incompatible with schema metadata. |
-| scim_rs::v2::error::reasons::parser_request::FilterError | variant | AttributeTypeMismatch | { path: String, expected: &'static str, actual: &'static str } | A filter operator or value-path requires a different schema type. |
-| scim_rs::v2::error::reasons::parser_request::FilterError | variant | DateTime | { path: String, source: time::error::Parse } | A filter-owned date-time literal is malformed. |
-| scim_rs::v2::error::reasons::parser_request::FilterError | variant | ResourceDateTime | { path: String, source: time::error::Parse } | A server-owned resource date-time value is malformed. |
-| scim_rs::v2::error::reasons::parser_request::FilterError | variant | ResourceFault | { diagnostic: String } | Filter evaluation encountered malformed server-owned resource state. |
-| scim_rs::v2::error::reasons::parser_request::FilterError | variant | Output | { source: serde_json::Error } | A typed resource could not be serialized for evaluation. |
-| scim_rs::v2::error::reasons::parser_request::JsonValueKind | variant | Null | — | JSON null. |
-| scim_rs::v2::error::reasons::parser_request::JsonValueKind | variant | Boolean | — | JSON boolean. |
-| scim_rs::v2::error::reasons::parser_request::JsonValueKind | variant | Number | — | JSON number. |
-| scim_rs::v2::error::reasons::parser_request::JsonValueKind | variant | String | — | JSON string. |
-| scim_rs::v2::error::reasons::parser_request::JsonValueKind | variant | Array | — | JSON array. |
-| scim_rs::v2::error::reasons::parser_request::JsonValueKind | variant | Object | — | JSON object. |
-| scim_rs::v2::error::reasons::parser_request::PathBoundary | variant | Standalone | — | A path parsed through the standalone [`crate::v2::ScimPath`] API. |
-| scim_rs::v2::error::reasons::parser_request::PathBoundary | variant | Filter | — | A path embedded in a SCIM filter. |
-| scim_rs::v2::error::reasons::parser_request::PathBoundary | variant | Attributes | — | A path embedded in an `attributes` projection selector. |
-| scim_rs::v2::error::reasons::parser_request::PathBoundary | variant | ExcludedAttributes | — | A path embedded in an `excludedAttributes` projection selector. |
-| scim_rs::v2::error::reasons::parser_request::PathBoundary | variant | Sort | — | A path supplied as `sortBy`. |
-| scim_rs::v2::error::reasons::parser_request::PathError | variant | Empty | — | The path is empty. |
-| scim_rs::v2::error::reasons::parser_request::PathError | variant | Malformed | { diagnostic: String } | The path grammar is malformed. |
-| scim_rs::v2::error::reasons::parser_request::PathError | variant | MalformedComponent | { boundary: PathBoundary, index: usize } | A component is empty or violates the SCIM attribute-name grammar. |
-| scim_rs::v2::error::reasons::parser_request::PathError | variant | UnsupportedNesting | { boundary: PathBoundary, actual: usize, maximum: usize } | The path contains more nested components than supported. |
-| scim_rs::v2::error::reasons::parser_request::PathError | variant | SchemaPrefix | { boundary: PathBoundary } | A schema prefix does not include an attribute component. |
-| scim_rs::v2::error::reasons::parser_request::PathError | variant | UnsupportedSubAttribute | { boundary: PathBoundary } | A value-path sub-attribute uses an unsupported form. |
-| scim_rs::v2::error::reasons::parser_request::ProjectionError | variant | InvalidSelector | { selector: String } | A selector value is invalid. |
-| scim_rs::v2::error::reasons::parser_request::ProjectionError | variant | Path | { selector: ProjectionSelector, index: usize, source: PathError } | A selector contains an invalid attribute path. |
-| scim_rs::v2::error::reasons::parser_request::ProjectionError | variant | ConflictingSelectors | — | Both mutually-exclusive projection selectors contain values. |
-| scim_rs::v2::error::reasons::parser_request::ProjectionError | variant | LimitExceeded | { actual: usize, maximum: usize } | The projection contains too many paths. |
-| scim_rs::v2::error::reasons::parser_request::ProjectionError | variant | UnknownAttribute | { path: String } | Projection could not resolve a parsed attribute path. |
-| scim_rs::v2::error::reasons::parser_request::ProjectionError | variant | InvalidResourceType | { actual: JsonValueKind } | Projection target or parent is not an object. |
-| scim_rs::v2::error::reasons::parser_request::ProjectionError | variant | ResourceFault | { diagnostic: String } | Projection failed because server-owned resource state is malformed. |
-| scim_rs::v2::error::reasons::parser_request::ProjectionError | variant | RegistryFault | { diagnostic: String } | Registry-aware projection lacks required server metadata. |
-| scim_rs::v2::error::reasons::parser_request::ProjectionError | variant | Output | { source: serde_json::Error } | A typed resource could not be serialized for projection. |
-| scim_rs::v2::error::reasons::parser_request::ProjectionSelector | variant | Attributes | — | The `attributes` field. |
-| scim_rs::v2::error::reasons::parser_request::ProjectionSelector | variant | ExcludedAttributes | — | The `excludedAttributes` field. |
-| scim_rs::v2::error::reasons::parser_request::SearchError | variant | InvalidValue | { field: String } | A request field has an invalid value. |
-| scim_rs::v2::error::reasons::parser_request::SearchError | variant | FieldParse | { field: &'static str, expected: &'static str, actual: Option<JsonValueKind> } | A request field could not be parsed into its documented type. |
-| scim_rs::v2::error::reasons::parser_request::SearchError | variant | InvalidStartIndex | — | A one-based start index is invalid or cannot fit the platform size. |
-| scim_rs::v2::error::reasons::parser_request::SearchError | variant | InvalidCursor | — | A cursor is malformed. |
-| scim_rs::v2::error::reasons::parser_request::SearchError | variant | ExpiredCursor | — | A cursor is no longer valid. |
-| scim_rs::v2::error::reasons::parser_request::SearchError | variant | InvalidCount | { actual: usize, maximum: usize } | A requested result count is invalid. |
-| scim_rs::v2::error::reasons::parser_request::SearchError | variant | SortPath | { source: PathError } | A sort path is invalid. |
-| scim_rs::v2::error::reasons::parser_request::SearchError | variant | UnknownSortAttribute | { path: String } | A parsed sort path is not present in the active schemas. |
-| scim_rs::v2::error::reasons::parser_request::SearchError | variant | SortValueType | { path: String, expected: &'static str, actual: JsonValueKind } | A resource value is incompatible with the schema's sortable type. |
-| scim_rs::v2::error::reasons::parser_request::SearchError | variant | ResourceDateTime | { path: String, source: time::error::Parse } | A server-owned date-time sort value is malformed. |
-| scim_rs::v2::error::reasons::parser_request::SearchError | variant | MissingResourceSchemas | — | Registry-aware sorting lacks required server resource schemas. |
-| scim_rs::v2::error::reasons::parser_request::SearchError | variant | ResourceFault | { diagnostic: String } | Sorting encountered malformed server-owned resource or registry state. |
-| scim_rs::v2::error::reasons::parser_request::SearchError | variant | OutputInvariant | { diagnostic: String } | Search output violates an internal invariant. |
-| scim_rs::v2::error::reasons::protocol::ProtocolError | variant | InvalidStatusCode | { actual: u16 } | A numeric status is not in the HTTP error range `400..=599`. |
-| scim_rs::v2::error::reasons::protocol::ProtocolError | variant | InvalidErrorResponseStatus | { actual: String } | A raw error response contains a status that is not numeric. |
-| scim_rs::v2::error::reasons::protocol::ProtocolError | variant | InvalidErrorResponseSchema | { actual: Vec<String> } | A raw error response does not contain exactly the SCIM error schema. |
-| scim_rs::v2::error::reasons::protocol::ProtocolError | variant | InvalidErrorResponseShape | { field: String } | A required raw error-response field has an invalid shape. |
-| scim_rs::v2::error::reasons::protocol::ProtocolError | variant | UnknownScimType | { actual: String } | A `scimType` string is not one of the standard values. |
-| scim_rs::v2::error::reasons::protocol::ProtocolError | variant | ContradictoryStatusType | { status: u16, scim_type: crate::v2::ScimType } | A standard `scimType` is paired with a status it cannot use. |
-| scim_rs::v2::error::reasons::protocol::ProtocolError | variant | VersionMismatch | { actual: String } | A request names an unsupported SCIM protocol version. |
-| scim_rs::v2::error::reasons::service::ServiceError | variant | NotFound | { resource: String } | The requested resource does not exist. |
-| scim_rs::v2::error::reasons::service::ServiceError | variant | Conflict | { resource: String } | The requested resource state conflicts with existing state. |
-| scim_rs::v2::error::reasons::service::ServiceError | variant | Uniqueness | { attribute: String, scope: UniquenessScope } | A uniqueness constraint rejected an attribute. |
-| scim_rs::v2::error::reasons::service::UniquenessScope | variant | Server | — | Unique within the service provider. |
-| scim_rs::v2::error::reasons::service::UniquenessScope | variant | Global | — | Unique across the adapter's global authority. |
-| scim_rs::v2::error::reasons::validation::AttributeError | variant | MissingRequired | { path: String } | A required attribute is absent or null. |
-| scim_rs::v2::error::reasons::validation::AttributeError | variant | Unknown | { path: String } | An attribute is unknown for the selected schemas. |
-| scim_rs::v2::error::reasons::validation::AttributeError | variant | Type | { path: String, expected: super::JsonValueKind, actual: super::JsonValueKind } | An attribute has the wrong JSON value category. |
-| scim_rs::v2::error::reasons::validation::AttributeError | variant | Cardinality | { path: String, multi_valued: bool, actual: super::JsonValueKind } | An attribute has the wrong single/multi-valued cardinality. |
-| scim_rs::v2::error::reasons::validation::AttributeError | variant | Integer | { path: String } | A number is not an integer. |
-| scim_rs::v2::error::reasons::validation::AttributeError | variant | CanonicalValue | { path: String } | A value is not one of the attribute's canonical values. |
-| scim_rs::v2::error::reasons::validation::AttributeError | variant | PrimaryCardinality | { path: String, maximum: usize, actual: usize } | A multi-valued attribute contains too many primary values. |
-| scim_rs::v2::error::reasons::validation::AttributeError | variant | DateTime | { path: String, source: time::error::Parse } | A date-time attribute failed RFC 3339 parsing. |
-| scim_rs::v2::error::reasons::validation::AttributeError | variant | Base64 | { path: String } | A binary attribute is not valid base64/base64url. |
-| scim_rs::v2::error::reasons::validation::AttributeError | variant | ETag | { path: String, source: Box<crate::v2::ScimError> } | An ETag attribute failed parsing. |
-| scim_rs::v2::error::reasons::validation::AttributeError | variant | Policy | { path: String, rule: String } | A domain-specific attribute policy rejected a value. |
-| scim_rs::v2::error::reasons::validation::ExtensionError | variant | Unknown | { schema: String } | An extension schema is unknown. |
-| scim_rs::v2::error::reasons::validation::ExtensionError | variant | UndeclaredData | { schema: String } | Extension data exists without declaring its schema. |
-| scim_rs::v2::error::reasons::validation::ExtensionError | variant | MissingObject | { schema: String } | A declared or required extension object is absent. |
-| scim_rs::v2::error::reasons::validation::ExtensionError | variant | TopLevelObject | { schema: String } | A top-level resource schema was incorrectly nested as an extension. |
-| scim_rs::v2::error::reasons::validation::ExtensionError | variant | WrongApplicability | { resource_schema: String, extension_schema: String } | An extension cannot be applied to the selected resource type. |
-| scim_rs::v2::error::reasons::validation::ExtensionError | variant | MissingRequiredSchema | { resource_schema: String, extension_schema: String } | A required extension schema is not declared. |
-| scim_rs::v2::error::reasons::validation::ExtensionError | variant | TypedContainerRequired | { schema: String, path: String } | A standard extension must use its typed container. |
-| scim_rs::v2::error::reasons::validation::ExtensionError | variant | MissingCoreSchema | { extension_schema: String, core_schema: String } | An extension requires a specific core schema. |
-| scim_rs::v2::error::reasons::validation::ExtensionError | variant | Decode | { schema: String, source: serde_json::Error } | Typed extension data could not be decoded. |
-| scim_rs::v2::error::reasons::validation::MutabilityError | variant | ReadOnly | { path: String } | Compatibility form retained for callers created before operation-aware validation. |
-| scim_rs::v2::error::reasons::validation::MutabilityError | variant | Immutable | { path: String } | Compatibility form retained for callers created before operation-aware validation. |
-| scim_rs::v2::error::reasons::validation::MutabilityError | variant | Operation | { path: String, rule: MutabilityRule, operation: crate::v2::schema::ResourceOperation } | A concrete operation violates a mutability rule. |
-| scim_rs::v2::error::reasons::validation::MutabilityRule | variant | ReadOnly | — | The attribute is read-only. |
-| scim_rs::v2::error::reasons::validation::MutabilityRule | variant | Immutable | — | The attribute is immutable. |
-| scim_rs::v2::error::reasons::validation::ResourceError | variant | InvalidValue | { path: String } | A resource request field is invalid. |
-| scim_rs::v2::error::reasons::validation::ResourceError | variant | Shape | { expected: super::JsonValueKind, actual: super::JsonValueKind } | A heterogeneous resource has the wrong JSON shape. |
-| scim_rs::v2::error::reasons::validation::ResourceError | variant | Dispatch | { reason: String } | Heterogeneous resource dispatch could not choose a resource kind. |
-| scim_rs::v2::error::reasons::validation::ResourceError | variant | Decode | { target: String, source: serde_json::Error } | An inbound resource failed typed deserialization. |
-| scim_rs::v2::error::reasons::validation::ResourceError | variant | Serialization | { target: String, source: serde_json::Error } | Server-owned resource serialization failed. |
-| scim_rs::v2::error::reasons::validation::ResourceError | variant | Mutability | (MutabilityError) | An operation violates an attribute mutability rule. |
-| scim_rs::v2::error::reasons::validation::ResourceError | variant | Sensitive | (SensitiveError) | Output would disclose an attribute forbidden by policy. |
-| scim_rs::v2::error::reasons::validation::ResourceError | variant | ServerState | { diagnostic: String } | Existing or output resource state is malformed. |
-| scim_rs::v2::error::reasons::validation::SchemaError | variant | SchemaSet | (SchemaSetError) | The resource's `schemas` value is invalid. |
-| scim_rs::v2::error::reasons::validation::SchemaError | variant | Extension | (ExtensionError) | An extension declaration or container is invalid. |
-| scim_rs::v2::error::reasons::validation::SchemaError | variant | Attribute | (AttributeError) | A schema-owned attribute is invalid. |
-| scim_rs::v2::error::reasons::validation::SchemaError | variant | InvalidValue | { path: String } | A schema-owned request field is invalid. |
-| scim_rs::v2::error::reasons::validation::SchemaError | variant | ResourceShape | { expected: super::JsonValueKind, actual: super::JsonValueKind } | A resource has the wrong JSON shape for schema validation. |
-| scim_rs::v2::error::reasons::validation::SchemaError | variant | Definition | { path: String } | A schema or resource-type definition is incomplete. |
-| scim_rs::v2::error::reasons::validation::SchemaError | variant | Mutability | (MutabilityError) | An operation violates an attribute mutability rule. |
-| scim_rs::v2::error::reasons::validation::SchemaError | variant | Sensitive | (SensitiveError) | Output would disclose an attribute forbidden by policy. |
-| scim_rs::v2::error::reasons::validation::SchemaError | variant | Serialization | { target: String, source: serde_json::Error } | A typed resource could not be serialized for validation. |
-| scim_rs::v2::error::reasons::validation::SchemaError | variant | RegistryFault | { subject: String } | Server-owned schema or registry state is inconsistent. |
-| scim_rs::v2::error::reasons::validation::SchemaError | variant | ServerResource | { operation: crate::v2::schema::ResourceOperation, source: Box<crate::v2::ScimError> } | A server-generated resource failed ordinary schema validation. |
-| scim_rs::v2::error::reasons::validation::SchemaError | variant | Invariant | { diagnostic: String } | The validator reached an impossible internal state. |
-| scim_rs::v2::error::reasons::validation::SchemaSetError | variant | Missing | — | The required `schemas` member is absent or empty. |
-| scim_rs::v2::error::reasons::validation::SchemaSetError | variant | WrongType | { actual: super::JsonValueKind } | A `schemas` member is not an array. |
-| scim_rs::v2::error::reasons::validation::SchemaSetError | variant | EntryType | { index: usize, actual: super::JsonValueKind } | A schema entry is not a string. |
-| scim_rs::v2::error::reasons::validation::SchemaSetError | variant | Unknown | { schema: String } | A schema identifier is unknown to the registry. |
-| scim_rs::v2::error::reasons::validation::SchemaSetError | variant | Duplicate | { schema: String } | A schema identifier appears more than once. |
-| scim_rs::v2::error::reasons::validation::SchemaSetError | variant | MissingTopLevel | — | No top-level resource schema is declared. |
-| scim_rs::v2::error::reasons::validation::SchemaSetError | variant | AmbiguousTopLevel | { schemas: Vec<String> } | More than one top-level resource schema is declared. |
-| scim_rs::v2::error::reasons::validation::SchemaSetError | variant | MissingRequired | { expected: String } | A typed resource omits its required core schema. |
-| scim_rs::v2::error::reasons::validation::SchemaSetError | variant | MessageMismatch | { message: String, expected: String } | A message schema set is not exactly the required singleton. |
-| scim_rs::v2::error::reasons::validation::SensitiveError | variant | Output | { path: String } | Compatibility form retained for callers created before operation-aware validation. |
-| scim_rs::v2::error::reasons::validation::SensitiveError | variant | Policy | { path: String, rule: SensitiveRule, operation: crate::v2::schema::ResourceOperation } | A concrete output operation violates a sensitive-output rule. |
-| scim_rs::v2::error::reasons::validation::SensitiveRule | variant | WriteOnly | — | The attribute is write-only. |
-| scim_rs::v2::error::reasons::validation::SensitiveRule | variant | ReturnedNever | — | The attribute has `returned: never`. |
-| scim_rs::v2::error::scim_error::ScimError | variant | Protocol | (super::reasons::ProtocolError) | Protocol status, type, or raw ErrorResponse validation failed. |
-| scim_rs::v2::error::scim_error::ScimError | variant | Filter | (super::reasons::FilterError) | Filter parsing or evaluation failed. |
-| scim_rs::v2::error::scim_error::ScimError | variant | Path | (super::reasons::PathError) | A standalone path failed validation. |
-| scim_rs::v2::error::scim_error::ScimError | variant | Projection | (super::reasons::ProjectionError) | Projection parsing or application failed. |
-| scim_rs::v2::error::scim_error::ScimError | variant | Search | (super::reasons::SearchError) | Search, pagination, cursor, or sort processing failed. |
-| scim_rs::v2::error::scim_error::ScimError | variant | Schema | (super::reasons::SchemaError) | Schema validation failed. |
-| scim_rs::v2::error::scim_error::ScimError | variant | Resource | (super::reasons::ResourceError) | Resource validation failed. |
-| scim_rs::v2::error::scim_error::ScimError | variant | Patch | (super::reasons::PatchError) | A PATCH request or operation failed. |
-| scim_rs::v2::error::scim_error::ScimError | variant | Bulk | (super::reasons::BulkError) | A Bulk request, plan, or response failed. |
-| scim_rs::v2::error::scim_error::ScimError | variant | Http | (super::reasons::HttpError) | An HTTP request or response boundary failed. |
-| scim_rs::v2::error::scim_error::ScimError | variant | ETag | (super::reasons::ETagError) | ETag parsing or generation failed. |
-| scim_rs::v2::error::scim_error::ScimError | variant | SecurityEvent | (super::reasons::SecurityEventError) | Security-event processing failed. |
-| scim_rs::v2::error::scim_error::ScimError | variant | Json | (super::reasons::JsonError) | A JSON input or output boundary failed. |
-| scim_rs::v2::error::scim_error::ScimError | variant | Service | (super::reasons::ServiceError) | A service lookup, conflict, or uniqueness outcome failed. |
-| scim_rs::v2::error::scim_error::ScimError | variant | Internal | (super::reasons::InternalError) | Server-owned state, output, or an invariant failed. |
-| scim_rs::v2::error::scim_type::ScimType | variant | InvalidFilter | — | `invalidFilter` |
-| scim_rs::v2::error::scim_type::ScimType | variant | InvalidPath | — | `invalidPath` |
-| scim_rs::v2::error::scim_type::ScimType | variant | InvalidValue | — | `invalidValue` |
-| scim_rs::v2::error::scim_type::ScimType | variant | InvalidVers | — | `invalidVers` |
-| scim_rs::v2::error::scim_type::ScimType | variant | InvalidSyntax | — | `invalidSyntax` |
-| scim_rs::v2::error::scim_type::ScimType | variant | Mutability | — | `mutability` |
-| scim_rs::v2::error::scim_type::ScimType | variant | Uniqueness | — | `uniqueness` |
-| scim_rs::v2::error::scim_type::ScimType | variant | TooMany | — | `tooMany` |
-| scim_rs::v2::error::scim_type::ScimType | variant | NoTarget | — | `noTarget` |
-| scim_rs::v2::error::scim_type::ScimType | variant | InvalidCursor | — | `invalidCursor` |
-| scim_rs::v2::error::scim_type::ScimType | variant | ExpiredCursor | — | `expiredCursor` |
-| scim_rs::v2::error::scim_type::ScimType | variant | InvalidCount | — | `invalidCount` |
-| scim_rs::v2::error::scim_type::ScimType | variant | Sensitive | — | `sensitive` |
+| scimera::v2::error::error_response::ErrorResponse | field | schemas | Vec<String> | SCIM Error schema URN. |
+| scimera::v2::error::error_response::ErrorResponse | field | status | String | HTTP status serialized as a string per RFC 7644. |
+| scimera::v2::error::error_response::ErrorResponse | field | scim_type | Option<String> | Optional SCIM error type. |
+| scimera::v2::error::error_response::ErrorResponse | field | detail | Option<String> | Optional human-readable error detail. |
+| scimera::v2::error::reasons::boundaries::ETagError | variant | Syntax | — | An inbound ETag does not use the required quoted syntax. |
+| scimera::v2::error::reasons::boundaries::ETagError | variant | InvalidOpaque | — | An inbound ETag contains a character forbidden in an opaque tag. |
+| scimera::v2::error::reasons::boundaries::ETagError | variant | StrengthConstraint | — | An inbound ETag uses an invalid validator-strength marker. |
+| scimera::v2::error::reasons::boundaries::ETagError | variant | Hash | { source: serde_json::Error } | Server-side ETag hashing failed while serializing the source value. |
+| scimera::v2::error::reasons::boundaries::ETagError | variant | HeaderEmission | { source: http::header::InvalidHeaderValue } | A server-generated ETag cannot be emitted as an HTTP header value. |
+| scimera::v2::error::reasons::boundaries::HttpError | variant | UnsupportedMediaType | — | Request media type is unsupported. |
+| scimera::v2::error::reasons::boundaries::HttpError | variant | NotAcceptable | — | No supported response representation is acceptable. |
+| scimera::v2::error::reasons::boundaries::HttpError | variant | HeaderToStr | { header: HttpHeader, phase: HttpPhase, origin: HttpOrigin, source: http::header::ToStrError } | A typed header value cannot be interpreted as visible text. |
+| scimera::v2::error::reasons::boundaries::HttpError | variant | HeaderValue | { header: HttpHeader, phase: HttpPhase, origin: HttpOrigin, source: http::header::InvalidHeaderValue } | A string cannot be represented as an HTTP header value. |
+| scimera::v2::error::reasons::boundaries::HttpError | variant | StatusCode | { field: HttpField, phase: HttpPhase, origin: HttpOrigin, source: http::status::InvalidStatusCode } | A numeric HTTP status cannot be represented by the HTTP crate. |
+| scimera::v2::error::reasons::boundaries::HttpError | variant | Integer | { field: HttpField, phase: HttpPhase, origin: HttpOrigin, source: std::num::ParseIntError } | An integer-valued HTTP field cannot be parsed. |
+| scimera::v2::error::reasons::boundaries::HttpError | variant | Float | { field: HttpField, phase: HttpPhase, origin: HttpOrigin, source: std::num::ParseFloatError } | A floating-point HTTP field cannot be parsed. |
+| scimera::v2::error::reasons::boundaries::HttpError | variant | InvalidField | { field: HttpField, phase: HttpPhase, origin: HttpOrigin } | A source-free HTTP field validation failed. |
+| scimera::v2::error::reasons::boundaries::HttpField | variant | Path | — | Request path. |
+| scimera::v2::error::reasons::boundaries::HttpField | variant | Query | — | Request query. |
+| scimera::v2::error::reasons::boundaries::HttpField | variant | ContentTypeParameter | — | A `Content-Type` parameter. |
+| scimera::v2::error::reasons::boundaries::HttpField | variant | AcceptQuality | — | An `Accept` quality value. |
+| scimera::v2::error::reasons::boundaries::HttpField | variant | PreferWait | — | A `Prefer` wait value. |
+| scimera::v2::error::reasons::boundaries::HttpField | variant | ConditionalHeader | (HttpHeader) | A conditional request header value. |
+| scimera::v2::error::reasons::boundaries::HttpField | variant | AsyncStatus | — | Asynchronous response status. |
+| scimera::v2::error::reasons::boundaries::HttpField | variant | TransactionId | — | Asynchronous transaction identifier. |
+| scimera::v2::error::reasons::boundaries::HttpField | variant | Location | — | Asynchronous response location. |
+| scimera::v2::error::reasons::boundaries::HttpField | variant | ResponseStatus | — | Server-generated response status. |
+| scimera::v2::error::reasons::boundaries::HttpHeader | variant | ContentType | — | `Content-Type`. |
+| scimera::v2::error::reasons::boundaries::HttpHeader | variant | Accept | — | `Accept`. |
+| scimera::v2::error::reasons::boundaries::HttpHeader | variant | Prefer | — | `Prefer`. |
+| scimera::v2::error::reasons::boundaries::HttpHeader | variant | SetTxn | — | `Set-Txn`. |
+| scimera::v2::error::reasons::boundaries::HttpHeader | variant | Location | — | `Location`. |
+| scimera::v2::error::reasons::boundaries::HttpHeader | variant | IfMatch | — | `If-Match`. |
+| scimera::v2::error::reasons::boundaries::HttpHeader | variant | IfNoneMatch | — | `If-None-Match`. |
+| scimera::v2::error::reasons::boundaries::HttpOrigin | variant | Request | — | Untrusted request input. |
+| scimera::v2::error::reasons::boundaries::HttpOrigin | variant | Output | — | Server-owned output. |
+| scimera::v2::error::reasons::boundaries::HttpPhase | variant | Parse | — | Parse an inbound representation. |
+| scimera::v2::error::reasons::boundaries::HttpPhase | variant | Validate | — | Validate a parsed representation or metadata value. |
+| scimera::v2::error::reasons::boundaries::HttpPhase | variant | Build | — | Build server-owned response metadata. |
+| scimera::v2::error::reasons::boundaries::HttpPhase | variant | Emit | — | Emit a server-owned value as an HTTP header. |
+| scimera::v2::error::reasons::boundaries::JsonBoundary | variant | Request | — | Untrusted request input owned by the caller. |
+| scimera::v2::error::reasons::boundaries::JsonBoundary | variant | Output | — | Server-owned output produced by the library. |
+| scimera::v2::error::reasons::boundaries::JsonError | variant | Decode | { target: String, source: serde_json::Error } | An inbound JSON document cannot be decoded into the requested target. |
+| scimera::v2::error::reasons::boundaries::JsonError | variant | Encode | { target: String, source: serde_json::Error } | A server-owned value cannot be encoded as JSON. |
+| scimera::v2::error::reasons::boundaries::JsonOperation | variant | Decode | — | Decode JSON into a typed value. |
+| scimera::v2::error::reasons::boundaries::JsonOperation | variant | Encode | — | Encode a typed value as JSON. |
+| scimera::v2::error::reasons::boundaries::SecurityEventError | variant | InvalidValue | { field: String } | A semantic event field is invalid. |
+| scimera::v2::error::reasons::boundaries::SecurityEventError | variant | PayloadDecode | { kind: SecurityEventPayloadKind, source: serde_json::Error } | A known event payload cannot be decoded into its concrete DTO. |
+| scimera::v2::error::reasons::boundaries::SecurityEventError | variant | Output | { source: serde_json::Error } | Event output serialization failed. |
+| scimera::v2::error::reasons::boundaries::SecurityEventPayloadKind | variant | Empty | — | An RFC 9967 event whose payload must be empty. |
+| scimera::v2::error::reasons::boundaries::SecurityEventPayloadKind | variant | Provisioning | — | An RFC 9967 provisioning-event payload. |
+| scimera::v2::error::reasons::boundaries::SecurityEventPayloadKind | variant | AsyncResponse | — | An RFC 9967 asynchronous Bulk response payload. |
+| scimera::v2::error::reasons::internal::InternalError | variant | Serialization | { source: serde_json::Error } | Server-owned serialization failed. |
+| scimera::v2::error::reasons::internal::InternalError | variant | Resource | { diagnostic: String } | Server-owned resource state is malformed. |
+| scimera::v2::error::reasons::internal::InternalError | variant | Output | { diagnostic: String } | Server output construction failed. |
+| scimera::v2::error::reasons::internal::InternalError | variant | Registry | { diagnostic: String } | Server registry state is inconsistent. |
+| scimera::v2::error::reasons::internal::InternalError | variant | Invariant | { diagnostic: String } | An internal invariant was violated. |
+| scimera::v2::error::reasons::operations::BulkError | variant | Syntax | { source: Box<crate::v2::ScimError> } | The Bulk request document is syntactically invalid. |
+| scimera::v2::error::reasons::operations::BulkError | variant | OperationValidation | { context: OperationContext, source: Box<crate::v2::ScimError> } | A Bulk operation is invalid. |
+| scimera::v2::error::reasons::operations::BulkError | variant | PathRule | { context: OperationContext, source: Box<crate::v2::ScimError> } | A Bulk operation path violates its method-specific rule. |
+| scimera::v2::error::reasons::operations::BulkError | variant | DataRule | { context: OperationContext, source: Box<crate::v2::ScimError> } | A Bulk operation data field violates its method-specific rule. |
+| scimera::v2::error::reasons::operations::BulkError | variant | VersionRule | { context: OperationContext, source: Box<crate::v2::ScimError> } | A Bulk operation version field violates its method-specific rule. |
+| scimera::v2::error::reasons::operations::BulkError | variant | BulkIdRule | { context: OperationContext, source: Box<crate::v2::ScimError> } | A Bulk operation bulkId field violates its method-specific rule. |
+| scimera::v2::error::reasons::operations::BulkError | variant | DuplicateBulkId | { first_index: usize, context: OperationContext } | A Bulk ID duplicates an earlier operation's ID. |
+| scimera::v2::error::reasons::operations::BulkError | variant | UnknownBulkId | { context: OperationContext } | A Bulk operation references an unknown Bulk ID. |
+| scimera::v2::error::reasons::operations::BulkError | variant | DependencyCycle | { indices: Vec<usize> } | Bulk dependencies contain a cycle. |
+| scimera::v2::error::reasons::operations::BulkError | variant | OperationLimit | { actual: usize, maximum: usize } | The operation count exceeds the configured bound. |
+| scimera::v2::error::reasons::operations::BulkError | variant | PayloadLimit | { actual: usize, maximum: usize } | The payload size exceeds the configured bound. |
+| scimera::v2::error::reasons::operations::BulkError | variant | ResponseValidation | { context: OperationContext, source: Box<crate::v2::ScimError> } | Adapter-produced response validation failed. |
+| scimera::v2::error::reasons::operations::BulkError | variant | Invariant | { source: Box<crate::v2::ScimError> } | Bulk planning or execution reached an impossible state. |
+| scimera::v2::error::reasons::operations::BulkOperationMethod | variant | Post | — | Creates a resource. |
+| scimera::v2::error::reasons::operations::BulkOperationMethod | variant | Put | — | Replaces a resource. |
+| scimera::v2::error::reasons::operations::BulkOperationMethod | variant | Patch | — | Applies a PATCH request to a resource. |
+| scimera::v2::error::reasons::operations::BulkOperationMethod | variant | Delete | — | Deletes a resource. |
+| scimera::v2::error::reasons::operations::OperationContext | field | index | usize | Zero-based operation index. |
+| scimera::v2::error::reasons::operations::OperationContext | field | operation | OperationKind | Structured operation kind or method. |
+| scimera::v2::error::reasons::operations::OperationContext | field | path | Option<String> | Optional normalized path approved for diagnostics. |
+| scimera::v2::error::reasons::operations::OperationContext | field | phase | OperationPhase | Processing phase in which the operation failed. |
+| scimera::v2::error::reasons::operations::OperationKind | variant | Patch | (PatchOperationKind) | A PATCH operation. |
+| scimera::v2::error::reasons::operations::OperationKind | variant | Bulk | (BulkOperationMethod) | A Bulk request method. |
+| scimera::v2::error::reasons::operations::OperationKind | variant | Unknown | — | The kind or method was absent or could not be recognized. |
+| scimera::v2::error::reasons::operations::OperationPhase | variant | RequestValidation | — | The operation's request shape or fields are being validated. |
+| scimera::v2::error::reasons::operations::OperationPhase | variant | PathResolution | — | The operation path is being parsed or resolved. |
+| scimera::v2::error::reasons::operations::OperationPhase | variant | FilterEvaluation | — | A value-path filter is being parsed or evaluated. |
+| scimera::v2::error::reasons::operations::OperationPhase | variant | Apply | — | The operation is being applied to a working resource. |
+| scimera::v2::error::reasons::operations::OperationPhase | variant | ResultValidation | — | The complete operation result is being validated. |
+| scimera::v2::error::reasons::operations::OperationPhase | variant | TypedEncode | — | A typed target is being encoded for operation processing. |
+| scimera::v2::error::reasons::operations::OperationPhase | variant | TypedDecode | — | An operation result is being decoded into a typed target. |
+| scimera::v2::error::reasons::operations::OperationPhase | variant | Planning | — | Bulk dependencies or execution order are being planned. |
+| scimera::v2::error::reasons::operations::OperationPhase | variant | ResponseValidation | — | Adapter-produced Bulk output is being validated. |
+| scimera::v2::error::reasons::operations::PatchError | variant | RequestShape | { source: Box<crate::v2::ScimError> } | The PATCH request document has an invalid protocol shape. |
+| scimera::v2::error::reasons::operations::PatchError | variant | OperationValidation | { context: OperationContext, source: Box<crate::v2::ScimError> } | A concrete PATCH operation has an invalid request shape or field. |
+| scimera::v2::error::reasons::operations::PatchError | variant | Path | { context: OperationContext, source: Box<crate::v2::ScimError> } | An operation path is invalid. |
+| scimera::v2::error::reasons::operations::PatchError | variant | Filter | { context: OperationContext, source: Box<crate::v2::ScimError> } | An operation value-path filter is invalid. |
+| scimera::v2::error::reasons::operations::PatchError | variant | Mutability | { context: OperationContext, source: Box<crate::v2::ScimError> } | An operation violates an attribute mutability rule. |
+| scimera::v2::error::reasons::operations::PatchError | variant | NoTarget | { context: OperationContext } | No resource value matches the PATCH target. |
+| scimera::v2::error::reasons::operations::PatchError | variant | LimitExceeded | { actual: usize, maximum: usize } | The request exceeds the configured operation bound. |
+| scimera::v2::error::reasons::operations::PatchError | variant | Apply | { context: OperationContext, source: Box<crate::v2::ScimError> } | Applying a request operation failed. |
+| scimera::v2::error::reasons::operations::PatchError | variant | ResultValidation | { source: Box<crate::v2::ScimError> } | The resource produced by the complete PATCH request is invalid. |
+| scimera::v2::error::reasons::operations::PatchError | variant | TypedEncode | { source: Box<crate::v2::ScimError> } | Encoding a typed target for PATCH processing failed. |
+| scimera::v2::error::reasons::operations::PatchError | variant | TypedDecode | { source: Box<crate::v2::ScimError> } | Decoding a PATCH result into a typed target failed. |
+| scimera::v2::error::reasons::operations::PatchError | variant | ExistingTarget | { context: OperationContext, source: Box<crate::v2::ScimError> } | The existing PATCH target is malformed server-owned state. |
+| scimera::v2::error::reasons::operations::PatchError | variant | Invariant | { context: OperationContext, source: Box<crate::v2::ScimError> } | PATCH processing reached an impossible state. |
+| scimera::v2::error::reasons::operations::PatchOperationKind | variant | Add | — | Adds a value to the target resource. |
+| scimera::v2::error::reasons::operations::PatchOperationKind | variant | Replace | — | Replaces a value in the target resource. |
+| scimera::v2::error::reasons::operations::PatchOperationKind | variant | Remove | — | Removes a value from the target resource. |
+| scimera::v2::error::reasons::parser_request::FilterError | variant | Malformed | { position: usize, diagnostic: String } | The filter grammar is malformed. |
+| scimera::v2::error::reasons::parser_request::FilterError | variant | Lexical | { position: usize, token_kind: &'static str, source: Option<serde_json::Error> } | The lexer rejected a token without retaining its value. |
+| scimera::v2::error::reasons::parser_request::FilterError | variant | Grammar | { position: usize, expected: &'static str } | The grammar expected a stable token category. |
+| scimera::v2::error::reasons::parser_request::FilterError | variant | LimitExceeded | { actual: usize, maximum: usize } | A configured parser bound was exceeded. |
+| scimera::v2::error::reasons::parser_request::FilterError | variant | LengthLimit | { actual: usize, maximum: usize } | The input exceeded the configured byte-length bound. |
+| scimera::v2::error::reasons::parser_request::FilterError | variant | DepthLimit | { actual: usize, maximum: usize } | The AST exceeded the configured nesting-depth bound. |
+| scimera::v2::error::reasons::parser_request::FilterError | variant | Path | { source: PathError } | A path nested in a filter is invalid. |
+| scimera::v2::error::reasons::parser_request::FilterError | variant | UnsupportedOperator | { position: usize } | A comparison operator is unsupported. |
+| scimera::v2::error::reasons::parser_request::FilterError | variant | UnknownAttribute | { path: String } | A schema-aware evaluation cannot resolve an approved path. |
+| scimera::v2::error::reasons::parser_request::FilterError | variant | LiteralTypeMismatch | { path: String, expected: &'static str, actual: JsonValueKind } | A filter literal is incompatible with schema metadata. |
+| scimera::v2::error::reasons::parser_request::FilterError | variant | AttributeTypeMismatch | { path: String, expected: &'static str, actual: &'static str } | A filter operator or value-path requires a different schema type. |
+| scimera::v2::error::reasons::parser_request::FilterError | variant | DateTime | { path: String, source: time::error::Parse } | A filter-owned date-time literal is malformed. |
+| scimera::v2::error::reasons::parser_request::FilterError | variant | ResourceDateTime | { path: String, source: time::error::Parse } | A server-owned resource date-time value is malformed. |
+| scimera::v2::error::reasons::parser_request::FilterError | variant | ResourceFault | { diagnostic: String } | Filter evaluation encountered malformed server-owned resource state. |
+| scimera::v2::error::reasons::parser_request::FilterError | variant | Output | { source: serde_json::Error } | A typed resource could not be serialized for evaluation. |
+| scimera::v2::error::reasons::parser_request::JsonValueKind | variant | Null | — | JSON null. |
+| scimera::v2::error::reasons::parser_request::JsonValueKind | variant | Boolean | — | JSON boolean. |
+| scimera::v2::error::reasons::parser_request::JsonValueKind | variant | Number | — | JSON number. |
+| scimera::v2::error::reasons::parser_request::JsonValueKind | variant | String | — | JSON string. |
+| scimera::v2::error::reasons::parser_request::JsonValueKind | variant | Array | — | JSON array. |
+| scimera::v2::error::reasons::parser_request::JsonValueKind | variant | Object | — | JSON object. |
+| scimera::v2::error::reasons::parser_request::PathBoundary | variant | Standalone | — | A path parsed through the standalone [`crate::v2::ScimPath`] API. |
+| scimera::v2::error::reasons::parser_request::PathBoundary | variant | Filter | — | A path embedded in a SCIM filter. |
+| scimera::v2::error::reasons::parser_request::PathBoundary | variant | Attributes | — | A path embedded in an `attributes` projection selector. |
+| scimera::v2::error::reasons::parser_request::PathBoundary | variant | ExcludedAttributes | — | A path embedded in an `excludedAttributes` projection selector. |
+| scimera::v2::error::reasons::parser_request::PathBoundary | variant | Sort | — | A path supplied as `sortBy`. |
+| scimera::v2::error::reasons::parser_request::PathError | variant | Empty | — | The path is empty. |
+| scimera::v2::error::reasons::parser_request::PathError | variant | Malformed | { diagnostic: String } | The path grammar is malformed. |
+| scimera::v2::error::reasons::parser_request::PathError | variant | MalformedComponent | { boundary: PathBoundary, index: usize } | A component is empty or violates the SCIM attribute-name grammar. |
+| scimera::v2::error::reasons::parser_request::PathError | variant | UnsupportedNesting | { boundary: PathBoundary, actual: usize, maximum: usize } | The path contains more nested components than supported. |
+| scimera::v2::error::reasons::parser_request::PathError | variant | SchemaPrefix | { boundary: PathBoundary } | A schema prefix does not include an attribute component. |
+| scimera::v2::error::reasons::parser_request::PathError | variant | UnsupportedSubAttribute | { boundary: PathBoundary } | A value-path sub-attribute uses an unsupported form. |
+| scimera::v2::error::reasons::parser_request::ProjectionError | variant | InvalidSelector | { selector: String } | A selector value is invalid. |
+| scimera::v2::error::reasons::parser_request::ProjectionError | variant | Path | { selector: ProjectionSelector, index: usize, source: PathError } | A selector contains an invalid attribute path. |
+| scimera::v2::error::reasons::parser_request::ProjectionError | variant | ConflictingSelectors | — | Both mutually-exclusive projection selectors contain values. |
+| scimera::v2::error::reasons::parser_request::ProjectionError | variant | LimitExceeded | { actual: usize, maximum: usize } | The projection contains too many paths. |
+| scimera::v2::error::reasons::parser_request::ProjectionError | variant | UnknownAttribute | { path: String } | Projection could not resolve a parsed attribute path. |
+| scimera::v2::error::reasons::parser_request::ProjectionError | variant | InvalidResourceType | { actual: JsonValueKind } | Projection target or parent is not an object. |
+| scimera::v2::error::reasons::parser_request::ProjectionError | variant | ResourceFault | { diagnostic: String } | Projection failed because server-owned resource state is malformed. |
+| scimera::v2::error::reasons::parser_request::ProjectionError | variant | RegistryFault | { diagnostic: String } | Registry-aware projection lacks required server metadata. |
+| scimera::v2::error::reasons::parser_request::ProjectionError | variant | Output | { source: serde_json::Error } | A typed resource could not be serialized for projection. |
+| scimera::v2::error::reasons::parser_request::ProjectionSelector | variant | Attributes | — | The `attributes` field. |
+| scimera::v2::error::reasons::parser_request::ProjectionSelector | variant | ExcludedAttributes | — | The `excludedAttributes` field. |
+| scimera::v2::error::reasons::parser_request::SearchError | variant | InvalidValue | { field: String } | A request field has an invalid value. |
+| scimera::v2::error::reasons::parser_request::SearchError | variant | FieldParse | { field: &'static str, expected: &'static str, actual: Option<JsonValueKind> } | A request field could not be parsed into its documented type. |
+| scimera::v2::error::reasons::parser_request::SearchError | variant | InvalidStartIndex | — | A one-based start index is invalid or cannot fit the platform size. |
+| scimera::v2::error::reasons::parser_request::SearchError | variant | InvalidCursor | — | A cursor is malformed. |
+| scimera::v2::error::reasons::parser_request::SearchError | variant | ExpiredCursor | — | A cursor is no longer valid. |
+| scimera::v2::error::reasons::parser_request::SearchError | variant | InvalidCount | { actual: usize, maximum: usize } | A requested result count is invalid. |
+| scimera::v2::error::reasons::parser_request::SearchError | variant | SortPath | { source: PathError } | A sort path is invalid. |
+| scimera::v2::error::reasons::parser_request::SearchError | variant | UnknownSortAttribute | { path: String } | A parsed sort path is not present in the active schemas. |
+| scimera::v2::error::reasons::parser_request::SearchError | variant | SortValueType | { path: String, expected: &'static str, actual: JsonValueKind } | A resource value is incompatible with the schema's sortable type. |
+| scimera::v2::error::reasons::parser_request::SearchError | variant | ResourceDateTime | { path: String, source: time::error::Parse } | A server-owned date-time sort value is malformed. |
+| scimera::v2::error::reasons::parser_request::SearchError | variant | MissingResourceSchemas | — | Registry-aware sorting lacks required server resource schemas. |
+| scimera::v2::error::reasons::parser_request::SearchError | variant | ResourceFault | { diagnostic: String } | Sorting encountered malformed server-owned resource or registry state. |
+| scimera::v2::error::reasons::parser_request::SearchError | variant | OutputInvariant | { diagnostic: String } | Search output violates an internal invariant. |
+| scimera::v2::error::reasons::protocol::ProtocolError | variant | InvalidStatusCode | { actual: u16 } | A numeric status is not in the HTTP error range `400..=599`. |
+| scimera::v2::error::reasons::protocol::ProtocolError | variant | InvalidErrorResponseStatus | { actual: String } | A raw error response contains a status that is not numeric. |
+| scimera::v2::error::reasons::protocol::ProtocolError | variant | InvalidErrorResponseSchema | { actual: Vec<String> } | A raw error response does not contain exactly the SCIM error schema. |
+| scimera::v2::error::reasons::protocol::ProtocolError | variant | InvalidErrorResponseShape | { field: String } | A required raw error-response field has an invalid shape. |
+| scimera::v2::error::reasons::protocol::ProtocolError | variant | UnknownScimType | { actual: String } | A `scimType` string is not one of the standard values. |
+| scimera::v2::error::reasons::protocol::ProtocolError | variant | ContradictoryStatusType | { status: u16, scim_type: crate::v2::ScimType } | A standard `scimType` is paired with a status it cannot use. |
+| scimera::v2::error::reasons::protocol::ProtocolError | variant | VersionMismatch | { actual: String } | A request names an unsupported SCIM protocol version. |
+| scimera::v2::error::reasons::service::ServiceError | variant | NotFound | { resource: String } | The requested resource does not exist. |
+| scimera::v2::error::reasons::service::ServiceError | variant | Conflict | { resource: String } | The requested resource state conflicts with existing state. |
+| scimera::v2::error::reasons::service::ServiceError | variant | Uniqueness | { attribute: String, scope: UniquenessScope } | A uniqueness constraint rejected an attribute. |
+| scimera::v2::error::reasons::service::UniquenessScope | variant | Server | — | Unique within the service provider. |
+| scimera::v2::error::reasons::service::UniquenessScope | variant | Global | — | Unique across the adapter's global authority. |
+| scimera::v2::error::reasons::validation::AttributeError | variant | MissingRequired | { path: String } | A required attribute is absent or null. |
+| scimera::v2::error::reasons::validation::AttributeError | variant | Unknown | { path: String } | An attribute is unknown for the selected schemas. |
+| scimera::v2::error::reasons::validation::AttributeError | variant | Type | { path: String, expected: super::JsonValueKind, actual: super::JsonValueKind } | An attribute has the wrong JSON value category. |
+| scimera::v2::error::reasons::validation::AttributeError | variant | Cardinality | { path: String, multi_valued: bool, actual: super::JsonValueKind } | An attribute has the wrong single/multi-valued cardinality. |
+| scimera::v2::error::reasons::validation::AttributeError | variant | Integer | { path: String } | A number is not an integer. |
+| scimera::v2::error::reasons::validation::AttributeError | variant | CanonicalValue | { path: String } | A value is not one of the attribute's canonical values. |
+| scimera::v2::error::reasons::validation::AttributeError | variant | PrimaryCardinality | { path: String, maximum: usize, actual: usize } | A multi-valued attribute contains too many primary values. |
+| scimera::v2::error::reasons::validation::AttributeError | variant | DateTime | { path: String, source: time::error::Parse } | A date-time attribute failed RFC 3339 parsing. |
+| scimera::v2::error::reasons::validation::AttributeError | variant | Base64 | { path: String } | A binary attribute is not valid base64/base64url. |
+| scimera::v2::error::reasons::validation::AttributeError | variant | ETag | { path: String, source: Box<crate::v2::ScimError> } | An ETag attribute failed parsing. |
+| scimera::v2::error::reasons::validation::AttributeError | variant | Policy | { path: String, rule: String } | A domain-specific attribute policy rejected a value. |
+| scimera::v2::error::reasons::validation::ExtensionError | variant | Unknown | { schema: String } | An extension schema is unknown. |
+| scimera::v2::error::reasons::validation::ExtensionError | variant | UndeclaredData | { schema: String } | Extension data exists without declaring its schema. |
+| scimera::v2::error::reasons::validation::ExtensionError | variant | MissingObject | { schema: String } | A declared or required extension object is absent. |
+| scimera::v2::error::reasons::validation::ExtensionError | variant | TopLevelObject | { schema: String } | A top-level resource schema was incorrectly nested as an extension. |
+| scimera::v2::error::reasons::validation::ExtensionError | variant | WrongApplicability | { resource_schema: String, extension_schema: String } | An extension cannot be applied to the selected resource type. |
+| scimera::v2::error::reasons::validation::ExtensionError | variant | MissingRequiredSchema | { resource_schema: String, extension_schema: String } | A required extension schema is not declared. |
+| scimera::v2::error::reasons::validation::ExtensionError | variant | TypedContainerRequired | { schema: String, path: String } | A standard extension must use its typed container. |
+| scimera::v2::error::reasons::validation::ExtensionError | variant | MissingCoreSchema | { extension_schema: String, core_schema: String } | An extension requires a specific core schema. |
+| scimera::v2::error::reasons::validation::ExtensionError | variant | Decode | { schema: String, source: serde_json::Error } | Typed extension data could not be decoded. |
+| scimera::v2::error::reasons::validation::MutabilityError | variant | ReadOnly | { path: String } | Compatibility form retained for callers created before operation-aware validation. |
+| scimera::v2::error::reasons::validation::MutabilityError | variant | Immutable | { path: String } | Compatibility form retained for callers created before operation-aware validation. |
+| scimera::v2::error::reasons::validation::MutabilityError | variant | Operation | { path: String, rule: MutabilityRule, operation: crate::v2::schema::ResourceOperation } | A concrete operation violates a mutability rule. |
+| scimera::v2::error::reasons::validation::MutabilityRule | variant | ReadOnly | — | The attribute is read-only. |
+| scimera::v2::error::reasons::validation::MutabilityRule | variant | Immutable | — | The attribute is immutable. |
+| scimera::v2::error::reasons::validation::ResourceError | variant | InvalidValue | { path: String } | A resource request field is invalid. |
+| scimera::v2::error::reasons::validation::ResourceError | variant | Shape | { expected: super::JsonValueKind, actual: super::JsonValueKind } | A heterogeneous resource has the wrong JSON shape. |
+| scimera::v2::error::reasons::validation::ResourceError | variant | Dispatch | { reason: String } | Heterogeneous resource dispatch could not choose a resource kind. |
+| scimera::v2::error::reasons::validation::ResourceError | variant | Decode | { target: String, source: serde_json::Error } | An inbound resource failed typed deserialization. |
+| scimera::v2::error::reasons::validation::ResourceError | variant | Serialization | { target: String, source: serde_json::Error } | Server-owned resource serialization failed. |
+| scimera::v2::error::reasons::validation::ResourceError | variant | Mutability | (MutabilityError) | An operation violates an attribute mutability rule. |
+| scimera::v2::error::reasons::validation::ResourceError | variant | Sensitive | (SensitiveError) | Output would disclose an attribute forbidden by policy. |
+| scimera::v2::error::reasons::validation::ResourceError | variant | ServerState | { diagnostic: String } | Existing or output resource state is malformed. |
+| scimera::v2::error::reasons::validation::SchemaError | variant | SchemaSet | (SchemaSetError) | The resource's `schemas` value is invalid. |
+| scimera::v2::error::reasons::validation::SchemaError | variant | Extension | (ExtensionError) | An extension declaration or container is invalid. |
+| scimera::v2::error::reasons::validation::SchemaError | variant | Attribute | (AttributeError) | A schema-owned attribute is invalid. |
+| scimera::v2::error::reasons::validation::SchemaError | variant | InvalidValue | { path: String } | A schema-owned request field is invalid. |
+| scimera::v2::error::reasons::validation::SchemaError | variant | ResourceShape | { expected: super::JsonValueKind, actual: super::JsonValueKind } | A resource has the wrong JSON shape for schema validation. |
+| scimera::v2::error::reasons::validation::SchemaError | variant | Definition | { path: String } | A schema or resource-type definition is incomplete. |
+| scimera::v2::error::reasons::validation::SchemaError | variant | Mutability | (MutabilityError) | An operation violates an attribute mutability rule. |
+| scimera::v2::error::reasons::validation::SchemaError | variant | Sensitive | (SensitiveError) | Output would disclose an attribute forbidden by policy. |
+| scimera::v2::error::reasons::validation::SchemaError | variant | Serialization | { target: String, source: serde_json::Error } | A typed resource could not be serialized for validation. |
+| scimera::v2::error::reasons::validation::SchemaError | variant | RegistryFault | { subject: String } | Server-owned schema or registry state is inconsistent. |
+| scimera::v2::error::reasons::validation::SchemaError | variant | ServerResource | { operation: crate::v2::schema::ResourceOperation, source: Box<crate::v2::ScimError> } | A server-generated resource failed ordinary schema validation. |
+| scimera::v2::error::reasons::validation::SchemaError | variant | Invariant | { diagnostic: String } | The validator reached an impossible internal state. |
+| scimera::v2::error::reasons::validation::SchemaSetError | variant | Missing | — | The required `schemas` member is absent or empty. |
+| scimera::v2::error::reasons::validation::SchemaSetError | variant | WrongType | { actual: super::JsonValueKind } | A `schemas` member is not an array. |
+| scimera::v2::error::reasons::validation::SchemaSetError | variant | EntryType | { index: usize, actual: super::JsonValueKind } | A schema entry is not a string. |
+| scimera::v2::error::reasons::validation::SchemaSetError | variant | Unknown | { schema: String } | A schema identifier is unknown to the registry. |
+| scimera::v2::error::reasons::validation::SchemaSetError | variant | Duplicate | { schema: String } | A schema identifier appears more than once. |
+| scimera::v2::error::reasons::validation::SchemaSetError | variant | MissingTopLevel | — | No top-level resource schema is declared. |
+| scimera::v2::error::reasons::validation::SchemaSetError | variant | AmbiguousTopLevel | { schemas: Vec<String> } | More than one top-level resource schema is declared. |
+| scimera::v2::error::reasons::validation::SchemaSetError | variant | MissingRequired | { expected: String } | A typed resource omits its required core schema. |
+| scimera::v2::error::reasons::validation::SchemaSetError | variant | MessageMismatch | { message: String, expected: String } | A message schema set is not exactly the required singleton. |
+| scimera::v2::error::reasons::validation::SensitiveError | variant | Output | { path: String } | Compatibility form retained for callers created before operation-aware validation. |
+| scimera::v2::error::reasons::validation::SensitiveError | variant | Policy | { path: String, rule: SensitiveRule, operation: crate::v2::schema::ResourceOperation } | A concrete output operation violates a sensitive-output rule. |
+| scimera::v2::error::reasons::validation::SensitiveRule | variant | WriteOnly | — | The attribute is write-only. |
+| scimera::v2::error::reasons::validation::SensitiveRule | variant | ReturnedNever | — | The attribute has `returned: never`. |
+| scimera::v2::error::scim_error::ScimError | variant | Protocol | (super::reasons::ProtocolError) | Protocol status, type, or raw ErrorResponse validation failed. |
+| scimera::v2::error::scim_error::ScimError | variant | Filter | (super::reasons::FilterError) | Filter parsing or evaluation failed. |
+| scimera::v2::error::scim_error::ScimError | variant | Path | (super::reasons::PathError) | A standalone path failed validation. |
+| scimera::v2::error::scim_error::ScimError | variant | Projection | (super::reasons::ProjectionError) | Projection parsing or application failed. |
+| scimera::v2::error::scim_error::ScimError | variant | Search | (super::reasons::SearchError) | Search, pagination, cursor, or sort processing failed. |
+| scimera::v2::error::scim_error::ScimError | variant | Schema | (super::reasons::SchemaError) | Schema validation failed. |
+| scimera::v2::error::scim_error::ScimError | variant | Resource | (super::reasons::ResourceError) | Resource validation failed. |
+| scimera::v2::error::scim_error::ScimError | variant | Patch | (super::reasons::PatchError) | A PATCH request or operation failed. |
+| scimera::v2::error::scim_error::ScimError | variant | Bulk | (super::reasons::BulkError) | A Bulk request, plan, or response failed. |
+| scimera::v2::error::scim_error::ScimError | variant | Http | (super::reasons::HttpError) | An HTTP request or response boundary failed. |
+| scimera::v2::error::scim_error::ScimError | variant | ETag | (super::reasons::ETagError) | ETag parsing or generation failed. |
+| scimera::v2::error::scim_error::ScimError | variant | SecurityEvent | (super::reasons::SecurityEventError) | Security-event processing failed. |
+| scimera::v2::error::scim_error::ScimError | variant | Json | (super::reasons::JsonError) | A JSON input or output boundary failed. |
+| scimera::v2::error::scim_error::ScimError | variant | Service | (super::reasons::ServiceError) | A service lookup, conflict, or uniqueness outcome failed. |
+| scimera::v2::error::scim_error::ScimError | variant | Internal | (super::reasons::InternalError) | Server-owned state, output, or an invariant failed. |
+| scimera::v2::error::scim_type::ScimType | variant | InvalidFilter | — | `invalidFilter` |
+| scimera::v2::error::scim_type::ScimType | variant | InvalidPath | — | `invalidPath` |
+| scimera::v2::error::scim_type::ScimType | variant | InvalidValue | — | `invalidValue` |
+| scimera::v2::error::scim_type::ScimType | variant | InvalidVers | — | `invalidVers` |
+| scimera::v2::error::scim_type::ScimType | variant | InvalidSyntax | — | `invalidSyntax` |
+| scimera::v2::error::scim_type::ScimType | variant | Mutability | — | `mutability` |
+| scimera::v2::error::scim_type::ScimType | variant | Uniqueness | — | `uniqueness` |
+| scimera::v2::error::scim_type::ScimType | variant | TooMany | — | `tooMany` |
+| scimera::v2::error::scim_type::ScimType | variant | NoTarget | — | `noTarget` |
+| scimera::v2::error::scim_type::ScimType | variant | InvalidCursor | — | `invalidCursor` |
+| scimera::v2::error::scim_type::ScimType | variant | ExpiredCursor | — | `expiredCursor` |
+| scimera::v2::error::scim_type::ScimType | variant | InvalidCount | — | `invalidCount` |
+| scimera::v2::error::scim_type::ScimType | variant | Sensitive | — | `sensitive` |
 
 ## Constructors and associated functions
 
 | Owner | Kind | Name | Parameters | Returns | Role |
 |---|---|---|---|---|---|
-| scim_rs::v2::error::error_response::ErrorResponse | associated function | from_json_slice | input: &[u8] | Result<Self, ScimError> | Parses an ErrorResponse from JSON bytes without running protocol validation. |
-| scim_rs::v2::error::error_response::ErrorResponse | associated function | from_json_str | input: &str | Result<Self, ScimError> | Parses an ErrorResponse from a JSON string without running protocol validation. |
-| scim_rs::v2::error::error_response::ErrorResponse | associated function | from_json_value | value: serde_json::Value | Result<Self, ScimError> | Parses an ErrorResponse from a JSON value without running protocol validation. |
-| scim_rs::v2::error::error_response::ErrorResponse | constructor | new | status: ScimStatus, scim_type: Option<ScimType>, detail: impl Into<String> | Self | Creates an adapter-owned raw error response. |
-| scim_rs::v2::error::error_response::ErrorResponse | constructor | try_new | status: u16, scim_type: Option<ScimType>, detail: impl Into<String> | Result<Self, ScimError> | Creates an error response from a numeric HTTP status code. |
-| scim_rs::v2::error::reasons::operations::OperationContext | constructor | new | index: usize, operation: impl Into<OperationKind> | Self | Creates request-validation context for a zero-based operation index. |
-| scim_rs::v2::error::reasons::parser_request::JsonValueKind | constructor | of | value: &serde_json::Value | Self | Classifies a JSON value without retaining or displaying its contents. |
-| scim_rs::v2::error::scim_type::ScimType | associated function | parse | value: &str | Option<Self> | Parses a standard SCIM error type. |
-| scim_rs::v2::error::status::ScimStatus | associated function | try_from_u16 | value: u16 | Result<Self, ScimError> | Creates a SCIM error status from a numeric status code. |
+| scimera::v2::error::error_response::ErrorResponse | associated function | from_json_slice | input: &[u8] | Result<Self, ScimError> | Parses an ErrorResponse from JSON bytes without running protocol validation. |
+| scimera::v2::error::error_response::ErrorResponse | associated function | from_json_str | input: &str | Result<Self, ScimError> | Parses an ErrorResponse from a JSON string without running protocol validation. |
+| scimera::v2::error::error_response::ErrorResponse | associated function | from_json_value | value: serde_json::Value | Result<Self, ScimError> | Parses an ErrorResponse from a JSON value without running protocol validation. |
+| scimera::v2::error::error_response::ErrorResponse | constructor | new | status: ScimStatus, scim_type: Option<ScimType>, detail: impl Into<String> | Self | Creates an adapter-owned raw error response. |
+| scimera::v2::error::error_response::ErrorResponse | constructor | try_new | status: u16, scim_type: Option<ScimType>, detail: impl Into<String> | Result<Self, ScimError> | Creates an error response from a numeric HTTP status code. |
+| scimera::v2::error::reasons::operations::OperationContext | constructor | new | index: usize, operation: impl Into<OperationKind> | Self | Creates request-validation context for a zero-based operation index. |
+| scimera::v2::error::reasons::parser_request::JsonValueKind | constructor | of | value: &serde_json::Value | Self | Classifies a JSON value without retaining or displaying its contents. |
+| scimera::v2::error::scim_type::ScimType | associated function | parse | value: &str | Option<Self> | Parses a standard SCIM error type. |
+| scimera::v2::error::status::ScimStatus | associated function | try_from_u16 | value: u16 | Result<Self, ScimError> | Creates a SCIM error status from a numeric status code. |
 
 ## Chainable builder methods
 
 | Owner | Kind | Name | Parameters | Returns | Role |
 |---|---|---|---|---|---|
-| scim_rs::v2::error::reasons::operations::OperationContext | chainable builder method | with_path | self: Self, path: impl Into<String> | Self | Records normalized path metadata approved for internal diagnostics. |
-| scim_rs::v2::error::reasons::operations::OperationContext | chainable builder method | with_phase | self: Self, phase: OperationPhase | Self | Records the processing phase for this context. |
+| scimera::v2::error::reasons::operations::OperationContext | chainable builder method | with_path | self: Self, path: impl Into<String> | Self | Records normalized path metadata approved for internal diagnostics. |
+| scimera::v2::error::reasons::operations::OperationContext | chainable builder method | with_phase | self: Self, phase: OperationPhase | Self | Records the processing phase for this context. |
 
 ## Methods, trait members, and re-exports
 
 | Owner | Kind | Name | Parameters | Returns | Role |
 |---|---|---|---|---|---|
-| scim_rs::v2::error::error_response::ErrorResponse | method | to_json_string | self: &Self | Result<String, ScimError> | Serializes this ErrorResponse to a JSON string. |
-| scim_rs::v2::error::error_response::ErrorResponse | method | to_json_value | self: &Self | Result<serde_json::Value, ScimError> | Serializes this ErrorResponse to a JSON value. |
-| scim_rs::v2::error::error_response::ErrorResponse | method | validate | self: &Self | Result<(), ScimError> | Validates protocol-level ErrorResponse shape. |
-| scim_rs::v2::error::reasons::boundaries::HttpError | method | origin | self: &Self | Option<HttpOrigin> | Returns the owner of the failed value when classification depends on it. |
-| scim_rs::v2::error::reasons::boundaries::JsonError | method | boundary | self: &Self | JsonBoundary | Returns the boundary that owns the value. |
-| scim_rs::v2::error::reasons::boundaries::JsonError | method | operation | self: &Self | JsonOperation | Returns the operation that failed. |
-| scim_rs::v2::error::reasons::boundaries::JsonError | method | target | self: &Self | &str | Returns the stable DTO or domain target name. |
-| scim_rs::v2::error::reasons::parser_request::ProjectionSelector | method | as_str | self: Self | &'static str | Returns the SCIM wire field name. |
-| scim_rs::v2::error::scim_error::ScimError | method | public_detail | self: &Self | Cow<'static, str> | Returns allowlisted, client-safe protocol detail. |
-| scim_rs::v2::error::scim_error::ScimError | method | scim_type | self: &Self | Option<ScimType> | Returns the centrally classified standard SCIM error type, when any. |
-| scim_rs::v2::error::scim_error::ScimError | method | status | self: &Self | ScimStatus | Returns the centrally classified HTTP status. |
-| scim_rs::v2::error::scim_error::ScimError | method | to_error_response | self: &Self | ErrorResponse | Converts this semantic error to a SCIM ErrorResponse body. |
-| scim_rs::v2::error::scim_type::ScimType | method | as_str | self: Self | &'static str | Returns the wire value. |
-| scim_rs::v2::error::status::ScimStatus | method | as_u16 | self: Self | u16 | Returns the numeric status code. |
+| scimera::v2::error::error_response::ErrorResponse | method | to_json_string | self: &Self | Result<String, ScimError> | Serializes this ErrorResponse to a JSON string. |
+| scimera::v2::error::error_response::ErrorResponse | method | to_json_value | self: &Self | Result<serde_json::Value, ScimError> | Serializes this ErrorResponse to a JSON value. |
+| scimera::v2::error::error_response::ErrorResponse | method | validate | self: &Self | Result<(), ScimError> | Validates protocol-level ErrorResponse shape. |
+| scimera::v2::error::reasons::boundaries::HttpError | method | origin | self: &Self | Option<HttpOrigin> | Returns the owner of the failed value when classification depends on it. |
+| scimera::v2::error::reasons::boundaries::JsonError | method | boundary | self: &Self | JsonBoundary | Returns the boundary that owns the value. |
+| scimera::v2::error::reasons::boundaries::JsonError | method | operation | self: &Self | JsonOperation | Returns the operation that failed. |
+| scimera::v2::error::reasons::boundaries::JsonError | method | target | self: &Self | &str | Returns the stable DTO or domain target name. |
+| scimera::v2::error::reasons::parser_request::ProjectionSelector | method | as_str | self: Self | &'static str | Returns the SCIM wire field name. |
+| scimera::v2::error::scim_error::ScimError | method | public_detail | self: &Self | Cow<'static, str> | Returns allowlisted, client-safe protocol detail. |
+| scimera::v2::error::scim_error::ScimError | method | scim_type | self: &Self | Option<ScimType> | Returns the centrally classified standard SCIM error type, when any. |
+| scimera::v2::error::scim_error::ScimError | method | status | self: &Self | ScimStatus | Returns the centrally classified HTTP status. |
+| scimera::v2::error::scim_error::ScimError | method | to_error_response | self: &Self | ErrorResponse | Converts this semantic error to a SCIM ErrorResponse body. |
+| scimera::v2::error::scim_type::ScimType | method | as_str | self: Self | &'static str | Returns the wire value. |
+| scimera::v2::error::status::ScimStatus | method | as_u16 | self: Self | u16 | Returns the numeric status code. |
 
 ### Re-exports
 
 | Public path | Source item | Feature | Declared at |
 |---|---|---|---|
-| scim_rs::v2::error::AttributeError | reasons::AttributeError | core | src/v2/error/mod.rs:11 |
-| scim_rs::v2::error::BulkError | reasons::BulkError | core | src/v2/error/mod.rs:11 |
-| scim_rs::v2::error::BulkOperationMethod | reasons::BulkOperationMethod | core | src/v2/error/mod.rs:11 |
-| scim_rs::v2::error::ETagError | reasons::ETagError | core | src/v2/error/mod.rs:11 |
-| scim_rs::v2::error::ErrorResponse | error_response::ErrorResponse | core | src/v2/error/mod.rs:9 |
-| scim_rs::v2::error::ExtensionError | reasons::ExtensionError | core | src/v2/error/mod.rs:11 |
-| scim_rs::v2::error::FilterError | reasons::FilterError | core | src/v2/error/mod.rs:11 |
-| scim_rs::v2::error::HttpError | reasons::HttpError | http | src/v2/error/mod.rs:19 |
-| scim_rs::v2::error::HttpField | reasons::HttpField | http | src/v2/error/mod.rs:19 |
-| scim_rs::v2::error::HttpHeader | reasons::HttpHeader | http | src/v2/error/mod.rs:19 |
-| scim_rs::v2::error::HttpOrigin | reasons::HttpOrigin | http | src/v2/error/mod.rs:19 |
-| scim_rs::v2::error::HttpPhase | reasons::HttpPhase | http | src/v2/error/mod.rs:19 |
-| scim_rs::v2::error::InternalError | reasons::InternalError | core | src/v2/error/mod.rs:12 |
-| scim_rs::v2::error::JsonBoundary | reasons::JsonBoundary | core | src/v2/error/mod.rs:12 |
-| scim_rs::v2::error::JsonError | reasons::JsonError | core | src/v2/error/mod.rs:12 |
-| scim_rs::v2::error::JsonOperation | reasons::JsonOperation | core | src/v2/error/mod.rs:12 |
-| scim_rs::v2::error::JsonValueKind | reasons::JsonValueKind | core | src/v2/error/mod.rs:12 |
-| scim_rs::v2::error::MutabilityError | reasons::MutabilityError | core | src/v2/error/mod.rs:12 |
-| scim_rs::v2::error::MutabilityRule | reasons::MutabilityRule | core | src/v2/error/mod.rs:13 |
-| scim_rs::v2::error::OperationContext | reasons::OperationContext | core | src/v2/error/mod.rs:13 |
-| scim_rs::v2::error::OperationKind | reasons::OperationKind | core | src/v2/error/mod.rs:13 |
-| scim_rs::v2::error::OperationPhase | reasons::OperationPhase | core | src/v2/error/mod.rs:13 |
-| scim_rs::v2::error::PatchError | reasons::PatchError | core | src/v2/error/mod.rs:13 |
-| scim_rs::v2::error::PatchOperationKind | reasons::PatchOperationKind | core | src/v2/error/mod.rs:14 |
-| scim_rs::v2::error::PathBoundary | reasons::PathBoundary | core | src/v2/error/mod.rs:14 |
-| scim_rs::v2::error::PathError | reasons::PathError | core | src/v2/error/mod.rs:14 |
-| scim_rs::v2::error::ProjectionError | reasons::ProjectionError | core | src/v2/error/mod.rs:14 |
-| scim_rs::v2::error::ProjectionSelector | reasons::ProjectionSelector | core | src/v2/error/mod.rs:14 |
-| scim_rs::v2::error::ProtocolError | reasons::ProtocolError | core | src/v2/error/mod.rs:15 |
-| scim_rs::v2::error::ResourceError | reasons::ResourceError | core | src/v2/error/mod.rs:15 |
-| scim_rs::v2::error::SchemaError | reasons::SchemaError | core | src/v2/error/mod.rs:15 |
-| scim_rs::v2::error::SchemaSetError | reasons::SchemaSetError | core | src/v2/error/mod.rs:15 |
-| scim_rs::v2::error::ScimError | scim_error::ScimError | core | src/v2/error/mod.rs:20 |
-| scim_rs::v2::error::ScimStatus | status::ScimStatus | core | src/v2/error/mod.rs:22 |
-| scim_rs::v2::error::ScimType | scim_type::ScimType | core | src/v2/error/mod.rs:21 |
-| scim_rs::v2::error::SearchError | reasons::SearchError | core | src/v2/error/mod.rs:15 |
-| scim_rs::v2::error::SecurityEventError | reasons::SecurityEventError | core | src/v2/error/mod.rs:15 |
-| scim_rs::v2::error::SecurityEventPayloadKind | reasons::SecurityEventPayloadKind | core | src/v2/error/mod.rs:16 |
-| scim_rs::v2::error::SensitiveError | reasons::SensitiveError | core | src/v2/error/mod.rs:16 |
-| scim_rs::v2::error::SensitiveRule | reasons::SensitiveRule | core | src/v2/error/mod.rs:16 |
-| scim_rs::v2::error::ServiceError | reasons::ServiceError | core | src/v2/error/mod.rs:16 |
-| scim_rs::v2::error::UniquenessScope | reasons::UniquenessScope | core | src/v2/error/mod.rs:16 |
-| scim_rs::v2::error::reasons::AttributeError | validation::AttributeError | core | src/v2/error/reasons/mod.rs:28 |
-| scim_rs::v2::error::reasons::BulkError | operations::BulkError | core | src/v2/error/reasons/mod.rs:18 |
-| scim_rs::v2::error::reasons::BulkOperationMethod | operations::BulkOperationMethod | core | src/v2/error/reasons/mod.rs:18 |
-| scim_rs::v2::error::reasons::ETagError | boundaries::ETagError | core | src/v2/error/reasons/mod.rs:12 |
-| scim_rs::v2::error::reasons::ExtensionError | validation::ExtensionError | core | src/v2/error/reasons/mod.rs:28 |
-| scim_rs::v2::error::reasons::FilterError | parser_request::FilterError | core | src/v2/error/reasons/mod.rs:22 |
-| scim_rs::v2::error::reasons::HttpError | boundaries::HttpError | http | src/v2/error/reasons/mod.rs:15 |
-| scim_rs::v2::error::reasons::HttpField | boundaries::HttpField | http | src/v2/error/reasons/mod.rs:15 |
-| scim_rs::v2::error::reasons::HttpHeader | boundaries::HttpHeader | http | src/v2/error/reasons/mod.rs:15 |
-| scim_rs::v2::error::reasons::HttpOrigin | boundaries::HttpOrigin | http | src/v2/error/reasons/mod.rs:15 |
-| scim_rs::v2::error::reasons::HttpPhase | boundaries::HttpPhase | http | src/v2/error/reasons/mod.rs:15 |
-| scim_rs::v2::error::reasons::InternalError | internal::InternalError | core | src/v2/error/reasons/mod.rs:16 |
-| scim_rs::v2::error::reasons::JsonBoundary | boundaries::JsonBoundary | core | src/v2/error/reasons/mod.rs:12 |
-| scim_rs::v2::error::reasons::JsonError | boundaries::JsonError | core | src/v2/error/reasons/mod.rs:12 |
-| scim_rs::v2::error::reasons::JsonOperation | boundaries::JsonOperation | core | src/v2/error/reasons/mod.rs:12 |
-| scim_rs::v2::error::reasons::JsonValueKind | parser_request::JsonValueKind | core | src/v2/error/reasons/mod.rs:22 |
-| scim_rs::v2::error::reasons::MutabilityError | validation::MutabilityError | core | src/v2/error/reasons/mod.rs:28 |
-| scim_rs::v2::error::reasons::MutabilityRule | validation::MutabilityRule | core | src/v2/error/reasons/mod.rs:28 |
-| scim_rs::v2::error::reasons::OperationContext | operations::OperationContext | core | src/v2/error/reasons/mod.rs:18 |
-| scim_rs::v2::error::reasons::OperationKind | operations::OperationKind | core | src/v2/error/reasons/mod.rs:18 |
-| scim_rs::v2::error::reasons::OperationPhase | operations::OperationPhase | core | src/v2/error/reasons/mod.rs:18 |
-| scim_rs::v2::error::reasons::PatchError | operations::PatchError | core | src/v2/error/reasons/mod.rs:18 |
-| scim_rs::v2::error::reasons::PatchOperationKind | operations::PatchOperationKind | core | src/v2/error/reasons/mod.rs:19 |
-| scim_rs::v2::error::reasons::PathBoundary | parser_request::PathBoundary | core | src/v2/error/reasons/mod.rs:22 |
-| scim_rs::v2::error::reasons::PathError | parser_request::PathError | core | src/v2/error/reasons/mod.rs:22 |
-| scim_rs::v2::error::reasons::ProjectionError | parser_request::ProjectionError | core | src/v2/error/reasons/mod.rs:22 |
-| scim_rs::v2::error::reasons::ProjectionSelector | parser_request::ProjectionSelector | core | src/v2/error/reasons/mod.rs:22 |
-| scim_rs::v2::error::reasons::ProtocolError | protocol::ProtocolError | core | src/v2/error/reasons/mod.rs:25 |
-| scim_rs::v2::error::reasons::ResourceError | validation::ResourceError | core | src/v2/error/reasons/mod.rs:28 |
-| scim_rs::v2::error::reasons::SchemaError | validation::SchemaError | core | src/v2/error/reasons/mod.rs:28 |
-| scim_rs::v2::error::reasons::SchemaSetError | validation::SchemaSetError | core | src/v2/error/reasons/mod.rs:29 |
-| scim_rs::v2::error::reasons::SearchError | parser_request::SearchError | core | src/v2/error/reasons/mod.rs:23 |
-| scim_rs::v2::error::reasons::SecurityEventError | boundaries::SecurityEventError | core | src/v2/error/reasons/mod.rs:12 |
-| scim_rs::v2::error::reasons::SecurityEventPayloadKind | boundaries::SecurityEventPayloadKind | core | src/v2/error/reasons/mod.rs:12 |
-| scim_rs::v2::error::reasons::SensitiveError | validation::SensitiveError | core | src/v2/error/reasons/mod.rs:29 |
-| scim_rs::v2::error::reasons::SensitiveRule | validation::SensitiveRule | core | src/v2/error/reasons/mod.rs:29 |
-| scim_rs::v2::error::reasons::ServiceError | service::ServiceError | core | src/v2/error/reasons/mod.rs:26 |
-| scim_rs::v2::error::reasons::UniquenessScope | service::UniquenessScope | core | src/v2/error/reasons/mod.rs:26 |
+| scimera::v2::error::AttributeError | reasons::AttributeError | core | src/v2/error/mod.rs:11 |
+| scimera::v2::error::BulkError | reasons::BulkError | core | src/v2/error/mod.rs:11 |
+| scimera::v2::error::BulkOperationMethod | reasons::BulkOperationMethod | core | src/v2/error/mod.rs:11 |
+| scimera::v2::error::ETagError | reasons::ETagError | core | src/v2/error/mod.rs:11 |
+| scimera::v2::error::ErrorResponse | error_response::ErrorResponse | core | src/v2/error/mod.rs:9 |
+| scimera::v2::error::ExtensionError | reasons::ExtensionError | core | src/v2/error/mod.rs:11 |
+| scimera::v2::error::FilterError | reasons::FilterError | core | src/v2/error/mod.rs:11 |
+| scimera::v2::error::HttpError | reasons::HttpError | http | src/v2/error/mod.rs:19 |
+| scimera::v2::error::HttpField | reasons::HttpField | http | src/v2/error/mod.rs:19 |
+| scimera::v2::error::HttpHeader | reasons::HttpHeader | http | src/v2/error/mod.rs:19 |
+| scimera::v2::error::HttpOrigin | reasons::HttpOrigin | http | src/v2/error/mod.rs:19 |
+| scimera::v2::error::HttpPhase | reasons::HttpPhase | http | src/v2/error/mod.rs:19 |
+| scimera::v2::error::InternalError | reasons::InternalError | core | src/v2/error/mod.rs:12 |
+| scimera::v2::error::JsonBoundary | reasons::JsonBoundary | core | src/v2/error/mod.rs:12 |
+| scimera::v2::error::JsonError | reasons::JsonError | core | src/v2/error/mod.rs:12 |
+| scimera::v2::error::JsonOperation | reasons::JsonOperation | core | src/v2/error/mod.rs:12 |
+| scimera::v2::error::JsonValueKind | reasons::JsonValueKind | core | src/v2/error/mod.rs:12 |
+| scimera::v2::error::MutabilityError | reasons::MutabilityError | core | src/v2/error/mod.rs:12 |
+| scimera::v2::error::MutabilityRule | reasons::MutabilityRule | core | src/v2/error/mod.rs:13 |
+| scimera::v2::error::OperationContext | reasons::OperationContext | core | src/v2/error/mod.rs:13 |
+| scimera::v2::error::OperationKind | reasons::OperationKind | core | src/v2/error/mod.rs:13 |
+| scimera::v2::error::OperationPhase | reasons::OperationPhase | core | src/v2/error/mod.rs:13 |
+| scimera::v2::error::PatchError | reasons::PatchError | core | src/v2/error/mod.rs:13 |
+| scimera::v2::error::PatchOperationKind | reasons::PatchOperationKind | core | src/v2/error/mod.rs:14 |
+| scimera::v2::error::PathBoundary | reasons::PathBoundary | core | src/v2/error/mod.rs:14 |
+| scimera::v2::error::PathError | reasons::PathError | core | src/v2/error/mod.rs:14 |
+| scimera::v2::error::ProjectionError | reasons::ProjectionError | core | src/v2/error/mod.rs:14 |
+| scimera::v2::error::ProjectionSelector | reasons::ProjectionSelector | core | src/v2/error/mod.rs:14 |
+| scimera::v2::error::ProtocolError | reasons::ProtocolError | core | src/v2/error/mod.rs:15 |
+| scimera::v2::error::ResourceError | reasons::ResourceError | core | src/v2/error/mod.rs:15 |
+| scimera::v2::error::SchemaError | reasons::SchemaError | core | src/v2/error/mod.rs:15 |
+| scimera::v2::error::SchemaSetError | reasons::SchemaSetError | core | src/v2/error/mod.rs:15 |
+| scimera::v2::error::ScimError | scim_error::ScimError | core | src/v2/error/mod.rs:20 |
+| scimera::v2::error::ScimStatus | status::ScimStatus | core | src/v2/error/mod.rs:22 |
+| scimera::v2::error::ScimType | scim_type::ScimType | core | src/v2/error/mod.rs:21 |
+| scimera::v2::error::SearchError | reasons::SearchError | core | src/v2/error/mod.rs:15 |
+| scimera::v2::error::SecurityEventError | reasons::SecurityEventError | core | src/v2/error/mod.rs:15 |
+| scimera::v2::error::SecurityEventPayloadKind | reasons::SecurityEventPayloadKind | core | src/v2/error/mod.rs:16 |
+| scimera::v2::error::SensitiveError | reasons::SensitiveError | core | src/v2/error/mod.rs:16 |
+| scimera::v2::error::SensitiveRule | reasons::SensitiveRule | core | src/v2/error/mod.rs:16 |
+| scimera::v2::error::ServiceError | reasons::ServiceError | core | src/v2/error/mod.rs:16 |
+| scimera::v2::error::UniquenessScope | reasons::UniquenessScope | core | src/v2/error/mod.rs:16 |
+| scimera::v2::error::reasons::AttributeError | validation::AttributeError | core | src/v2/error/reasons/mod.rs:28 |
+| scimera::v2::error::reasons::BulkError | operations::BulkError | core | src/v2/error/reasons/mod.rs:18 |
+| scimera::v2::error::reasons::BulkOperationMethod | operations::BulkOperationMethod | core | src/v2/error/reasons/mod.rs:18 |
+| scimera::v2::error::reasons::ETagError | boundaries::ETagError | core | src/v2/error/reasons/mod.rs:12 |
+| scimera::v2::error::reasons::ExtensionError | validation::ExtensionError | core | src/v2/error/reasons/mod.rs:28 |
+| scimera::v2::error::reasons::FilterError | parser_request::FilterError | core | src/v2/error/reasons/mod.rs:22 |
+| scimera::v2::error::reasons::HttpError | boundaries::HttpError | http | src/v2/error/reasons/mod.rs:15 |
+| scimera::v2::error::reasons::HttpField | boundaries::HttpField | http | src/v2/error/reasons/mod.rs:15 |
+| scimera::v2::error::reasons::HttpHeader | boundaries::HttpHeader | http | src/v2/error/reasons/mod.rs:15 |
+| scimera::v2::error::reasons::HttpOrigin | boundaries::HttpOrigin | http | src/v2/error/reasons/mod.rs:15 |
+| scimera::v2::error::reasons::HttpPhase | boundaries::HttpPhase | http | src/v2/error/reasons/mod.rs:15 |
+| scimera::v2::error::reasons::InternalError | internal::InternalError | core | src/v2/error/reasons/mod.rs:16 |
+| scimera::v2::error::reasons::JsonBoundary | boundaries::JsonBoundary | core | src/v2/error/reasons/mod.rs:12 |
+| scimera::v2::error::reasons::JsonError | boundaries::JsonError | core | src/v2/error/reasons/mod.rs:12 |
+| scimera::v2::error::reasons::JsonOperation | boundaries::JsonOperation | core | src/v2/error/reasons/mod.rs:12 |
+| scimera::v2::error::reasons::JsonValueKind | parser_request::JsonValueKind | core | src/v2/error/reasons/mod.rs:22 |
+| scimera::v2::error::reasons::MutabilityError | validation::MutabilityError | core | src/v2/error/reasons/mod.rs:28 |
+| scimera::v2::error::reasons::MutabilityRule | validation::MutabilityRule | core | src/v2/error/reasons/mod.rs:28 |
+| scimera::v2::error::reasons::OperationContext | operations::OperationContext | core | src/v2/error/reasons/mod.rs:18 |
+| scimera::v2::error::reasons::OperationKind | operations::OperationKind | core | src/v2/error/reasons/mod.rs:18 |
+| scimera::v2::error::reasons::OperationPhase | operations::OperationPhase | core | src/v2/error/reasons/mod.rs:18 |
+| scimera::v2::error::reasons::PatchError | operations::PatchError | core | src/v2/error/reasons/mod.rs:18 |
+| scimera::v2::error::reasons::PatchOperationKind | operations::PatchOperationKind | core | src/v2/error/reasons/mod.rs:19 |
+| scimera::v2::error::reasons::PathBoundary | parser_request::PathBoundary | core | src/v2/error/reasons/mod.rs:22 |
+| scimera::v2::error::reasons::PathError | parser_request::PathError | core | src/v2/error/reasons/mod.rs:22 |
+| scimera::v2::error::reasons::ProjectionError | parser_request::ProjectionError | core | src/v2/error/reasons/mod.rs:22 |
+| scimera::v2::error::reasons::ProjectionSelector | parser_request::ProjectionSelector | core | src/v2/error/reasons/mod.rs:22 |
+| scimera::v2::error::reasons::ProtocolError | protocol::ProtocolError | core | src/v2/error/reasons/mod.rs:25 |
+| scimera::v2::error::reasons::ResourceError | validation::ResourceError | core | src/v2/error/reasons/mod.rs:28 |
+| scimera::v2::error::reasons::SchemaError | validation::SchemaError | core | src/v2/error/reasons/mod.rs:28 |
+| scimera::v2::error::reasons::SchemaSetError | validation::SchemaSetError | core | src/v2/error/reasons/mod.rs:29 |
+| scimera::v2::error::reasons::SearchError | parser_request::SearchError | core | src/v2/error/reasons/mod.rs:23 |
+| scimera::v2::error::reasons::SecurityEventError | boundaries::SecurityEventError | core | src/v2/error/reasons/mod.rs:12 |
+| scimera::v2::error::reasons::SecurityEventPayloadKind | boundaries::SecurityEventPayloadKind | core | src/v2/error/reasons/mod.rs:12 |
+| scimera::v2::error::reasons::SensitiveError | validation::SensitiveError | core | src/v2/error/reasons/mod.rs:29 |
+| scimera::v2::error::reasons::SensitiveRule | validation::SensitiveRule | core | src/v2/error/reasons/mod.rs:29 |
+| scimera::v2::error::reasons::ServiceError | service::ServiceError | core | src/v2/error/reasons/mod.rs:26 |
+| scimera::v2::error::reasons::UniquenessScope | service::UniquenessScope | core | src/v2/error/reasons/mod.rs:26 |

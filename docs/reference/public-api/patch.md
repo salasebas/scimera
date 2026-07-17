@@ -16,21 +16,21 @@ Domain key: `patch`. See the [global index](README.md) for scope and regeneratio
 
 | Public path | Kind | Feature | Summary |
 |---|---|---|---|
-| scim_rs::v2::patch | module | core | SCIM PATCH request parsing and application. |
-| scim_rs::v2::patch::applier::PatchApplier | struct | core | Applies SCIM PATCH requests to JSON and typed resources. |
-| scim_rs::v2::patch::error | module | core | PATCH error helpers. |
-| scim_rs::v2::patch::operation | module | core | SCIM PATCH operation types. |
-| scim_rs::v2::patch::operation::PatchOp | enum | core | PATCH operation kind. |
-| scim_rs::v2::patch::operation::PatchOperation | struct | core | SCIM PATCH operation. |
-| scim_rs::v2::patch::path | module | core | SCIM PATCH path representation. |
-| scim_rs::v2::patch::path::PatchPath | struct | core | Parsed PATCH path. |
-| scim_rs::v2::patch::request | module | core | SCIM PatchRequest. |
-| scim_rs::v2::patch::request::PatchRequest | struct | core | Standard SCIM PATCH request body. |
+| scimera::v2::patch | module | core | SCIM PATCH request parsing and application. |
+| scimera::v2::patch::applier::PatchApplier | struct | core | Applies SCIM PATCH requests to JSON and typed resources. |
+| scimera::v2::patch::error | module | core | PATCH error helpers. |
+| scimera::v2::patch::operation | module | core | SCIM PATCH operation types. |
+| scimera::v2::patch::operation::PatchOp | enum | core | PATCH operation kind. |
+| scimera::v2::patch::operation::PatchOperation | struct | core | SCIM PATCH operation. |
+| scimera::v2::patch::path | module | core | SCIM PATCH path representation. |
+| scimera::v2::patch::path::PatchPath | struct | core | Parsed PATCH path. |
+| scimera::v2::patch::request | module | core | SCIM PatchRequest. |
+| scimera::v2::patch::request::PatchRequest | struct | core | Standard SCIM PATCH request body. |
 
 ## Public definitions and types
 
 <details>
-<summary><code>scim_rs::v2::patch</code> — module</summary>
+<summary><code>scimera::v2::patch</code> — module</summary>
 
 - Summary: SCIM PATCH request parsing and application.
 - Source: `src/v2/patch/mod.rs:1`
@@ -43,7 +43,7 @@ pub mod patch
 </details>
 
 <details>
-<summary><code>scim_rs::v2::patch::applier::PatchApplier</code> — struct</summary>
+<summary><code>scimera::v2::patch::applier::PatchApplier</code> — struct</summary>
 
 - Summary: Applies SCIM PATCH requests to JSON and typed resources.
 - Source: `src/v2/patch/applier.rs:7`
@@ -58,7 +58,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scim_rs::v2::patch::error</code> — module</summary>
+<summary><code>scimera::v2::patch::error</code> — module</summary>
 
 - Summary: PATCH error helpers.
 - Source: `src/v2/patch/error.rs:1`
@@ -71,7 +71,7 @@ pub mod error
 </details>
 
 <details>
-<summary><code>scim_rs::v2::patch::operation</code> — module</summary>
+<summary><code>scimera::v2::patch::operation</code> — module</summary>
 
 - Summary: SCIM PATCH operation types.
 - Source: `src/v2/patch/operation.rs:1`
@@ -84,7 +84,7 @@ pub mod operation
 </details>
 
 <details>
-<summary><code>scim_rs::v2::patch::operation::PatchOp</code> — enum</summary>
+<summary><code>scimera::v2::patch::operation::PatchOp</code> — enum</summary>
 
 - Summary: PATCH operation kind.
 - Source: `src/v2/patch/operation.rs:5`
@@ -99,7 +99,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scim_rs::v2::patch::operation::PatchOperation</code> — struct</summary>
+<summary><code>scimera::v2::patch::operation::PatchOperation</code> — struct</summary>
 
 - Summary: SCIM PATCH operation.
 - Source: `src/v2/patch/operation.rs:70`
@@ -114,7 +114,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scim_rs::v2::patch::path</code> — module</summary>
+<summary><code>scimera::v2::patch::path</code> — module</summary>
 
 - Summary: SCIM PATCH path representation.
 - Source: `src/v2/patch/path.rs:1`
@@ -127,7 +127,7 @@ pub mod path
 </details>
 
 <details>
-<summary><code>scim_rs::v2::patch::path::PatchPath</code> — struct</summary>
+<summary><code>scimera::v2::patch::path::PatchPath</code> — struct</summary>
 
 - Summary: Parsed PATCH path.
 - Source: `src/v2/patch/path.rs:13`
@@ -142,7 +142,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scim_rs::v2::patch::request</code> — module</summary>
+<summary><code>scimera::v2::patch::request</code> — module</summary>
 
 - Summary: SCIM PatchRequest.
 - Source: `src/v2/patch/request.rs:1`
@@ -155,7 +155,7 @@ pub mod request
 </details>
 
 <details>
-<summary><code>scim_rs::v2::patch::request::PatchRequest</code> — struct</summary>
+<summary><code>scimera::v2::patch::request::PatchRequest</code> — struct</summary>
 
 - Summary: Standard SCIM PATCH request body.
 - Source: `src/v2/patch/request.rs:19`
@@ -173,60 +173,60 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 
 | Owner | Kind | Name | Type or payload | Role |
 |---|---|---|---|---|
-| scim_rs::v2::patch::operation::PatchOp | variant | Add | — | Add operation. |
-| scim_rs::v2::patch::operation::PatchOp | variant | Replace | — | Replace operation. |
-| scim_rs::v2::patch::operation::PatchOp | variant | Remove | — | Remove operation. |
-| scim_rs::v2::patch::operation::PatchOperation | field | op | PatchOp | Operation kind. |
-| scim_rs::v2::patch::operation::PatchOperation | field | path | Option<crate::v2::PatchPath> | Optional path. |
-| scim_rs::v2::patch::operation::PatchOperation | field | value | Option<serde_json::Value> | Optional value. |
-| scim_rs::v2::patch::path::PatchPath | field | base | crate::v2::ScimPath | Base path. |
-| scim_rs::v2::patch::path::PatchPath | field | filter | Option<crate::v2::Filter> | Optional value filter. |
-| scim_rs::v2::patch::path::PatchPath | field | sub_attr | Option<String> | Optional sub-attribute after a value filter. |
-| scim_rs::v2::patch::request::PatchRequest | field | schemas | Vec<String> | PatchOp schema URN. |
-| scim_rs::v2::patch::request::PatchRequest | field | operations | Vec<crate::v2::PatchOperation> | Operations to apply. |
+| scimera::v2::patch::operation::PatchOp | variant | Add | — | Add operation. |
+| scimera::v2::patch::operation::PatchOp | variant | Replace | — | Replace operation. |
+| scimera::v2::patch::operation::PatchOp | variant | Remove | — | Remove operation. |
+| scimera::v2::patch::operation::PatchOperation | field | op | PatchOp | Operation kind. |
+| scimera::v2::patch::operation::PatchOperation | field | path | Option<crate::v2::PatchPath> | Optional path. |
+| scimera::v2::patch::operation::PatchOperation | field | value | Option<serde_json::Value> | Optional value. |
+| scimera::v2::patch::path::PatchPath | field | base | crate::v2::ScimPath | Base path. |
+| scimera::v2::patch::path::PatchPath | field | filter | Option<crate::v2::Filter> | Optional value filter. |
+| scimera::v2::patch::path::PatchPath | field | sub_attr | Option<String> | Optional sub-attribute after a value filter. |
+| scimera::v2::patch::request::PatchRequest | field | schemas | Vec<String> | PatchOp schema URN. |
+| scimera::v2::patch::request::PatchRequest | field | operations | Vec<crate::v2::PatchOperation> | Operations to apply. |
 
 ## Constructors and associated functions
 
 | Owner | Kind | Name | Parameters | Returns | Role |
 |---|---|---|---|---|---|
-| scim_rs::v2::patch::applier::PatchApplier | constructor | new | — | Self | Creates a schema-aware PATCH applier with the standard SCIM v2 registry. |
-| scim_rs::v2::patch::applier::PatchApplier | constructor | schema_free | — | Self | Creates a PATCH applier without schema registry checks. |
-| scim_rs::v2::patch::path::PatchPath | associated function | parse | input: &str | Result<Self, ScimError> | Parses a PATCH path. |
-| scim_rs::v2::patch::request::PatchRequest | associated function | from_json_slice | input: &[u8] | Result<Self, ScimError> | Parses a PatchRequest from JSON bytes without running protocol validation. |
-| scim_rs::v2::patch::request::PatchRequest | associated function | from_json_str | input: &str | Result<Self, ScimError> | Parses a PatchRequest from a JSON string without running protocol validation. |
-| scim_rs::v2::patch::request::PatchRequest | associated function | from_json_value | value: serde_json::Value | Result<Self, ScimError> | Parses a PatchRequest from a JSON value without running protocol validation. |
+| scimera::v2::patch::applier::PatchApplier | constructor | new | — | Self | Creates a schema-aware PATCH applier with the standard SCIM v2 registry. |
+| scimera::v2::patch::applier::PatchApplier | constructor | schema_free | — | Self | Creates a PATCH applier without schema registry checks. |
+| scimera::v2::patch::path::PatchPath | associated function | parse | input: &str | Result<Self, ScimError> | Parses a PATCH path. |
+| scimera::v2::patch::request::PatchRequest | associated function | from_json_slice | input: &[u8] | Result<Self, ScimError> | Parses a PatchRequest from JSON bytes without running protocol validation. |
+| scimera::v2::patch::request::PatchRequest | associated function | from_json_str | input: &str | Result<Self, ScimError> | Parses a PatchRequest from a JSON string without running protocol validation. |
+| scimera::v2::patch::request::PatchRequest | associated function | from_json_value | value: serde_json::Value | Result<Self, ScimError> | Parses a PatchRequest from a JSON value without running protocol validation. |
 
 ## Chainable builder methods
 
 | Owner | Kind | Name | Parameters | Returns | Role |
 |---|---|---|---|---|---|
-| scim_rs::v2::patch::applier::PatchApplier | chainable builder method | limits | self: Self, limits: crate::v2::ScimLimits | Self | Sets protocol limits. |
-| scim_rs::v2::patch::applier::PatchApplier | chainable builder method | schema_registry | self: Self, registry: crate::v2::SchemaRegistry | Self | Sets the schema registry used by future schema-aware PATCH checks. |
+| scimera::v2::patch::applier::PatchApplier | chainable builder method | limits | self: Self, limits: crate::v2::ScimLimits | Self | Sets protocol limits. |
+| scimera::v2::patch::applier::PatchApplier | chainable builder method | schema_registry | self: Self, registry: crate::v2::SchemaRegistry | Self | Sets the schema registry used by future schema-aware PATCH checks. |
 
 ## Methods, trait members, and re-exports
 
 | Owner | Kind | Name | Parameters | Returns | Role |
 |---|---|---|---|---|---|
-| scim_rs::v2::patch::applier::PatchApplier | method | apply_json | self: &Self, target: &mut serde_json::Value, patch: PatchRequest | Result<(), ScimError> | Applies a PATCH request to JSON. |
-| scim_rs::v2::patch::applier::PatchApplier | method | apply_to_group | self: &Self, group: &mut crate::v2::Group, patch: PatchRequest | Result<(), ScimError> | Applies a PATCH request to a typed Group. |
-| scim_rs::v2::patch::applier::PatchApplier | method | apply_to_user | self: &Self, user: &mut crate::v2::User, patch: PatchRequest | Result<(), ScimError> | Applies a PATCH request to a typed User. |
-| scim_rs::v2::patch::applier::PatchApplier | method | apply_validated_json | self: &Self, target: &mut serde_json::Value, patch: PatchRequest | Result<(), ScimError> | Validates and applies a PATCH request to JSON. |
-| scim_rs::v2::patch::applier::PatchApplier | method | apply_validated_to_group | self: &Self, group: &mut crate::v2::Group, patch: PatchRequest | Result<(), ScimError> | Validates and applies a PATCH request to a typed Group. |
-| scim_rs::v2::patch::applier::PatchApplier | method | apply_validated_to_user | self: &Self, user: &mut crate::v2::User, patch: PatchRequest | Result<(), ScimError> | Validates and applies a PATCH request to a typed User. |
-| scim_rs::v2::patch::applier::PatchApplier | method | registry | self: &Self | Option<&crate::v2::SchemaRegistry> | Returns the configured schema registry, if any. |
-| scim_rs::v2::patch::operation::PatchOp | method | as_str | self: Self | &'static str | Returns the wire string. |
-| scim_rs::v2::patch::request::PatchRequest | method | to_json_string | self: &Self | Result<String, ScimError> | Serializes this PatchRequest to a JSON string. |
-| scim_rs::v2::patch::request::PatchRequest | method | to_json_value | self: &Self | Result<serde_json::Value, ScimError> | Serializes this PatchRequest to a JSON value. |
-| scim_rs::v2::patch::request::PatchRequest | method | validate | self: &Self | Result<(), ScimError> | Validates protocol-level PATCH message invariants with default limits. |
-| scim_rs::v2::patch::request::PatchRequest | method | validate_with_limits | self: &Self, limits: ScimLimits | Result<(), ScimError> | Validates protocol-level PATCH message invariants with explicit limits. |
+| scimera::v2::patch::applier::PatchApplier | method | apply_json | self: &Self, target: &mut serde_json::Value, patch: PatchRequest | Result<(), ScimError> | Applies a PATCH request to JSON. |
+| scimera::v2::patch::applier::PatchApplier | method | apply_to_group | self: &Self, group: &mut crate::v2::Group, patch: PatchRequest | Result<(), ScimError> | Applies a PATCH request to a typed Group. |
+| scimera::v2::patch::applier::PatchApplier | method | apply_to_user | self: &Self, user: &mut crate::v2::User, patch: PatchRequest | Result<(), ScimError> | Applies a PATCH request to a typed User. |
+| scimera::v2::patch::applier::PatchApplier | method | apply_validated_json | self: &Self, target: &mut serde_json::Value, patch: PatchRequest | Result<(), ScimError> | Validates and applies a PATCH request to JSON. |
+| scimera::v2::patch::applier::PatchApplier | method | apply_validated_to_group | self: &Self, group: &mut crate::v2::Group, patch: PatchRequest | Result<(), ScimError> | Validates and applies a PATCH request to a typed Group. |
+| scimera::v2::patch::applier::PatchApplier | method | apply_validated_to_user | self: &Self, user: &mut crate::v2::User, patch: PatchRequest | Result<(), ScimError> | Validates and applies a PATCH request to a typed User. |
+| scimera::v2::patch::applier::PatchApplier | method | registry | self: &Self | Option<&crate::v2::SchemaRegistry> | Returns the configured schema registry, if any. |
+| scimera::v2::patch::operation::PatchOp | method | as_str | self: Self | &'static str | Returns the wire string. |
+| scimera::v2::patch::request::PatchRequest | method | to_json_string | self: &Self | Result<String, ScimError> | Serializes this PatchRequest to a JSON string. |
+| scimera::v2::patch::request::PatchRequest | method | to_json_value | self: &Self | Result<serde_json::Value, ScimError> | Serializes this PatchRequest to a JSON value. |
+| scimera::v2::patch::request::PatchRequest | method | validate | self: &Self | Result<(), ScimError> | Validates protocol-level PATCH message invariants with default limits. |
+| scimera::v2::patch::request::PatchRequest | method | validate_with_limits | self: &Self, limits: ScimLimits | Result<(), ScimError> | Validates protocol-level PATCH message invariants with explicit limits. |
 
 ### Re-exports
 
 | Public path | Source item | Feature | Declared at |
 |---|---|---|---|
-| scim_rs::v2::patch::PatchApplier | applier::PatchApplier | core | src/v2/patch/mod.rs:13 |
-| scim_rs::v2::patch::PatchOp | operation::PatchOp | core | src/v2/patch/mod.rs:14 |
-| scim_rs::v2::patch::PatchOperation | operation::PatchOperation | core | src/v2/patch/mod.rs:14 |
-| scim_rs::v2::patch::PatchPath | path::PatchPath | core | src/v2/patch/mod.rs:15 |
-| scim_rs::v2::patch::PatchRequest | request::PatchRequest | core | src/v2/patch/mod.rs:16 |
-| scim_rs::v2::patch::error::ScimError | crate::v2::ScimError | core | src/v2/patch/error.rs:11 |
+| scimera::v2::patch::PatchApplier | applier::PatchApplier | core | src/v2/patch/mod.rs:13 |
+| scimera::v2::patch::PatchOp | operation::PatchOp | core | src/v2/patch/mod.rs:14 |
+| scimera::v2::patch::PatchOperation | operation::PatchOperation | core | src/v2/patch/mod.rs:14 |
+| scimera::v2::patch::PatchPath | path::PatchPath | core | src/v2/patch/mod.rs:15 |
+| scimera::v2::patch::PatchRequest | request::PatchRequest | core | src/v2/patch/mod.rs:16 |
+| scimera::v2::patch::error::ScimError | crate::v2::ScimError | core | src/v2/patch/error.rs:11 |

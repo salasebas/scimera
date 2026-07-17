@@ -1,6 +1,6 @@
 use proptest::prelude::*;
 use proptest::test_runner::TestCaseError;
-use scim_rs::v2::{Filter, ScimLimits};
+use scimera::v2::{Filter, ScimLimits};
 
 fn attr_name() -> impl Strategy<Value = String> {
     prop_oneof![

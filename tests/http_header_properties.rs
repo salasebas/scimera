@@ -2,7 +2,7 @@
 
 use proptest::prelude::*;
 use proptest::test_runner::TestCaseError;
-use scim_rs::v2::http::{
+use scimera::v2::http::{
     evaluate_conditional_headers, validate_scim_accept, validate_scim_json_content_type,
     ScimAsyncPreference, ScimHttpMethod,
 };

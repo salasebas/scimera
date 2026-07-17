@@ -1,4 +1,4 @@
-use scim_rs::v2::{
+use scimera::v2::{
     error::{JsonValueKind, PathBoundary, PathError, SearchError},
     ListQuery, SchemaRegistry, ScimError, ScimStatus, ScimType, SearchRequest, SortOrder, SortSpec,
     CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA,
@@ -376,7 +376,7 @@ fn datetime_sort_preserves_resource_parse_source() -> Result<(), Box<dyn std::er
     assert_eq!(error.status(), ScimStatus::INTERNAL_SERVER_ERROR);
     assert!(matches!(
         error,
-        ScimError::Search(SearchError::ResourceDateTime { source: _, .. })
+        ScimError::Search(SearchError::ResourceDateTime { .. })
     ));
     Ok(())
 }

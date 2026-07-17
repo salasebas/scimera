@@ -7,10 +7,10 @@
 The security-event domain models decoded RFC 9967 SCIM Security Event Token
 claims and payloads. It does not sign, verify, encrypt, deliver, store, or
 authorize tokens. Exact types are documented in rustdoc on
-[docs.rs](https://docs.rs/scim-rs).
+[docs.rs](https://docs.rs/scimera).
 
 ```rust
-use scim_rs::v2::SecurityEventClaims;
+use scimera::v2::SecurityEventClaims;
 
 let claims = SecurityEventClaims::from_json_value(decoded_claims)?;
 claims.validate()?;

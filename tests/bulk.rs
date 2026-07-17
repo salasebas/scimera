@@ -1,5 +1,5 @@
-use scim_rs::v2::error::{BulkError, OperationPhase};
-use scim_rs::v2::{
+use scimera::v2::error::{BulkError, OperationPhase};
+use scimera::v2::{
     BulkOperationResponse, BulkPlanner, BulkRequest, BulkResponse, ScimLimits, ScimStatus,
     ScimType, BULK_REQUEST_SCHEMA, BULK_RESPONSE_SCHEMA,
 };
@@ -462,7 +462,7 @@ fn bulk_request_validation_enforces_operation_limit() -> Result<(), Box<dyn std:
     assert_eq!(error.scim_type(), None);
     assert!(matches!(
         error,
-        scim_rs::v2::ScimError::Bulk(BulkError::OperationLimit {
+        scimera::v2::ScimError::Bulk(BulkError::OperationLimit {
             actual: 2,
             maximum: 1
         })
@@ -485,7 +485,7 @@ fn rejects_bulk_cycles() -> Result<(), Box<dyn std::error::Error>> {
         .ok_or_else(|| std::io::Error::other("expected dependency cycle"))?;
     assert!(matches!(
         error,
-        scim_rs::v2::ScimError::Bulk(BulkError::DependencyCycle { ref indices })
+        scimera::v2::ScimError::Bulk(BulkError::DependencyCycle { ref indices })
             if indices == &[0, 1]
     ));
     Ok(())
@@ -531,7 +531,7 @@ fn planner_rejects_unknown_bulk_id_references() -> Result<(), Box<dyn std::error
 
     assert!(matches!(
         error,
-        scim_rs::v2::ScimError::Bulk(BulkError::UnknownBulkId { ref context })
+        scimera::v2::ScimError::Bulk(BulkError::UnknownBulkId { ref context })
             if context.index == 0 && context.phase == OperationPhase::Planning
     ));
     assert!(!error
@@ -801,7 +801,7 @@ fn duplicate_bulk_ids_preserve_origin_and_current_indices() -> Result<(), Box<dy
         .ok_or_else(|| std::io::Error::other("expected duplicate bulkId"))?;
     assert!(matches!(
         error,
-        scim_rs::v2::ScimError::Bulk(BulkError::DuplicateBulkId {
+        scimera::v2::ScimError::Bulk(BulkError::DuplicateBulkId {
             first_index: 0,
             ref context
         }) if context.index == 2
@@ -831,12 +831,12 @@ fn operation_validation_preserves_zero_based_index_and_source(
         .ok_or_else(|| std::io::Error::other("expected operation validation error"))?;
     assert!(matches!(
         error,
-        scim_rs::v2::ScimError::Bulk(BulkError::DataRule {
+        scimera::v2::ScimError::Bulk(BulkError::DataRule {
             ref context,
             ref source,
         }) if context.index == 1
             && context.phase == OperationPhase::RequestValidation
-            && matches!(source.as_ref(), scim_rs::v2::ScimError::Schema(_))
+            && matches!(source.as_ref(), scimera::v2::ScimError::Schema(_))
     ));
     Ok(())
 }
@@ -922,24 +922,24 @@ fn fallible_response_build_accepts_fail_on_errors_truncation(
     Ok(())
 }
 
-fn assert_bulk_payload_limit(error: &scim_rs::v2::ScimError, actual: usize, maximum: usize) {
+fn assert_bulk_payload_limit(error: &scimera::v2::ScimError, actual: usize, maximum: usize) {
     assert_eq!(error.status(), ScimStatus::PAYLOAD_TOO_LARGE);
     assert_eq!(error.scim_type(), None);
     assert!(matches!(
         error,
-        scim_rs::v2::ScimError::Bulk(BulkError::PayloadLimit {
+        scimera::v2::ScimError::Bulk(BulkError::PayloadLimit {
             actual: observed,
             maximum: configured,
         }) if *observed == actual && *configured == maximum
     ));
 }
 
-fn assert_internal_response_error(error: &scim_rs::v2::ScimError, index: usize) {
+fn assert_internal_response_error(error: &scimera::v2::ScimError, index: usize) {
     assert_eq!(error.status(), ScimStatus::INTERNAL_SERVER_ERROR);
     assert_eq!(error.scim_type(), None);
     assert!(matches!(
         error,
-        scim_rs::v2::ScimError::Bulk(BulkError::ResponseValidation { context, .. })
+        scimera::v2::ScimError::Bulk(BulkError::ResponseValidation { context, .. })
             if context.index == index && context.phase == OperationPhase::ResponseValidation
     ));
 }
@@ -957,7 +957,7 @@ fn oversized_bulk_body(maximum: usize) -> String {
 
 fn plan_with_fail_on_errors(
     fail_on_errors: usize,
-) -> Result<scim_rs::v2::BulkPlan, Box<dyn std::error::Error>> {
+) -> Result<scimera::v2::BulkPlan, Box<dyn std::error::Error>> {
     let request = BulkRequest::from_json_value_tolerant(json!({
         "failOnErrors": fail_on_errors,
         "Operations": [

@@ -1,4 +1,4 @@
-use scim_rs::v2::{
+use scimera::v2::{
     error::{OperationKind, OperationPhase, PatchError, PatchOperationKind},
     PatchApplier, PatchPath, PatchRequest, ScimError, ScimLimits, ScimType, PATCH_OP_SCHEMA,
 };

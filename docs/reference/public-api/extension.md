@@ -17,20 +17,20 @@ Domain key: `extension`. See the [global index](README.md) for scope and regener
 
 | Public path | Kind | Feature | Summary |
 |---|---|---|---|
-| scim_rs::v2::extension | module | core | Extension registry and dynamic extension containers. |
-| scim_rs::v2::extension::container | module | core | Extension container map. |
-| scim_rs::v2::extension::container::ExtensionContainer | type alias | core | Extension map keyed by schema URN. |
-| scim_rs::v2::extension::dynamic | module | core | Dynamic extension value. |
-| scim_rs::v2::extension::dynamic::DynamicExtension | struct | core | Runtime extension data keyed by schema URN. |
-| scim_rs::v2::extension::registry | module | core | Extension registry. |
-| scim_rs::v2::extension::registry::ExtensionRegistry | struct | core | Registry for extension schema definitions. |
-| scim_rs::v2::extension::validation | module | core | Extension validation helpers. |
-| scim_rs::v2::extension::validation::validate_extension_urns | function | core | Validates that all extension URNs are registered. |
+| scimera::v2::extension | module | core | Extension registry and dynamic extension containers. |
+| scimera::v2::extension::container | module | core | Extension container map. |
+| scimera::v2::extension::container::ExtensionContainer | type alias | core | Extension map keyed by schema URN. |
+| scimera::v2::extension::dynamic | module | core | Dynamic extension value. |
+| scimera::v2::extension::dynamic::DynamicExtension | struct | core | Runtime extension data keyed by schema URN. |
+| scimera::v2::extension::registry | module | core | Extension registry. |
+| scimera::v2::extension::registry::ExtensionRegistry | struct | core | Registry for extension schema definitions. |
+| scimera::v2::extension::validation | module | core | Extension validation helpers. |
+| scimera::v2::extension::validation::validate_extension_urns | function | core | Validates that all extension URNs are registered. |
 
 ## Public definitions and types
 
 <details>
-<summary><code>scim_rs::v2::extension</code> — module</summary>
+<summary><code>scimera::v2::extension</code> — module</summary>
 
 - Summary: Extension registry and dynamic extension containers.
 - Source: `src/v2/extension/mod.rs:1`
@@ -43,7 +43,7 @@ pub mod extension
 </details>
 
 <details>
-<summary><code>scim_rs::v2::extension::container</code> — module</summary>
+<summary><code>scimera::v2::extension::container</code> — module</summary>
 
 - Summary: Extension container map.
 - Source: `src/v2/extension/container.rs:1`
@@ -56,7 +56,7 @@ pub mod container
 </details>
 
 <details>
-<summary><code>scim_rs::v2::extension::container::ExtensionContainer</code> — type alias</summary>
+<summary><code>scimera::v2::extension::container::ExtensionContainer</code> — type alias</summary>
 
 - Summary: Extension map keyed by schema URN.
 - Source: `src/v2/extension/container.rs:6`
@@ -69,7 +69,7 @@ pub type ExtensionContainer = indexmap::IndexMap<String, serde_json::Value>
 </details>
 
 <details>
-<summary><code>scim_rs::v2::extension::dynamic</code> — module</summary>
+<summary><code>scimera::v2::extension::dynamic</code> — module</summary>
 
 - Summary: Dynamic extension value.
 - Source: `src/v2/extension/dynamic.rs:1`
@@ -82,7 +82,7 @@ pub mod dynamic
 </details>
 
 <details>
-<summary><code>scim_rs::v2::extension::dynamic::DynamicExtension</code> — struct</summary>
+<summary><code>scimera::v2::extension::dynamic::DynamicExtension</code> — struct</summary>
 
 - Summary: Runtime extension data keyed by schema URN.
 - Source: `src/v2/extension/dynamic.rs:5`
@@ -97,7 +97,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scim_rs::v2::extension::registry</code> — module</summary>
+<summary><code>scimera::v2::extension::registry</code> — module</summary>
 
 - Summary: Extension registry.
 - Source: `src/v2/extension/registry.rs:1`
@@ -110,7 +110,7 @@ pub mod registry
 </details>
 
 <details>
-<summary><code>scim_rs::v2::extension::registry::ExtensionRegistry</code> — struct</summary>
+<summary><code>scimera::v2::extension::registry::ExtensionRegistry</code> — struct</summary>
 
 - Summary: Registry for extension schema definitions.
 - Source: `src/v2/extension/registry.rs:7`
@@ -125,7 +125,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scim_rs::v2::extension::validation</code> — module</summary>
+<summary><code>scimera::v2::extension::validation</code> — module</summary>
 
 - Summary: Extension validation helpers.
 - Source: `src/v2/extension/validation.rs:1`
@@ -138,7 +138,7 @@ pub mod validation
 </details>
 
 <details>
-<summary><code>scim_rs::v2::extension::validation::validate_extension_urns</code> — function</summary>
+<summary><code>scimera::v2::extension::validation::validate_extension_urns</code> — function</summary>
 
 - Summary: Validates that all extension URNs are registered.
 - Source: `src/v2/extension/validation.rs:6`
@@ -154,16 +154,16 @@ pub fn validate_extension_urns<'a, impl IntoIterator<Item = &'a String>: IntoIte
 
 | Owner | Kind | Name | Type or payload | Role |
 |---|---|---|---|---|
-| scim_rs::v2::extension::dynamic::DynamicExtension | field | urn | String | Extension schema URN. |
-| scim_rs::v2::extension::dynamic::DynamicExtension | field | value | serde_json::Value | Extension body. |
+| scimera::v2::extension::dynamic::DynamicExtension | field | urn | String | Extension schema URN. |
+| scimera::v2::extension::dynamic::DynamicExtension | field | value | serde_json::Value | Extension body. |
 
 ## Constructors and associated functions
 
 | Owner | Kind | Name | Parameters | Returns | Role |
 |---|---|---|---|---|---|
-| scim_rs::v2::extension::dynamic::DynamicExtension | constructor | new | urn: impl Into<String>, value: serde_json::Value | Self | Creates a dynamic extension. |
-| scim_rs::v2::extension::registry::ExtensionRegistry | constructor | scim_v2 | — | Self | Creates a registry containing standard SCIM schemas. |
-| scim_rs::v2::extension::validation | free function | validate_extension_urns | registry: &crate::v2::SchemaRegistry, urns: impl IntoIterator<Item = &'a String> | Result<(), crate::v2::ScimError> | Validates that all extension URNs are registered. |
+| scimera::v2::extension::dynamic::DynamicExtension | constructor | new | urn: impl Into<String>, value: serde_json::Value | Self | Creates a dynamic extension. |
+| scimera::v2::extension::registry::ExtensionRegistry | constructor | scim_v2 | — | Self | Creates a registry containing standard SCIM schemas. |
+| scimera::v2::extension::validation | free function | validate_extension_urns | registry: &crate::v2::SchemaRegistry, urns: impl IntoIterator<Item = &'a String> | Result<(), crate::v2::ScimError> | Validates that all extension URNs are registered. |
 
 ## Chainable builder methods
 
@@ -173,15 +173,15 @@ _None._
 
 | Owner | Kind | Name | Parameters | Returns | Role |
 |---|---|---|---|---|---|
-| scim_rs::v2::extension::registry::ExtensionRegistry | method | contains | self: &Self, urn: &str | bool | Returns true when an extension is registered. |
-| scim_rs::v2::extension::registry::ExtensionRegistry | method | register | self: &mut Self, schema: Schema | Result<(), ScimError> | Registers an extension schema. |
-| scim_rs::v2::extension::registry::ExtensionRegistry | method | register_extension_for_resource | self: &mut Self, core_schema: &str, schema: Schema, required: bool | Result<(), ScimError> | Registers an extension schema and attaches it to a resource type. |
-| scim_rs::v2::extension::registry::ExtensionRegistry | method | schema_registry | self: &Self | &SchemaRegistry | Returns the underlying schema registry. |
+| scimera::v2::extension::registry::ExtensionRegistry | method | contains | self: &Self, urn: &str | bool | Returns true when an extension is registered. |
+| scimera::v2::extension::registry::ExtensionRegistry | method | register | self: &mut Self, schema: Schema | Result<(), ScimError> | Registers an extension schema. |
+| scimera::v2::extension::registry::ExtensionRegistry | method | register_extension_for_resource | self: &mut Self, core_schema: &str, schema: Schema, required: bool | Result<(), ScimError> | Registers an extension schema and attaches it to a resource type. |
+| scimera::v2::extension::registry::ExtensionRegistry | method | schema_registry | self: &Self | &SchemaRegistry | Returns the underlying schema registry. |
 
 ### Re-exports
 
 | Public path | Source item | Feature | Declared at |
 |---|---|---|---|
-| scim_rs::v2::extension::DynamicExtension | dynamic::DynamicExtension | core | src/v2/extension/mod.rs:9 |
-| scim_rs::v2::extension::ExtensionContainer | container::ExtensionContainer | core | src/v2/extension/mod.rs:8 |
-| scim_rs::v2::extension::ExtensionRegistry | registry::ExtensionRegistry | core | src/v2/extension/mod.rs:10 |
+| scimera::v2::extension::DynamicExtension | dynamic::DynamicExtension | core | src/v2/extension/mod.rs:9 |
+| scimera::v2::extension::ExtensionContainer | container::ExtensionContainer | core | src/v2/extension/mod.rs:8 |
+| scimera::v2::extension::ExtensionRegistry | registry::ExtensionRegistry | core | src/v2/extension/mod.rs:10 |

@@ -1,4 +1,4 @@
-use scim_rs::v2::{BulkOperationResponse, BulkPlanner, BulkRequest};
+use scimera::v2::{BulkOperationResponse, BulkPlanner, BulkRequest};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let request = BulkRequest::from_json_str(

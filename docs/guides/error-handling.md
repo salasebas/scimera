@@ -7,7 +7,7 @@
 ## Quickstart
 
 ```rust
-use scim_rs::v2::{ErrorResponse, Filter, ScimError};
+use scimera::v2::{ErrorResponse, Filter, ScimError};
 
 fn parse_for_response(input: &str) -> Result<(), ErrorResponse> {
     Filter::parse(input)
@@ -30,7 +30,7 @@ cargo run --example build_error
 | `ErrorResponse` | RFC 7644 wire DTO | `ErrorResponse::from(&error)` or `ErrorResponse::new` |
 | `ScimStatus` | Validated SCIM status | `ScimStatus::try_from_u16` |
 | `ScimType` | Standard SCIM error type | `ScimType::parse` |
-| Reason enums | Domain-specific diagnostic context | Import from `scim_rs::v2::error` |
+| Reason enums | Domain-specific diagnostic context | Import from `scimera::v2::error` |
 
 ## Workflow
 
@@ -68,5 +68,5 @@ or source-chain diagnostics into a response.
 
 - [Error-model architecture](../architecture/error-model.md)
 - [Public API reference](../reference/public-api/README.md)
-- [Rustdoc](https://docs.rs/scim-rs)
+- [Rustdoc](https://docs.rs/scimera)
 - [Standards traceability](../standards-traceability.md)
