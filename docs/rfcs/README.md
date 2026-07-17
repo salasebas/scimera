@@ -161,12 +161,27 @@ neither a matching count nor invented replacement IDs can establish
 completion. These mechanical catalogs do not promote a candidate inventory to
 reviewed or replace the section-by-section human audit.
 
+Some legacy official HTML documents do not expose distinct stable fragments
+for named front- or back-matter parts. Never invent a `#name-*` fragment in
+that case. For legacy non-inventory parts, one `Kind: document` entry with the
+exact document locator may act as a grouped surrogate. While it is a candidate,
+enumerate every grouped part and its proposed disposition in `Notes`, keep the
+entry at `Assessment: candidate` and `Disposition: pending`, and keep the
+source manifest non-exhaustive. After independent review verifies that the
+enumeration is exhaustive and every part has a terminal non-inventory
+disposition, the surrogate may become `Assessment: reviewed` with terminal
+container `Disposition: metadata`, and the manifest may become exhaustive.
+Unanchored normative or inventory prose still requires a distinct
+source-locator design; the grouped surrogate does not make such prose eligible
+for an exhaustive manifest.
+
 ## Record shape
 
-The per-RFC files currently contain an initial section-level navigation map and
-an explicitly unassessed source manifest. Navigation tables never count as
-manifest entries, cards, or active evidence. During the literal audit, each
-normative statement becomes a stable card copied from [the template](TEMPLATE.md):
+Per-RFC records begin with an unassessed source manifest and advance through
+the stages above as audit work is completed. Their section-level navigation
+tables never count as manifest entries, cards, or active evidence. During the
+literal audit, each normative statement becomes a stable card copied from [the
+template](TEMPLATE.md):
 
 ```text
 RFC text -> requirement ID -> owner/enforcement -> public API -> code

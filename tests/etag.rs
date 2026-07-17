@@ -135,13 +135,10 @@ fn hashes_weak_etag() -> Result<(), Box<dyn std::error::Error>> {
     let user = User::builder().user_name("sebas@example.com").build();
     let etag = ETag::weak_sha256(&user)?;
 
-    assert!(etag.is_weak());
-    assert_eq!(etag.value().len(), 64);
-    assert!(etag
-        .value()
-        .chars()
-        .all(|character| matches!(character, '0'..='9' | 'a'..='f')));
-    assert!(etag.to_string().starts_with("W/\""));
+    assert_eq!(
+        etag,
+        ETag::weak("e953a04db9107fba406e5ee5f18229061d29656049cea607b690503ce546044d")?
+    );
     Ok(())
 }
 
