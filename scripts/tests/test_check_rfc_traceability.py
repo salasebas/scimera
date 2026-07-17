@@ -218,6 +218,118 @@ RFC7643_UPDATE_LOCATORS = (
     "https://www.rfc-editor.org/rfc/rfc9865.html#section-4",
     "https://www.rfc-editor.org/rfc/rfc9967.html#section-4",
 )
+RFC7643_SOURCE_CONTRACTS = (
+    (
+        "source-rfc7643-001",
+        "document",
+        "https://www.rfc-editor.org/rfc/rfc7643.html",
+        "base-rfc",
+        "base",
+    ),
+    *(
+        (
+            f"source-rfc7643-{index:03d}",
+            "section",
+            f"https://www.rfc-editor.org/rfc/rfc7643.html#section-{section}",
+            "base-rfc",
+            "base",
+        )
+        for index, section in enumerate(range(1, 12), start=2)
+    ),
+    *(
+        (
+            f"source-rfc7643-{index:03d}",
+            "normative-reference",
+            locator,
+            "incorporated-normative",
+            "boundary",
+        )
+        for index, locator in enumerate(
+            RFC7643_NORMATIVE_REFERENCE_LOCATORS, start=13
+        )
+    ),
+    *(
+        (
+            f"source-rfc7643-{index:03d}",
+            "erratum",
+            f"https://www.rfc-editor.org/errata/eid{eid}",
+            upstream_status,
+            local_treatment,
+        )
+        for index, (eid, (upstream_status, local_treatment)) in enumerate(
+            sorted(RFC7643_ERRATA_STATUS.items()), start=31
+        )
+    ),
+    *(
+        (
+            f"source-rfc7643-{index:03d}",
+            "update",
+            locator,
+            "standards-track-update",
+            "boundary",
+        )
+        for index, locator in enumerate(RFC7643_UPDATE_LOCATORS, start=71)
+    ),
+)
+RFC7643_DENOMINATOR_SECTION_COUNTS = (
+    ("1.1", 3),
+    ("1.2", 2),
+    ("2", 2),
+    ("2.1", 2),
+    ("2.2", 4),
+    ("2.3.1", 1),
+    ("2.3.2", 1),
+    ("2.3.3", 1),
+    ("2.3.4", 1),
+    ("2.3.5", 2),
+    ("2.3.6", 2),
+    ("2.3.7", 3),
+    ("2.3.8", 2),
+    ("2.4", 5),
+    ("2.5", 2),
+    ("3", 6),
+    ("3.1", 9),
+    ("3.2", 1),
+    ("3.3", 3),
+    ("4.1.1", 13),
+    ("4.1.2", 8),
+    ("4.2", 4),
+    ("4.3", 4),
+    ("5", 4),
+    ("6", 4),
+    ("7", 15),
+    ("8", 4),
+    ("9.1", 2),
+    ("9.2", 3),
+    ("9.3", 2),
+    ("10.2.1", 2),
+    ("10.3.1", 2),
+    ("10.4", 1),
+    ("11.1", 2),
+)
+RFC7643_COMPLETION_REQUIREMENT_IDS = frozenset(
+    f"rfc7643-{section}-{index:03d}"
+    for section, count in RFC7643_DENOMINATOR_SECTION_COUNTS
+    for index in range(1, count + 1)
+)
+REQUIREMENT_CATEGORY_ORACLE = frozenset(
+    {
+        "bcp14",
+        "unkeyed-prose",
+        "abnf",
+        "datatype-definition",
+        "schema-metadata",
+        "cardinality",
+        "cross-field-invariant",
+        "discovery-shape",
+        "project-evidence",
+    }
+)
+RFC2119_DEPENDENCIES = "; ".join(
+    f"depends-on | RFC 2119 | "
+    f"https://www.rfc-editor.org/rfc/rfc2119.html#section-{section}"
+    for section in range(1, 6)
+)
 
 
 def source_entry(
@@ -268,8 +380,11 @@ def rfc7643_s00_cards() -> str:
                     "https://www.rfc-editor.org/rfc/"
                     "rfc7643.html#section-1.1"
                 ),
+                keyword="NONE",
+                level="unkeyed-normative",
                 actor="library maintainers and integrators",
-                categories="bcp14",
+                categories="unkeyed-prose",
+                relationships=RFC2119_DEPENDENCIES,
                 **common,
             ),
             card(
@@ -316,54 +431,21 @@ def rfc7643_s00_cards() -> str:
 
 
 def rfc7643_s00_record() -> str:
-    manifest = source_entry(
-        "source-rfc7643-001",
-        kind="document",
-        locator="https://www.rfc-editor.org/rfc/rfc7643.html",
-        upstream_status="base-rfc",
-        local_treatment="base",
-    )
-    next_id = 2
-    for section in range(1, 12):
+    manifest = ""
+    for (
+        identifier,
+        kind,
+        locator,
+        upstream_status,
+        local_treatment,
+    ) in RFC7643_SOURCE_CONTRACTS:
         manifest += source_entry(
-            f"source-rfc7643-{next_id:03d}",
-            kind="section",
-            locator=(
-                "https://www.rfc-editor.org/rfc/"
-                f"rfc7643.html#section-{section}"
-            ),
-            upstream_status="base-rfc",
-            local_treatment="base",
-        )
-        next_id += 1
-    for locator in RFC7643_NORMATIVE_REFERENCE_LOCATORS:
-        manifest += source_entry(
-            f"source-rfc7643-{next_id:03d}",
-            kind="normative-reference",
+            identifier,
+            kind=kind,
             locator=locator,
-            upstream_status="incorporated-normative",
-            local_treatment="boundary",
-        )
-        next_id += 1
-    for eid in sorted(RFC7643_ERRATA_STATUS):
-        upstream_status, local_treatment = RFC7643_ERRATA_STATUS[eid]
-        manifest += source_entry(
-            f"source-rfc7643-{next_id:03d}",
-            kind="erratum",
-            locator=f"https://www.rfc-editor.org/errata/eid{eid}",
             upstream_status=upstream_status,
             local_treatment=local_treatment,
         )
-        next_id += 1
-    for locator in RFC7643_UPDATE_LOCATORS:
-        manifest += source_entry(
-            f"source-rfc7643-{next_id:03d}",
-            kind="update",
-            locator=locator,
-            upstream_status="standards-track-update",
-            local_treatment="boundary",
-        )
-        next_id += 1
     text = record(
         7643,
         inventory="candidate",
@@ -375,6 +457,74 @@ def rfc7643_s00_record() -> str:
         "\n## Source manifest\n" + manifest + "\n## Normative requirement inventory",
         1,
     ) + rfc7643_s00_cards()
+
+
+def promoted_rfc7643_record(path: Path) -> str:
+    text = rfc7643_s00_record()
+    replacements = {
+        "- Source manifest: `non-exhaustive`":
+            "- Source manifest: `exhaustive`",
+        "- Normative inventory: `candidate`":
+            "- Normative inventory: `complete`",
+        "- Errata review: `in-progress`":
+            "- Errata review: `complete`",
+        "- Implementation audit: `initial`":
+            "- Implementation audit: `complete`",
+        "- Independent review: `not-started`":
+            "- Independent review: `complete`",
+        "- Reviewer: `unavailable`":
+            "- Reviewer: `Alice Reviewer`",
+        "- Reviewed at: `unavailable`":
+            "- Reviewed at: `2026-07-16T12:00:00Z`",
+        "- Digest algorithm: `unavailable`":
+            "- Digest algorithm: `sha256`",
+        "- Content digest: `unavailable`":
+            f"- Content digest: `{'0' * 64}`",
+        "- Audited implementation commit: `unavailable`":
+            f"- Audited implementation commit: `{'a' * 40}`",
+        "- Requirement count: `unavailable`":
+            "- Requirement count: `4`",
+        "- Coverage percentage: `unavailable`":
+            "- Coverage percentage: `0.0%`",
+        "- Assessment: `candidate`":
+            "- Assessment: `reviewed`",
+        "- Disposition: `pending`":
+            "- Disposition: `metadata`",
+    }
+    for old, new in replacements.items():
+        text = text.replace(old, new)
+    section_eight = source_entry(
+        "source-rfc7643-009",
+        kind="section",
+        locator="https://www.rfc-editor.org/rfc/rfc7643.html#section-8",
+        upstream_status="base-rfc",
+        local_treatment="base",
+        assessment="reviewed",
+        disposition="metadata",
+    )
+    text = text.replace(
+        section_eight,
+        section_eight.replace(
+            "- Disposition: `metadata`",
+            "- Disposition: `inventory`",
+        ),
+        1,
+    )
+    subsection = source_entry(
+        "source-rfc7643-073",
+        kind="section",
+        locator="https://www.rfc-editor.org/rfc/rfc7643.html#section-1.1",
+        upstream_status="base-rfc",
+        local_treatment="base",
+        assessment="reviewed",
+        disposition="inventory",
+    )
+    text = text.replace(
+        "\n## Normative requirement inventory",
+        subsection + "\n## Normative requirement inventory",
+        1,
+    )
+    return with_digest(path, 7643, text)
 
 
 class RepositoryFixture:
@@ -460,19 +610,35 @@ class RfcTraceabilityTests(unittest.TestCase):
     def test_valid_minimal_not_assessed_inventory(self):
         self.assertEqual(self.repo.errors(), [])
 
-    def test_rfc7643_s00_requires_every_top_level_section(self):
-        text = rfc7643_s00_record()
-        section = source_entry(
-            "source-rfc7643-004",
-            kind="section",
-            locator="https://www.rfc-editor.org/rfc/rfc7643.html#section-3",
-            upstream_status="base-rfc",
-            local_treatment="base",
-        )
-        self.repo.write_record(7643, text.replace(section, "", 1))
-        self.assert_error_contains(
-            "RFC 7643 expected section is missing: section-3"
-        )
+    def test_rfc7643_s00_binds_every_source_to_its_stable_id(self):
+        base = rfc7643_s00_record()
+        self.assertEqual(len(RFC7643_SOURCE_CONTRACTS), 72)
+        for (
+            identifier,
+            kind,
+            locator,
+            upstream_status,
+            local_treatment,
+        ) in RFC7643_SOURCE_CONTRACTS:
+            entry = source_entry(
+                identifier,
+                kind=kind,
+                locator=locator,
+                upstream_status=upstream_status,
+                local_treatment=local_treatment,
+            )
+            expected = f"RFC 7643 expected source ID is missing: {identifier}"
+            with self.subTest(identifier=identifier, mutation="deletion"):
+                self.repo.write_record(7643, base.replace(entry, "", 1))
+                self.assert_error_contains(expected)
+            with self.subTest(identifier=identifier, mutation="rename"):
+                renamed = entry.replace(
+                    f"### {identifier}",
+                    "### source-rfc7643-999",
+                    1,
+                )
+                self.repo.write_record(7643, base.replace(entry, renamed, 1))
+                self.assert_error_contains(expected)
 
     def test_rfc7643_s00_requires_expected_requirement_id_and_actor(self):
         text = rfc7643_s00_record()
@@ -503,7 +669,8 @@ class RfcTraceabilityTests(unittest.TestCase):
         )
         self.repo.write_record(7643, text.replace(expected_card, "", 1))
         self.assert_error_contains(
-            "RFC 7643 expected requirement ID is missing: rfc7643-1.1-003"
+            "RFC 7643 expected present requirement ID is missing: "
+            "rfc7643-1.1-003"
         )
 
         self.repo.write_record(
@@ -518,16 +685,101 @@ class RfcTraceabilityTests(unittest.TestCase):
             "rfc7643-1.1-002: missing required field 'Actor'"
         )
 
-    def test_rfc7643_s00_requires_every_unkeyed_duty_category(self):
+    def test_rfc7643_s00_binds_unkeyed_denominator_categories_to_its_card(self):
         text = rfc7643_s00_record().replace(
             "unkeyed-prose, abnf, datatype-definition",
             "unkeyed-prose, datatype-definition",
             1,
         )
         self.repo.write_record(7643, text)
-        self.assert_error_contains(
-            "RFC 7643 expected requirement category is missing: abnf"
+        self.assert_error_contains("requirement contract rfc7643-1.1-002 field Requirement categories must be exactly")
+
+    def test_rfc7643_s00_binds_each_present_card_semantic_field(self):
+        field_mutations = (
+            (
+                "Source",
+                "https://www.rfc-editor.org/rfc/rfc7643.html#section-11",
+            ),
+            ("Original keyword", "`MUST`"),
+            ("Canonical level", "`must`"),
+            ("Requirement categories", "`bcp14`"),
         )
+        for identifier in (
+            "rfc7643-1.1-001",
+            "rfc7643-1.1-002",
+            "rfc7643-1.1-003",
+            "rfc7643-8-004",
+        ):
+            for field, replacement in field_mutations:
+                with self.subTest(identifier=identifier, field=field):
+                    text = rfc7643_s00_record()
+                    block = next(
+                        item
+                        for item in re.findall(
+                            r"\n### rfc7643-[^\n]+\n.*?(?=\n### |\Z)",
+                            text,
+                            flags=re.DOTALL,
+                        )
+                        if item.startswith(f"\n### {identifier}\n")
+                    )
+                    mutated = re.sub(
+                        rf"^- {re.escape(field)}:.*$",
+                        f"- {field}: {replacement}",
+                        block,
+                        count=1,
+                        flags=re.MULTILINE,
+                    )
+                    self.repo.write_record(
+                        7643, text.replace(block, mutated, 1)
+                    )
+                    self.assert_error_contains(
+                        f"requirement contract {identifier} field {field}"
+                    )
+
+    def test_rfc7643_s00_binds_keyword_category_and_rfc2119_dependencies(self):
+        text = rfc7643_s00_record()
+        exercised_contract_fields = set()
+        mutations = (
+            (
+                "- Original keyword: `NONE`",
+                "- Original keyword: `MUST`",
+                "Original keyword",
+            ),
+            (
+                "- Requirement categories: `unkeyed-prose`",
+                "- Requirement categories: `bcp14`",
+                "Requirement categories",
+            ),
+            (
+                RFC2119_DEPENDENCIES,
+                RFC2119_DEPENDENCIES.replace(
+                    "#section-5",
+                    "#section-4",
+                    1,
+                ),
+                "Cross-RFC relationships",
+            ),
+            (
+                RFC2119_DEPENDENCIES,
+                "none [no-cross-rfc]: removed dependency regression",
+                "Cross-RFC relationships",
+            ),
+        )
+        for original, replacement, field in mutations:
+            with self.subTest(original=original):
+                self.repo.write_record(
+                    7643, text.replace(original, replacement, 1)
+                )
+                self.assert_error_contains(
+                    f"requirement contract rfc7643-1.1-001 field {field}"
+                )
+                exercised_contract_fields.add(field)
+        expected_contract_fields = {
+            "Original keyword",
+            "Requirement categories",
+            "Cross-RFC relationships",
+        }
+        self.assertEqual(exercised_contract_fields, expected_contract_fields)
 
     def test_rfc7643_s00_requires_source_provenance_fields(self):
         text = rfc7643_s00_record().replace(
@@ -550,70 +802,192 @@ class RfcTraceabilityTests(unittest.TestCase):
             "source-rfc7643-001: missing required field 'Local treatment'"
         )
 
-    def test_rfc7643_s00_reconciles_erratum_status_and_local_treatment(self):
-        text = rfc7643_s00_record()
-        erratum = next(
-            block
-            for block in re.findall(
-                r"\n### source-rfc7643-\d{3}\n.*?(?=\n### |\n## )",
-                text,
-                flags=re.DOTALL,
+    def test_rfc7643_s00_reconciles_every_erratum_status_and_treatment(self):
+        base = rfc7643_s00_record()
+        errata_contracts = (
+            contract for contract in RFC7643_SOURCE_CONTRACTS
+            if contract[1] == "erratum"
+        )
+        for (
+            identifier,
+            kind,
+            locator,
+            upstream_status,
+            local_treatment,
+        ) in errata_contracts:
+            entry = source_entry(
+                identifier,
+                kind=kind,
+                locator=locator,
+                upstream_status=upstream_status,
+                local_treatment=local_treatment,
             )
-            if "errata/eid5368" in block
+            if upstream_status == "reported":
+                wrong_status, wrong_treatment = "verified", "base"
+            else:
+                wrong_status = "reported"
+                wrong_treatment = "reported-hypothesis"
+            mutated = entry.replace(
+                f"- Upstream status: `{upstream_status}`",
+                f"- Upstream status: `{wrong_status}`",
+            ).replace(
+                f"- Local treatment: `{local_treatment}`",
+                f"- Local treatment: `{wrong_treatment}`",
+            )
+            with self.subTest(identifier=identifier, locator=locator):
+                self.repo.write_record(
+                    7643, base.replace(entry, mutated, 1)
+                )
+                errors = self.repo.errors()
+                reconciled_fields = {
+                    field
+                    for field in ("Upstream status", "Local treatment")
+                    if any(
+                        f"source contract {identifier} field {field}" in error
+                        for error in errors
+                    )
+                }
+                self.assertEqual(reconciled_fields, {"Upstream status", "Local treatment"})
+
+    def test_rfc7643_s00_binds_all_four_fields_for_every_source(self):
+        base = rfc7643_s00_record()
+        for (
+            identifier,
+            kind,
+            locator,
+            upstream_status,
+            local_treatment,
+        ) in RFC7643_SOURCE_CONTRACTS:
+            entry = source_entry(
+                identifier,
+                kind=kind,
+                locator=locator,
+                upstream_status=upstream_status,
+                local_treatment=local_treatment,
+            )
+            mutations = (
+                (
+                    "Kind",
+                    kind,
+                    "section" if kind == "document" else "document",
+                ),
+                ("Locator", locator, locator + "#section-99"),
+                ("Upstream status", upstream_status, "unassessed"),
+                ("Local treatment", local_treatment, "pending"),
+            )
+            for field, original, replacement in mutations:
+                if original == replacement:
+                    replacement = "base-rfc" if field == "Upstream status" else "base"
+                with self.subTest(identifier=identifier, field=field):
+                    mutated = entry.replace(
+                        f"- {field}: `{original}`"
+                        if field != "Locator"
+                        else f"- Locator: {original}",
+                        f"- {field}: `{replacement}`"
+                        if field != "Locator"
+                        else f"- Locator: {replacement}",
+                        1,
+                    )
+                    self.repo.write_record(
+                        7643, base.replace(entry, mutated, 1)
+                    )
+                    self.assert_error_contains(
+                        f"source contract {identifier} field {field}"
+                    )
+
+    def test_rfc7643_source_contract_allows_reordering(self):
+        text = rfc7643_s00_record()
+        first_contract = RFC7643_SOURCE_CONTRACTS[0]
+        last_contract = RFC7643_SOURCE_CONTRACTS[-1]
+        first = source_entry(
+            first_contract[0],
+            kind=first_contract[1],
+            locator=first_contract[2],
+            upstream_status=first_contract[3],
+            local_treatment=first_contract[4],
         )
-        mutated = erratum.replace(
-            "- Upstream status: `verified`",
-            "- Upstream status: `reported`",
-        ).replace(
-            "- Local treatment: `base`",
-            "- Local treatment: `reported-hypothesis`",
+        last = source_entry(
+            last_contract[0],
+            kind=last_contract[1],
+            locator=last_contract[2],
+            upstream_status=last_contract[3],
+            local_treatment=last_contract[4],
         )
-        self.repo.write_record(7643, text.replace(erratum, mutated, 1))
-        self.assert_error_contains(
-            "RFC 7643 erratum EID 5368 Upstream status must be 'verified'"
+        marker = "\nSOURCE-CONTRACT-SWAP\n"
+        text = text.replace(first, marker, 1).replace(last, first, 1)
+        text = text.replace(marker, last, 1)
+        self.repo.write_record(7643, text)
+        self.assertEqual(self.repo.errors(), [])
+
+    def test_rfc7643_completion_denominator_matches_frozen_122_id_oracle(self):
+        self.assertEqual(len(RFC7643_COMPLETION_REQUIREMENT_IDS), 122)
+        self.assertEqual(
+            CHECKER.RFC7643_COMPLETION_REQUIREMENT_IDS,
+            RFC7643_COMPLETION_REQUIREMENT_IDS,
         )
-        self.assert_error_contains(
-            "RFC 7643 erratum EID 5368 Local treatment must be 'base'"
+        self.assertEqual(
+            CHECKER.REQUIREMENT_CATEGORIES,
+            REQUIREMENT_CATEGORY_ORACLE,
+        )
+        present_categories = frozenset(
+            category
+            for contract in CHECKER.RFC7643_PRESENT_CARD_CONTRACTS.values()
+            for category in contract["Requirement categories"]
+        )
+        self.assertEqual(
+            present_categories,
+            REQUIREMENT_CATEGORY_ORACLE - {"bcp14"},
         )
 
-    def test_rfc7643_s00_requires_each_updating_rfc_source(self):
-        text = rfc7643_s00_record()
-        update_block = next(
-            block
-            for block in re.findall(
-                r"\n### source-rfc7643-\d{3}\n.*?(?=\n### |\n## )",
-                text,
-                flags=re.DOTALL,
-            )
-            if RFC7643_UPDATE_LOCATORS[0] in block
-        )
-        self.repo.write_record(7643, text.replace(update_block, "", 1))
+    def test_rfc7643_completion_denominator_detects_every_real_missing_id(self):
+        path = self.repo.rfc_dir / "rfc7643.md"
+        for identifier in RFC7643_COMPLETION_REQUIREMENT_IDS:
+            with self.subTest(identifier=identifier):
+                errors = CHECKER.validate_completion_requirement_ids(
+                    path,
+                    7643,
+                    set(RFC7643_COMPLETION_REQUIREMENT_IDS - {identifier}),
+                    RFC7643_COMPLETION_REQUIREMENT_IDS,
+                )
+                self.assertEqual(len(errors), 1)
+                self.assertIn(
+                    f"missing denominator requirement ID: {identifier}",
+                    errors[0],
+                )
+
+    def test_rfc7643_four_card_complete_promotion_fails_denominator_contract(self):
+        path = self.repo.rfc_dir / "rfc7643.md"
+        self.repo.write_record(7643, promoted_rfc7643_record(path))
+        self.repo.sync_dashboard()
+        self.assert_error_contains("missing denominator requirement ID: rfc7643-1.2-001")
         self.assert_error_contains(
-            "RFC 7643 expected updating source is missing: RFC 9865 section 4"
+            "has no exact semantic contract for denominator requirement ID: "
+            "rfc7643-1.2-001"
         )
 
-    def test_rfc7643_s00_requires_each_erratum_and_normative_reference(self):
-        text = rfc7643_s00_record()
-        blocks = re.findall(
-            r"\n### source-rfc7643-\d{3}\n.*?(?=\n### |\n## )",
+    def test_rfc7643_completion_rejects_fake_id_substitution(self):
+        path = self.repo.rfc_dir / "rfc7643.md"
+        text = promoted_rfc7643_record(path).replace(
+            "### rfc7643-1.1-003",
+            "### rfc7643-1.1-999",
+            1,
+        )
+        text = re.sub(
+            r"^- Content digest: `[0-9a-f]{64}`$",
+            f"- Content digest: `{'0' * 64}`",
             text,
-            flags=re.DOTALL,
+            count=1,
+            flags=re.MULTILINE,
         )
-        erratum = next(block for block in blocks if "errata/eid5368" in block)
-        self.repo.write_record(7643, text.replace(erratum, "", 1))
+        text = with_digest(path, 7643, text)
+        self.repo.write_record(7643, text)
+        self.repo.sync_dashboard()
         self.assert_error_contains(
-            "RFC 7643 expected erratum is missing: EID 5368"
+            "missing denominator requirement ID: rfc7643-1.1-003"
         )
-
-        reference = next(
-            block
-            for block in blocks
-            if "rfc/rfc5234.html" in block
-        )
-        self.repo.write_record(7643, text.replace(reference, "", 1))
         self.assert_error_contains(
-            "RFC 7643 expected incorporated normative source is missing: "
-            "https://www.rfc-editor.org/rfc/rfc5234.html"
+            "contains requirement ID outside the frozen denominator: "
+            "rfc7643-1.1-999"
         )
 
     def test_rfc7643_s00_requires_boundary_and_evidence_fields(self):
@@ -731,6 +1105,129 @@ class RfcTraceabilityTests(unittest.TestCase):
                 for error in errors
             ),
             f"missing actionable duplicate manifest ID error in {errors!r}",
+        )
+
+    def test_generic_manifest_provenance_compatibility_matrix(self):
+        locators = {
+            "document": "https://www.rfc-editor.org/rfc/rfc7642.html",
+            "front-matter": (
+                "https://www.rfc-editor.org/rfc/"
+                "rfc7642.html#name-status-of-this-memo"
+            ),
+            "section": (
+                "https://www.rfc-editor.org/rfc/rfc7642.html#section-1"
+            ),
+            "appendix": (
+                "https://www.rfc-editor.org/rfc/rfc7642.html#appendix-A"
+            ),
+            "back-matter": (
+                "https://www.rfc-editor.org/rfc/"
+                "rfc7642.html#name-authors-address"
+            ),
+            "erratum": "https://www.rfc-editor.org/errata/eid7696",
+            "normative-reference": (
+                "https://www.rfc-editor.org/rfc/rfc2119.html"
+            ),
+            "informative-reference": (
+                "https://www.rfc-editor.org/rfc/rfc7231.html"
+            ),
+            "update": (
+                "https://www.rfc-editor.org/rfc/"
+                "rfc9865.html#section-4"
+            ),
+        }
+
+        def entry(
+            kind: str,
+            upstream_status: str,
+            local_treatment: str,
+        ) -> object:
+            return CHECKER.SourceManifestEntry(
+                identifier="source-rfc7642-999",
+                rfc=7642,
+                fields={
+                    "Kind": kind,
+                    "Locator": locators[kind],
+                    "Assessment": "candidate",
+                    "Disposition": "pending",
+                    "Upstream status": upstream_status,
+                    "Local treatment": local_treatment,
+                    "Notes": "test-owned generic provenance compatibility vector",
+                },
+                source_file=self.repo.rfc_dir / "rfc7642.md",
+            )
+
+        for kind in locators:
+            with self.subTest(kind=kind, state="wip"):
+                self.assertEqual(
+                    CHECKER.validate_manifest_entry(
+                        entry(kind, "unassessed", "pending"), 7642
+                    ),
+                    [],
+                )
+
+        terminal_vectors = (
+            ("document", "base-rfc", "base"),
+            ("front-matter", "base-rfc", "base"),
+            ("section", "base-rfc", "base"),
+            ("appendix", "base-rfc", "base"),
+            ("back-matter", "base-rfc", "base"),
+            ("normative-reference", "incorporated-normative", "boundary"),
+            ("update", "standards-track-update", "boundary"),
+            ("erratum", "verified", "base"),
+            (
+                "erratum",
+                "held-for-document-update",
+                "document-update-compatibility",
+            ),
+            ("erratum", "reported", "reported-hypothesis"),
+            ("erratum", "rejected", "rejected-non-change"),
+        )
+        for kind, upstream_status, local_treatment in terminal_vectors:
+            with self.subTest(kind=kind, upstream_status=upstream_status):
+                self.assertEqual(
+                    CHECKER.validate_manifest_entry(
+                        entry(kind, upstream_status, local_treatment), 7642
+                    ),
+                    [],
+                )
+
+        mismatches = (
+            ("document", "verified", "base"),
+            ("erratum", "base-rfc", "base"),
+            ("normative-reference", "standards-track-update", "boundary"),
+            (
+                "informative-reference",
+                "incorporated-normative",
+                "boundary",
+            ),
+            ("update", "base-rfc", "base"),
+        )
+        for kind, upstream_status, local_treatment in mismatches:
+            with self.subTest(kind=kind, upstream_status=upstream_status):
+                errors = CHECKER.validate_manifest_entry(
+                    entry(kind, upstream_status, local_treatment), 7642
+                )
+                self.assertTrue(
+                    any(
+                        f"Kind {kind!r} does not permit Upstream status "
+                        f"{upstream_status!r}" in error
+                        for error in errors
+                    ),
+                    errors,
+                )
+
+        wrong_treatment = CHECKER.validate_manifest_entry(
+            entry("erratum", "verified", "reported-hypothesis"),
+            7642,
+        )
+        self.assertTrue(
+            any(
+                "Upstream status 'verified' requires Local treatment 'base'"
+                in error
+                for error in wrong_treatment
+            ),
+            wrong_treatment,
         )
 
     def test_fenced_and_commented_record_headings_are_not_live(self):

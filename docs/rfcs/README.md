@@ -131,18 +131,35 @@ present, and every erratum entry is reviewed. RFCs whose catalog is empty must
 not invent placeholder errata entries.
 
 `Upstream status` records source provenance, while `Local treatment` records
-how the project uses it. A Verified erratum is `base`; Held for Document
-Update remains `document-update-compatibility`; Reported remains a
-`reported-hypothesis`; and Rejected remains a `rejected-non-change`.
-Candidate entries retain `Assessment: candidate` and `Disposition: pending`
-until an independent semantic review accepts them, even when their upstream
-status and planned local treatment are known.
+how the project uses it. The checker permits `unassessed` / `pending` as the
+WIP pair for every kind. Terminal provenance must use one of these exact
+kind/status/treatment combinations:
+
+| Kind | Upstream status | Local treatment |
+|---|---|---|
+| `document`, `front-matter`, `section`, `appendix`, `back-matter` | `base-rfc` | `base` |
+| `normative-reference` | `incorporated-normative` | `boundary` |
+| `update` | `standards-track-update` | `boundary` |
+| `erratum` | `verified` | `base` |
+| `erratum` | `held-for-document-update` | `document-update-compatibility` |
+| `erratum` | `reported` | `reported-hypothesis` |
+| `erratum` | `rejected` | `rejected-non-change` |
+
+No terminal semantics have been approved for `informative-reference`; those
+entries therefore remain `unassessed` / `pending`. Candidate entries retain
+`Assessment: candidate` and `Disposition: pending` until an independent
+semantic review accepts them, even when their upstream status and planned
+local treatment are known.
 
 An RFC may also have a checked-in expected-inventory catalog in the structural
-checker. Such a catalog freezes omission-sensitive source sections,
-incorporated references, updates, errata dispositions, requirement IDs, and
-requirement categories for that RFC. It does not promote a candidate inventory
-to reviewed or replace the section-by-section human audit.
+checker. Such a catalog can bind stable source IDs to exact source semantics,
+bind present requirement cards to exact semantic contracts, and freeze a
+separate completion denominator. Candidate records need satisfy only the
+present-card and source contracts. A `complete` inventory additionally needs
+exact card-ID equality and exact-contract coverage for the entire denominator;
+neither a matching count nor invented replacement IDs can establish
+completion. These mechanical catalogs do not promote a candidate inventory to
+reviewed or replace the section-by-section human audit.
 
 ## Record shape
 
