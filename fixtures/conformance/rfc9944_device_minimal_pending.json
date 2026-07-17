@@ -1,0 +1,24 @@
+{
+  "name": "RFC 9944 minimal Device awaits standard schema registration",
+  "kind": "schema-validate",
+  "pending": true,
+  "requirement": "rfc9944-3.1-003",
+  "source": "https://www.rfc-editor.org/rfc/rfc9944.html#section-3.1",
+  "decision": {
+    "adr": "docs/adr/rfc9944-schema-metadata-and-lifecycle.md",
+    "status": "Proposed",
+    "gate": "Gate A"
+  },
+  "input": {
+    "registry": "scim-v2",
+    "resource": {
+      "schemas": ["urn:ietf:params:scim:schemas:core:2.0:Device"],
+      "id": "00000000-0000-4000-8000-000000000001",
+      "meta": {},
+      "active": true
+    }
+  },
+  "expect": {
+    "valid": true
+  }
+}

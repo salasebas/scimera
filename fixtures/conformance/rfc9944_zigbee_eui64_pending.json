@@ -1,0 +1,29 @@
+{
+  "name": "RFC 9944 Zigbee EUI-64 colon form awaits Gate A",
+  "kind": "schema-validate",
+  "pending": true,
+  "requirement": "rfc9944-7.5.1-001",
+  "source": "https://www.rfc-editor.org/rfc/rfc9944.html#section-7.5.1",
+  "decision": {
+    "adr": "docs/adr/rfc9944-wire-formats-and-identifiers.md",
+    "status": "Proposed",
+    "gate": "Gate A"
+  },
+  "input": {
+    "registry": "scim-v2",
+    "resource": {
+      "schemas": [
+        "urn:ietf:params:scim:schemas:core:2.0:Device",
+        "urn:ietf:params:scim:schemas:extension:zigbee:2.0:Device"
+      ],
+      "active": true,
+      "urn:ietf:params:scim:schemas:extension:zigbee:2.0:Device": {
+        "deviceEui64Address": "00:11:22:33:44:55:66:77",
+        "versionSupport": ["3.0"]
+      }
+    }
+  },
+  "expect": {
+    "valid": true
+  }
+}
