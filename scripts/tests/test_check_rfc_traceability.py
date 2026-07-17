@@ -105,6 +105,7 @@ def errata_entries(
     *,
     assessment: str = "reviewed",
     disposition: str = "metadata",
+    start: int = 2,
 ) -> str:
     return "".join(
         f"""
@@ -116,7 +117,7 @@ def errata_entries(
 - Disposition: `{disposition}`
 - Notes: reviewed against the RFC Editor errata record
 """
-        for index, eid in enumerate(sorted(CHECKER.RFC_ERRATA[rfc]), start=2)
+        for index, eid in enumerate(sorted(CHECKER.RFC_ERRATA[rfc]), start=start)
     )
 
 
@@ -1033,6 +1034,55 @@ class RfcTraceabilityTests(unittest.TestCase):
         self.repo.write_record(7642, text)
         self.assert_error_contains("complete normative inventory requires Source manifest: exhaustive")
         self.assert_error_contains("complete normative inventory requires every manifest entry to be reviewed")
+
+    def test_complete_inventory_accepts_reviewed_grouped_document_surrogate(self):
+        section_entry = """
+### source-rfc7642-002
+
+- Kind: `section`
+- Locator: https://www.rfc-editor.org/rfc/rfc7642.html#section-1
+- Assessment: `reviewed`
+- Disposition: `inventory`
+- Notes: reviewed inventory source with a matching requirement card
+"""
+        text = add_manifest_entries(
+            record(
+                7642,
+                inventory="complete",
+                errata="complete",
+                implementation_audit="complete",
+                independent_review="complete",
+                reviewer="Alice Reviewer",
+                reviewed_at="2026-07-16T12:00:00Z",
+                digest_algorithm="sha256",
+                content_digest="0" * 64,
+                overall="complete",
+                requirement_count="1",
+                percentage="100.0%",
+                manifest_state="exhaustive",
+                manifest_assessment="reviewed",
+                manifest_disposition="metadata",
+            ),
+            section_entry + errata_entries(7642, start=3),
+        ) + card(
+            7642,
+            "rfc7642-1-001",
+            coverage="complete",
+            notes="none",
+        )
+        text = text.replace(
+            "- Notes: placeholder document entry pending a literal source inventory",
+            "- Notes: Unanchored part | terminal disposition: Abstract | "
+            "excluded-informative; Table of Contents | metadata; Status of This "
+            "Memo | metadata; Copyright Notice | excluded-legal; Acknowledgments "
+            "| excluded-informative; Authors' Addresses | excluded-informative. "
+            "Independent review verified exhaustive grouped legacy non-inventory "
+            "coverage.",
+        )
+        text = with_digest(self.repo.rfc_dir / "rfc7642.md", 7642, text)
+        self.repo.write_record(7642, text)
+        self.repo.sync_dashboard()
+        self.assertEqual(self.repo.errors(), [])
 
     def test_reviewed_and_complete_stages_require_review_metadata(self):
         for inventory in ("reviewed", "complete"):
