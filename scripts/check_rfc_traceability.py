@@ -232,7 +232,7 @@ PLACEHOLDER_REVIEW_VALUES = {
     "unknown",
 }
 
-# RFC Editor errata snapshot cross-checked on 2026-07-16. Refresh this catalog
+# RFC Editor errata snapshot cross-checked on 2026-07-17. Refresh this catalog
 # from the official per-RFC errata pages whenever the checked-in review is
 # resumed or completed.
 RFC_ERRATA = {

@@ -127,7 +127,7 @@ one RFC paragraph can contain several independently testable duties.
 
 Erratum entries use exact RFC Editor `eidNNNN` URLs. The checker binds each EID
 to a dated, checked-in RFC-to-EID catalog, currently cross-checked against the
-official RFC Editor pages on 2026-07-16. Refresh that catalog from the official
+official RFC Editor pages on 2026-07-17. Refresh that catalog from the official
 pages whenever an errata review resumes or completes. `Errata review:
 complete` means every cataloged EID is present exactly once, no other EID is
 present, and every erratum entry is reviewed. RFCs whose catalog is empty must

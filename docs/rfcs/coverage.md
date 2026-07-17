@@ -6,7 +6,7 @@ this directory; the public capability summary remains the
 
 | RFC | Role | Current implementation view | Normative inventory | Errata review | Independent review | Requirements | Percentage |
 |---|---|---|---|---|---|---|---|
-| [RFC 7642](rfc7642.md) | Informational concepts and requirements | `partial` | `candidate` | `in-progress` | `not-started` | unavailable | unavailable |
+| [RFC 7642](rfc7642.md) | Informational concepts and requirements | `partial` | `reviewed` | `complete` | `complete` | unavailable | unavailable |
 | [RFC 7643](rfc7643.md) | Core schema | `partial` | `candidate` | `in-progress` | `not-started` | unavailable | unavailable |
 | [RFC 7644](rfc7644.md) | Protocol | `partial` | `not-assessed` | `not-started` | `not-started` | unavailable | unavailable |
 | [RFC 9865](rfc9865.md) | Cursor pagination extension | `partial` | `not-assessed` | `not-started` | `not-started` | unavailable | unavailable |
@@ -20,18 +20,19 @@ reconnaissance, not a count of RFC obligations. It answers whether there is
 useful implementation evidence today. It does not answer "what percentage of
 the RFC is complete?"
 
-All requirement counts and percentages remain unavailable because no normative
-inventory has completed literal audit and independent review. RFC 7642 has a
-candidate source manifest and its errata review is in progress pending
-independent acceptance; its individual cards and independent review are also
-still pending. RFC 7643 has candidate S00 cards and an omission-sensitive
+All published requirement counts and percentages remain unavailable. RFC 7642
+has completed literal source, errata, and independent inventory review, and its
+45-card obligation denominator is frozen in the canonical record. Its
+implementation audit is still `initial`, however: Gate B requires a plan 024
+evidence snapshot after plans 005 and 006 before any numeric count or coverage
+is published. RFC 7643 has candidate S00 cards and an omission-sensitive
 expected catalog, but neither is an independently reviewed semantic
 denominator. RFC 9944 has candidate cards and an in-progress errata review; the
-other records remain `not-assessed`. Establishing each denominator requires a
-literal, section-by-section audit, including BCP 14 statements, unkeyed
-normative prose, definitions, ABNF, schema tables, security prose, normative
-references, and errata. See [the method](README.md) and the [requirement-card
-template](TEMPLATE.md).
+other records remain `not-assessed`. Establishing each remaining denominator
+requires a literal, section-by-section audit, including BCP 14 statements,
+unkeyed normative prose, definitions, ABNF, schema tables, security prose,
+normative references, and errata. See [the method](README.md) and the
+[requirement-card template](TEMPLATE.md).
 
 ## Completion gates
 
