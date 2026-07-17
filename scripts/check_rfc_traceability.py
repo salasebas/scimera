@@ -11,10 +11,13 @@ from __future__ import annotations
 import argparse
 from collections import Counter
 from dataclasses import dataclass
+from datetime import datetime
+import hashlib
+import json
 from pathlib import Path
 import re
 import sys
-from urllib.parse import unquote
+from urllib.parse import unquote, urlsplit
 
 
 RFC_IDS = (7642, 7643, 7644, 9865, 9944, 9967)
@@ -34,29 +37,64 @@ REQUIRED_METADATA = (
     "Official URL",
     "Full text",
     "Errata",
+    "Source manifest",
     "Normative inventory",
     "Errata review",
     "Implementation audit",
     "Independent review",
+    "Reviewer",
+    "Reviewed at",
+    "Digest algorithm",
+    "Content digest",
     "Overall coverage",
     "Requirement count",
     "Coverage percentage",
 )
 METADATA_RE = re.compile(r"^- ([A-Za-z ]+):\s*(.+?)\s*$", re.MULTILINE)
-LINK_RE = re.compile(r"!?\[[^\]]*\]\(([^)]+)\)")
 CARD_ID_RE = re.compile(
     r"rfc(?P<rfc>\d{4})-(?:\d+(?:\.\d+)*|appendix-[a-z0-9.]+)-\d{3}"
 )
-H3_RE = re.compile(r"^###\s+(.+?)\s*$", re.MULTILINE)
-CARD_FIELD_RE = re.compile(r"^- ([A-Za-z ]+):\s*(.*)$", re.MULTILINE)
+MANIFEST_ID_RE = re.compile(r"source-rfc(?P<rfc>\d{4})-\d{3}")
+ATX_HEADING_RE = re.compile(
+    r"^ {0,3}(?P<marks>#{2,3})(?:[ \t]+|$)"
+    r"(?P<title>.*?)(?:[ \t]+#+[ \t]*)?$"
+)
+FIELD_RE = re.compile(
+    r"^ {0,3}- (?P<key>[A-Za-z][A-Za-z -]*):[ \t]*(?P<value>.*)$"
+)
+FIELD_CONTINUATION_RE = re.compile(r"^(?: {2,}|\t+)(?P<value>.*)$")
 NUMERIC_PERCENT_RE = re.compile(r"(?<![\w.])[-+]?(?:\d+(?:\.\d+)?|\.\d+)\s*%")
+ENCODED_URL_DELIMITER_RE = re.compile(
+    r"%(?:2[fF]|3[aA]|3[fF]|23|5[bB]|5[dD]|40)"
+)
 
 AUDIT_VALUES = {
-    "Normative inventory": {"incomplete", "complete"},
+    "Source manifest": {"non-exhaustive", "exhaustive"},
+    "Normative inventory": {"not-assessed", "candidate", "reviewed", "complete"},
     "Errata review": {"not-started", "in-progress", "complete"},
     "Implementation audit": {"not-started", "initial", "in-progress", "complete"},
     "Independent review": {"not-started", "in-progress", "complete"},
     "Overall coverage": {"not-assessed", "partial", "missing", "complete"},
+}
+MANIFEST_FIELDS = ("Kind", "Locator", "Assessment", "Disposition", "Notes")
+MANIFEST_KINDS = {
+    "document",
+    "front-matter",
+    "section",
+    "appendix",
+    "back-matter",
+    "erratum",
+    "normative-reference",
+    "informative-reference",
+}
+MANIFEST_ASSESSMENTS = {"unassessed", "candidate", "reviewed"}
+MANIFEST_DISPOSITIONS = {
+    "pending",
+    "inventory",
+    "metadata",
+    "excluded-legal",
+    "excluded-informative",
+    "reference",
 }
 CARD_FIELDS = (
     "Source",
@@ -67,6 +105,8 @@ CARD_FIELDS = (
     "Enforcement",
     "Coverage",
     "Summary",
+    "Cross-RFC relationships",
+    "Evidence status",
     "Public API",
     "Implementation",
     "Tests",
@@ -98,6 +138,105 @@ ENFORCEMENT = {
     "documentation",
 }
 COVERAGE = {"complete", "partial", "missing", "not-applicable"}
+EVIDENCE_STATUS = {"planned", "active"}
+RELATION_TYPES = {
+    "constrains",
+    "delegates-to",
+    "depends-on",
+    "implements",
+    "refines",
+    "reinforces",
+    "related",
+    "supersedes",
+}
+PLACEHOLDER_REVIEW_VALUES = {
+    "",
+    "unavailable",
+    "none",
+    "n/a",
+    "not-applicable",
+    "not-started",
+    "placeholder",
+    "tbd",
+    "todo",
+    "unknown",
+}
+
+# RFC Editor errata snapshot cross-checked on 2026-07-16. Refresh this catalog
+# from the official per-RFC errata pages whenever the checked-in review is
+# resumed or completed.
+RFC_ERRATA = {
+    7642: frozenset({7696, 8326, 8470}),
+    7643: frozenset(
+        {
+            4979,
+            5368,
+            5606,
+            5607,
+            5990,
+            5991,
+            5999,
+            6000,
+            6001,
+            6004,
+            6005,
+            6007,
+            6011,
+            6403,
+            6438,
+            6727,
+            7522,
+            7921,
+            8011,
+            8279,
+            8280,
+            8281,
+            8358,
+            8359,
+            8360,
+            8361,
+            8362,
+            8363,
+            8366,
+            8415,
+            8417,
+            8418,
+            8419,
+            8435,
+            8450,
+            8471,
+            8472,
+            8475,
+            8924,
+            9018,
+        }
+    ),
+    7644: frozenset(
+        {
+            4670,
+            4690,
+            4978,
+            5050,
+            5295,
+            6010,
+            6893,
+            7122,
+            7319,
+            7322,
+            7898,
+            7916,
+            8057,
+            8084,
+            8096,
+            8097,
+            8365,
+            8367,
+        }
+    ),
+    9865: frozenset(),
+    9944: frozenset(),
+    9967: frozenset(),
+}
 
 
 @dataclass(frozen=True)
@@ -108,6 +247,36 @@ class RequirementCard:
     source_file: Path
 
 
+@dataclass(frozen=True)
+class SourceManifestEntry:
+    identifier: str
+    rfc: int
+    fields: dict[str, str]
+    source_file: Path
+
+
+@dataclass(frozen=True)
+class LocalLink:
+    path: Path
+    fragment: str
+
+
+@dataclass(frozen=True)
+class MarkdownHeading:
+    level: int
+    title: str
+    start: int
+    end: int
+    parent_h2: str | None
+
+
+@dataclass(frozen=True)
+class RustToken:
+    kind: str
+    value: str
+    line: int
+
+
 def strip_code(value: str) -> str:
     value = value.strip()
     if len(value) >= 2 and value.startswith("`") and value.endswith("`"):
@@ -115,8 +284,134 @@ def strip_code(value: str) -> str:
     return value
 
 
+def _mask_range(chars: list[str], start: int, end: int) -> None:
+    for index in range(start, end):
+        if chars[index] not in "\r\n":
+            chars[index] = " "
+
+
+def live_markdown_text(text: str) -> str:
+    """Mask HTML comments and fenced code while preserving source positions."""
+
+    chars = list(text)
+    cursor = 0
+    while True:
+        start = text.find("<!--", cursor)
+        if start < 0:
+            break
+        close = text.find("-->", start + 4)
+        end = len(text) if close < 0 else close + 3
+        _mask_range(chars, start, end)
+        cursor = end
+
+    comment_masked = "".join(chars)
+    offset = 0
+    fence_char: str | None = None
+    fence_length = 0
+    for line in comment_masked.splitlines(keepends=True):
+        content = line.rstrip("\r\n")
+        if fence_char is None:
+            opener = re.match(
+                r"^ {0,3}(?P<fence>`{3,}|~{3,})(?P<info>.*)$", content
+            )
+            if opener is not None:
+                fence = opener.group("fence")
+                if fence[0] != "`" or "`" not in opener.group("info"):
+                    fence_char = fence[0]
+                    fence_length = len(fence)
+                    _mask_range(chars, offset, offset + len(line))
+        else:
+            _mask_range(chars, offset, offset + len(line))
+            if re.fullmatch(
+                rf" {{0,3}}{re.escape(fence_char)}{{{fence_length},}}[ \t]*",
+                content,
+            ):
+                fence_char = None
+                fence_length = 0
+        offset += len(line)
+    return "".join(chars)
+
+
+def markdown_headings(text: str) -> tuple[str, list[MarkdownHeading]]:
+    live = live_markdown_text(text)
+    headings: list[MarkdownHeading] = []
+    parent_h2: str | None = None
+    offset = 0
+    for line in live.splitlines(keepends=True):
+        content = line.rstrip("\r\n")
+        match = ATX_HEADING_RE.fullmatch(content)
+        if match is not None:
+            level = len(match.group("marks"))
+            title = match.group("title").strip()
+            if level == 2:
+                parent_h2 = title
+            headings.append(
+                MarkdownHeading(
+                    level=level,
+                    title=title,
+                    start=offset,
+                    end=offset + len(line),
+                    parent_h2=parent_h2 if level == 3 else None,
+                )
+            )
+        offset += len(line)
+    return live, headings
+
+
+def parsed_fields(
+    path: Path,
+    title: str,
+    body: str,
+    allowed_fields: tuple[str, ...],
+) -> tuple[dict[str, str], list[str]]:
+    parsed: list[tuple[str, str]] = []
+    lines = body.splitlines()
+    index = 0
+    while index < len(lines):
+        match = FIELD_RE.fullmatch(lines[index])
+        if match is None:
+            index += 1
+            continue
+        key = match.group("key")
+        values = [match.group("value").strip()]
+        index += 1
+        while index < len(lines):
+            continuation_index = index
+            blank_lines = 0
+            while (
+                continuation_index < len(lines)
+                and not lines[continuation_index].strip()
+            ):
+                blank_lines += 1
+                continuation_index += 1
+            if continuation_index >= len(lines):
+                break
+            continuation = FIELD_CONTINUATION_RE.fullmatch(
+                lines[continuation_index]
+            )
+            if continuation is None or not lines[continuation_index].strip():
+                break
+            values.extend("" for _ in range(blank_lines))
+            values.append(continuation.group("value").strip())
+            index = continuation_index + 1
+        parsed.append((key, "\n".join(values).strip()))
+
+    errors: list[str] = []
+    counts = Counter(key for key, _ in parsed)
+    for field, count in sorted(counts.items()):
+        if count > 1:
+            errors.append(f"{path}: {title}: duplicate field {field!r}")
+        if field not in allowed_fields:
+            errors.append(f"{path}: {title}: unknown field {field!r}")
+    return {key: value for key, value in parsed}, errors
+
+
 def metadata_entries(text: str) -> list[tuple[str, str]]:
-    header = text.split("\n## ", 1)[0]
+    live, headings = markdown_headings(text)
+    first_h2 = next(
+        (heading.start for heading in headings if heading.level == 2), len(live)
+    )
+    header = live[:first_h2]
     return [(key, strip_code(value)) for key, value in METADATA_RE.findall(header)]
 
 
@@ -125,28 +420,31 @@ def metadata_for(text: str) -> dict[str, str]:
 
 
 def requirement_cards(path: Path, text: str) -> tuple[list[RequirementCard], list[str]]:
-    headings = list(H3_RE.finditer(text))
+    live, headings = markdown_headings(text)
     cards: list[RequirementCard] = []
     errors: list[str] = []
     for index, heading in enumerate(headings):
-        title = heading.group(1)
+        if heading.level != 3:
+            continue
+        title = heading.title
         if not title.lower().startswith("rfc"):
+            continue
+        if heading.parent_h2 != "Normative requirement inventory":
+            errors.append(
+                f"{path}: requirement-card heading {title!r} must be under "
+                "'## Normative requirement inventory'"
+            )
             continue
         match = CARD_ID_RE.fullmatch(title)
         if match is None:
             errors.append(f"{path}: malformed requirement-card heading {title!r}")
             continue
 
-        end = headings[index + 1].start() if index + 1 < len(headings) else len(text)
-        body = text[heading.end() : end]
-        entries = CARD_FIELD_RE.findall(body)
-        counts = Counter(key for key, _ in entries)
-        for field, count in sorted(counts.items()):
-            if count > 1:
-                errors.append(f"{path}: {title}: duplicate field {field!r}")
-            if field not in CARD_FIELDS:
-                errors.append(f"{path}: {title}: unknown field {field!r}")
-        fields = {key: value.strip() for key, value in entries}
+        end = headings[index + 1].start if index + 1 < len(headings) else len(live)
+        fields, field_errors = parsed_fields(
+            path, title, live[heading.end : end], CARD_FIELDS
+        )
+        errors.extend(field_errors)
         cards.append(
             RequirementCard(
                 identifier=title,
@@ -158,35 +456,673 @@ def requirement_cards(path: Path, text: str) -> tuple[list[RequirementCard], lis
     return cards, errors
 
 
+def source_manifest_entries(
+    path: Path, text: str
+) -> tuple[list[SourceManifestEntry], list[str]]:
+    live, headings = markdown_headings(text)
+    entries_out: list[SourceManifestEntry] = []
+    errors: list[str] = []
+    for index, heading in enumerate(headings):
+        if heading.level != 3:
+            continue
+        title = heading.title
+        if not title.lower().startswith("source-"):
+            continue
+        if heading.parent_h2 != "Source manifest":
+            errors.append(
+                f"{path}: source-manifest heading {title!r} must be under "
+                "'## Source manifest'"
+            )
+            continue
+        match = MANIFEST_ID_RE.fullmatch(title)
+        if match is None:
+            errors.append(f"{path}: malformed source-manifest heading {title!r}")
+            continue
+        end = headings[index + 1].start if index + 1 < len(headings) else len(live)
+        fields, field_errors = parsed_fields(
+            path, title, live[heading.end : end], MANIFEST_FIELDS
+        )
+        errors.extend(field_errors)
+        entries_out.append(
+            SourceManifestEntry(
+                identifier=title,
+                rfc=int(match.group("rfc")),
+                fields=fields,
+                source_file=path,
+            )
+        )
+    return entries_out, errors
+
+
+def canonical_semantic_content(
+    rfc: int,
+    metadata: dict[str, str],
+    manifest: list[SourceManifestEntry],
+    cards: list[RequirementCard],
+) -> bytes:
+    """Serialize parsed v1 traceability semantics reproducibly for review."""
+
+    payload = {
+        "cards": [
+            {
+                "fields": dict(sorted(card.fields.items())),
+                "id": card.identifier,
+                "rfc": card.rfc,
+            }
+            for card in sorted(cards, key=lambda item: item.identifier)
+        ],
+        "manifest": [
+            {
+                "fields": dict(sorted(entry.fields.items())),
+                "id": entry.identifier,
+                "rfc": entry.rfc,
+            }
+            for entry in sorted(manifest, key=lambda item: item.identifier)
+        ],
+        "metadata": {
+            key: value
+            for key, value in sorted(metadata.items())
+            if key not in {"Digest algorithm", "Content digest"}
+        },
+        "rfc": rfc,
+        "version": 1,
+    }
+    serialized = json.dumps(
+        payload, ensure_ascii=False, separators=(",", ":"), sort_keys=True
+    )
+    return f"scimera-rfc-traceability-v1\n{serialized}".encode("utf-8")
+
+
+def content_digest_for_text(path: Path, text: str, rfc: int) -> str:
+    metadata = metadata_for(text)
+    manifest, _ = source_manifest_entries(path, text)
+    cards, _ = requirement_cards(path, text)
+    return hashlib.sha256(
+        canonical_semantic_content(rfc, metadata, manifest, cards)
+    ).hexdigest()
+
+
+def validate_manifest_entry(entry: SourceManifestEntry, expected_rfc: int) -> list[str]:
+    errors: list[str] = []
+    label = f"{entry.source_file}: {entry.identifier}"
+    if entry.rfc != expected_rfc:
+        errors.append(
+            f"{label}: ID belongs to RFC {entry.rfc}, expected RFC {expected_rfc}"
+        )
+    for field in MANIFEST_FIELDS:
+        if not entry.fields.get(field, "").strip():
+            errors.append(f"{label}: missing required field {field!r}")
+    if any(
+        field not in entry.fields or not entry.fields[field].strip()
+        for field in MANIFEST_FIELDS
+    ):
+        return errors
+
+    kind = strip_code(entry.fields["Kind"]).lower()
+    if kind not in MANIFEST_KINDS:
+        errors.append(
+            f"{label}: invalid Kind {kind!r}; expected one of {sorted(MANIFEST_KINDS)}"
+        )
+    locator = strip_code(entry.fields["Locator"])
+    if contains_encoded_url_delimiter(locator):
+        errors.append(
+            f"{label}: Locator must not use percent-encoded structural URL delimiters"
+        )
+    if not is_exact_manifest_locator(locator, expected_rfc, kind):
+        errors.append(
+            f"{label}: Locator must be an exact official RFC {expected_rfc} locator for Kind {kind!r}"
+        )
+    elif kind == "erratum":
+        erratum_id = erratum_id_from_locator(locator)
+        if erratum_id not in RFC_ERRATA[expected_rfc]:
+            errors.append(
+                f"{label}: erratum EID {erratum_id} is not cataloged for RFC {expected_rfc}"
+            )
+    assessment = strip_code(entry.fields["Assessment"]).lower()
+    if assessment not in MANIFEST_ASSESSMENTS:
+        errors.append(
+            f"{label}: invalid Assessment {assessment!r}; expected one of {sorted(MANIFEST_ASSESSMENTS)}"
+        )
+    disposition = strip_code(entry.fields["Disposition"]).lower()
+    if disposition not in MANIFEST_DISPOSITIONS:
+        errors.append(
+            f"{label}: invalid Disposition {disposition!r}; expected one of {sorted(MANIFEST_DISPOSITIONS)}"
+        )
+    if not has_concrete_reason(entry.fields["Notes"]):
+        errors.append(f"{label}: Notes must contain a concrete assessment note")
+    return errors
+
+
+def contains_encoded_url_delimiter(value: str) -> bool:
+    return ENCODED_URL_DELIMITER_RE.search(strip_code(value)) is not None
+
+
+def normalized_official_locator(value: str) -> str:
+    parsed = urlsplit(strip_code(value))
+    scheme = parsed.scheme.lower()
+    host = parsed.netloc.lower()
+    path = parsed.path.rstrip("/") or "/"
+    return f"{scheme}://{host}{path}" + (f"#{parsed.fragment}" if parsed.fragment else "")
+
+
+def is_exact_manifest_locator(locator: str, rfc: int, kind: str) -> bool:
+    raw = strip_code(locator)
+    if contains_encoded_url_delimiter(raw):
+        return False
+    parsed = urlsplit(raw)
+    if parsed.query or parsed.username is not None or parsed.password is not None:
+        return False
+    normalized = normalized_official_locator(locator)
+    document = f"https://www.rfc-editor.org/rfc/rfc{rfc}.html"
+    if kind == "document":
+        return normalized == document
+    if kind == "section":
+        return re.fullmatch(re.escape(document) + r"#section-[A-Za-z0-9.]+", normalized) is not None
+    if kind == "appendix":
+        return re.fullmatch(re.escape(document) + r"#appendix-[A-Za-z0-9.]+", normalized) is not None
+    if kind == "erratum":
+        return re.fullmatch(
+            r"https://www\.rfc-editor\.org/errata/eid[1-9]\d*", normalized
+        ) is not None
+    if kind in {
+        "front-matter",
+        "back-matter",
+        "normative-reference",
+        "informative-reference",
+    }:
+        return re.fullmatch(
+            re.escape(document) + r"#(?:name-[a-z0-9.-]+|section-[A-Za-z0-9.]+|appendix-[A-Za-z0-9.]+)",
+            normalized,
+        ) is not None
+    return False
+
+
+def erratum_id_from_locator(locator: str) -> int | None:
+    match = re.fullmatch(
+        r"https://www\.rfc-editor\.org/errata/eid([1-9]\d*)",
+        normalized_official_locator(locator),
+    )
+    return int(match.group(1)) if match is not None else None
+
+
+def _mask_inline_code(text: str) -> str:
+    chars = list(text)
+    index = 0
+    while index < len(text):
+        if text[index] != "`":
+            index += 1
+            continue
+        run_end = index + 1
+        while run_end < len(text) and text[run_end] == "`":
+            run_end += 1
+        delimiter = text[index:run_end]
+        close = text.find(delimiter, run_end)
+        while close >= 0:
+            before = text[close - 1] if close > 0 else ""
+            after_index = close + len(delimiter)
+            after = text[after_index] if after_index < len(text) else ""
+            if before != "`" and after != "`":
+                _mask_range(chars, index, after_index)
+                index = after_index
+                break
+            close = text.find(delimiter, close + 1)
+        else:
+            index = run_end
+    return "".join(chars)
+
+
+def _is_escaped(text: str, index: int) -> bool:
+    backslashes = 0
+    index -= 1
+    while index >= 0 and text[index] == "\\":
+        backslashes += 1
+        index -= 1
+    return backslashes % 2 == 1
+
+
+def _link_destination(payload: str) -> str | None:
+    payload = payload.strip()
+    if not payload:
+        return None
+    if payload.startswith("<"):
+        close = payload.find(">")
+        if close < 0:
+            return None
+        return payload[1:close]
+
+    index = 0
+    nested = 0
+    while index < len(payload):
+        char = payload[index]
+        if char == "\\" and index + 1 < len(payload):
+            index += 2
+            continue
+        if char.isspace() and nested == 0:
+            break
+        if char == "(":
+            nested += 1
+        elif char == ")":
+            if nested == 0:
+                break
+            nested -= 1
+        index += 1
+    return payload[:index] or None
+
+
+def markdown_link_destinations(text: str) -> list[str]:
+    """Extract live inline-link destinations from dependency-free Markdown."""
+
+    visible = _mask_inline_code(live_markdown_text(text))
+    destinations: list[str] = []
+    index = 0
+    while index < len(visible):
+        if visible[index] != "[" or _is_escaped(visible, index):
+            index += 1
+            continue
+        label_end = index + 1
+        while label_end < len(visible):
+            if visible[label_end] == "]" and not _is_escaped(visible, label_end):
+                break
+            label_end += 1
+        if label_end >= len(visible) or label_end + 1 >= len(visible):
+            index += 1
+            continue
+        if visible[label_end + 1] != "(":
+            index = label_end + 1
+            continue
+        payload_start = label_end + 2
+        cursor = payload_start
+        depth = 0
+        while cursor < len(visible):
+            char = visible[cursor]
+            if char == "\\" and cursor + 1 < len(visible):
+                cursor += 2
+                continue
+            if char == "(":
+                depth += 1
+            elif char == ")":
+                if depth == 0:
+                    destination = _link_destination(visible[payload_start:cursor])
+                    if destination is not None:
+                        destinations.append(destination)
+                    index = cursor + 1
+                    break
+                depth -= 1
+            cursor += 1
+        else:
+            index += 1
+    return destinations
+
+
+def _local_link_parts(raw: str) -> tuple[str, str]:
+    path_text, separator, fragment = raw.partition("#")
+    return unquote(path_text), unquote(fragment) if separator else ""
+
+
 def local_link_targets(source: Path, text: str) -> list[Path]:
     targets: list[Path] = []
-    for raw in LINK_RE.findall(text):
-        target = raw.strip().strip("<>").split(maxsplit=1)[0]
-        target = unquote(target.split("#", 1)[0])
+    for raw in markdown_link_destinations(text):
+        target, _ = _local_link_parts(raw)
         if not target or re.match(r"^[A-Za-z][A-Za-z0-9+.-]*:", target):
             continue
         targets.append((source.parent / target).resolve())
     return targets
 
 
+def local_links(source: Path, text: str) -> list[LocalLink]:
+    links: list[LocalLink] = []
+    for raw in markdown_link_destinations(text):
+        path_text, fragment = _local_link_parts(raw)
+        if not path_text or re.match(r"^[A-Za-z][A-Za-z0-9+.-]*:", path_text):
+            continue
+        links.append(
+            LocalLink(
+                path=(source.parent / path_text).resolve(),
+                fragment=fragment,
+            )
+        )
+    return links
+
+
 def is_within(path: Path, directory: Path) -> bool:
     return path == directory or directory in path.parents
 
 
-def has_local_link_under(source: Path, value: str, directories: tuple[Path, ...]) -> bool:
-    return any(
-        any(is_within(target, directory.resolve()) for directory in directories)
-        for target in local_link_targets(source, value)
+def has_concrete_reason(value: str) -> bool:
+    return strip_code(value).strip().lower() not in {"", "none", "n/a", "not applicable"}
+
+
+def is_structured_none(value: str) -> bool:
+    return (
+        re.fullmatch(
+            r"none \[(?P<code>[a-z][a-z0-9-]*)\]:\s*(?P<reason>\S(?:.*\S)?)",
+            strip_code(value).strip(),
+        )
+        is not None
     )
 
 
-def has_explicit_none_reason(value: str) -> bool:
-    normalized = strip_code(value).strip().lower()
-    return normalized.startswith("none — ") or normalized.startswith("none - ")
+def validate_cross_rfc_relationships(
+    value: str, source_rfc: int, label: str
+) -> list[str]:
+    errors: list[str] = []
+    normalized = strip_code(value).strip()
+    if is_structured_none(normalized):
+        return errors
+    if normalized.lower().startswith("none"):
+        return [
+            f"{label}: Cross-RFC relationships none value must use 'none [reason-code]: concrete prose'"
+        ]
+
+    seen: set[tuple[str, int, str]] = set()
+    for raw_relation in re.split(r"\s*;\s*", normalized):
+        parts = [part.strip() for part in raw_relation.split("|")]
+        if len(parts) != 3:
+            errors.append(
+                f"{label}: each Cross-RFC relationship must use 'type | RFC NNNN | exact official locator'"
+            )
+            continue
+        relation_type, target_label, locator = parts
+        if relation_type not in RELATION_TYPES:
+            errors.append(
+                f"{label}: invalid Cross-RFC relationship type {relation_type!r}; expected one of {sorted(RELATION_TYPES)}"
+            )
+        target_match = re.fullmatch(r"RFC (\d{4})", target_label)
+        if target_match is None:
+            errors.append(
+                f"{label}: Cross-RFC relationship target must use 'RFC NNNN', found {target_label!r}"
+            )
+            continue
+        target_rfc = int(target_match.group(1))
+        if target_rfc == source_rfc:
+            errors.append(
+                f"{label}: Cross-RFC relationship target RFC must differ from RFC {source_rfc}"
+            )
+        if contains_encoded_url_delimiter(locator):
+            errors.append(
+                f"{label}: Cross-RFC relationship locator must not use "
+                "percent-encoded structural URL delimiters"
+            )
+            continue
+        locator_pattern = re.compile(
+            rf"https://www\.rfc-editor\.org/rfc/rfc{target_rfc}\.html#"
+            r"(?:section-[A-Za-z0-9.]+|appendix-[A-Za-z0-9.]+)"
+        )
+        if locator_pattern.fullmatch(locator) is None:
+            errors.append(
+                f"{label}: Cross-RFC relationship to RFC {target_rfc} requires an exact matching section/appendix locator"
+            )
+            continue
+        relation = (relation_type, target_rfc, normalized_official_locator(locator))
+        if relation in seen:
+            errors.append(
+                f"{label}: duplicate Cross-RFC relationship tuple {relation!r}"
+            )
+        seen.add(relation)
+    return errors
 
 
-def has_concrete_reason(value: str) -> bool:
-    return strip_code(value).strip().lower() not in {"", "none", "n/a", "not applicable"}
+def exact_locator_error(path: Path, fragment: str) -> str | None:
+    if not path.is_file():
+        return "target must be an existing file, not a directory"
+    line_match = re.fullmatch(r"L([1-9]\d*)", fragment)
+    if line_match is not None:
+        requested = int(line_match.group(1))
+        line_count = len(path.read_bytes().splitlines())
+        if requested > line_count:
+            return f"line locator #{fragment} is out of range for {line_count} lines"
+        return None
+    return "requires a file plus #Lline locator"
+
+
+def validate_evidence_value(
+    card: RequirementCard,
+    field: str,
+    allowed_directories: tuple[Path, ...],
+    require_exact: bool,
+) -> tuple[list[LocalLink], list[str]]:
+    value = card.fields[field]
+    label = f"{card.source_file}: {card.identifier}"
+    if is_structured_none(value):
+        return [], []
+    if strip_code(value).strip().lower().startswith("none"):
+        return [], [
+            f"{label}: {field} none value must use 'none [reason-code]: concrete prose'"
+        ]
+    links = local_links(card.source_file, value)
+    if not links:
+        return [], [
+            f"{label}: {field} must contain a category-correct local link or structured none reason"
+        ]
+
+    valid_links: list[LocalLink] = []
+    errors: list[str] = []
+    resolved_directories = tuple(directory.resolve() for directory in allowed_directories)
+    for link in links:
+        if not any(is_within(link.path, directory) for directory in resolved_directories):
+            errors.append(
+                f"{label}: {field} link {link.path} escapes or is outside the allowed evidence category"
+            )
+            continue
+        if not link.path.exists():
+            errors.append(f"{label}: {field} link target does not exist: {link.path}")
+            continue
+        if require_exact:
+            locator_error = exact_locator_error(link.path, link.fragment)
+            if locator_error is not None:
+                errors.append(f"{label}: active {field} evidence {locator_error}")
+                continue
+        elif not link.path.is_file():
+            errors.append(
+                f"{label}: {field} link target must be a file, not a directory: {link.path}"
+            )
+            continue
+        valid_links.append(link)
+    return valid_links, errors
+
+
+def _rust_quoted_token(
+    text: str, start: int, line: int, kind: str
+) -> tuple[RustToken | None, int, int, bool]:
+    quote = text[start]
+    cursor = start + 1
+    value_start = cursor
+    simple = True
+    while cursor < len(text):
+        char = text[cursor]
+        if char == "\n":
+            line += 1
+            cursor += 1
+            continue
+        if char == "\\":
+            simple = False
+            if cursor + 1 >= len(text):
+                return None, cursor, line, False
+            if text[cursor + 1] == "\n":
+                line += 1
+            cursor += 2
+            continue
+        if char == quote:
+            value = text[value_start:cursor] if simple else ""
+            return RustToken(kind=kind, value=value, line=line), cursor + 1, line, True
+        cursor += 1
+    return None, cursor, line, False
+
+
+def _rust_char_end(text: str, start: int) -> int | None:
+    cursor = start + 1
+    if cursor >= len(text) or text[cursor] in {"'", "\r", "\n"}:
+        return None
+    if text[cursor] == "\\":
+        cursor += 1
+        if cursor >= len(text) or text[cursor] in "\r\n":
+            return None
+        if text[cursor] == "u" and cursor + 1 < len(text) and text[cursor + 1] == "{":
+            close_brace = text.find("}", cursor + 2)
+            if close_brace < 0:
+                return None
+            cursor = close_brace + 1
+        else:
+            cursor += 1
+    else:
+        cursor += 1
+    return cursor + 1 if cursor < len(text) and text[cursor] == "'" else None
+
+
+def _rust_raw_token(
+    text: str, start: int, line: int
+) -> tuple[RustToken | None, int, int, bool] | None:
+    cursor = start
+    if text.startswith(("br", "rb"), cursor):
+        cursor += 2
+        kind = "byte_raw_string"
+    elif text.startswith("r", cursor):
+        cursor += 1
+        kind = "raw_string"
+    else:
+        return None
+    hashes_start = cursor
+    while cursor < len(text) and text[cursor] == "#":
+        cursor += 1
+    if cursor >= len(text) or text[cursor] != '"':
+        return None
+    hashes = text[hashes_start:cursor]
+    terminator = '"' + hashes
+    content_start = cursor + 1
+    close = text.find(terminator, content_start)
+    if close < 0:
+        return None, len(text), line + text[content_start:].count("\n"), False
+    value = text[content_start:close]
+    return (
+        RustToken(kind=kind, value=value, line=line),
+        close + len(terminator),
+        line + value.count("\n"),
+        True,
+    )
+
+
+def rust_tokens(text: str) -> tuple[list[RustToken], bool]:
+    """Lex enough Rust to identify real literal include macros conservatively."""
+
+    tokens: list[RustToken] = []
+    cursor = 0
+    line = 1
+    while cursor < len(text):
+        char = text[cursor]
+        if char in " \t\r":
+            cursor += 1
+            continue
+        if char == "\n":
+            line += 1
+            cursor += 1
+            continue
+        if text.startswith("//", cursor):
+            newline = text.find("\n", cursor + 2)
+            cursor = len(text) if newline < 0 else newline
+            continue
+        if text.startswith("/*", cursor):
+            depth = 1
+            cursor += 2
+            while cursor < len(text) and depth:
+                if text.startswith("/*", cursor):
+                    depth += 1
+                    cursor += 2
+                elif text.startswith("*/", cursor):
+                    depth -= 1
+                    cursor += 2
+                else:
+                    if text[cursor] == "\n":
+                        line += 1
+                    cursor += 1
+            if depth:
+                return tokens, False
+            continue
+
+        raw = _rust_raw_token(text, cursor, line)
+        if raw is not None:
+            token, cursor, line, valid = raw
+            if not valid:
+                return tokens, False
+            if token is not None:
+                tokens.append(token)
+            continue
+
+        if text.startswith('b"', cursor):
+            token, cursor, line, valid = _rust_quoted_token(
+                text, cursor + 1, line, "byte_string"
+            )
+            if not valid:
+                return tokens, False
+            if token is not None:
+                tokens.append(token)
+            continue
+        if text.startswith("b'", cursor):
+            char_end = _rust_char_end(text, cursor + 1)
+            if char_end is None:
+                return tokens, False
+            cursor = char_end
+            continue
+        if char == '"':
+            token, cursor, line, valid = _rust_quoted_token(
+                text, cursor, line, "string"
+            )
+            if not valid:
+                return tokens, False
+            if token is not None:
+                tokens.append(token)
+            continue
+        if char == "'":
+            char_end = _rust_char_end(text, cursor)
+            if char_end is not None:
+                cursor = char_end
+            else:
+                cursor += 1
+                while cursor < len(text) and (
+                    text[cursor].isalnum() or text[cursor] == "_"
+                ):
+                    cursor += 1
+            continue
+        if char.isalpha() or char == "_":
+            end = cursor + 1
+            while end < len(text) and (text[end].isalnum() or text[end] == "_"):
+                end += 1
+            tokens.append(
+                RustToken(kind="identifier", value=text[cursor:end], line=line)
+            )
+            cursor = end
+            continue
+        if char in "!(),":
+            tokens.append(RustToken(kind=char, value=char, line=line))
+        cursor += 1
+    return tokens, True
+
+
+def test_locator_consumes_fixture(test: LocalLink, fixture: LocalLink) -> bool:
+    line_match = re.fullmatch(r"L([1-9]\d*)", test.fragment)
+    if line_match is None:
+        return False
+    try:
+        text = test.path.read_text(encoding="utf-8")
+    except UnicodeDecodeError:
+        return False
+    tokens, valid = rust_tokens(text)
+    if not valid:
+        return False
+    linked_line = int(line_match.group(1))
+    for index, token in enumerate(tokens):
+        if (
+            token.kind != "identifier"
+            or token.value not in {"include_str", "include_bytes"}
+            or token.line != linked_line
+        ):
+            continue
+        candidate = tokens[index : index + 5]
+        if [item.kind for item in candidate] != ["identifier", "!", "(", "string", ")"]:
+            continue
+        consumed_path = (test.path.parent / candidate[3].value).resolve()
+        if consumed_path == fixture.path:
+            return True
+    return False
 
 
 def validate_card(card: RequirementCard, expected_rfc: int, root: Path) -> list[str]:
@@ -206,6 +1142,10 @@ def validate_card(card: RequirementCard, expected_rfc: int, root: Path) -> list[
         rf"https://www\.rfc-editor\.org/rfc/rfc{expected_rfc}\.html#"
         r"(?:section-[A-Za-z0-9.]+|appendix-[A-Za-z0-9.]+)"
     )
+    if contains_encoded_url_delimiter(source):
+        errors.append(
+            f"{label}: Source must not use percent-encoded structural URL delimiters"
+        )
     if source_pattern.fullmatch(source) is None:
         errors.append(f"{label}: Source must be an exact section/appendix URL in RFC {expected_rfc}")
 
@@ -239,6 +1179,16 @@ def validate_card(card: RequirementCard, expected_rfc: int, root: Path) -> list[
         errors.append(f"{label}: invalid Coverage {coverage!r}")
         return errors
 
+    evidence_status = strip_code(card.fields["Evidence status"]).lower()
+    if evidence_status not in EVIDENCE_STATUS:
+        errors.append(f"{label}: invalid Evidence status {evidence_status!r}")
+
+    errors.extend(
+        validate_cross_rfc_relationships(
+            card.fields["Cross-RFC relationships"], expected_rfc, label
+        )
+    )
+
     if level == "definition" and coverage != "not-applicable":
         errors.append(f"{label}: definition cards must use not-applicable obligation coverage")
 
@@ -247,37 +1197,44 @@ def validate_card(card: RequirementCard, expected_rfc: int, root: Path) -> list[
     ):
         errors.append(f"{label}: {coverage} coverage requires a concrete Notes reason")
 
-    if coverage in {"complete", "partial"}:
-        evidence_rules = {
-            "Implementation": (root / "src",),
-            "Tests": (root / "tests",),
-        }
-        for field, directories in evidence_rules.items():
-            if not has_local_link_under(card.source_file, card.fields[field], directories):
-                errors.append(
-                    f"{label}: {coverage} coverage requires a local {field} link under {directories[0]}"
-                )
+    if coverage in {"complete", "partial"} and evidence_status != "active":
+        errors.append(
+            f"{label}: {coverage} coverage requires Evidence status active; planned links are not evidence"
+        )
 
-        public_api = card.fields["Public API"]
-        public_api_dirs = (
+    require_exact = evidence_status == "active"
+    evidence_rules = {
+        "Public API": (
             root / "src",
             root / "docs" / "reference" / "public-api",
             root / "docs" / "guides",
+        ),
+        "Implementation": (root / "src",),
+        "Tests": (root / "tests",),
+        "Fixtures": (root / "fixtures",),
+    }
+    validated_evidence: dict[str, list[LocalLink]] = {}
+    for field, directories in evidence_rules.items():
+        paths, evidence_errors = validate_evidence_value(
+            card, field, directories, require_exact
         )
-        if not has_local_link_under(card.source_file, public_api, public_api_dirs) and not (
-            has_explicit_none_reason(public_api)
-        ):
-            errors.append(
-                f"{label}: {coverage} coverage requires a Public API link under src/docs reference or 'none — reason'"
-            )
+        validated_evidence[field] = paths
+        errors.extend(evidence_errors)
 
-        fixtures = card.fields["Fixtures"]
-        if not has_local_link_under(
-            card.source_file, fixtures, (root / "fixtures",)
-        ) and not has_explicit_none_reason(fixtures):
-            errors.append(
-                f"{label}: {coverage} coverage requires a Fixtures link under fixtures/ or 'none — reason'"
-            )
+    if coverage in {"complete", "partial"}:
+        for field in ("Implementation", "Tests"):
+            if not validated_evidence[field]:
+                errors.append(
+                    f"{label}: {coverage} coverage requires exact active {field} evidence"
+                )
+        for fixture in validated_evidence["Fixtures"]:
+            if not any(
+                test_locator_consumes_fixture(test, fixture)
+                for test in validated_evidence["Tests"]
+            ):
+                errors.append(
+                    f"{label}: active Tests evidence does not consume fixture {fixture.path.relative_to(root)} at an exact linked Tests locator"
+                )
 
     return errors
 
@@ -390,6 +1347,7 @@ def check_repository(root: Path) -> list[str]:
         errors.append(f"unexpected RFC record: {path}")
 
     seen_ids: dict[str, Path] = {}
+    seen_manifest_ids: dict[str, Path] = {}
     metadata_by_rfc: dict[int, dict[str, str]] = {}
 
     for rfc in RFC_IDS:
@@ -430,6 +1388,30 @@ def check_repository(root: Path) -> list[str]:
 
         cards, card_parse_errors = requirement_cards(path, text)
         errors.extend(card_parse_errors)
+        manifest, manifest_parse_errors = source_manifest_entries(path, text)
+        errors.extend(manifest_parse_errors)
+        if not manifest:
+            errors.append(f"{path}: source manifest must contain at least one entry")
+        manifest_locators: dict[str, str] = {}
+        for entry in manifest:
+            previous_id = seen_manifest_ids.get(entry.identifier)
+            if previous_id is not None:
+                errors.append(
+                    f"{path}: duplicate source-manifest ID {entry.identifier!r}; first defined in {previous_id}"
+                )
+            else:
+                seen_manifest_ids[entry.identifier] = path
+            errors.extend(validate_manifest_entry(entry, rfc))
+            locator = entry.fields.get("Locator")
+            if locator:
+                normalized = normalized_official_locator(locator)
+                previous = manifest_locators.get(normalized)
+                if previous is not None:
+                    errors.append(
+                        f"{path}: {entry.identifier}: duplicate normalized manifest Locator {normalized!r}; first defined by {previous}"
+                    )
+                else:
+                    manifest_locators[normalized] = entry.identifier
         for card in cards:
             previous = seen_ids.get(card.identifier)
             if previous is not None:
@@ -443,18 +1425,228 @@ def check_repository(root: Path) -> list[str]:
         inventory = metadata.get("Normative inventory")
         requirement_count = metadata.get("Requirement count")
         percentage = metadata.get("Coverage percentage")
-        if inventory == "incomplete":
+        manifest_assessments = [
+            strip_code(entry.fields.get("Assessment", "")).lower()
+            for entry in manifest
+        ]
+        manifest_dispositions = [
+            strip_code(entry.fields.get("Disposition", "")).lower()
+            for entry in manifest
+        ]
+        if metadata.get("Errata review") == "complete":
+            erratum_entries = [
+                entry
+                for entry in manifest
+                if strip_code(entry.fields.get("Kind", "")).lower() == "erratum"
+            ]
+            recorded_errata = {
+                erratum_id
+                for entry in erratum_entries
+                if (
+                    erratum_id := erratum_id_from_locator(
+                        entry.fields.get("Locator", "")
+                    )
+                )
+                is not None
+            }
+            non_reviewed_errata = [
+                entry.identifier
+                for entry in erratum_entries
+                if strip_code(entry.fields.get("Assessment", "")).lower() != "reviewed"
+            ]
+            if non_reviewed_errata:
+                errors.append(
+                    f"{path}: complete Errata review requires every erratum manifest "
+                    f"entry to be reviewed: {', '.join(non_reviewed_errata)}"
+                )
+            missing_errata = sorted(RFC_ERRATA[rfc] - recorded_errata)
+            extra_errata = sorted(recorded_errata - RFC_ERRATA[rfc])
+            if missing_errata:
+                errors.append(
+                    f"{path}: complete Errata review is missing cataloged RFC {rfc} "
+                    f"EIDs: {', '.join(str(item) for item in missing_errata)}"
+                )
+            if extra_errata:
+                errors.append(
+                    f"{path}: complete Errata review contains EIDs not cataloged for "
+                    f"RFC {rfc}: {', '.join(str(item) for item in extra_errata)}"
+                )
+        if inventory == "not-assessed":
+            if cards:
+                errors.append(
+                    f"{path}: not-assessed inventory must not contain requirement "
+                    "cards; promote it to candidate before adding the first card"
+                )
+            if metadata.get("Source manifest") != "non-exhaustive":
+                errors.append(
+                    f"{path}: not-assessed inventory requires Source manifest: non-exhaustive"
+                )
+            if any(value != "unassessed" for value in manifest_assessments):
+                errors.append(
+                    f"{path}: not-assessed inventory requires every manifest Assessment to be unassessed"
+                )
+        elif inventory == "candidate":
+            if manifest and "candidate" not in manifest_assessments:
+                errors.append(
+                    f"{path}: candidate inventory requires at least one candidate manifest Assessment"
+                )
+        elif inventory == "reviewed":
+            if any(value != "reviewed" for value in manifest_assessments):
+                errors.append(
+                    f"{path}: reviewed inventory requires every manifest entry to be reviewed"
+                )
+            if any(value == "pending" for value in manifest_dispositions):
+                errors.append(
+                    f"{path}: reviewed inventory requires terminal manifest dispositions"
+                )
+            if metadata.get("Independent review") != "complete":
+                errors.append(
+                    f"{path}: reviewed normative inventory requires Independent review: complete"
+                )
+
+        for entry, assessment, disposition in zip(
+            manifest, manifest_assessments, manifest_dispositions
+        ):
+            if assessment in {"unassessed", "candidate"} and disposition != "pending":
+                errors.append(
+                    f"{path}: {entry.identifier}: {assessment} Assessment requires Disposition pending"
+                )
+            if assessment == "reviewed" and disposition == "pending":
+                errors.append(
+                    f"{path}: {entry.identifier}: reviewed Assessment requires a terminal Disposition"
+                )
+
+        if inventory in {"not-assessed", "candidate"}:
+            for field in ("Reviewer", "Reviewed at"):
+                if metadata.get(field) != "unavailable":
+                    errors.append(
+                        f"{path}: {inventory} inventory requires {field}: unavailable before review"
+                    )
+            algorithm = metadata.get("Digest algorithm")
+            digest = metadata.get("Content digest")
+            if (algorithm, digest) != ("unavailable", "unavailable"):
+                if algorithm != "sha256":
+                    errors.append(
+                        f"{path}: pre-review candidate digest must use Digest algorithm sha256 or unavailable"
+                    )
+                if digest is None or re.fullmatch(r"[0-9a-f]{64}", digest) is None:
+                    errors.append(
+                        f"{path}: pre-review Content digest must be 64 lowercase hexadecimal characters or unavailable"
+                    )
+                elif algorithm == "sha256":
+                    expected_digest = content_digest_for_text(path, text, rfc)
+                    if digest != expected_digest:
+                        errors.append(
+                            f"{path}: Content digest does not match canonical v1 semantic content; recalculate after every manifest, card, relationship, or evidence change"
+                        )
+        if inventory in {"reviewed", "complete"}:
+            review_requirements = {
+                "Reviewer": metadata.get("Reviewer", ""),
+                "Reviewed at": metadata.get("Reviewed at", ""),
+                "Digest algorithm": metadata.get("Digest algorithm", ""),
+                "Content digest": metadata.get("Content digest", ""),
+            }
+            for field, value in review_requirements.items():
+                if value.strip().lower() in PLACEHOLDER_REVIEW_VALUES:
+                    errors.append(
+                        f"{path}: {inventory} normative inventory requires {field} with a non-placeholder value"
+                    )
+            reviewer = metadata.get("Reviewer", "").strip()
+            if (
+                reviewer.lower() not in PLACEHOLDER_REVIEW_VALUES
+                and len(reviewer) < 3
+            ):
+                errors.append(f"{path}: Reviewer must identify a real reviewer")
+            reviewed_at = metadata.get("Reviewed at", "").strip()
+            if reviewed_at.lower() not in PLACEHOLDER_REVIEW_VALUES:
+                try:
+                    if re.fullmatch(
+                        r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z", reviewed_at
+                    ) is None:
+                        raise ValueError
+                    datetime.strptime(reviewed_at, "%Y-%m-%dT%H:%M:%SZ")
+                except ValueError:
+                    errors.append(
+                        f"{path}: Reviewed at must be a strict UTC RFC3339 timestamp like 2026-07-16T12:00:00Z"
+                    )
+            algorithm = metadata.get("Digest algorithm", "").strip()
+            if (
+                algorithm.lower() not in PLACEHOLDER_REVIEW_VALUES
+                and algorithm != "sha256"
+            ):
+                errors.append(f"{path}: Digest algorithm must be 'sha256'")
+            digest = metadata.get("Content digest", "").strip()
+            if (
+                digest.lower() not in PLACEHOLDER_REVIEW_VALUES
+                and re.fullmatch(r"[0-9a-f]{64}", digest) is None
+            ):
+                errors.append(
+                    f"{path}: Content digest must be 64 lowercase hexadecimal characters"
+                )
+            elif (
+                algorithm == "sha256"
+                and re.fullmatch(r"[0-9a-f]{64}", digest) is not None
+            ):
+                expected_digest = content_digest_for_text(path, text, rfc)
+                if digest != expected_digest:
+                    errors.append(
+                        f"{path}: Content digest does not match canonical v1 semantic content; recalculate after every manifest, card, relationship, or evidence change"
+                    )
+        if inventory in {"not-assessed", "candidate", "reviewed"}:
             if requirement_count is not None and requirement_count != "unavailable":
                 errors.append(
-                    f"{path}: requirement count must be 'unavailable' while the normative inventory is incomplete"
+                    f"{path}: requirement count must be 'unavailable' until the normative inventory is complete"
                 )
             if percentage is not None and percentage != "unavailable":
                 errors.append(
-                    f"{path}: coverage percentage must be 'unavailable' while the normative inventory is incomplete"
+                    f"{path}: coverage percentage must be 'unavailable' until the normative inventory is complete"
                 )
         elif inventory == "complete":
+            if metadata.get("Source manifest") != "exhaustive":
+                errors.append(
+                    f"{path}: complete normative inventory requires Source manifest: exhaustive"
+                )
+            non_reviewed_manifest = [
+                entry.identifier
+                for entry in manifest
+                if strip_code(entry.fields.get("Assessment", "")).lower() != "reviewed"
+            ]
+            if non_reviewed_manifest:
+                errors.append(
+                    f"{path}: complete normative inventory requires every manifest entry to be reviewed: {', '.join(non_reviewed_manifest)}"
+                )
+            pending_manifest = [
+                entry.identifier
+                for entry in manifest
+                if strip_code(entry.fields.get("Disposition", "")).lower() == "pending"
+            ]
+            if pending_manifest:
+                errors.append(
+                    f"{path}: complete normative inventory requires terminal manifest dispositions: {', '.join(pending_manifest)}"
+                )
             if not cards:
                 errors.append(f"{path}: a complete normative inventory must contain requirement cards")
+            inventory_locators = {
+                normalized_official_locator(entry.fields["Locator"])
+                for entry in manifest
+                if strip_code(entry.fields.get("Disposition", "")).lower() == "inventory"
+                and entry.fields.get("Locator")
+            }
+            card_locators = {
+                normalized_official_locator(card.fields["Source"])
+                for card in cards
+                if card.fields.get("Source")
+            }
+            missing_from_manifest = sorted(card_locators - inventory_locators)
+            if missing_from_manifest:
+                errors.append(
+                    f"{path}: complete normative inventory has requirement-card Sources not dispositioned as inventory: {', '.join(missing_from_manifest)}"
+                )
+            missing_cards = sorted(inventory_locators - card_locators)
+            if missing_cards:
+                errors.append(
+                    f"{path}: complete normative inventory has manifest inventory locators without requirement cards: {', '.join(missing_cards)}"
+                )
             for gate in ("Errata review", "Implementation audit", "Independent review"):
                 if metadata.get(gate) != "complete":
                     errors.append(f"{path}: a complete normative inventory requires {gate}: complete")

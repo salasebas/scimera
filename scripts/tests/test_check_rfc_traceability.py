@@ -19,33 +19,109 @@ SPEC.loader.exec_module(CHECKER)
 def record(
     rfc: int,
     *,
-    inventory: str = "incomplete",
+    inventory: str = "not-assessed",
     errata: str = "not-started",
     implementation_audit: str = "initial",
     independent_review: str = "not-started",
+    reviewer: str = "unavailable",
+    reviewed_at: str = "unavailable",
+    digest_algorithm: str = "unavailable",
+    content_digest: str = "unavailable",
     overall: str = "partial",
     requirement_count: str = "unavailable",
     percentage: str = "unavailable",
+    include_manifest: bool = True,
+    manifest_state: str = "non-exhaustive",
+    manifest_kind: str = "document",
+    manifest_locator: str | None = None,
+    manifest_assessment: str = "unassessed",
+    manifest_disposition: str = "pending",
 ) -> str:
-    return f"""# RFC {rfc} Traceability
+    manifest_locator = (
+        manifest_locator
+        or f"https://www.rfc-editor.org/rfc/rfc{rfc}.html"
+    )
+    text = f"""# RFC {rfc} Traceability
 
 - Standard: `RFC {rfc}`
 - Status: `{CHECKER.RFC_STATUS[rfc]}`
 - Official URL: https://www.rfc-editor.org/info/rfc{rfc}
 - Full text: https://www.rfc-editor.org/rfc/rfc{rfc}.html
 - Errata: https://www.rfc-editor.org/errata/rfc{rfc}
+- Source manifest: `{manifest_state}`
 - Normative inventory: `{inventory}`
 - Errata review: `{errata}`
 - Implementation audit: `{implementation_audit}`
 - Independent review: `{independent_review}`
+- Reviewer: `{reviewer}`
+- Reviewed at: `{reviewed_at}`
+- Digest algorithm: `{digest_algorithm}`
+- Content digest: `{content_digest}`
 - Overall coverage: `{overall}`
 - Requirement count: `{requirement_count}`
 - Coverage percentage: `{percentage}`
+"""
+    if include_manifest:
+        text += f"""
+## Source manifest
 
+This manifest is explicitly non-exhaustive and has not been assessed.
+
+### source-rfc{rfc}-001
+
+- Kind: `{manifest_kind}`
+- Locator: {manifest_locator}
+- Assessment: `{manifest_assessment}`
+- Disposition: `{manifest_disposition}`
+- Notes: placeholder document entry pending a literal source inventory
+"""
+    text += f"""
 ## Normative requirement inventory
 
 Inventory status: `{inventory}`.
 """
+    return text
+
+
+def candidate_record(rfc: int, **kwargs: object) -> str:
+    return record(
+        rfc,
+        inventory="candidate",
+        manifest_assessment="candidate",
+        **kwargs,
+    )
+
+
+def add_manifest_entries(text: str, entries: str) -> str:
+    return text.replace(
+        "\n## Normative requirement inventory",
+        entries + "\n## Normative requirement inventory",
+        1,
+    )
+
+
+def errata_entries(
+    rfc: int,
+    *,
+    assessment: str = "reviewed",
+    disposition: str = "metadata",
+) -> str:
+    return "".join(
+        f"""
+### source-rfc{rfc}-{index:03d}
+
+- Kind: `erratum`
+- Locator: https://www.rfc-editor.org/errata/eid{eid}
+- Assessment: `{assessment}`
+- Disposition: `{disposition}`
+- Notes: reviewed against the RFC Editor errata record
+"""
+        for index, eid in enumerate(sorted(CHECKER.RFC_ERRATA[rfc]), start=2)
+    )
+
+
+def reviewed_errata_entries(rfc: int) -> str:
+    return errata_entries(rfc)
 
 
 def card(
@@ -56,10 +132,12 @@ def card(
     source: str | None = None,
     keyword: str = "MUST",
     level: str = "must",
-    implementation: str = "[code](../../src/lib.rs)",
-    tests: str = "[tests](../../tests/trace.rs)",
-    public_api: str = "[API](../../src/lib.rs)",
-    fixtures: str = "none — no wire representation",
+    implementation: str = "[code](../../src/lib.rs#L1)",
+    tests: str = "[tests](../../tests/trace.rs#L1)",
+    public_api: str = "[API](../../src/lib.rs#L1)",
+    fixtures: str = "none [no-wire-format]: no wire representation is involved",
+    evidence_status: str = "active",
+    relationships: str = "none [no-cross-rfc]: no cross-RFC relationship applies",
     notes: str = "remaining behavior is named",
 ) -> str:
     source = source or f"https://www.rfc-editor.org/rfc/rfc{rfc}.html#section-1"
@@ -74,12 +152,24 @@ def card(
 - Enforcement: `validation`
 - Coverage: `{coverage}`
 - Summary: validate one independently testable behavior
+- Cross-RFC relationships: {relationships}
+- Evidence status: `{evidence_status}`
 - Public API: {public_api}
 - Implementation: {implementation}
 - Tests: {tests}
 - Fixtures: {fixtures}
 - Notes: {notes}
 """
+
+
+def with_digest(path: Path, rfc: int, text: str) -> str:
+    digest = CHECKER.content_digest_for_text(path, text, rfc)
+    return text.replace(
+        "- Content digest: `"
+        + "0" * 64
+        + "`",
+        f"- Content digest: `{digest}`",
+    )
 
 
 class RepositoryFixture:
@@ -152,8 +242,256 @@ class RfcTraceabilityTests(unittest.TestCase):
             f"expected error containing {needle!r}; got {errors!r}",
         )
 
-    def test_valid_minimal_incomplete_inventory(self):
+    def test_valid_minimal_not_assessed_inventory(self):
         self.assertEqual(self.repo.errors(), [])
+
+    def test_source_manifest_requires_an_entry(self):
+        self.repo.write_record(7642, record(7642, include_manifest=False))
+        self.assert_error_contains("source manifest must contain at least one entry")
+
+    def test_source_manifest_rejects_duplicate_normalized_locators(self):
+        duplicate = """
+### source-rfc7642-002
+
+- Kind: `document`
+- Locator: https://www.rfc-editor.org/rfc/rfc7642.html
+- Assessment: `unassessed`
+- Disposition: `pending`
+- Notes: duplicate locator used to verify fail-closed validation
+"""
+        self.repo.write_record(7642, add_manifest_entries(record(7642), duplicate))
+        self.assert_error_contains("duplicate normalized manifest Locator")
+
+    def test_source_manifest_rejects_duplicate_stable_entry_id(self):
+        duplicate = """
+### source-rfc7642-001
+
+- Kind: `section`
+- Locator: https://www.rfc-editor.org/rfc/rfc7642.html#section-1
+- Assessment: `unassessed`
+- Disposition: `pending`
+- Notes: different locator must not make a duplicate stable ID valid
+"""
+        self.repo.write_record(7642, add_manifest_entries(record(7642), duplicate))
+        errors = self.repo.errors()
+        self.assertEqual(errors, self.repo.errors())
+        self.assertTrue(
+            any(
+                "duplicate source-manifest ID 'source-rfc7642-001'" in error
+                and "first defined in" in error
+                for error in errors
+            ),
+            f"missing actionable duplicate manifest ID error in {errors!r}",
+        )
+
+    def test_fenced_and_commented_record_headings_are_not_live(self):
+        hidden_card = card(7642, "rfc7642-1-001")
+        text = record(7642) + f"\n```markdown\n{hidden_card}\n```\n<!--\n{hidden_card}\n-->\n"
+        self.repo.write_record(7642, text)
+        self.assertEqual(self.repo.errors(), [])
+
+        hidden_manifest = """
+### source-rfc7642-002
+
+- Kind: `section`
+- Locator: https://www.rfc-editor.org/rfc/rfc7642.html#section-1
+- Assessment: `unassessed`
+- Disposition: `pending`
+- Notes: hidden source record
+"""
+        text = (
+            record(7642, include_manifest=False)
+            + "\n## Source manifest\n\n~~~markdown\n"
+            + hidden_manifest
+            + "\n~~~\n<!--\n"
+            + hidden_manifest
+            + "\n-->\n"
+        )
+        self.repo.write_record(7642, text)
+        self.assert_error_contains("source manifest must contain at least one entry")
+
+    def test_record_headings_under_the_wrong_parent_are_rejected_and_not_counted(self):
+        wrong_parent = (
+            record(7642, include_manifest=False)
+            + "\n## Other records\n"
+            + card(7642, "rfc7642-1-001")
+            + """
+### source-rfc7642-002
+
+- Kind: `document`
+- Locator: https://www.rfc-editor.org/rfc/rfc7642.html
+- Assessment: `unassessed`
+- Disposition: `pending`
+- Notes: wrong-parent source record
+"""
+        )
+        self.repo.write_record(7642, wrong_parent)
+        errors = self.repo.errors()
+        self.assertTrue(
+            any(
+                "requirement-card heading" in error and "must be under" in error
+                for error in errors
+            )
+        )
+        self.assertTrue(
+            any(
+                "source-manifest heading" in error and "must be under" in error
+                for error in errors
+            )
+        )
+        self.assertTrue(any("source manifest must contain" in error for error in errors))
+        self.assertFalse(
+            any("not-assessed inventory must not contain" in error for error in errors)
+        )
+
+    def test_live_scoped_records_are_counted_while_hidden_records_fail_closed(self):
+        live_manifest = """
+## Source manifest
+
+### source-rfc7642-001
+
+- Kind: `document`
+- Locator: https://www.rfc-editor.org/rfc/rfc7642.html
+- Assessment: `candidate`
+- Disposition: `pending`
+- Notes: live source record
+"""
+        live_card = card(7642, "rfc7642-1-001")
+        base = candidate_record(7642, include_manifest=False)
+        text = base.replace(
+            "\n## Normative requirement inventory",
+            live_manifest + "\n## Normative requirement inventory",
+            1,
+        ) + live_card
+        self.repo.write_record(7642, text)
+        self.repo.sync_dashboard()
+        self.assertEqual(self.repo.errors(), [])
+
+        hidden_only = (
+            candidate_record(7642, include_manifest=False)
+            .replace(
+                "\n## Normative requirement inventory",
+                "\n## Source manifest\n\n```\n"
+                + live_manifest
+                + "\n```\n## Normative requirement inventory",
+                1,
+            )
+            + "```\n"
+            + live_card
+            + "\n```\n"
+        )
+        self.repo.write_record(7642, hidden_only)
+        errors = self.repo.errors()
+        self.assertTrue(any("source manifest must contain" in error for error in errors))
+
+    def test_complete_inventory_cannot_be_satisfied_by_a_fenced_card(self):
+        text = add_manifest_entries(
+            record(
+                7642,
+                inventory="complete",
+                errata="complete",
+                implementation_audit="complete",
+                independent_review="complete",
+                reviewer="Alice Reviewer",
+                reviewed_at="2026-07-16T12:00:00Z",
+                digest_algorithm="sha256",
+                content_digest="0" * 64,
+                requirement_count="0",
+                percentage="unavailable",
+                manifest_state="exhaustive",
+                manifest_kind="section",
+                manifest_locator="https://www.rfc-editor.org/rfc/rfc7642.html#section-1",
+                manifest_assessment="reviewed",
+                manifest_disposition="inventory",
+            ),
+            reviewed_errata_entries(7642),
+        )
+        text += "\n```markdown\n" + card(7642, "rfc7642-1-001") + "\n```\n"
+        text = with_digest(self.repo.rfc_dir / "rfc7642.md", 7642, text)
+        self.repo.write_record(7642, text)
+        self.assert_error_contains(
+            "a complete normative inventory must contain requirement cards"
+        )
+
+    def test_erratum_eids_are_bound_to_the_record_rfc_and_catalog(self):
+        for eid, expected in (
+            (4979, "is not cataloged for RFC 7642"),
+            (999999, "is not cataloged for RFC 7642"),
+        ):
+            with self.subTest(eid=eid):
+                entry = f"""
+### source-rfc7642-002
+
+- Kind: `erratum`
+- Locator: https://www.rfc-editor.org/errata/eid{eid}
+- Assessment: `unassessed`
+- Disposition: `pending`
+- Notes: catalog binding regression
+"""
+                self.repo.write_record(
+                    7642, add_manifest_entries(record(7642), entry)
+                )
+                self.assert_error_contains(expected)
+
+    def test_complete_errata_review_requires_exact_catalog_reconciliation(self):
+        missing = candidate_record(7642, errata="complete")
+        self.repo.write_record(7642, missing)
+        self.assert_error_contains(
+            "complete Errata review is missing cataloged RFC 7642 EIDs"
+        )
+
+        valid = add_manifest_entries(
+            candidate_record(7642, errata="complete"),
+            reviewed_errata_entries(7642),
+        )
+        self.repo.write_record(7642, valid)
+        self.repo.sync_dashboard()
+        self.assertEqual(self.repo.errors(), [])
+
+    def test_complete_errata_review_accepts_an_empty_catalog_and_rejects_extras(self):
+        valid = candidate_record(9865, errata="complete")
+        self.repo.write_record(9865, valid)
+        self.repo.sync_dashboard()
+        self.assertEqual(self.repo.errors(), [])
+
+        extra = """
+### source-rfc9865-002
+
+- Kind: `erratum`
+- Locator: https://www.rfc-editor.org/errata/eid7696
+- Assessment: `reviewed`
+- Disposition: `metadata`
+- Notes: an EID from a different RFC must not reconcile
+"""
+        self.repo.write_record(9865, add_manifest_entries(valid, extra))
+        self.assert_error_contains("is not cataloged for RFC 9865")
+        self.assert_error_contains(
+            "complete Errata review contains EIDs not cataloged for RFC 9865"
+        )
+
+    def test_legacy_records_fail_with_aggregated_actionable_errors(self):
+        for rfc in CHECKER.RFC_IDS:
+            text = record(rfc)
+            for field in (
+                "Source manifest",
+                "Reviewer",
+                "Reviewed at",
+                "Digest algorithm",
+                "Content digest",
+            ):
+                text = "\n".join(
+                    line for line in text.splitlines() if not line.startswith(f"- {field}:")
+                )
+            self.repo.write_record(rfc, text)
+        errors = self.repo.errors()
+        self.assertEqual(
+            sum("missing metadata field 'Source manifest'" in error for error in errors),
+            len(CHECKER.RFC_IDS),
+        )
+        self.assertEqual(
+            sum("missing metadata field 'Reviewer'" in error for error in errors),
+            len(CHECKER.RFC_IDS),
+        )
 
     def test_missing_rfc_record(self):
         (self.repo.rfc_dir / "rfc9944.md").unlink()
@@ -172,9 +510,368 @@ class RfcTraceabilityTests(unittest.TestCase):
 
     def test_duplicate_requirement_id(self):
         identifier = "rfc7642-1-001"
-        self.repo.write_record(7642, record(7642) + card(7642, identifier))
-        self.repo.write_record(7643, record(7643) + card(7643, identifier))
+        self.repo.write_record(7642, candidate_record(7642) + card(7642, identifier))
+        self.repo.write_record(7643, candidate_record(7643) + card(7643, identifier))
         self.assert_error_contains("duplicate requirement ID")
+
+    def test_card_accepts_an_exact_typed_cross_rfc_relationship(self):
+        text = candidate_record(7642) + card(
+            7642,
+            "rfc7642-1-001",
+            relationships=(
+                "refines | RFC 7643 | "
+                "https://www.rfc-editor.org/rfc/rfc7643.html#section-2"
+            ),
+        )
+        self.repo.write_record(7642, text)
+        self.repo.sync_dashboard()
+        self.assertEqual(self.repo.errors(), [])
+
+    def test_cross_rfc_relationship_requires_matching_exact_locator_and_unique_tuple(self):
+        cases = {
+            "missing locator": "refines | RFC 7643 |",
+            "wrong target locator": (
+                "refines | RFC 7643 | "
+                "https://www.rfc-editor.org/rfc/rfc7644.html#section-2"
+            ),
+            "duplicate tuple": (
+                "refines | RFC 7643 | "
+                "https://www.rfc-editor.org/rfc/rfc7643.html#section-2; "
+                "refines | RFC 7643 | "
+                "https://www.rfc-editor.org/rfc/rfc7643.html#section-2"
+            ),
+        }
+        expected = {
+            "missing locator": "requires an exact matching section/appendix locator",
+            "wrong target locator": "requires an exact matching section/appendix locator",
+            "duplicate tuple": "duplicate Cross-RFC relationship tuple",
+        }
+        for name, relationships in cases.items():
+            with self.subTest(name=name):
+                self.repo.write_record(
+                    7642,
+                    candidate_record(7642)
+                    + card(
+                        7642,
+                        "rfc7642-1-001",
+                        relationships=relationships,
+                    ),
+                )
+                self.assert_error_contains(expected[name])
+
+    def test_complete_card_rejects_broad_arbitrary_source_and_test_links(self):
+        self.repo.write_record(
+            7642,
+            candidate_record(7642)
+            + card(
+                7642,
+                "rfc7642-1-001",
+                coverage="complete",
+                implementation="[broad source](../../src/lib.rs)",
+                tests="[broad tests](../../tests/trace.rs)",
+                notes="none",
+            ),
+        )
+        self.assert_error_contains("active Implementation evidence requires a file plus #Lline")
+        self.assert_error_contains("active Tests evidence requires a file plus #Lline")
+
+    def test_existing_fixture_cannot_count_when_the_active_test_does_not_consume_it(self):
+        self.repo.write_record(
+            7642,
+            candidate_record(7642)
+            + card(
+                7642,
+                "rfc7642-1-001",
+                coverage="complete",
+                fixtures="[fixture](../../fixtures/example.json#L1)",
+                notes="none",
+            ),
+        )
+        self.assert_error_contains("does not consume fixture")
+
+    def test_fixture_path_in_comment_or_plain_string_is_not_a_consumer(self):
+        cases = (
+            '// include_str!("../fixtures/example.json");\n',
+            'const PATH_ONLY: &str = "../fixtures/example.json";\n',
+        )
+        for test_source in cases:
+            with self.subTest(test_source=test_source):
+                (self.repo.root / "tests" / "trace.rs").write_text(
+                    test_source, encoding="utf-8"
+                )
+                self.repo.write_record(
+                    7642,
+                    candidate_record(7642)
+                    + card(
+                        7642,
+                        "rfc7642-1-001",
+                        coverage="complete",
+                        fixtures="[fixture](../../fixtures/example.json#L1)",
+                        notes="none",
+                    ),
+                )
+                self.assert_error_contains("does not consume fixture")
+
+    def test_fixture_consumed_outside_exact_tests_locator_does_not_pair(self):
+        (self.repo.root / "tests" / "trace.rs").write_text(
+            "fn linked_test_locator() {}\n"
+            'const EXAMPLE: &str = include_str!("../fixtures/example.json");\n',
+            encoding="utf-8",
+        )
+        self.repo.write_record(
+            7642,
+            candidate_record(7642)
+            + card(
+                7642,
+                "rfc7642-1-001",
+                coverage="complete",
+                fixtures="[fixture](../../fixtures/example.json#L1)",
+                notes="none",
+            ),
+        )
+        self.assert_error_contains("does not consume fixture")
+
+    def test_active_test_and_fixture_pair_is_accepted_when_test_consumes_fixture(self):
+        (self.repo.root / "tests" / "trace.rs").write_text(
+            "const EXAMPLE: &str = include_str!(\n"
+            '    "../fixtures/example.json"\n'
+            ");\n",
+            encoding="utf-8",
+        )
+        self.repo.write_record(
+            7642,
+            candidate_record(7642)
+            + card(
+                7642,
+                "rfc7642-1-001",
+                coverage="complete",
+                fixtures="[fixture](../../fixtures/example.json#L1)",
+                notes="none",
+            ),
+        )
+        self.repo.sync_dashboard()
+        self.assertEqual(self.repo.errors(), [])
+
+    def test_include_bytes_accepts_non_utf8_fixture_and_checks_byte_line_bounds(self):
+        fixture = self.repo.root / "fixtures" / "example.json"
+        fixture.write_bytes(b"\xff\n")
+        (self.repo.root / "tests" / "trace.rs").write_text(
+            'const EXAMPLE: &[u8] = include_bytes!("../fixtures/example.json");\n',
+            encoding="utf-8",
+        )
+        text = candidate_record(7642) + card(
+            7642,
+            "rfc7642-1-001",
+            coverage="complete",
+            fixtures="[fixture](../../fixtures/example.json#L1)",
+            notes="none",
+        )
+        self.repo.write_record(7642, text)
+        self.repo.sync_dashboard()
+        self.assertEqual(self.repo.errors(), [])
+
+        self.repo.write_record(
+            7642,
+            text.replace(
+                "../../fixtures/example.json#L1",
+                "../../fixtures/example.json#L2",
+            ),
+        )
+        self.assert_error_contains("line locator #L2 is out of range for 1 lines")
+
+    def test_macro_shaped_text_in_rust_literals_and_nested_comments_is_not_a_consumer(self):
+        cases = {
+            "normal string": (
+                'const DECOY: &str = "include_str!(\\"../fixtures/example.json\\")";\n'
+            ),
+            "raw string": (
+                'const DECOY: &str = r#"include_str!("../fixtures/example.json")"#;\n'
+            ),
+            "unsupported raw argument": (
+                'const DECOY: &str = include_str!(r#"../fixtures/example.json"#);\n'
+            ),
+            "nested block comment": (
+                "/* outer /* include_bytes!(\"../fixtures/example.json\") */ end */\n"
+            ),
+        }
+        for name, source in cases.items():
+            with self.subTest(name=name):
+                (self.repo.root / "tests" / "trace.rs").write_text(
+                    source, encoding="utf-8"
+                )
+                self.repo.write_record(
+                    7642,
+                    candidate_record(7642)
+                    + card(
+                        7642,
+                        "rfc7642-1-001",
+                        coverage="complete",
+                        fixtures="[fixture](../../fixtures/example.json#L1)",
+                        notes="none",
+                    ),
+                )
+                self.assert_error_contains("does not consume fixture")
+
+    def test_real_include_after_string_comment_markers_remains_a_consumer(self):
+        (self.repo.root / "tests" / "trace.rs").write_text(
+            'const MARKERS: &str = "/* // not comments in a string";\n'
+            'const EXAMPLE: &str = include_str!("../fixtures/example.json");\n',
+            encoding="utf-8",
+        )
+        self.repo.write_record(
+            7642,
+            candidate_record(7642)
+            + card(
+                7642,
+                "rfc7642-1-001",
+                coverage="complete",
+                tests="[tests](../../tests/trace.rs#L2)",
+                fixtures="[fixture](../../fixtures/example.json#L1)",
+                notes="none",
+            ),
+        )
+        self.repo.sync_dashboard()
+        self.assertEqual(self.repo.errors(), [])
+
+    def test_fixture_consumer_iterates_candidates_after_lifetimes_and_char_literals(self):
+        (self.repo.root / "tests" / "trace.rs").write_text(
+            "fn borrowed<'a>(value: &'a str) { let _marker = 'x'; let _ = value; }\n"
+            'const OTHER: &str = include_str!("../fixtures/other.json"); '
+            'const EXAMPLE: &str = include_str!("../fixtures/example.json");\n',
+            encoding="utf-8",
+        )
+        self.repo.write_record(
+            7642,
+            candidate_record(7642)
+            + card(
+                7642,
+                "rfc7642-1-001",
+                coverage="complete",
+                tests="[tests](../../tests/trace.rs#L2)",
+                fixtures="[fixture](../../fixtures/example.json#L1)",
+                notes="none",
+            ),
+        )
+        self.repo.sync_dashboard()
+        self.assertEqual(self.repo.errors(), [])
+
+    def test_evidence_status_enum_and_active_coverage_requirement(self):
+        self.repo.write_record(
+            7642,
+            candidate_record(7642)
+            + card(
+                7642,
+                "rfc7642-1-001",
+                coverage="complete",
+                evidence_status="planned",
+                notes="none",
+            ),
+        )
+        self.assert_error_contains("complete coverage requires Evidence status active")
+        self.repo.write_record(
+            7642,
+            candidate_record(7642)
+            + card(
+                7642,
+                "rfc7642-1-001",
+                evidence_status="stale",
+            ),
+        )
+        self.assert_error_contains("invalid Evidence status 'stale'")
+
+    def test_evidence_none_reasons_are_structured_with_code_and_prose(self):
+        self.repo.write_record(
+            7642,
+            candidate_record(7642)
+            + card(
+                7642,
+                "rfc7642-1-001",
+                public_api="none — no public API",
+            ),
+        )
+        self.assert_error_contains(
+            "Public API none value must use 'none [reason-code]: concrete prose'"
+        )
+
+    def test_code_span_and_escaped_link_text_do_not_count_as_active_evidence(self):
+        cases = {
+            "code span": "`[code](../../src/lib.rs#L1)`",
+            "escaped opener": r"\[code](../../src/lib.rs#L1)",
+        }
+        for name, implementation in cases.items():
+            with self.subTest(name=name):
+                self.repo.write_record(
+                    7642,
+                    candidate_record(7642)
+                    + card(
+                        7642,
+                        "rfc7642-1-001",
+                        coverage="complete",
+                        implementation=implementation,
+                        notes="none",
+                    ),
+                )
+                self.assert_error_contains(
+                    "Implementation must contain a category-correct local link"
+                )
+
+    def test_even_escape_and_continuation_field_links_remain_live(self):
+        even_escape = candidate_record(7642) + card(
+            7642,
+            "rfc7642-1-001",
+            coverage="complete",
+            implementation=r"\\[code](../../src/lib.rs#L1)",
+            notes="none",
+        )
+        self.repo.write_record(7642, even_escape)
+        self.repo.sync_dashboard()
+        self.assertEqual(self.repo.errors(), [])
+
+        continued = (
+            candidate_record(7642)
+            + card(
+                7642,
+                "rfc7642-1-001",
+                coverage="complete",
+                notes="none",
+            ).replace(
+                "- Implementation: [code](../../src/lib.rs#L1)",
+                "- Implementation: evidence continues below\n"
+                "  [code](../../src/lib.rs#L1)",
+            )
+        )
+        self.repo.write_record(7642, continued)
+        self.assertEqual(self.repo.errors(), [])
+
+    def test_active_evidence_rejects_escape_and_out_of_range_line(self):
+        self.repo.write_record(
+            7642,
+            candidate_record(7642)
+            + card(
+                7642,
+                "rfc7642-1-001",
+                implementation="[escape](../../README.md#L1)",
+                tests="[bad line](../../tests/trace.rs#L99)",
+            ),
+        )
+        self.assert_error_contains("Implementation link")
+        self.assert_error_contains("escapes or is outside")
+        self.assert_error_contains("line locator #L99 is out of range")
+
+    def test_active_evidence_rejects_symbol_locators_in_favor_of_exact_lines(self):
+        (self.repo.root / "tests" / "trace.rs").write_text(
+            "const TRACE_SYMBOL: &str = \"test\";\n", encoding="utf-8"
+        )
+        self.repo.write_record(
+            7642,
+            candidate_record(7642)
+            + card(
+                7642,
+                "rfc7642-1-001",
+                tests="[symbol](../../tests/trace.rs#symbol=TRACE_SYMBOL)",
+            ),
+        )
+        self.assert_error_contains("requires a file plus #Lline locator")
 
     def test_invalid_audit_enum(self):
         text = record(7642).replace(
@@ -183,23 +880,35 @@ class RfcTraceabilityTests(unittest.TestCase):
         self.repo.write_record(7642, text)
         self.assert_error_contains("invalid Implementation audit value")
 
+    def test_invalid_normative_inventory_stage(self):
+        self.repo.write_record(7642, record(7642, inventory="incomplete"))
+        self.assert_error_contains("invalid Normative inventory value 'incomplete'")
+
+    def test_not_assessed_inventory_rejects_requirement_cards(self):
+        self.repo.write_record(
+            7642, record(7642) + card(7642, "rfc7642-1-001")
+        )
+        self.assert_error_contains(
+            "promote it to candidate before adding the first card"
+        )
+
     def test_partial_card_requires_typed_evidence_links(self):
-        text = record(7642) + card(
+        text = candidate_record(7642) + card(
             7642,
             "rfc7642-1-001",
             implementation="none",
             tests="[wrong category](../../src/lib.rs)",
         )
         self.repo.write_record(7642, text)
-        self.assert_error_contains("local Implementation link under")
-        self.assert_error_contains("local Tests link under")
+        self.assert_error_contains("partial coverage requires exact active Implementation evidence")
+        self.assert_error_contains("partial coverage requires exact active Tests evidence")
 
     def test_partial_missing_and_not_applicable_require_reason(self):
         for coverage in ("partial", "missing", "not-applicable"):
             with self.subTest(coverage=coverage):
                 self.repo.write_record(
                     7642,
-                    record(7642)
+                    candidate_record(7642)
                     + card(7642, "rfc7642-1-001", coverage=coverage, notes="N/A"),
                 )
                 self.assert_error_contains(f"{coverage} coverage requires a concrete Notes reason")
@@ -217,6 +926,39 @@ class RfcTraceabilityTests(unittest.TestCase):
         )
         self.assert_error_contains("broken local link target")
 
+    def test_fenced_commented_and_code_span_links_are_not_live_targets(self):
+        (self.repo.rfc_dir / "README.md").write_text(
+            "# Method\n\n"
+            "```\n[missing](does-not-exist.md)\n```\n"
+            "<!-- [missing](also-missing.md) -->\n"
+            "`[missing](third-missing.md)`\n"
+            r"\\[template](TEMPLATE.md)"
+            "\n",
+            encoding="utf-8",
+        )
+        self.assertEqual(self.repo.errors(), [])
+
+    def test_live_links_preserve_titles_angle_destinations_and_fragments(self):
+        source = self.repo.rfc_dir / "README.md"
+        links = CHECKER.local_links(
+            source,
+            "[title](TEMPLATE.md#L1 \"template title\") "
+            "[angle](<TEMPLATE.md#L1>)",
+        )
+        self.assertEqual(
+            links,
+            [
+                CHECKER.LocalLink(
+                    path=(self.repo.rfc_dir / "TEMPLATE.md").resolve(),
+                    fragment="L1",
+                ),
+                CHECKER.LocalLink(
+                    path=(self.repo.rfc_dir / "TEMPLATE.md").resolve(),
+                    fragment="L1",
+                ),
+            ],
+        )
+
     def test_malformed_card_heading_is_not_ignored(self):
         self.repo.write_record(
             7642, record(7642) + "\n### rfc7642-2-01\n\n- Notes: malformed\n"
@@ -224,7 +966,7 @@ class RfcTraceabilityTests(unittest.TestCase):
         self.assert_error_contains("malformed requirement-card heading")
 
     def test_duplicate_and_unknown_card_fields_are_rejected(self):
-        text = record(7642) + card(7642, "rfc7642-1-001")
+        text = candidate_record(7642) + card(7642, "rfc7642-1-001")
         text = text.replace(
             "- Notes: remaining behavior is named",
             "- Notes: remaining behavior is named\n- Notes: duplicate\n- Mystery: value",
@@ -236,9 +978,35 @@ class RfcTraceabilityTests(unittest.TestCase):
     def test_source_requires_exact_official_section_url(self):
         evil = "https://www.rfc-editor.org/rfc/rfc7642.html.evil.invalid/#section-1"
         self.repo.write_record(
-            7642, record(7642) + card(7642, "rfc7642-1-001", source=evil)
+            7642,
+            candidate_record(7642) + card(7642, "rfc7642-1-001", source=evil),
         )
         self.assert_error_contains("Source must be an exact section/appendix URL")
+
+    def test_manifest_locator_requires_exact_official_source(self):
+        self.repo.write_record(
+            7642,
+            record(
+                7642,
+                manifest_locator="https://example.invalid/rfc7642.html",
+            ),
+        )
+        self.assert_error_contains("Locator must be an exact official RFC 7642 locator")
+
+    def test_official_locator_rejects_encoded_structural_delimiters_before_split(self):
+        self.repo.write_record(
+            7642,
+            record(
+                7642,
+                manifest_kind="section",
+                manifest_locator=(
+                    "https://www.rfc-editor.org/rfc/rfc7642.html%23section-1"
+                ),
+            ),
+        )
+        self.assert_error_contains(
+            "Locator must not use percent-encoded structural URL delimiters"
+        )
 
     def test_complete_inventory_requires_all_audit_gates(self):
         text = record(
@@ -251,6 +1019,233 @@ class RfcTraceabilityTests(unittest.TestCase):
         self.assert_error_contains("complete normative inventory requires Errata review: complete")
         self.assert_error_contains("complete normative inventory requires Implementation audit: complete")
         self.assert_error_contains("complete normative inventory requires Independent review: complete")
+
+    def test_complete_inventory_requires_an_exhaustive_reconciled_manifest(self):
+        text = record(
+            7642,
+            inventory="complete",
+            errata="complete",
+            implementation_audit="complete",
+            independent_review="complete",
+            requirement_count="1",
+            percentage="0.0%",
+        ) + card(7642, "rfc7642-1-001")
+        self.repo.write_record(7642, text)
+        self.assert_error_contains("complete normative inventory requires Source manifest: exhaustive")
+        self.assert_error_contains("complete normative inventory requires every manifest entry to be reviewed")
+
+    def test_reviewed_and_complete_stages_require_review_metadata(self):
+        for inventory in ("reviewed", "complete"):
+            with self.subTest(inventory=inventory):
+                self.repo.write_record(7642, record(7642, inventory=inventory))
+                errors = self.repo.errors()
+                for field in ("Reviewer", "Reviewed at", "Digest algorithm", "Content digest"):
+                    self.assertTrue(
+                        any(f"{inventory} normative inventory requires {field}" in error for error in errors),
+                        f"missing actionable {field} error in {errors!r}",
+                    )
+
+    def test_review_metadata_rejects_malformed_or_unsupported_digest_data(self):
+        self.repo.write_record(
+            7642,
+            record(
+                7642,
+                inventory="reviewed",
+                reviewer="x",
+                reviewed_at="2026-07-16 12:00:00",
+                digest_algorithm="md5",
+                content_digest="ABC123",
+            ),
+        )
+        self.assert_error_contains("Reviewer must identify a real reviewer")
+        self.assert_error_contains("Reviewed at must be a strict UTC RFC3339 timestamp")
+        self.assert_error_contains("Digest algorithm must be 'sha256'")
+        self.assert_error_contains("Content digest must be 64 lowercase hexadecimal characters")
+
+    def test_v1_canonical_digest_has_a_fixed_known_value(self):
+        text = record(7642)
+        digest = CHECKER.content_digest_for_text(
+            self.repo.rfc_dir / "rfc7642.md", text, 7642
+        )
+        self.assertEqual(
+            digest,
+            "ab62fa08c64398a01f66773aa4043f8d2f4444a80be8091f4cdd1cdd6975e2c8",
+        )
+
+    def test_multiline_manifest_field_is_validated_and_invalidates_digest(self):
+        path = self.repo.rfc_dir / "rfc7642.md"
+        text = candidate_record(
+            7642,
+            digest_algorithm="sha256",
+            content_digest="0" * 64,
+        )
+        text = with_digest(path, 7642, text)
+        mutated = text.replace(
+            "- Notes: placeholder document entry pending a literal source inventory",
+            "- Notes: placeholder document entry pending a literal source inventory\n"
+            "  with a newly added continuation",
+        )
+        manifest, errors = CHECKER.source_manifest_entries(path, mutated)
+        self.assertEqual(errors, [])
+        self.assertEqual(
+            manifest[0].fields["Notes"],
+            "placeholder document entry pending a literal source inventory\n"
+            "with a newly added continuation",
+        )
+        self.repo.write_record(7642, mutated)
+        self.assert_error_contains(
+            "Content digest does not match canonical v1 semantic content"
+        )
+
+    def test_multiline_card_field_invalidates_digest(self):
+        path = self.repo.rfc_dir / "rfc7642.md"
+        text = candidate_record(
+            7642,
+            digest_algorithm="sha256",
+            content_digest="0" * 64,
+        ) + card(7642, "rfc7642-1-001")
+        text = with_digest(path, 7642, text)
+        mutated = text.replace(
+            "- Summary: validate one independently testable behavior",
+            "- Summary: validate one independently testable behavior\n"
+            "  with a newly added semantic continuation",
+        )
+        cards, errors = CHECKER.requirement_cards(path, mutated)
+        self.assertEqual(errors, [])
+        self.assertEqual(
+            cards[0].fields["Summary"],
+            "validate one independently testable behavior\n"
+            "with a newly added semantic continuation",
+        )
+        self.repo.write_record(7642, mutated)
+        self.assert_error_contains(
+            "Content digest does not match canonical v1 semantic content"
+        )
+
+    def test_blank_separated_card_continuation_participates_in_digest(self):
+        path = self.repo.rfc_dir / "rfc7642.md"
+        original = (
+            candidate_record(7642)
+            + card(7642, "rfc7642-1-001").replace(
+                "- Notes: remaining behavior is named",
+                "- Notes: alpha\n\n  semantic continuation one",
+            )
+        )
+        mutated = original.replace(
+            "semantic continuation one", "semantic continuation two"
+        )
+        original_cards, original_errors = CHECKER.requirement_cards(path, original)
+        self.assertEqual(original_errors, [])
+        self.assertEqual(
+            original_cards[0].fields["Notes"],
+            "alpha\n\nsemantic continuation one",
+        )
+        self.assertNotEqual(
+            CHECKER.content_digest_for_text(path, original, 7642),
+            CHECKER.content_digest_for_text(path, mutated, 7642),
+        )
+
+    def test_blank_line_between_fields_does_not_join_the_next_field(self):
+        path = self.repo.rfc_dir / "rfc7642.md"
+        text = (
+            candidate_record(7642)
+            + card(7642, "rfc7642-1-001").replace(
+                "- Summary: validate one independently testable behavior\n"
+                "- Cross-RFC relationships:",
+                "- Summary: validate one independently testable behavior\n\n"
+                "- Cross-RFC relationships:",
+            )
+        )
+        cards, errors = CHECKER.requirement_cards(path, text)
+        self.assertEqual(errors, [])
+        self.assertEqual(
+            cards[0].fields["Summary"],
+            "validate one independently testable behavior",
+        )
+        self.assertTrue(
+            cards[0].fields["Cross-RFC relationships"].startswith(
+                "none [no-cross-rfc]:"
+            )
+        )
+
+    def test_review_digest_fails_after_a_card_mutation(self):
+        path = self.repo.rfc_dir / "rfc7642.md"
+        text = record(
+            7642,
+            inventory="reviewed",
+            reviewer="Alice Reviewer",
+            reviewed_at="2026-07-16T12:00:00Z",
+            digest_algorithm="sha256",
+            content_digest="0" * 64,
+        ) + card(7642, "rfc7642-1-001")
+        text = with_digest(path, 7642, text)
+        self.repo.write_record(
+            7642,
+            text.replace(
+                "validate one independently testable behavior",
+                "mutated behavior after review",
+            ),
+        )
+        self.assert_error_contains("Content digest does not match canonical v1 semantic content")
+
+    def test_all_four_inventory_stages_have_valid_honest_records(self):
+        cases = {
+            "not-assessed": record(7642),
+            "candidate": record(
+                7642,
+                inventory="candidate",
+                manifest_assessment="candidate",
+            ),
+        }
+        reviewed = record(
+            7642,
+            inventory="reviewed",
+            independent_review="complete",
+            reviewer="Alice Reviewer",
+            reviewed_at="2026-07-16T12:00:00Z",
+            digest_algorithm="sha256",
+            content_digest="0" * 64,
+            manifest_assessment="reviewed",
+            manifest_disposition="metadata",
+        )
+        cases["reviewed"] = with_digest(
+            self.repo.rfc_dir / "rfc7642.md", 7642, reviewed
+        )
+        complete = add_manifest_entries(
+            record(
+                7642,
+                inventory="complete",
+                errata="complete",
+                implementation_audit="complete",
+                independent_review="complete",
+                reviewer="Alice Reviewer",
+                reviewed_at="2026-07-16T12:00:00Z",
+                digest_algorithm="sha256",
+                content_digest="0" * 64,
+                requirement_count="1",
+                percentage="100.0%",
+                manifest_state="exhaustive",
+                manifest_kind="section",
+                manifest_locator="https://www.rfc-editor.org/rfc/rfc7642.html#section-1",
+                manifest_assessment="reviewed",
+                manifest_disposition="inventory",
+            ),
+            reviewed_errata_entries(7642),
+        ) + card(
+            7642,
+            "rfc7642-1-001",
+            coverage="complete",
+            notes="none",
+        )
+        cases["complete"] = with_digest(
+            self.repo.rfc_dir / "rfc7642.md", 7642, complete
+        )
+
+        for inventory, text in cases.items():
+            with self.subTest(inventory=inventory):
+                self.repo.write_record(7642, text)
+                self.repo.sync_dashboard()
+                self.assertEqual(self.repo.errors(), [])
 
     def test_complete_inventory_rejects_arbitrary_percentage(self):
         text = record(
@@ -266,16 +1261,29 @@ class RfcTraceabilityTests(unittest.TestCase):
         self.assert_error_contains("Coverage percentage must be calculated as '100.0%'")
 
     def test_valid_complete_inventory_uses_calculated_percentage(self):
-        text = record(
-            7642,
-            inventory="complete",
-            errata="complete",
-            implementation_audit="complete",
-            independent_review="complete",
-            overall="complete",
-            requirement_count="1",
-            percentage="100.0%",
+        text = add_manifest_entries(
+            record(
+                7642,
+                inventory="complete",
+                errata="complete",
+                implementation_audit="complete",
+                independent_review="complete",
+                reviewer="Alice Reviewer",
+                reviewed_at="2026-07-16T12:00:00Z",
+                digest_algorithm="sha256",
+                content_digest="0" * 64,
+                overall="complete",
+                requirement_count="1",
+                percentage="100.0%",
+                manifest_state="exhaustive",
+                manifest_kind="section",
+                manifest_locator="https://www.rfc-editor.org/rfc/rfc7642.html#section-1",
+                manifest_assessment="reviewed",
+                manifest_disposition="inventory",
+            ),
+            reviewed_errata_entries(7642),
         ) + card(7642, "rfc7642-1-001", coverage="complete", notes="none")
+        text = with_digest(self.repo.rfc_dir / "rfc7642.md", 7642, text)
         self.repo.write_record(7642, text)
         self.repo.sync_dashboard()
         self.assertEqual(self.repo.errors(), [])
@@ -283,11 +1291,11 @@ class RfcTraceabilityTests(unittest.TestCase):
     def test_dashboard_must_match_canonical_metadata(self):
         dashboard = self.repo.rfc_dir / "coverage.md"
         text = dashboard.read_text(encoding="utf-8").replace(
-            "`partial` | `incomplete`", "`complete` | `complete`", 1
+            "`partial` | `not-assessed`", "`complete` | `complete`", 1
         )
         dashboard.write_text(text, encoding="utf-8")
         self.assert_error_contains("RFC 7642 Overall coverage is 'complete', expected 'partial'")
-        self.assert_error_contains("RFC 7642 Normative inventory is 'complete', expected 'incomplete'")
+        self.assert_error_contains("RFC 7642 Normative inventory is 'complete', expected 'not-assessed'")
 
     def test_unstructured_public_percentage_claims_are_rejected(self):
         claims = (
@@ -320,6 +1328,21 @@ class RfcTraceabilityTests(unittest.TestCase):
             "# Resources\n\nRFC 7642 coverage: 42%\n", encoding="utf-8"
         )
         self.assert_error_contains("unstructured percentage signs")
+
+    def test_aggregate_error_order_is_stable(self):
+        self.repo.write_record(
+            7642,
+            record(7642, inventory="incomplete", include_manifest=False).replace(
+                "- Reviewer: `unavailable`\n", ""
+            ),
+        )
+        first = self.repo.errors()
+        second = self.repo.errors()
+        self.assertEqual(first, second)
+        self.assertLess(
+            next(i for i, error in enumerate(first) if "missing metadata field 'Reviewer'" in error),
+            next(i for i, error in enumerate(first) if "source manifest must contain" in error),
+        )
 
 
 if __name__ == "__main__":
