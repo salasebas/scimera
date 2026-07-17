@@ -12,6 +12,7 @@ Use these guides for task-oriented SCIM workflows:
 - [Error handling](error-handling.md)
 - [HTTP and ETag](http-and-etag.md)
 - [Security events](security-events.md)
+- [Adapter and deployment contract](adapter-and-deployment-contract.md)
 - [Compatibility profiles](compatibility-profiles.md)
 - [Features](features.md)
 

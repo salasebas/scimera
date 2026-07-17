@@ -44,6 +44,14 @@ validation rejects `writeOnly` or `returned: never` attributes such as
 `password` before output. Structural validation also parses top-level
 `meta.version` as a SCIM ETag when present.
 
+`writeOnly` is an output-disclosure rule, not a ban on authorized SCIM input.
+An adapter may accept `User.password` in an authorized create, replace, or
+PATCH operation, subject to its policy and the operation-aware validator.
+Passwords and other writeOnly values must never be logged, echoed, serialized
+into responses, or placed in unsafe diagnostics. Caller authentication
+credentials and bearer/transport tokens are a separate boundary and must not
+be represented as SCIM resource attributes.
+
 Registry validation checks primitive types, complex sub-attributes,
 multi-valued arrays, canonical values, RFC 3339 date-times, base64 or base64url
 binary values, reference values, and uniqueness of `primary: true` within a

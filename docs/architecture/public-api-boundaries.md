@@ -63,4 +63,5 @@ limited to cases that preserve wire behavior without obscuring the typed API.
 
 - [001 Naming, conventions, and facade](../contributing/public-api-design.md)
 - [004 Schema, validation, extensions, and service provider config](../guides/schema-validation-and-extensions.md)
+- [Adapter and deployment contract](../guides/adapter-and-deployment-contract.md)
 - [014 Feature-gated APIs](../guides/features.md)

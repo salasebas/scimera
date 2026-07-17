@@ -69,12 +69,22 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 ## Scope
 
-| Crate | Scope |
-|---|---|
-| `scimera` | Protocol engine: PATCH, filters, projection, sorting, validation, errors, bulk, extensions |
-| `scim_v2` | SCIM models/utilities |
-| `scim-server` | Full SCIM server library with storage/server abstractions |
-| `rustauth-scim` | RustAuth SCIM plugin/adapter |
+This table is an ecosystem responsibility map, not a list of packages built by
+this workspace.
+
+| Ecosystem component | Relationship to this workspace | Responsibility |
+|---|---|---|
+| `scimera` | Workspace implementation package, imported as `scimera` | Protocol engine: resources, PATCH, filters, projection, sorting, validation, errors, Bulk planning, extensions, and HTTP-neutral helpers |
+| `scim-rs` | Workspace compatibility-facade package under `crates/scim-rs`, imported as `scim_rs` | Reexports the `scimera` implementation and forwards compatible features |
+| `scim_v2` | External ecosystem/design reference; not built or published by this workspace | Reference point for SCIM models and utilities |
+| `scim-server` | External ecosystem/design reference; not built or published by this workspace | Reference point for server and storage abstractions |
+| `rustauth-scim` | External ecosystem/design reference; not built or published by this workspace | Reference point for a RustAuth SCIM plugin or adapter |
+
+The workspace contains exactly the `scimera` implementation package and the
+`scim-rs` compatibility facade. See the
+[adapter and deployment contract](docs/guides/adapter-and-deployment-contract.md)
+for the application and operational responsibilities that neither package can
+prove.
 
 ## What this crate is not
 
@@ -82,7 +92,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 isolation, storage, directory lifecycle workflows, async job execution,
 JWT/SET signing or verification, provider onboarding, or marketplace/gallery
 publication. Those responsibilities belong to the application, adapter, or
-deployment that uses the crate.
+deployment that uses the crate, as detailed in the
+[adapter and deployment contract](docs/guides/adapter-and-deployment-contract.md).
 
 ## Features
 

@@ -28,13 +28,35 @@ ETag helpers validate HTTP entity-tag syntax before values can be represented as
 raw strings to response headers.
 
 Adapters remain responsible for authentication, bearer-token handling, tenant
-isolation, route authorization, request body extraction, storage uniqueness,
-rate limits, async job execution, queues, polling endpoints, SET
-generation/signing/verification, event delivery, and any authorization decision
-involving caller identity or directory state. `scimera` is a protocol engine,
-not a server boundary.
+isolation, route authorization, bounded request extraction, storage uniqueness
+and per-operation atomicity, durable audit/outbox intent, protocol policy and
+limits, independently authorized async completion retrieval, outcome-to-event
+mapping, SET generation, invocation or orchestration of protected
+signing/encryption/verification operations, resulting trust and authorization
+decisions, durable persistence before acknowledgement, recovery and privacy
+decisions, and any decision involving caller identity or directory state.
+
+Deployments remain responsible for TLS and peer trust, secrets and signing-key
+and trust-anchor custody, protected cryptographic facilities, runtime quotas,
+rate limiting and backpressure, reliable push/poll queues and transport,
+acknowledgement only after explicit adapter persistence confirmation, log
+protection/retention/access, and jurisdictional or regulatory policy. Decoded
+RFC 9967 DTOs do not establish JWT validity, SET trust, persistence, or
+delivery. `scimera` is a protocol engine, not a server or operational trust
+boundary.
+
+Logs, diagnostics, errors, unauthorized/non-SET responses, and ordinary SCIM
+resource responses must not expose caller credentials, passwords, raw bearer
+or SET tokens, signing keys, private key material, or unsafe internals. A
+separately authenticated and authorized protected RFC 9967 delivery endpoint
+may return its intended signed or encrypted SET to the authorized recipient.
+Authorized `User.password` create, replace, or PATCH input remains valid
+writeOnly SCIM input, but it must never be logged, echoed, or disclosed.
 
 For the public support boundary and standards evidence, see
 [`docs/support-matrix.md`](docs/support-matrix.md) and
-[`docs/rfcs/README.md`](docs/rfcs/README.md). Security requirements and
-adapter/deployment ownership must be recorded in the matching per-RFC file.
+[`docs/rfcs/README.md`](docs/rfcs/README.md). The
+[adapter and deployment contract](docs/guides/adapter-and-deployment-contract.md)
+defines the framework-neutral request and operational boundary. Security
+requirements and adapter/deployment ownership must be recorded in the matching
+per-RFC file.
