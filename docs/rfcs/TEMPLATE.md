@@ -14,6 +14,7 @@
 - Reviewed at: `unavailable`
 - Digest algorithm: `unavailable`
 - Content digest: `unavailable`
+- Audited implementation commit: `unavailable`
 - Overall coverage: `not-assessed`
 - Requirement count: `unavailable`
 - Coverage percentage: `unavailable`
@@ -57,6 +58,8 @@ empty catalog has no erratum entries.
 - Locator: https://www.rfc-editor.org/rfc/rfcNNNN.html
 - Assessment: `unassessed`
 - Disposition: `pending`
+- Upstream status: `unassessed`
+- Local treatment: `pending`
 - Notes: non-exhaustive placeholder pending literal source and errata inventory
 
 ## Normative requirement inventory
@@ -74,7 +77,9 @@ needed for identification.
 - Source: https://www.rfc-editor.org/rfc/rfcNNNN.html#section-X.Y
 - Original keyword: `MUST`
 - Canonical level: `must`
+- Actor: SCIM resource producer
 - Applies when: always
+- Requirement categories: `bcp14`
 - Owner: `crate`
 - Enforcement: `validation`
 - Coverage: `partial`
@@ -121,6 +126,9 @@ number and URL must match.
 Use `Original keyword: NONE` with canonical level `unkeyed-normative` for an
 obligation without a BCP 14 keyword. Use `definition` only for non-obligatory
 terminology or context; definition cards do not enter the coverage denominator.
+Keep `Actor` separate from the trigger/applicability recorded by `Applies
+when`. Classify every card with one or more comma-separated requirement
+categories from the traceability method.
 
 ## Known gaps and next audit work
 

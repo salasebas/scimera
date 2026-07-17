@@ -7,7 +7,7 @@ this directory; the public capability summary remains the
 | RFC | Role | Current implementation view | Normative inventory | Errata review | Independent review | Requirements | Percentage |
 |---|---|---|---|---|---|---|---|
 | [RFC 7642](rfc7642.md) | Informational concepts and requirements | `partial` | `candidate` | `in-progress` | `not-started` | unavailable | unavailable |
-| [RFC 7643](rfc7643.md) | Core schema | `partial` | `not-assessed` | `not-started` | `not-started` | unavailable | unavailable |
+| [RFC 7643](rfc7643.md) | Core schema | `partial` | `candidate` | `in-progress` | `not-started` | unavailable | unavailable |
 | [RFC 7644](rfc7644.md) | Protocol | `partial` | `not-assessed` | `not-started` | `not-started` | unavailable | unavailable |
 | [RFC 9865](rfc9865.md) | Cursor pagination extension | `partial` | `not-assessed` | `not-started` | `not-started` | unavailable | unavailable |
 | [RFC 9944](rfc9944.md) | Device schema extensions | `missing` | `candidate` | `in-progress` | `not-started` | unavailable | unavailable |
@@ -24,12 +24,14 @@ All requirement counts and percentages remain unavailable because no normative
 inventory has completed literal audit and independent review. RFC 7642 has a
 candidate source manifest and its errata review is in progress pending
 independent acceptance; its individual cards and independent review are also
-still pending. RFC 9944 has candidate cards and an in-progress errata review;
-the other records remain `not-assessed`. Establishing the denominator requires
-a literal, section-by-section audit, including BCP 14 statements, unkeyed
+still pending. RFC 7643 has candidate S00 cards and an omission-sensitive
+expected catalog, but neither is an independently reviewed semantic
+denominator. RFC 9944 has candidate cards and an in-progress errata review; the
+other records remain `not-assessed`. Establishing each denominator requires a
+literal, section-by-section audit, including BCP 14 statements, unkeyed
 normative prose, definitions, ABNF, schema tables, security prose, normative
-references, and errata. See [the method](README.md) and the
-[requirement-card template](TEMPLATE.md).
+references, and errata. See [the method](README.md) and the [requirement-card
+template](TEMPLATE.md).
 
 ## Completion gates
 

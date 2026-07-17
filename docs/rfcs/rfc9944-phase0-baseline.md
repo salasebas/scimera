@@ -14,7 +14,7 @@ that RFC 9944 is supported.
 ## Reproducible baseline
 
 - Baseline commit: `2d3bb2a5ad49c9f29a48aacdb4fa0c9445010abc`
-- Review-remediation base: `55edbcee511baadcb1d2da21c8d125109411a74e`
+- Review-remediation base: `7ac75cd0b04e6abae5fcf89a931c55f1b68b9923`
 - Captured at: `2026-07-17T05:35:38Z`
 - Workspace state at start: clean, detached HEAD in an existing linked worktree
 - Inventory stage: `candidate`
