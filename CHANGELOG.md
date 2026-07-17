@@ -17,6 +17,7 @@ All notable changes to this project will be documented in this file.
 
 ### Other
 
+- define SCIM adapter and deployment contract ([#30](https://github.com/salasebas/scimera/pull/30))
 - *(rfc7642)* assign security and cross-RFC ownership ([#28](https://github.com/salasebas/scimera/pull/28))
 - *(rfc7642)* inventory section 3 use-case requirements ([#27](https://github.com/salasebas/scimera/pull/27))
 - *(rfc7642)* inventory concepts and scenario flows ([#26](https://github.com/salasebas/scimera/pull/26))
