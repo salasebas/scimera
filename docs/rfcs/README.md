@@ -124,12 +124,20 @@ complete` means every cataloged EID is present exactly once, no other EID is
 present, and every erratum entry is reviewed. RFCs whose catalog is empty must
 not invent placeholder errata entries.
 
+Some legacy official HTML documents do not expose distinct stable fragments
+for named front- or back-matter parts. Never invent a `#name-*` fragment in
+that case. Keep one entry with the exact document locator, enumerate every
+unanchored named part and its proposed disposition in `Notes`, and keep the
+source manifest non-exhaustive until each part can be represented by its own
+stable official locator.
+
 ## Record shape
 
-The per-RFC files currently contain an initial section-level navigation map and
-an explicitly unassessed source manifest. Navigation tables never count as
-manifest entries, cards, or active evidence. During the literal audit, each
-normative statement becomes a stable card copied from [the template](TEMPLATE.md):
+Per-RFC records begin with an unassessed source manifest and advance through
+the stages above as audit work is completed. Their section-level navigation
+tables never count as manifest entries, cards, or active evidence. During the
+literal audit, each normative statement becomes a stable card copied from [the
+template](TEMPLATE.md):
 
 ```text
 RFC text -> requirement ID -> owner/enforcement -> public API -> code
