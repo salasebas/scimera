@@ -103,12 +103,18 @@ exactly these stages:
 `source-rfcNNNN-NNN` entry has:
 
 - `Kind`: `document`, `front-matter`, `section`, `appendix`, `back-matter`,
-  `erratum`, `normative-reference`, or `informative-reference`;
+  `erratum`, `normative-reference`, `informative-reference`, or `update`;
 - `Locator`: the exact official RFC Editor document, section, appendix,
   named-part, or erratum URL appropriate for the kind;
 - `Assessment`: `unassessed`, `candidate`, or `reviewed`;
 - `Disposition`: `pending`, `inventory`, `metadata`, `excluded-legal`,
   `excluded-informative`, or `reference`;
+- `Upstream status`: `unassessed`, `base-rfc`, `verified`,
+  `held-for-document-update`, `reported`, `rejected`,
+  `incorporated-normative`, or `standards-track-update`;
+- `Local treatment`: `pending`, `base`,
+  `document-update-compatibility`, `reported-hypothesis`,
+  `rejected-non-change`, or `boundary`;
 - concrete `Notes`.
 
 `unassessed` and `candidate` entries remain `pending`. A `reviewed` entry must
@@ -123,6 +129,37 @@ pages whenever an errata review resumes or completes. `Errata review:
 complete` means every cataloged EID is present exactly once, no other EID is
 present, and every erratum entry is reviewed. RFCs whose catalog is empty must
 not invent placeholder errata entries.
+
+`Upstream status` records source provenance, while `Local treatment` records
+how the project uses it. The checker permits `unassessed` / `pending` as the
+WIP pair for every kind. Terminal provenance must use one of these exact
+kind/status/treatment combinations:
+
+| Kind | Upstream status | Local treatment |
+|---|---|---|
+| `document`, `front-matter`, `section`, `appendix`, `back-matter` | `base-rfc` | `base` |
+| `normative-reference` | `incorporated-normative` | `boundary` |
+| `update` | `standards-track-update` | `boundary` |
+| `erratum` | `verified` | `base` |
+| `erratum` | `held-for-document-update` | `document-update-compatibility` |
+| `erratum` | `reported` | `reported-hypothesis` |
+| `erratum` | `rejected` | `rejected-non-change` |
+
+No terminal semantics have been approved for `informative-reference`; those
+entries therefore remain `unassessed` / `pending`. Candidate entries retain
+`Assessment: candidate` and `Disposition: pending` until an independent
+semantic review accepts them, even when their upstream status and planned
+local treatment are known.
+
+An RFC may also have a checked-in expected-inventory catalog in the structural
+checker. Such a catalog can bind stable source IDs to exact source semantics,
+bind present requirement cards to exact semantic contracts, and freeze a
+separate completion denominator. Candidate records need satisfy only the
+present-card and source contracts. A `complete` inventory additionally needs
+exact card-ID equality and exact-contract coverage for the entire denominator;
+neither a matching count nor invented replacement IDs can establish
+completion. These mechanical catalogs do not promote a candidate inventory to
+reviewed or replace the section-by-section human audit.
 
 Some legacy official HTML documents do not expose distinct stable fragments
 for named front- or back-matter parts. Never invent a `#name-*` fragment in
@@ -153,8 +190,15 @@ RFC text -> requirement ID -> owner/enforcement -> public API -> code
 
 Requirement IDs use `rfcNNNN-SECTION-NNN`, for example
 `rfc7644-3.4.2.2-001`. A statement with several independently testable duties
-is split into several cards. A conditional statement records its `Applies
-when` condition rather than pretending it is universal.
+is split into several cards. `Actor` identifies the responsible protocol role
+separately from `Applies when`, which records the trigger and applicability
+condition rather than pretending a conditional duty is universal.
+
+`Requirement categories` is a comma-separated set chosen from `bcp14`,
+`unkeyed-prose`, `abnf`, `datatype-definition`, `schema-metadata`,
+`cardinality`, `cross-field-invariant`, `discovery-shape`, and
+`project-evidence`. Categories record how a duty was found; they never weaken
+its original keyword or replace its owner and enforcement point.
 
 Only live Markdown records count. Source entries must be ATX level-three
 headings directly under the exact `## Source manifest` heading; cards must be
@@ -223,6 +267,8 @@ valid candidate snapshot. `reviewed` and `complete` require:
 - a non-placeholder reviewer identity;
 - `Reviewed at` in strict UTC RFC 3339 form such as
   `2026-07-16T12:00:00Z`;
+- `Audited implementation commit` containing the full 40-character lowercase
+  Git SHA inspected by that reviewer;
 - `Digest algorithm: sha256`;
 - a 64-character lowercase hexadecimal `Content digest`.
 
@@ -258,8 +304,9 @@ after review invalidates the digest and requires recalculation and review.
    implementation, tests, and fixtures. Use structured none reasons and keep
    planned work distinct from active evidence.
 6. Have a reviewer independently compare the inventory with the RFC and
-   complete errata catalog. Record the reviewer identity, UTC timestamp, and
-   all other review metadata.
+   complete errata catalog at the exact implementation commit. Record the
+   reviewer identity, UTC timestamp, full Git SHA, and all other review
+   metadata.
 7. Recalculate the canonical digest last, after every reviewed semantic field
    and review-metadata value is final; any later mutation must make the old
    digest fail.
@@ -288,8 +335,8 @@ An RFC may be marked complete only when all of these gates are satisfied:
 - Every `partial`, `missing`, and `not-applicable` card explains the gap or
   boundary without hiding it from the public support matrix.
 - `Independent review` is `complete`.
-- Review identity, UTC timestamp, SHA-256 algorithm, and canonical content
-  digest are present and valid.
+- Review identity, UTC timestamp, audited implementation commit, SHA-256
+  algorithm, and canonical content digest are present and valid.
 - The structural checker and all relevant all-feature Rust tests pass.
 
 Until the normative inventory stage is `complete`, no percentage is published. A

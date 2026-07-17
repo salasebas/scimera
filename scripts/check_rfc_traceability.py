@@ -46,6 +46,7 @@ REQUIRED_METADATA = (
     "Reviewed at",
     "Digest algorithm",
     "Content digest",
+    "Audited implementation commit",
     "Overall coverage",
     "Requirement count",
     "Coverage percentage",
@@ -76,7 +77,15 @@ AUDIT_VALUES = {
     "Independent review": {"not-started", "in-progress", "complete"},
     "Overall coverage": {"not-assessed", "partial", "missing", "complete"},
 }
-MANIFEST_FIELDS = ("Kind", "Locator", "Assessment", "Disposition", "Notes")
+MANIFEST_FIELDS = (
+    "Kind",
+    "Locator",
+    "Assessment",
+    "Disposition",
+    "Upstream status",
+    "Local treatment",
+    "Notes",
+)
 MANIFEST_KINDS = {
     "document",
     "front-matter",
@@ -86,6 +95,7 @@ MANIFEST_KINDS = {
     "erratum",
     "normative-reference",
     "informative-reference",
+    "update",
 }
 MANIFEST_ASSESSMENTS = {"unassessed", "candidate", "reviewed"}
 MANIFEST_DISPOSITIONS = {
@@ -96,11 +106,58 @@ MANIFEST_DISPOSITIONS = {
     "excluded-informative",
     "reference",
 }
+UPSTREAM_STATUSES = {
+    "unassessed",
+    "base-rfc",
+    "verified",
+    "held-for-document-update",
+    "reported",
+    "rejected",
+    "incorporated-normative",
+    "standards-track-update",
+}
+LOCAL_TREATMENTS = {
+    "pending",
+    "base",
+    "document-update-compatibility",
+    "reported-hypothesis",
+    "rejected-non-change",
+    "boundary",
+}
+UPSTREAM_LOCAL_TREATMENTS = {
+    "base-rfc": "base",
+    "verified": "base",
+    "held-for-document-update": "document-update-compatibility",
+    "reported": "reported-hypothesis",
+    "rejected": "rejected-non-change",
+    "incorporated-normative": "boundary",
+    "standards-track-update": "boundary",
+}
+KIND_UPSTREAM_STATUSES = {
+    "document": frozenset({"base-rfc"}),
+    "front-matter": frozenset({"base-rfc"}),
+    "section": frozenset({"base-rfc"}),
+    "appendix": frozenset({"base-rfc"}),
+    "back-matter": frozenset({"base-rfc"}),
+    "erratum": frozenset(
+        {
+            "verified",
+            "held-for-document-update",
+            "reported",
+            "rejected",
+        }
+    ),
+    "normative-reference": frozenset({"incorporated-normative"}),
+    "informative-reference": frozenset(),
+    "update": frozenset({"standards-track-update"}),
+}
 CARD_FIELDS = (
     "Source",
     "Original keyword",
     "Canonical level",
+    "Actor",
     "Applies when",
+    "Requirement categories",
     "Owner",
     "Enforcement",
     "Coverage",
@@ -139,6 +196,17 @@ ENFORCEMENT = {
 }
 COVERAGE = {"complete", "partial", "missing", "not-applicable"}
 EVIDENCE_STATUS = {"planned", "active"}
+REQUIREMENT_CATEGORIES = {
+    "bcp14",
+    "unkeyed-prose",
+    "abnf",
+    "datatype-definition",
+    "schema-metadata",
+    "cardinality",
+    "cross-field-invariant",
+    "discovery-shape",
+    "project-evidence",
+}
 RELATION_TYPES = {
     "constrains",
     "delegates-to",
@@ -236,6 +304,272 @@ RFC_ERRATA = {
     9865: frozenset(),
     9944: frozenset(),
     9967: frozenset(),
+}
+
+RFC7643_ERRATA_EXPECTATIONS = {
+    **{
+        eid: ("verified", "base")
+        for eid in {
+            5368, 5606, 5607, 5990, 5991, 6004, 6727, 7522,
+            8361, 8415, 8417, 8435, 8450, 8471, 8472, 8475,
+        }
+    },
+    **{
+        eid: ("held-for-document-update", "document-update-compatibility")
+        for eid in {
+            6001, 6005, 6403, 8279, 8280, 8281,
+            8358, 8359, 8363, 8366, 8418, 8419,
+        }
+    },
+    **{
+        eid: ("reported", "reported-hypothesis")
+        for eid in {5999, 6000, 6007, 6011, 8011, 8924, 9018}
+    },
+    **{
+        eid: ("rejected", "rejected-non-change")
+        for eid in {4979, 6438, 7921, 8360, 8362}
+    },
+}
+RFC7643_NORMATIVE_REFERENCE_LOCATORS = tuple(
+    f"https://www.rfc-editor.org/rfc/rfc{rfc}.html"
+    for rfc in (
+        2119, 2141, 3553, 3629, 3966, 3986, 4647, 4648, 5234,
+        5280, 5321, 5646, 6557, 7159, 7231, 7232, 7644,
+    )
+) + (
+    "https://www.w3.org/TR/xmlschema11-2/#dateTime",
+)
+RFC7643_UPDATE_LOCATORS = (
+    "https://www.rfc-editor.org/rfc/rfc9865.html#section-4",
+    "https://www.rfc-editor.org/rfc/rfc9967.html#section-4",
+)
+RFC7643_SOURCE_CONTRACTS = {
+    "source-rfc7643-001": {
+        "Locator": "https://www.rfc-editor.org/rfc/rfc7643.html",
+        "Kind": "document",
+        "Upstream status": "base-rfc",
+        "Local treatment": "base",
+    },
+    **{
+        f"source-rfc7643-{index:03d}": {
+            "Locator": (
+                "https://www.rfc-editor.org/rfc/"
+                f"rfc7643.html#section-{section}"
+            ),
+            "Kind": "section",
+            "Upstream status": "base-rfc",
+            "Local treatment": "base",
+        }
+        for index, section in enumerate(range(1, 12), start=2)
+    },
+    **{
+        f"source-rfc7643-{index:03d}": {
+            "Locator": locator,
+            "Kind": "normative-reference",
+            "Upstream status": "incorporated-normative",
+            "Local treatment": "boundary",
+        }
+        for index, locator in enumerate(
+            RFC7643_NORMATIVE_REFERENCE_LOCATORS, start=13
+        )
+    },
+    **{
+        f"source-rfc7643-{index:03d}": {
+            "Locator": f"https://www.rfc-editor.org/errata/eid{eid}",
+            "Kind": "erratum",
+            "Upstream status": upstream_status,
+            "Local treatment": local_treatment,
+        }
+        for index, (eid, (upstream_status, local_treatment)) in enumerate(
+            sorted(RFC7643_ERRATA_EXPECTATIONS.items()), start=31
+        )
+    },
+    **{
+        f"source-rfc7643-{index:03d}": {
+            "Locator": locator,
+            "Kind": "update",
+            "Upstream status": "standards-track-update",
+            "Local treatment": "boundary",
+        }
+        for index, locator in enumerate(RFC7643_UPDATE_LOCATORS, start=71)
+    },
+}
+RFC7643_PRESENT_CARD_CONTRACTS = {
+    "rfc7643-1.1-001": {
+        "Source": "https://www.rfc-editor.org/rfc/rfc7643.html#section-1.1",
+        "Original keyword": "NONE",
+        "Canonical level": "unkeyed-normative",
+        "Requirement categories": frozenset({"unkeyed-prose"}),
+        "Cross-RFC relationships": "; ".join(
+            f"depends-on | RFC 2119 | "
+            f"https://www.rfc-editor.org/rfc/rfc2119.html#section-{section}"
+            for section in range(1, 6)
+        ),
+    },
+    "rfc7643-1.1-002": {
+        "Source": "https://www.rfc-editor.org/rfc/rfc7643.html#section-1.1",
+        "Original keyword": "NONE",
+        "Canonical level": "unkeyed-normative",
+        "Requirement categories": frozenset(
+            {
+                "unkeyed-prose",
+                "abnf",
+                "datatype-definition",
+                "schema-metadata",
+                "cardinality",
+                "cross-field-invariant",
+                "discovery-shape",
+            }
+        ),
+    },
+    "rfc7643-1.1-003": {
+        "Source": "https://www.rfc-editor.org/rfc/rfc7643.html#section-1.1",
+        "Original keyword": "NONE",
+        "Canonical level": "unkeyed-normative",
+        "Requirement categories": frozenset({"project-evidence"}),
+    },
+    "rfc7643-8-004": {
+        "Source": "https://www.rfc-editor.org/rfc/rfc7643.html#section-8",
+        "Original keyword": "NONE",
+        "Canonical level": "unkeyed-normative",
+        "Requirement categories": frozenset({"project-evidence"}),
+    },
+}
+RFC7643_COMPLETION_REQUIREMENT_IDS = frozenset(
+    {
+        "rfc7643-1.1-001",
+        "rfc7643-1.1-002",
+        "rfc7643-1.1-003",
+        "rfc7643-1.2-001",
+        "rfc7643-1.2-002",
+        "rfc7643-2-001",
+        "rfc7643-2-002",
+        "rfc7643-2.1-001",
+        "rfc7643-2.1-002",
+        "rfc7643-2.2-001",
+        "rfc7643-2.2-002",
+        "rfc7643-2.2-003",
+        "rfc7643-2.2-004",
+        "rfc7643-2.3.1-001",
+        "rfc7643-2.3.2-001",
+        "rfc7643-2.3.3-001",
+        "rfc7643-2.3.4-001",
+        "rfc7643-2.3.5-001",
+        "rfc7643-2.3.5-002",
+        "rfc7643-2.3.6-001",
+        "rfc7643-2.3.6-002",
+        "rfc7643-2.3.7-001",
+        "rfc7643-2.3.7-002",
+        "rfc7643-2.3.7-003",
+        "rfc7643-2.3.8-001",
+        "rfc7643-2.3.8-002",
+        "rfc7643-2.4-001",
+        "rfc7643-2.4-002",
+        "rfc7643-2.4-003",
+        "rfc7643-2.4-004",
+        "rfc7643-2.4-005",
+        "rfc7643-2.5-001",
+        "rfc7643-2.5-002",
+        "rfc7643-3-001",
+        "rfc7643-3-002",
+        "rfc7643-3-003",
+        "rfc7643-3-004",
+        "rfc7643-3-005",
+        "rfc7643-3-006",
+        "rfc7643-3.1-001",
+        "rfc7643-3.1-002",
+        "rfc7643-3.1-003",
+        "rfc7643-3.1-004",
+        "rfc7643-3.1-005",
+        "rfc7643-3.1-006",
+        "rfc7643-3.1-007",
+        "rfc7643-3.1-008",
+        "rfc7643-3.1-009",
+        "rfc7643-3.2-001",
+        "rfc7643-3.3-001",
+        "rfc7643-3.3-002",
+        "rfc7643-3.3-003",
+        "rfc7643-4.1.1-001",
+        "rfc7643-4.1.1-002",
+        "rfc7643-4.1.1-003",
+        "rfc7643-4.1.1-004",
+        "rfc7643-4.1.1-005",
+        "rfc7643-4.1.1-006",
+        "rfc7643-4.1.1-007",
+        "rfc7643-4.1.1-008",
+        "rfc7643-4.1.1-009",
+        "rfc7643-4.1.1-010",
+        "rfc7643-4.1.1-011",
+        "rfc7643-4.1.1-012",
+        "rfc7643-4.1.1-013",
+        "rfc7643-4.1.2-001",
+        "rfc7643-4.1.2-002",
+        "rfc7643-4.1.2-003",
+        "rfc7643-4.1.2-004",
+        "rfc7643-4.1.2-005",
+        "rfc7643-4.1.2-006",
+        "rfc7643-4.1.2-007",
+        "rfc7643-4.1.2-008",
+        "rfc7643-4.2-001",
+        "rfc7643-4.2-002",
+        "rfc7643-4.2-003",
+        "rfc7643-4.2-004",
+        "rfc7643-4.3-001",
+        "rfc7643-4.3-002",
+        "rfc7643-4.3-003",
+        "rfc7643-4.3-004",
+        "rfc7643-5-001",
+        "rfc7643-5-002",
+        "rfc7643-5-003",
+        "rfc7643-5-004",
+        "rfc7643-6-001",
+        "rfc7643-6-002",
+        "rfc7643-6-003",
+        "rfc7643-6-004",
+        "rfc7643-7-001",
+        "rfc7643-7-002",
+        "rfc7643-7-003",
+        "rfc7643-7-004",
+        "rfc7643-7-005",
+        "rfc7643-7-006",
+        "rfc7643-7-007",
+        "rfc7643-7-008",
+        "rfc7643-7-009",
+        "rfc7643-7-010",
+        "rfc7643-7-011",
+        "rfc7643-7-012",
+        "rfc7643-7-013",
+        "rfc7643-7-014",
+        "rfc7643-7-015",
+        "rfc7643-8-001",
+        "rfc7643-8-002",
+        "rfc7643-8-003",
+        "rfc7643-8-004",
+        "rfc7643-9.1-001",
+        "rfc7643-9.1-002",
+        "rfc7643-9.2-001",
+        "rfc7643-9.2-002",
+        "rfc7643-9.2-003",
+        "rfc7643-9.3-001",
+        "rfc7643-9.3-002",
+        "rfc7643-10.2.1-001",
+        "rfc7643-10.2.1-002",
+        "rfc7643-10.3.1-001",
+        "rfc7643-10.3.1-002",
+        "rfc7643-10.4-001",
+        "rfc7643-11.1-001",
+        "rfc7643-11.1-002",
+    }
+)
+
+# Per-RFC expected inventories are data, not procedural completion claims.
+# Add another catalog when a source audit reaches the same S00 baseline.
+RFC_EXPECTED_INVENTORIES = {
+    7643: {
+        "sources": RFC7643_SOURCE_CONTRACTS,
+        "present_card_contracts": RFC7643_PRESENT_CARD_CONTRACTS,
+        "completion_requirement_ids": RFC7643_COMPLETION_REQUIREMENT_IDS,
+    }
 }
 
 
@@ -588,6 +922,42 @@ def validate_manifest_entry(entry: SourceManifestEntry, expected_rfc: int) -> li
         errors.append(
             f"{label}: invalid Disposition {disposition!r}; expected one of {sorted(MANIFEST_DISPOSITIONS)}"
         )
+    upstream_status = strip_code(entry.fields["Upstream status"]).lower()
+    if upstream_status not in UPSTREAM_STATUSES:
+        errors.append(
+            f"{label}: invalid Upstream status {upstream_status!r}; expected one of {sorted(UPSTREAM_STATUSES)}"
+        )
+    local_treatment = strip_code(entry.fields["Local treatment"]).lower()
+    if local_treatment not in LOCAL_TREATMENTS:
+        errors.append(
+            f"{label}: invalid Local treatment {local_treatment!r}; expected one of {sorted(LOCAL_TREATMENTS)}"
+        )
+    if (
+        upstream_status in UPSTREAM_STATUSES
+        and local_treatment in LOCAL_TREATMENTS
+    ):
+        if upstream_status == "unassessed":
+            if local_treatment != "pending":
+                errors.append(
+                    f"{label}: Upstream status 'unassessed' requires Local "
+                    f"treatment 'pending', found {local_treatment!r}"
+                )
+        else:
+            expected_treatment = UPSTREAM_LOCAL_TREATMENTS[upstream_status]
+            if local_treatment != expected_treatment:
+                errors.append(
+                    f"{label}: Upstream status {upstream_status!r} requires "
+                    f"Local treatment {expected_treatment!r}, found "
+                    f"{local_treatment!r}"
+                )
+        if kind in KIND_UPSTREAM_STATUSES and upstream_status != "unassessed":
+            allowed_statuses = KIND_UPSTREAM_STATUSES[kind]
+            if upstream_status not in allowed_statuses:
+                errors.append(
+                    f"{label}: Kind {kind!r} does not permit Upstream status "
+                    f"{upstream_status!r}; expected one of "
+                    f"{sorted(allowed_statuses)!r} or WIP 'unassessed'"
+                )
     if not has_concrete_reason(entry.fields["Notes"]):
         errors.append(f"{label}: Notes must contain a concrete assessment note")
     return errors
@@ -624,11 +994,22 @@ def is_exact_manifest_locator(locator: str, rfc: int, kind: str) -> bool:
         return re.fullmatch(
             r"https://www\.rfc-editor\.org/errata/eid[1-9]\d*", normalized
         ) is not None
+    if kind == "update":
+        return re.fullmatch(
+            r"https://www\.rfc-editor\.org/rfc/rfc\d{4}\.html#section-[A-Za-z0-9.]+",
+            normalized,
+        ) is not None
+    if kind in {"normative-reference", "informative-reference"}:
+        if normalized == "https://www.w3.org/TR/xmlschema11-2#dateTime":
+            return True
+        return re.fullmatch(
+            r"https://www\.rfc-editor\.org/rfc/rfc\d{4}\.html"
+            r"(?:#(?:name-[a-z0-9.-]+|section-[A-Za-z0-9.]+|appendix-[A-Za-z0-9.]+))?",
+            normalized,
+        ) is not None
     if kind in {
         "front-matter",
         "back-matter",
-        "normative-reference",
-        "informative-reference",
     }:
         return re.fullmatch(
             re.escape(document) + r"#(?:name-[a-z0-9.-]+|section-[A-Za-z0-9.]+|appendix-[A-Za-z0-9.]+)",
@@ -1149,6 +1530,9 @@ def validate_card(card: RequirementCard, expected_rfc: int, root: Path) -> list[
     if source_pattern.fullmatch(source) is None:
         errors.append(f"{label}: Source must be an exact section/appendix URL in RFC {expected_rfc}")
 
+    if not has_concrete_reason(card.fields["Actor"]):
+        errors.append(f"{label}: Actor must identify the responsible protocol role")
+
     keyword = strip_code(card.fields["Original keyword"]).upper()
     level = strip_code(card.fields["Canonical level"]).lower()
     allowed_levels = KEYWORD_LEVELS.get(keyword)
@@ -1157,6 +1541,20 @@ def validate_card(card: RequirementCard, expected_rfc: int, root: Path) -> list[
     elif level not in allowed_levels:
         errors.append(
             f"{label}: canonical level {level!r} does not match original keyword {keyword!r}"
+        )
+
+    category_values = {
+        item.strip().lower()
+        for item in re.split(
+            r"\s*,\s*", strip_code(card.fields["Requirement categories"])
+        )
+        if item.strip()
+    }
+    invalid_categories = category_values - REQUIREMENT_CATEGORIES
+    if not category_values or invalid_categories:
+        errors.append(
+            f"{label}: invalid Requirement categories "
+            f"{sorted(invalid_categories or category_values)!r}"
         )
 
     owner = strip_code(card.fields["Owner"]).lower()
@@ -1208,9 +1606,10 @@ def validate_card(card: RequirementCard, expected_rfc: int, root: Path) -> list[
             root / "src",
             root / "docs" / "reference" / "public-api",
             root / "docs" / "guides",
+            root / "docs" / "rfcs",
         ),
-        "Implementation": (root / "src",),
-        "Tests": (root / "tests",),
+        "Implementation": (root / "src", root / "scripts"),
+        "Tests": (root / "tests", root / "scripts" / "tests"),
         "Fixtures": (root / "fixtures",),
     }
     validated_evidence: dict[str, list[LocalLink]] = {}
@@ -1327,6 +1726,113 @@ def check_public_percentage_claims(
     return errors
 
 
+def validate_expected_inventory(
+    path: Path,
+    rfc: int,
+    manifest: list[SourceManifestEntry],
+    cards: list[RequirementCard],
+) -> list[str]:
+    """Reconcile a tracked record with its frozen, per-RFC S00 catalog."""
+
+    expected = RFC_EXPECTED_INVENTORIES.get(rfc)
+    if expected is None:
+        return []
+
+    errors: list[str] = []
+    by_source_id = {entry.identifier: entry for entry in manifest}
+    for identifier, contract in expected["sources"].items():
+        entry = by_source_id.get(identifier)
+        if entry is None:
+            errors.append(
+                f"{path}: RFC {rfc} expected source ID is missing: "
+                f"{identifier} (Locator {contract['Locator']!r})"
+            )
+            continue
+        for field, expected_value in contract.items():
+            actual = strip_code(entry.fields.get(field, ""))
+            if field == "Locator":
+                actual = normalized_official_locator(actual)
+                expected_value = normalized_official_locator(expected_value)
+            else:
+                actual = actual.lower()
+            if actual != expected_value:
+                errors.append(
+                    f"{path}: RFC {rfc} source contract {identifier} field "
+                    f"{field} must be {expected_value!r}, found {actual!r}"
+                )
+
+    by_card_id = {card.identifier: card for card in cards}
+    for identifier, contract in expected["present_card_contracts"].items():
+        card = by_card_id.get(identifier)
+        if card is None:
+            errors.append(
+                f"{path}: RFC {rfc} expected present requirement ID is "
+                f"missing: {identifier}"
+            )
+            continue
+        label = f"{path}: RFC {rfc} requirement contract {identifier}"
+        for field in ("Source", "Original keyword", "Canonical level"):
+            expected_value = contract[field]
+            actual = strip_code(card.fields.get(field, ""))
+            if field == "Source":
+                actual = normalized_official_locator(actual)
+                expected_value = normalized_official_locator(expected_value)
+            if actual != expected_value:
+                errors.append(
+                    f"{label} field {field} must be {expected_value!r}, "
+                    f"found {actual!r}"
+                )
+        actual_categories = frozenset(
+            category.strip().lower()
+            for category in re.split(
+                r"\s*,\s*",
+                strip_code(card.fields.get("Requirement categories", "")),
+            )
+            if category.strip()
+        )
+        expected_categories = contract["Requirement categories"]
+        if actual_categories != expected_categories:
+            errors.append(
+                f"{label} field Requirement categories must be exactly "
+                f"{sorted(expected_categories)!r}, found "
+                f"{sorted(actual_categories)!r}"
+            )
+        expected_relationships = contract.get("Cross-RFC relationships")
+        if (
+            expected_relationships is not None
+            and card.fields.get("Cross-RFC relationships", "").strip()
+            != expected_relationships
+        ):
+            errors.append(
+                f"{label} field Cross-RFC relationships must be "
+                f"{expected_relationships!r}, found "
+                f"{card.fields.get('Cross-RFC relationships', '').strip()!r}"
+            )
+
+    return errors
+
+
+def validate_completion_requirement_ids(
+    path: Path,
+    rfc: int,
+    card_ids: set[str],
+    denominator: frozenset[str],
+) -> list[str]:
+    """Require exact card membership in a frozen completion denominator."""
+
+    errors = [
+        f"{path}: RFC {rfc} complete normative inventory is missing "
+        f"denominator requirement ID: {identifier}"
+        for identifier in sorted(denominator - card_ids)
+    ]
+    errors.extend(
+        f"{path}: RFC {rfc} complete normative inventory contains requirement "
+        f"ID outside the frozen denominator: {identifier}"
+        for identifier in sorted(card_ids - denominator)
+    )
+    return errors
+
+
 def check_repository(root: Path) -> list[str]:
     root = root.resolve()
     rfc_dir = root / "docs" / "rfcs"
@@ -1381,6 +1887,16 @@ def check_repository(root: Path) -> list[str]:
             if value is not None and value != expected:
                 errors.append(f"{path}: {key} must be {expected!r}, found {value!r}")
 
+        audited_commit = metadata.get("Audited implementation commit", "")
+        if (
+            audited_commit.lower() not in PLACEHOLDER_REVIEW_VALUES
+            and re.fullmatch(r"[0-9a-f]{40}", audited_commit) is None
+        ):
+            errors.append(
+                f"{path}: Audited implementation commit must be a full "
+                "40-character lowercase hexadecimal Git SHA or unavailable"
+            )
+
         for key, allowed in AUDIT_VALUES.items():
             value = metadata.get(key)
             if value is not None and value not in allowed:
@@ -1421,6 +1937,7 @@ def check_repository(root: Path) -> list[str]:
             else:
                 seen_ids[card.identifier] = path
             errors.extend(validate_card(card, rfc, root))
+        errors.extend(validate_expected_inventory(path, rfc, manifest, cards))
 
         inventory = metadata.get("Normative inventory")
         requirement_count = metadata.get("Requirement count")
@@ -1545,6 +2062,9 @@ def check_repository(root: Path) -> list[str]:
                 "Reviewed at": metadata.get("Reviewed at", ""),
                 "Digest algorithm": metadata.get("Digest algorithm", ""),
                 "Content digest": metadata.get("Content digest", ""),
+                "Audited implementation commit": metadata.get(
+                    "Audited implementation commit", ""
+                ),
             }
             for field, value in review_requirements.items():
                 if value.strip().lower() in PLACEHOLDER_REVIEW_VALUES:
@@ -1602,6 +2122,29 @@ def check_repository(root: Path) -> list[str]:
                     f"{path}: coverage percentage must be 'unavailable' until the normative inventory is complete"
                 )
         elif inventory == "complete":
+            expected_inventory = RFC_EXPECTED_INVENTORIES.get(rfc)
+            if expected_inventory is not None:
+                denominator = expected_inventory["completion_requirement_ids"]
+                card_ids = {card.identifier for card in cards}
+                errors.extend(
+                    validate_completion_requirement_ids(
+                        path, rfc, card_ids, denominator
+                    )
+                )
+                contract_ids = frozenset(
+                    expected_inventory["present_card_contracts"]
+                )
+                for identifier in sorted(denominator - contract_ids):
+                    errors.append(
+                        f"{path}: RFC {rfc} complete normative inventory "
+                        f"has no exact semantic contract for denominator "
+                        f"requirement ID: {identifier}"
+                    )
+                for identifier in sorted(contract_ids - denominator):
+                    errors.append(
+                        f"{path}: RFC {rfc} exact semantic contract is outside "
+                        f"the frozen completion denominator: {identifier}"
+                    )
             if metadata.get("Source manifest") != "exhaustive":
                 errors.append(
                     f"{path}: complete normative inventory requires Source manifest: exhaustive"
