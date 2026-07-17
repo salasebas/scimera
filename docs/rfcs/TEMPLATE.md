@@ -5,17 +5,23 @@
 - Official URL: https://www.rfc-editor.org/info/rfcNNNN
 - Full text: https://www.rfc-editor.org/rfc/rfcNNNN.html
 - Errata: https://www.rfc-editor.org/errata/rfcNNNN
-- Normative inventory: `incomplete`
+- Source manifest: `non-exhaustive`
+- Normative inventory: `not-assessed`
 - Errata review: `not-started`
 - Implementation audit: `not-started`
 - Independent review: `not-started`
+- Reviewer: `unavailable`
+- Reviewed at: `unavailable`
+- Digest algorithm: `unavailable`
+- Content digest: `unavailable`
 - Overall coverage: `not-assessed`
 - Requirement count: `unavailable`
 - Coverage percentage: `unavailable`
 
-Do not change `Normative inventory` or `Independent review` to `complete`
-until the gates in [the traceability method](README.md) are met. Delete this
-instructional paragraph in a real RFC record.
+Do not promote the inventory, review, digest, or coverage fields until the
+gates in [the traceability method](README.md) are met. Delete this
+instructional paragraph in a real RFC record. Section-overview links remain
+navigation and never count as manifest entries or active evidence.
 
 ## Scope
 
@@ -30,9 +36,23 @@ This overview helps navigation; it is not the normative inventory.
 |---|---|---|---|---|---|
 | [§X](https://www.rfc-editor.org/rfc/rfcNNNN.html#section-X) | `partial` | `shared` | Link API and source | Link tests and fixtures | State the missing behavior or evidence |
 
+## Source manifest
+
+Declare this metadata `exhaustive` only after every source part and erratum has
+a stable entry and a reviewed terminal disposition. Locators must be exact
+official URLs and unique after normalization.
+
+### source-rfcNNNN-001
+
+- Kind: `document`
+- Locator: https://www.rfc-editor.org/rfc/rfcNNNN.html
+- Assessment: `unassessed`
+- Disposition: `pending`
+- Notes: non-exhaustive placeholder pending literal source and errata inventory
+
 ## Normative requirement inventory
 
-Inventory status: `incomplete`. No cards have been audited yet.
+Inventory status: `not-assessed`. No cards have been audited yet.
 
 Copy the following card once for each normative statement. Do not copy RFC
 prose verbatim beyond a short phrase needed for identification.
@@ -47,14 +67,29 @@ prose verbatim beyond a short phrase needed for identification.
 - Enforcement: `validation`
 - Coverage: `partial`
 - Summary: concise paraphrase of the independently testable duty
-- Public API: [public item or guide](../../src/lib.rs)
-- Implementation: [implementation evidence](../../src/lib.rs)
-- Tests: [test evidence](../../tests)
-- Fixtures: none — explain why a fixture is not relevant
+- Cross-RFC relationships: none [no-cross-rfc]: no direct cross-RFC relationship applies
+- Evidence status: `active`
+- Public API: [public item or guide](../../src/lib.rs#L1)
+- Implementation: [implementation evidence](../../src/lib.rs#L1)
+- Tests: [test assertion](../../tests/validation.rs#L1)
+- Fixtures: none [no-wire-format]: this duty has no material wire representation
 - Notes: state the remaining gap, deviation rationale, errata impact, or `none`
 
 For `not-applicable`, the Notes field must contain a concrete reason. For
-`complete` or `partial`, implementation and test evidence must be present.
+`complete` or `partial`, implementation and test evidence must be `active`,
+category-correct, and exact. Every active local evidence link identifies a
+file plus `#L<positive-line>`; directories and broad links are invalid. For a
+linked fixture, an active `Tests` line locator must point exactly where a Rust
+`include_str!("literal/path")` or `include_bytes!("literal/path")` invocation
+begins, and the literal must resolve to that fixture. A comment, plain string,
+or consumer elsewhere in the file does not count. Planned links never satisfy
+a coverage claim. Evidence categories without a link use
+`none [reason-code]: concrete prose`.
+
+Cross-RFC relationships use structured none as above or semicolon-separated
+`type | RFC NNNN | exact official section/appendix URL` tuples. The target RFC
+number and URL must match.
+
 Use `Original keyword: NONE` with canonical level `unkeyed-normative` for an
 obligation without a BCP 14 keyword. Use `definition` only for non-obligatory
 terminology or context; definition cards do not enter the coverage denominator.

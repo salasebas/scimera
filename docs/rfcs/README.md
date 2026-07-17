@@ -82,10 +82,44 @@ The enforcement field uses one or more of `compile-time`, `parse`,
 These states describe individual requirements. An RFC cannot be declared
 complete merely because its section-level overview looks strong.
 
+## Inventory and source-manifest stages
+
+`Normative inventory` and `Overall coverage` are separate. Inventory uses
+exactly these stages:
+
+- `not-assessed`: only an honest, non-exhaustive placeholder manifest exists.
+- `candidate`: source entries or cards are audit candidates and have not been
+  independently accepted.
+- `reviewed`: every recorded manifest entry has a terminal disposition,
+  independent review is complete, and the recorded structured content has
+  review metadata plus a reproducible digest; the manifest may still be
+  explicitly non-exhaustive.
+- `complete`: the manifest is exhaustive, every entry is reviewed and
+  terminally dispositioned, and all `inventory` locators reconcile exactly to
+  requirement-card `Source` locators.
+
+`Source manifest` is `non-exhaustive` or `exhaustive`. Each stable
+`source-rfcNNNN-NNN` entry has:
+
+- `Kind`: `document`, `front-matter`, `section`, `appendix`, `back-matter`,
+  `erratum`, `normative-reference`, or `informative-reference`;
+- `Locator`: the exact official RFC Editor document, section, appendix,
+  named-part, or erratum URL appropriate for the kind;
+- `Assessment`: `unassessed`, `candidate`, or `reviewed`;
+- `Disposition`: `pending`, `inventory`, `metadata`, `excluded-legal`,
+  `excluded-informative`, or `reference`;
+- concrete `Notes`.
+
+`unassessed` and `candidate` entries remain `pending`. A `reviewed` entry must
+have a terminal disposition. Normalized locators are unique within a record.
+Cards may share a source locator because one RFC paragraph can contain several
+independently testable duties.
+
 ## Record shape
 
-The per-RFC files currently contain an initial section-level evidence map and
-an explicitly incomplete normative inventory. During the literal audit, each
+The per-RFC files currently contain an initial section-level navigation map and
+an explicitly unassessed source manifest. Navigation tables never count as
+manifest entries, cards, or active evidence. During the literal audit, each
 normative statement becomes a stable card copied from [the template](TEMPLATE.md):
 
 ```text
@@ -99,8 +133,64 @@ is split into several cards. A conditional statement records its `Applies
 when` condition rather than pretending it is universal.
 
 Fixtures are required when a wire representation or RFC example materially
-helps prove behavior. Otherwise the card records `none — <reason>`. Fixtures
-are evidence, not certification by themselves.
+helps prove behavior. Otherwise an evidence field uses the structured form
+`none [reason-code]: concrete prose`. Free-form `none`, `N/A`, and a bare
+directory are not evidence.
+
+Every card also records `Evidence status: planned|active`. `planned` links are
+navigation only and can never support `partial` or `complete` coverage.
+Active Public API, implementation, test, and fixture links must resolve to an
+allowed local file and carry `#L<positive-line>`; line locators are range
+checked and traversal or category escapes fail closed. `partial` and `complete`
+require exact active implementation and test evidence. When fixture evidence
+is present, at least one active `Tests` locator must point to the line where a
+Rust `include_str!("literal/path")` or `include_bytes!("literal/path")`
+invocation begins, and that literal must resolve to the exact linked fixture.
+The invocation may wrap onto following lines. Comments, plain path strings, and
+a consumer elsewhere in the same test file do not establish a pair. This is a
+fail-closed structural check, not proof that the test executes at runtime.
+
+Cross-RFC relationships use either
+`none [no-cross-rfc]: concrete prose` or one or more semicolon-separated
+tuples:
+
+```text
+relation-type | RFC NNNN | https://www.rfc-editor.org/rfc/rfcNNNN.html#section-X
+```
+
+Allowed relation types are `constrains`, `delegates-to`, `depends-on`,
+`implements`, `refines`, `reinforces`, `related`, and `supersedes`. The target
+RFC number must match the exact official section/appendix locator, and duplicate
+tuples are rejected. A relationship does not require the target RFC's cards to
+exist yet.
+
+## Review metadata and canonical digest
+
+Before independent review, `Reviewer` and `Reviewed at` are `unavailable`.
+Pre-review records may also leave both digest fields `unavailable`, or use a
+valid candidate snapshot. `reviewed` and `complete` require:
+
+- a non-placeholder reviewer identity;
+- `Reviewed at` in strict UTC RFC 3339 form such as
+  `2026-07-16T12:00:00Z`;
+- `Digest algorithm: sha256`;
+- a 64-character lowercase hexadecimal `Content digest`.
+
+Canonical serialization version 1 is reproducible and dependency-free:
+
+1. Parse the record metadata, source-manifest entries, and requirement cards.
+2. Build one JSON object with keys `version` (`1`), `rfc`, `metadata`,
+   `manifest`, and `cards`. Exclude only metadata keys `Digest algorithm` and
+   `Content digest`. Keep every other parsed metadata value and every parsed
+   manifest/card field, including relationships and evidence.
+3. Sort manifest entries and cards by stable ID, sort each field map, then
+   encode the whole object with Python-compatible UTF-8 JSON using
+   `ensure_ascii=False`, `sort_keys=True`, and separators `(",", ":")`.
+4. Prefix the JSON bytes with the UTF-8 bytes
+   `scimera-rfc-traceability-v1\n`, then calculate SHA-256.
+
+Any semantic metadata, manifest, card, relationship, or evidence mutation
+after review invalidates the digest and requires recalculation and review.
 
 ## Audit workflow
 
@@ -113,11 +203,14 @@ are evidence, not certification by themselves.
    applicability condition, and a concise paraphrase; link to the exact source
    section instead of copying long RFC passages.
 4. Assign ownership and enforcement before judging implementation coverage.
-5. Link the public API, implementation, tests, and fixtures. Record gaps
-   explicitly, including gaps in adapter contracts and documentation.
-6. Run `python3 scripts/check_rfc_traceability.py` and the tests required by
+5. Record exact cross-RFC relationships and link exact public API,
+   implementation, tests, and fixtures. Use structured none reasons and keep
+   planned work distinct from active evidence.
+6. Recalculate the canonical digest after review; a post-review card or
+   evidence edit must make the old digest fail.
+7. Run `python3 scripts/check_rfc_traceability.py` and the tests required by
    [CONTRIBUTING.md](../../CONTRIBUTING.md).
-7. Have a reviewer independently compare the inventory with the RFC and
+8. Have a reviewer independently compare the inventory with the RFC and
    errata. Record that review in the RFC metadata.
 
 Keyword extraction may generate audit candidates, but it cannot prove the
@@ -128,17 +221,22 @@ examples with normative surrounding text, and unkeyed security prose.
 
 An RFC may be marked complete only when all of these gates are satisfied:
 
+- `Source manifest` is `exhaustive`; all entries are reviewed, terminally
+  dispositioned, unique by normalized locator, and reconciled to cards.
 - `Normative inventory` is `complete` after a section-by-section audit.
 - `Errata review` is `complete` and accepted errata are reflected or explained.
 - Every applicable requirement has an owner, enforcement point, and coverage.
-- Every `complete` requirement links implementation plus test evidence; wire
-  behavior also links a fixture or explains why one is inapplicable.
+- Every `complete` requirement has active exact implementation plus test
+  evidence; wire behavior also links a fixture consumed by a linked test or
+  gives a structured reason why no fixture applies.
 - Every `partial`, `missing`, and `not-applicable` card explains the gap or
   boundary without hiding it from the public support matrix.
 - `Independent review` is `complete`.
+- Review identity, UTC timestamp, SHA-256 algorithm, and canonical content
+  digest are present and valid.
 - The structural checker and all relevant all-feature Rust tests pass.
 
-Until the normative inventory is complete, no percentage is published. A
+Until the normative inventory stage is `complete`, no percentage is published. A
 percentage over an unknown denominator would look precise while being
 misleading. Once the inventory is audited, percentages may be computed from
 individual cards. The checker calculates the complete requirement percentage
@@ -155,7 +253,10 @@ percentage claims.
 ## Automation boundary
 
 `scripts/check_rfc_traceability.py` validates the shape of this documentation:
-the six RFC records, official URLs, audit metadata, allowed values, unique
-requirement IDs, required evidence fields, and local links. It deliberately
-does not declare semantic RFC conformance. That conclusion requires the human
-audit and independent review described above.
+the six RFC records, official source manifests, audit and review metadata,
+canonical digest, allowed values, unique requirement IDs and locators,
+cross-RFC relationships, exact active evidence, fixture consumption, and local
+links. Errors are aggregated in deterministic record/field order so one run
+gives maintainers an actionable repair list. It deliberately does not declare
+semantic RFC conformance. That conclusion requires the human audit and
+independent review described above.

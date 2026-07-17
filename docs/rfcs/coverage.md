@@ -6,12 +6,12 @@ this directory; the public capability summary remains the
 
 | RFC | Role | Current implementation view | Normative inventory | Errata review | Independent review | Requirements | Percentage |
 |---|---|---|---|---|---|---|---|
-| [RFC 7642](rfc7642.md) | Informational concepts and requirements | `partial` | `incomplete` | `not-started` | `not-started` | unavailable | unavailable |
-| [RFC 7643](rfc7643.md) | Core schema | `partial` | `incomplete` | `not-started` | `not-started` | unavailable | unavailable |
-| [RFC 7644](rfc7644.md) | Protocol | `partial` | `incomplete` | `not-started` | `not-started` | unavailable | unavailable |
-| [RFC 9865](rfc9865.md) | Cursor pagination extension | `partial` | `incomplete` | `not-started` | `not-started` | unavailable | unavailable |
-| [RFC 9944](rfc9944.md) | Device schema extensions | `missing` | `incomplete` | `not-started` | `not-started` | unavailable | unavailable |
-| [RFC 9967](rfc9967.md) | Security Event Token profile | `partial` | `incomplete` | `not-started` | `not-started` | unavailable | unavailable |
+| [RFC 7642](rfc7642.md) | Informational concepts and requirements | `partial` | `not-assessed` | `not-started` | `not-started` | unavailable | unavailable |
+| [RFC 7643](rfc7643.md) | Core schema | `partial` | `not-assessed` | `not-started` | `not-started` | unavailable | unavailable |
+| [RFC 7644](rfc7644.md) | Protocol | `partial` | `not-assessed` | `not-started` | `not-started` | unavailable | unavailable |
+| [RFC 9865](rfc9865.md) | Cursor pagination extension | `partial` | `not-assessed` | `not-started` | `not-started` | unavailable | unavailable |
+| [RFC 9944](rfc9944.md) | Device schema extensions | `missing` | `not-assessed` | `not-started` | `not-started` | unavailable | unavailable |
+| [RFC 9967](rfc9967.md) | Security Event Token profile | `partial` | `not-assessed` | `not-started` | `not-started` | unavailable | unavailable |
 
 ## What this dashboard means
 
@@ -21,7 +21,7 @@ useful implementation evidence today. It does not answer "what percentage of
 the RFC is complete?"
 
 All requirement counts and percentages remain unavailable because every
-normative inventory is still incomplete and no individual cards have been
+normative inventory is still `not-assessed` and no individual cards have been
 audited yet. Establishing the denominator requires a literal,
 section-by-section audit, including BCP 14 statements, unkeyed normative prose,
 definitions, ABNF, schema tables, security prose, normative references, and
