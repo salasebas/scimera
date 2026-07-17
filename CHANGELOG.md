@@ -4,6 +4,26 @@ All notable changes to this project will be documented in this file.
 
 ## Unreleased
 
+## [0.1.0](https://github.com/salasebas/scimera/compare/v0.0.1...v0.1.0) - 2026-07-17
+
+### Added
+
+- *(traceability)* freeze RFC 7643 source inventory ([#23](https://github.com/salasebas/scimera/pull/23))
+- [**breaking**] rename primary crate to scimera
+
+### Other
+
+- *(rfc7642)* assign security and cross-RFC ownership ([#28](https://github.com/salasebas/scimera/pull/28))
+- *(rfc7642)* inventory section 3 use-case requirements ([#27](https://github.com/salasebas/scimera/pull/27))
+- *(rfc7642)* inventory concepts and scenario flows ([#26](https://github.com/salasebas/scimera/pull/26))
+- *(rfc9944)* establish phase 0 baseline ([#24](https://github.com/salasebas/scimera/pull/24))
+- *(deps)* bump the cargo-dependencies group across 1 directory with 2 updates ([#18](https://github.com/salasebas/scimera/pull/18))
+- *(rfc7642)* record source manifest and errata ([#22](https://github.com/salasebas/scimera/pull/22))
+- *(rfc7642-001)* harden traceability schema and checker ([#21](https://github.com/salasebas/scimera/pull/21))
+- *(standards)* add RFC traceability framework
+- *(docs)* generate public API reference by domain
+- reorganize architecture and usage guides
+
 ## [0.2.0](https://github.com/salasebas/scimera/compare/11325da8f399fc90a320c39797048da93a511a99...v0.2.0) - 2026-07-17
 
 ### Added
