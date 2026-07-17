@@ -137,7 +137,9 @@ def errata_entries(
 
 
 def reviewed_errata_entries(rfc: int) -> str:
-    return errata_entries(rfc)
+    if rfc != 7642:
+        raise ValueError(f"no reviewed errata provenance fixture for RFC {rfc}")
+    return errata_entries(rfc, provenance=RFC7642_ERRATA_STATUS)
 
 
 def card(
@@ -1049,6 +1051,8 @@ class RfcTraceabilityTests(unittest.TestCase):
             content_digest="0" * 64,
             manifest_assessment="reviewed",
             manifest_disposition="metadata",
+            manifest_upstream_status="base-rfc",
+            manifest_local_treatment="base",
         )
         reviewed = with_digest(
             self.repo.rfc_dir / "rfc7642.md",
@@ -1069,6 +1073,8 @@ class RfcTraceabilityTests(unittest.TestCase):
             manifest_state="exhaustive",
             manifest_assessment="reviewed",
             manifest_disposition="inventory",
+            manifest_upstream_status="base-rfc",
+            manifest_local_treatment="base",
             audited_implementation_commit="a" * 40,
             requirement_count="1",
             percentage="0.0%",
@@ -1155,6 +1161,9 @@ class RfcTraceabilityTests(unittest.TestCase):
             kind: str,
             upstream_status: str,
             local_treatment: str,
+            *,
+            assessment: str = "candidate",
+            disposition: str = "pending",
         ) -> object:
             return CHECKER.SourceManifestEntry(
                 identifier="source-rfc7642-999",
@@ -1162,8 +1171,8 @@ class RfcTraceabilityTests(unittest.TestCase):
                 fields={
                     "Kind": kind,
                     "Locator": locators[kind],
-                    "Assessment": "candidate",
-                    "Disposition": "pending",
+                    "Assessment": assessment,
+                    "Disposition": disposition,
                     "Upstream status": upstream_status,
                     "Local treatment": local_treatment,
                     "Notes": "test-owned generic provenance compatibility vector",
@@ -1187,6 +1196,7 @@ class RfcTraceabilityTests(unittest.TestCase):
             ("appendix", "base-rfc", "base"),
             ("back-matter", "base-rfc", "base"),
             ("normative-reference", "incorporated-normative", "boundary"),
+            ("informative-reference", "cited-informative", "boundary"),
             ("update", "standards-track-update", "boundary"),
             ("erratum", "verified", "base"),
             (
@@ -1211,8 +1221,8 @@ class RfcTraceabilityTests(unittest.TestCase):
             ("erratum", "base-rfc", "base"),
             ("normative-reference", "standards-track-update", "boundary"),
             (
-                "informative-reference",
-                "incorporated-normative",
+                "normative-reference",
+                "cited-informative",
                 "boundary",
             ),
             ("update", "base-rfc", "base"),
@@ -1242,6 +1252,37 @@ class RfcTraceabilityTests(unittest.TestCase):
                 for error in wrong_treatment
             ),
             wrong_treatment,
+        )
+
+        informative_wrong_treatment = CHECKER.validate_manifest_entry(
+            entry("informative-reference", "cited-informative", "base"),
+            7642,
+        )
+        self.assertTrue(
+            any(
+                "Upstream status 'cited-informative' requires Local treatment "
+                "'boundary'" in error
+                for error in informative_wrong_treatment
+            ),
+            informative_wrong_treatment,
+        )
+
+        reviewed_wip = CHECKER.validate_manifest_entry(
+            entry(
+                "document",
+                "unassessed",
+                "pending",
+                assessment="reviewed",
+                disposition="metadata",
+            ),
+            7642,
+        )
+        self.assertTrue(
+            any(
+                "reviewed Assessment requires non-WIP provenance" in error
+                for error in reviewed_wip
+            ),
+            reviewed_wip,
         )
 
     def test_fenced_and_commented_record_headings_are_not_live(self):
@@ -1369,6 +1410,8 @@ class RfcTraceabilityTests(unittest.TestCase):
                 manifest_locator="https://www.rfc-editor.org/rfc/rfc7642.html#section-1",
                 manifest_assessment="reviewed",
                 manifest_disposition="inventory",
+                manifest_upstream_status="base-rfc",
+                manifest_local_treatment="base",
             ),
             reviewed_errata_entries(7642),
         )
@@ -2237,6 +2280,8 @@ class RfcTraceabilityTests(unittest.TestCase):
             audited_implementation_commit="a" * 40,
             manifest_assessment="reviewed",
             manifest_disposition="metadata",
+            manifest_upstream_status="base-rfc",
+            manifest_local_treatment="base",
         )
         cases["reviewed"] = with_digest(
             self.repo.rfc_dir / "rfc7642.md", 7642, reviewed
@@ -2260,6 +2305,8 @@ class RfcTraceabilityTests(unittest.TestCase):
                 manifest_locator="https://www.rfc-editor.org/rfc/rfc7642.html#section-1",
                 manifest_assessment="reviewed",
                 manifest_disposition="inventory",
+                manifest_upstream_status="base-rfc",
+                manifest_local_treatment="base",
             ),
             reviewed_errata_entries(7642),
         ) + card(
@@ -2312,6 +2359,8 @@ class RfcTraceabilityTests(unittest.TestCase):
                 manifest_locator="https://www.rfc-editor.org/rfc/rfc7642.html#section-1",
                 manifest_assessment="reviewed",
                 manifest_disposition="inventory",
+                manifest_upstream_status="base-rfc",
+                manifest_local_treatment="base",
             ),
             reviewed_errata_entries(7642),
         ) + card(7642, "rfc7642-1-001", coverage="complete", notes="none")

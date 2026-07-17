@@ -111,16 +111,19 @@ exactly these stages:
   `excluded-informative`, or `reference`;
 - `Upstream status`: `unassessed`, `base-rfc`, `verified`,
   `held-for-document-update`, `reported`, `rejected`,
-  `incorporated-normative`, or `standards-track-update`;
+  `incorporated-normative`, `cited-informative`, or
+  `standards-track-update`;
 - `Local treatment`: `pending`, `base`,
   `document-update-compatibility`, `reported-hypothesis`,
   `rejected-non-change`, or `boundary`;
 - concrete `Notes`.
 
 `unassessed` and `candidate` entries remain `pending`. A `reviewed` entry must
-have a terminal disposition. Normalized locators are unique within a record.
-Cards may share a source locator because one RFC paragraph can contain several
-independently testable duties.
+have a terminal disposition and non-WIP provenance; it cannot use Upstream
+status `unassessed` or Local treatment `pending`. Candidate entries may record
+known terminal provenance while their disposition remains pending. Normalized
+locators are unique within a record. Cards may share a source locator because
+one RFC paragraph can contain several independently testable duties.
 
 Erratum entries use exact RFC Editor `eidNNNN` URLs. The checker binds each EID
 to a dated, checked-in RFC-to-EID catalog, currently cross-checked against the
@@ -139,17 +142,19 @@ kind/status/treatment combinations:
 |---|---|---|
 | `document`, `front-matter`, `section`, `appendix`, `back-matter` | `base-rfc` | `base` |
 | `normative-reference` | `incorporated-normative` | `boundary` |
+| `informative-reference` | `cited-informative` | `boundary` |
 | `update` | `standards-track-update` | `boundary` |
 | `erratum` | `verified` | `base` |
 | `erratum` | `held-for-document-update` | `document-update-compatibility` |
 | `erratum` | `reported` | `reported-hypothesis` |
 | `erratum` | `rejected` | `rejected-non-change` |
 
-No terminal semantics have been approved for `informative-reference`; those
-entries therefore remain `unassessed` / `pending`. Candidate entries retain
-`Assessment: candidate` and `Disposition: pending` until an independent
-semantic review accepts them, even when their upstream status and planned
-local treatment are known.
+`cited-informative` means the referenced specification is cited for context;
+it does not import the target specification's requirements or weaken the
+target RFC's own requirement force. Candidate entries retain `Assessment:
+candidate` and `Disposition: pending` until an independent semantic review
+accepts them, even when their upstream status and planned local treatment are
+known.
 
 An RFC may also have a checked-in expected-inventory catalog in the structural
 checker. Such a catalog can bind stable source IDs to exact source semantics,
