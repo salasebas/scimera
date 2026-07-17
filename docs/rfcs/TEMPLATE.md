@@ -42,6 +42,12 @@ Declare this metadata `exhaustive` only after every source part and erratum has
 a stable entry and a reviewed terminal disposition. Locators must be exact
 official URLs and unique after normalization.
 
+For `erratum` entries, use only the exact RFC Editor `eidNNNN` URLs assigned to
+this RFC in the checker's dated catalog. Refresh that catalog from the official
+RFC Editor errata page whenever review resumes or completes. A complete errata
+review contains the exact cataloged set, all marked reviewed; an RFC with an
+empty catalog has no erratum entries.
+
 ### source-rfcNNNN-001
 
 - Kind: `document`
@@ -54,8 +60,11 @@ official URLs and unique after normalization.
 
 Inventory status: `not-assessed`. No cards have been audited yet.
 
-Copy the following card once for each normative statement. Do not copy RFC
-prose verbatim beyond a short phrase needed for identification.
+Before copying the first card, change `Normative inventory` and this status to
+`candidate`, then mark at least one source-manifest entry as `candidate`.
+`not-assessed` records cannot contain cards. Copy the following card once for
+each normative statement. Do not copy RFC prose verbatim beyond a short phrase
+needed for identification.
 
 ### rfcNNNN-X.Y-001
 
@@ -85,6 +94,22 @@ begins, and the literal must resolve to that fixture. A comment, plain string,
 or consumer elsewhere in the file does not count. Planned links never satisfy
 a coverage claim. Evidence categories without a link use
 `none [reason-code]: concrete prose`.
+
+Cards count only as live ATX level-three headings directly under the exact
+`## Normative requirement inventory` heading; source entries have the same
+rule under `## Source manifest`. Fenced, commented, or wrong-parent examples
+do not count. A field may use continuation lines indented by at least two
+spaces or a tab. The checker strips that indentation and surrounding
+whitespace and joins physical values with LF. Blank separator lines are
+preserved only when followed by a valid continuation; blanks before another
+field or heading are not joined. The full normalized value participates in
+validation and the digest.
+
+Link-looking text in fenced code, HTML comments, or matching-backtick code
+spans is not evidence, and neither is a link opener escaped by an odd number
+of backslashes. Exact line bounds are counted from bytes so binary fixtures are
+supported. Macro-shaped text in Rust strings, raw strings, byte strings,
+character literals, or nested comments does not prove fixture consumption.
 
 Cross-RFC relationships use structured none as above or semicolon-separated
 `type | RFC NNNN | exact official section/appendix URL` tuples. The target RFC

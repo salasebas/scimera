@@ -87,7 +87,8 @@ complete merely because its section-level overview looks strong.
 `Normative inventory` and `Overall coverage` are separate. Inventory uses
 exactly these stages:
 
-- `not-assessed`: only an honest, non-exhaustive placeholder manifest exists.
+- `not-assessed`: only an honest, non-exhaustive placeholder manifest exists;
+  no requirement cards are allowed.
 - `candidate`: source entries or cards are audit candidates and have not been
   independently accepted.
 - `reviewed`: every recorded manifest entry has a terminal disposition,
@@ -115,6 +116,14 @@ have a terminal disposition. Normalized locators are unique within a record.
 Cards may share a source locator because one RFC paragraph can contain several
 independently testable duties.
 
+Erratum entries use exact RFC Editor `eidNNNN` URLs. The checker binds each EID
+to a dated, checked-in RFC-to-EID catalog, currently cross-checked against the
+official RFC Editor pages on 2026-07-16. Refresh that catalog from the official
+pages whenever an errata review resumes or completes. `Errata review:
+complete` means every cataloged EID is present exactly once, no other EID is
+present, and every erratum entry is reviewed. RFCs whose catalog is empty must
+not invent placeholder errata entries.
+
 ## Record shape
 
 The per-RFC files currently contain an initial section-level navigation map and
@@ -131,6 +140,23 @@ Requirement IDs use `rfcNNNN-SECTION-NNN`, for example
 `rfc7644-3.4.2.2-001`. A statement with several independently testable duties
 is split into several cards. A conditional statement records its `Applies
 when` condition rather than pretending it is universal.
+
+Only live Markdown records count. Source entries must be ATX level-three
+headings directly under the exact `## Source manifest` heading; cards must be
+ATX level-three headings directly under the exact
+`## Normative requirement inventory` heading. Headings inside backtick or
+tilde fenced code, inside HTML comments, or under another level-two section
+are not records. Before adding the first card, promote `Normative inventory`
+from `not-assessed` to `candidate` and mark at least one manifest entry as a
+candidate.
+
+Manifest and card fields may continue onto Markdown list-item continuation
+lines indented by at least two spaces or a tab. Parsing removes the
+continuation indentation and surrounding whitespace, then joins physical
+values with LF. Blank separator lines are preserved as LF only when the next
+nonblank line is a valid continuation of the current field; blanks before a
+new field or heading are not joined to the prior value. Those complete
+normalized values participate in validation and the canonical digest.
 
 Fixtures are required when a wire representation or RFC example materially
 helps prove behavior. Otherwise an evidence field uses the structured form
@@ -149,6 +175,15 @@ invocation begins, and that literal must resolve to the exact linked fixture.
 The invocation may wrap onto following lines. Comments, plain path strings, and
 a consumer elsewhere in the same test file do not establish a pair. This is a
 fail-closed structural check, not proof that the test executes at runtime.
+Line ranges are counted from bytes, so `include_bytes!` fixtures need not be
+UTF-8. Macro-shaped text inside Rust strings, raw strings, byte strings,
+character literals, line comments, or nested block comments is not a
+consumer.
+
+Local evidence and documentation links are extracted only from live Markdown.
+Link-looking text inside fenced code, HTML comments, or matching-backtick code
+spans is ignored, as is a link opener escaped by an odd number of backslashes.
+A live opener or one preceded by an even number of backslashes remains a link.
 
 Cross-RFC relationships use either
 `none [no-cross-rfc]: concrete prose` or one or more semicolon-separated
@@ -178,7 +213,8 @@ valid candidate snapshot. `reviewed` and `complete` require:
 
 Canonical serialization version 1 is reproducible and dependency-free:
 
-1. Parse the record metadata, source-manifest entries, and requirement cards.
+1. Parse the record metadata, source-manifest entries, and requirement cards,
+   including normalized list-item continuation lines.
 2. Build one JSON object with keys `version` (`1`), `rfc`, `metadata`,
    `manifest`, and `cards`. Exclude only metadata keys `Digest algorithm` and
    `Content digest`. Keep every other parsed metadata value and every parsed
@@ -206,12 +242,15 @@ after review invalidates the digest and requires recalculation and review.
 5. Record exact cross-RFC relationships and link exact public API,
    implementation, tests, and fixtures. Use structured none reasons and keep
    planned work distinct from active evidence.
-6. Recalculate the canonical digest after review; a post-review card or
-   evidence edit must make the old digest fail.
-7. Run `python3 scripts/check_rfc_traceability.py` and the tests required by
-   [CONTRIBUTING.md](../../CONTRIBUTING.md).
-8. Have a reviewer independently compare the inventory with the RFC and
-   errata. Record that review in the RFC metadata.
+6. Have a reviewer independently compare the inventory with the RFC and
+   complete errata catalog. Record the reviewer identity, UTC timestamp, and
+   all other review metadata.
+7. Recalculate the canonical digest last, after every reviewed semantic field
+   and review-metadata value is final; any later mutation must make the old
+   digest fail.
+8. Run `python3 scripts/check_rfc_traceability.py`, its Python tests, and the
+   tests required by [CONTRIBUTING.md](../../CONTRIBUTING.md) after the final
+   digest calculation.
 
 Keyword extraction may generate audit candidates, but it cannot prove the
 inventory complete: requirements also live in tables, ABNF, definitions,
@@ -224,7 +263,9 @@ An RFC may be marked complete only when all of these gates are satisfied:
 - `Source manifest` is `exhaustive`; all entries are reviewed, terminally
   dispositioned, unique by normalized locator, and reconciled to cards.
 - `Normative inventory` is `complete` after a section-by-section audit.
-- `Errata review` is `complete` and accepted errata are reflected or explained.
+- `Errata review` is `complete`; the dated EID catalog has been refreshed,
+  reconciles exactly to reviewed manifest entries, and every applicable
+  erratum is reflected or explained.
 - Every applicable requirement has an owner, enforcement point, and coverage.
 - Every `complete` requirement has active exact implementation plus test
   evidence; wire behavior also links a fixture consumed by a linked test or
