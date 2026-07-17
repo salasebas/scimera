@@ -114,6 +114,7 @@ UPSTREAM_STATUSES = {
     "reported",
     "rejected",
     "incorporated-normative",
+    "cited-informative",
     "standards-track-update",
 }
 LOCAL_TREATMENTS = {
@@ -131,6 +132,7 @@ UPSTREAM_LOCAL_TREATMENTS = {
     "reported": "reported-hypothesis",
     "rejected": "rejected-non-change",
     "incorporated-normative": "boundary",
+    "cited-informative": "boundary",
     "standards-track-update": "boundary",
 }
 KIND_UPSTREAM_STATUSES = {
@@ -148,7 +150,7 @@ KIND_UPSTREAM_STATUSES = {
         }
     ),
     "normative-reference": frozenset({"incorporated-normative"}),
-    "informative-reference": frozenset(),
+    "informative-reference": frozenset({"cited-informative"}),
     "update": frozenset({"standards-track-update"}),
 }
 CARD_FIELDS = (
@@ -931,6 +933,18 @@ def validate_manifest_entry(entry: SourceManifestEntry, expected_rfc: int) -> li
     if local_treatment not in LOCAL_TREATMENTS:
         errors.append(
             f"{label}: invalid Local treatment {local_treatment!r}; expected one of {sorted(LOCAL_TREATMENTS)}"
+        )
+    if (
+        assessment == "reviewed"
+        and (
+            upstream_status == "unassessed"
+            or local_treatment == "pending"
+        )
+    ):
+        errors.append(
+            f"{label}: reviewed Assessment requires non-WIP provenance; "
+            "Upstream status must not be 'unassessed' and Local treatment "
+            "must not be 'pending'"
         )
     if (
         upstream_status in UPSTREAM_STATUSES
