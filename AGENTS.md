@@ -26,11 +26,37 @@ README.
 - If a user has local changes, preserve them and work around them.
 - Keep non-mechanical diffs reviewable. If a change grows large, split it into
   the smallest coherent stages.
-- For any SCIM behavior change, update all affected records under `docs/rfcs/`
+- New or changed SCIM behavior must follow
+  `docs/standards-conformance.md`.
+
+## Standards Conformance
+
+- Read `docs/standards-conformance.md` before adding or changing SCIM resource,
+  schema, generation, parsing, validation, protocol, pagination, device, or
+  security-event behavior.
+- Verify the exact applicable RFC text, RFC Editor errata status and local
+  treatment, standards-track updates, and normative references. Identify the
+  obligated actor, applicability condition, owner, enforcement point, and
+  required outcome before implementing a rule.
+- Applicable mandatory requirements and prohibitions are non-negotiable at the
+  responsible crate, adapter, or deployment boundary. Recommendations are the
+  default and may be relaxed only by an explicit, narrowly named policy with a
+  documented rationale. Optional capabilities require intentional activation.
+- A producer requirement does not automatically require a consumer to reject
+  non-conforming input. Add rejection only when an applicable consumer,
+  processing, schema, or security rule requires it.
+- Scope support and conformance claims by RFC, role, direction, operation, and
+  feature. Types, parsing, or serialization alone do not imply a complete SCIM
+  service or end-to-end protocol implementation.
+- For any SCIM behavior change, update every affected record under `docs/rfcs/`
   using `docs/rfcs/README.md` and `docs/rfcs/TEMPLATE.md`. Trace requirement
   level, owner, enforcement, public API, implementation, tests, and fixture (or
   an explicit reason that no fixture applies). Identifying every affected RFC
   remains a required human review step.
+- Do not retroactively change existing behavior, defaults, or public APIs
+  solely because this policy now exists unless the task explicitly authorizes
+  that change. Document conflicts and their interoperability, compatibility,
+  and security impact before proposing a migration.
 
 ## Checks
 

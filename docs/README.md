@@ -14,5 +14,10 @@ Capability summaries remain in the [support matrix](support-matrix.md), while
 the stable [standards traceability index](standards-traceability.md) points to
 the canonical [per-RFC records](rfcs/README.md).
 
+All new and changed SCIM behavior follows the
+[standards conformance policy](standards-conformance.md). That policy defines
+how maintainers interpret requirement levels and scope; the per-RFC records
+remain the canonical requirement and evidence store.
+
 Generated reference files are checked in for searchability and release-package
 use, but they do not replace rustdoc.
