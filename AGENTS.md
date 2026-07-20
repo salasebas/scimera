@@ -118,3 +118,20 @@ Add regression tests for security fixes.
 - Do not hardcode future release versions in docs. This workspace uses
   release-plz and Conventional Commits to decide the next version.
 - Keep `SECURITY.md` updated when adding security-sensitive behavior.
+
+## Agent skills
+
+### Issue tracker
+
+Issues and PRDs are tracked in GitHub Issues. See
+`docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Triage uses the five default workflow labels. See
+`docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Domain documentation uses a single-context layout. See
+`docs/agents/domain.md`.
