@@ -431,6 +431,14 @@ class RustdocReference:
             item = self.item(item_id)
             if not item or inner_kind(item) not in PUBLIC_KINDS:
                 continue
+            parent_id = self.parent.get(item_id)
+            parent = self.item(parent_id) if parent_id is not None else None
+            if (
+                inner_kind(item) == "function"
+                and parent is not None
+                and inner_kind(parent) in {"impl", "trait"}
+            ):
+                continue
             if item.get("visibility") != "public" and inner_kind(item) != "module":
                 continue
             results.append(("::".join(path), item_id, item))

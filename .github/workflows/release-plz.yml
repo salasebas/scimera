@@ -11,6 +11,10 @@ permissions: {}
 env:
   CARGO_TERM_COLOR: always
 
+concurrency:
+  group: release-plz-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   release:
     name: Release
@@ -42,14 +46,15 @@ jobs:
 
   release-pr:
     name: Release PR
-    if: github.repository_owner == 'salasebas'
+    needs: release
+    if: >-
+      always() &&
+      github.repository_owner == 'salasebas' &&
+      (github.event_name == 'workflow_dispatch' || needs.release.result == 'success')
     runs-on: ubuntu-latest
     permissions:
       contents: write
       pull-requests: write
-    concurrency:
-      group: release-plz-${{ github.ref }}
-      cancel-in-progress: false
     steps:
       - name: Checkout repository
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
