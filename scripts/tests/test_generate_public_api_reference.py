@@ -128,6 +128,11 @@ class SyntheticRustdocTests(unittest.TestCase):
                 "2": {"crate_id": 0, "path": ["scimera", "v2"], "kind": "module"},
                 "3": {"crate_id": 0, "path": ["scimera", "v2", "Widget"], "kind": "struct"},
                 "6": {"crate_id": 0, "path": ["scimera", "v2", "Mode"], "kind": "enum"},
+                "9": {
+                    "crate_id": 0,
+                    "path": ["scimera", "v2", "Widget", "new"],
+                    "kind": "function",
+                },
             },
             "index": {
                 "1": {
@@ -169,6 +174,8 @@ class SyntheticRustdocTests(unittest.TestCase):
         self.assertIn("| name | String | Widget name. |", rendered)
         self.assertIn("| Fast | — | Fast mode. |", rendered)
         self.assertIn("## Constructors and associated functions", rendered)
+        self.assertIn("| scimera::v2::Widget | constructor | new |", rendered)
+        self.assertNotIn("| scimera::v2::Widget | free function | new |", rendered)
         self.assertIn("## Chainable builder methods", rendered)
         self.assertIn("## Methods, trait members, and re-exports", rendered)
 
