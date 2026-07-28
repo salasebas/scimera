@@ -16,6 +16,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import subprocess
 import sys
 from urllib.parse import unquote, urlsplit
 
@@ -309,11 +310,46 @@ RFC_ERRATA = {
 }
 
 INVENTORY_CONTRACT_RFCS = (7643, 7644)
-INVENTORY_CONTRACT_SCHEMA = "scimera-rfc-inventory-contract-v1"
-CLOSURE_REQUEST_SCHEMA = "scimera-rfc-closure-request-v1"
-CLOSURE_RECEIPT_SCHEMA = "scimera-rfc-closure-receipt-v1"
-INVENTORY_DIGEST_PREFIX = b"scimera-rfc-inventory-contract-v1\n"
-CLOSURE_DIGEST_PREFIX = b"scimera-rfc-closure-request-v1\n"
+INVENTORY_CONTRACT_SCHEMA = "scimera-rfc-inventory-contract-v2"
+COMPLETION_DENOMINATOR_SCHEMA = "scimera-rfc-completion-denominator-v1"
+CLOSURE_REQUEST_SCHEMA = "scimera-rfc-closure-request-v2"
+CLOSURE_RECEIPT_SCHEMA = "scimera-rfc-closure-receipt-v2"
+INVENTORY_DIGEST_PREFIX = b"scimera-rfc-inventory-contract-v2\n"
+CANDIDATE_PAYLOAD_DIGEST_PREFIX = b"scimera-rfc-candidate-payload-v1\n"
+CLOSURE_DIGEST_PREFIX = b"scimera-rfc-closure-request-v2\n"
+CANDIDATE_PAYLOAD_FIELDS = (
+    "source_parts",
+    "normative_references",
+    "updates",
+    "errata",
+    "candidate_requirements",
+)
+# Independently reviewed trust anchors for the exact issue 49/50 extraction.
+# Never regenerate these from the working contract during validation.
+EXPECTED_CANDIDATE_PAYLOAD_DIGESTS = {
+    7643: "07008e19d5e04dbb9d767cbbd5f984d07ef5f5449531849f8ed83b7347179577",
+    7644: "a3401115421bcdaf8364635496af197e9eb64ea4316da1a62432cfec64a44885",
+}
+CLOSURE_COVERED_PATHS = tuple(
+    path
+    for rfc in INVENTORY_CONTRACT_RFCS
+    for path in (
+        f"docs/rfcs/contracts/rfc{rfc}.json",
+        f"docs/rfcs/rfc{rfc}.md",
+    )
+) + ("scripts/check_rfc_traceability.py",)
+COMPLETION_SEMANTIC_FIELDS = (
+    "Source",
+    "Original keyword",
+    "Canonical level",
+    "Actor",
+    "Applies when",
+    "Requirement categories",
+    "Owner",
+    "Enforcement",
+    "Summary",
+    "Cross-RFC relationships",
+)
 EXPECTED_BASELINE_ANCHORS = {
     7643: {
         "issue": "https://github.com/salasebas/scimera/issues/49",
@@ -339,13 +375,13 @@ EXPECTED_CONTRACT_COUNTS = {
         "source_parts": 57,
         "normative_references": 18,
         "updates": 2,
-        "requirements": 122,
+        "candidate_requirements": 122,
     },
     7644: {
         "source_parts": 64,
         "normative_references": 17,
         "updates": 2,
-        "requirements": 294,
+        "candidate_requirements": 294,
     },
 }
 REQUIRED_REVIEW_KINDS = {
@@ -436,17 +472,44 @@ class InventoryContract:
         return contracts
 
     @property
-    def requirement_ids(self) -> frozenset[str]:
+    def candidate_requirement_ids(self) -> frozenset[str]:
         return frozenset(
-            str(row[0]) for row in self.data.get("requirements", [])
+            str(row[0]) for row in self.data.get("candidate_requirements", [])
         )
 
     @property
-    def requirement_sources(self) -> dict[str, str]:
+    def candidate_requirement_sources(self) -> dict[str, str]:
         return {
             str(row[0]): str(row[1])
-            for row in self.data.get("requirements", [])
+            for row in self.data.get("candidate_requirements", [])
         }
+
+    @property
+    def completion_rows(self) -> list[dict[str, object]]:
+        denominator = self.data.get("completion_denominator")
+        if not isinstance(denominator, dict):
+            return []
+        rows = denominator.get("rows")
+        if not isinstance(rows, list):
+            return []
+        return [row for row in rows if isinstance(row, dict)]
+
+    @property
+    def completion_requirement_ids(self) -> frozenset[str]:
+        return frozenset(str(row.get("id", "")) for row in self.completion_rows)
+
+    @property
+    def completion_card_contracts(self) -> dict[str, dict[str, str]]:
+        contracts: dict[str, dict[str, str]] = {}
+        for row in self.completion_rows:
+            identifier = str(row.get("id", ""))
+            fields = row.get("fields")
+            if isinstance(fields, dict):
+                contracts[identifier] = {
+                    field: str(fields.get(field, ""))
+                    for field in COMPLETION_SEMANTIC_FIELDS
+                }
+        return contracts
 
 
 def strip_code(value: str) -> str:
@@ -725,6 +788,16 @@ def inventory_contract_digest(contract: InventoryContract) -> str:
     return canonical_json_digest(INVENTORY_DIGEST_PREFIX, contract.data)
 
 
+def candidate_payload_digest(data: dict[str, object], rfc: int) -> str:
+    """Digest only the prerequisite-derived, immutable candidate payload."""
+
+    payload = {
+        "rfc": rfc,
+        **{field: data.get(field) for field in CANDIDATE_PAYLOAD_FIELDS},
+    }
+    return canonical_json_digest(CANDIDATE_PAYLOAD_DIGEST_PREFIX, payload)
+
+
 def _contract_rows(
     data: dict[str, object],
     field: str,
@@ -755,6 +828,171 @@ def _valid_contract_row(
     return row
 
 
+def validate_completion_denominator(
+    path: Path,
+    rfc: int,
+    stage: object,
+    denominator: object,
+    candidate_ids: set[str],
+) -> list[str]:
+    """Validate the separate, human-authored completion denominator."""
+
+    errors: list[str] = []
+    if stage == "candidate":
+        if denominator is not None:
+            errors.append(
+                f"{path}: candidate contract must keep completion_denominator null; "
+                "automation cannot fabricate the human-reviewed denominator"
+            )
+        return errors
+    if stage != "reviewed":
+        return errors
+    if not isinstance(denominator, dict):
+        return [
+            f"{path}: reviewed contract requires a human-authored "
+            "completion_denominator object"
+        ]
+
+    required_fields = {
+        "schema",
+        "candidate_payload_digest",
+        "rows",
+        "excluded_candidate_rows",
+    }
+    if set(denominator) != required_fields:
+        errors.append(
+            f"{path}: completion_denominator fields must be exactly "
+            f"{', '.join(sorted(required_fields))}"
+        )
+    if denominator.get("schema") != COMPLETION_DENOMINATOR_SCHEMA:
+        errors.append(
+            f"{path}: completion_denominator schema must be "
+            f"{COMPLETION_DENOMINATOR_SCHEMA!r}"
+        )
+    if denominator.get("candidate_payload_digest") != (
+        EXPECTED_CANDIDATE_PAYLOAD_DIGESTS[rfc]
+    ):
+        errors.append(
+            f"{path}: completion_denominator must reference the exact pinned "
+            "candidate payload digest"
+        )
+
+    rows = denominator.get("rows")
+    if not isinstance(rows, list):
+        errors.append(f"{path}: completion_denominator rows must be a JSON array")
+        rows = []
+    final_ids: set[str] = set()
+    mapped_candidate_ids: set[str] = set()
+    for index, row in enumerate(rows):
+        label = f"{path}: completion_denominator rows[{index}]"
+        if not isinstance(row, dict):
+            errors.append(f"{label} must be a JSON object")
+            continue
+        if set(row) != {"id", "candidate_ids", "fields", "review_rationale"}:
+            errors.append(
+                f"{label} fields must be exactly 'candidate_ids', 'fields', "
+                "'id', and 'review_rationale'"
+            )
+        identifier = row.get("id")
+        if (
+            not isinstance(identifier, str)
+            or CARD_ID_RE.fullmatch(identifier) is None
+            or not identifier.startswith(f"rfc{rfc}-")
+        ):
+            errors.append(f"{label} has malformed final requirement ID {identifier!r}")
+        elif identifier in final_ids:
+            errors.append(f"{label} duplicates final requirement ID {identifier!r}")
+        else:
+            final_ids.add(identifier)
+
+        rationale = row.get("review_rationale")
+        if not isinstance(rationale, str) or not rationale.strip():
+            errors.append(f"{label} review_rationale must be non-empty")
+
+        row_candidate_ids = row.get("candidate_ids")
+        if not isinstance(row_candidate_ids, list):
+            errors.append(f"{label} candidate_ids must be a JSON array")
+        else:
+            seen_in_row: set[str] = set()
+            for candidate_index, candidate_id in enumerate(row_candidate_ids):
+                candidate_label = f"{label} candidate_ids[{candidate_index}]"
+                if not isinstance(candidate_id, str):
+                    errors.append(f"{candidate_label} must be a string")
+                elif candidate_id not in candidate_ids:
+                    errors.append(
+                        f"{candidate_label} is not in the pinned candidate payload: "
+                        f"{candidate_id!r}"
+                    )
+                elif candidate_id in seen_in_row:
+                    errors.append(
+                        f"{candidate_label} duplicates {candidate_id!r} in this row"
+                    )
+                else:
+                    seen_in_row.add(candidate_id)
+                    mapped_candidate_ids.add(candidate_id)
+
+        fields = row.get("fields")
+        if not isinstance(fields, dict):
+            errors.append(f"{label} fields must be a JSON object")
+        else:
+            if set(fields) != set(COMPLETION_SEMANTIC_FIELDS):
+                errors.append(
+                    f"{label} semantic fields must be exactly "
+                    f"{', '.join(COMPLETION_SEMANTIC_FIELDS)}"
+                )
+            for field in COMPLETION_SEMANTIC_FIELDS:
+                value = fields.get(field)
+                if not isinstance(value, str) or not value.strip():
+                    errors.append(f"{label} semantic field {field!r} must be non-empty")
+
+    exclusions = denominator.get("excluded_candidate_rows")
+    if not isinstance(exclusions, list):
+        errors.append(
+            f"{path}: completion_denominator excluded_candidate_rows must be a JSON array"
+        )
+        exclusions = []
+    excluded_candidate_ids: set[str] = set()
+    for index, exclusion in enumerate(exclusions):
+        label = f"{path}: completion_denominator excluded_candidate_rows[{index}]"
+        if not isinstance(exclusion, dict):
+            errors.append(f"{label} must be a JSON object")
+            continue
+        if set(exclusion) != {"candidate_id", "review_rationale"}:
+            errors.append(
+                f"{label} fields must be exactly 'candidate_id' and "
+                "'review_rationale'"
+            )
+        candidate_id = exclusion.get("candidate_id")
+        if not isinstance(candidate_id, str) or candidate_id not in candidate_ids:
+            errors.append(
+                f"{label} candidate_id is not in the pinned candidate payload: "
+                f"{candidate_id!r}"
+            )
+        elif candidate_id in excluded_candidate_ids:
+            errors.append(f"{label} duplicates excluded candidate ID {candidate_id!r}")
+        else:
+            excluded_candidate_ids.add(candidate_id)
+        rationale = exclusion.get("review_rationale")
+        if not isinstance(rationale, str) or not rationale.strip():
+            errors.append(f"{label} review_rationale must be non-empty")
+
+    overlap = sorted(mapped_candidate_ids & excluded_candidate_ids)
+    if overlap:
+        errors.append(
+            f"{path}: completion_denominator maps and excludes the same candidate "
+            f"IDs: {', '.join(overlap)}"
+        )
+    unreconciled = sorted(
+        candidate_ids - mapped_candidate_ids - excluded_candidate_ids
+    )
+    if unreconciled:
+        errors.append(
+            f"{path}: completion_denominator leaves candidate rows unreconciled: "
+            f"{', '.join(unreconciled)}"
+        )
+    return errors
+
+
 def validate_inventory_contract(
     path: Path, rfc: int, data: dict[str, object]
 ) -> list[str]:
@@ -771,7 +1009,8 @@ def validate_inventory_contract(
         "errata",
         "record_sources",
         "present_cards",
-        "requirements",
+        "candidate_requirements",
+        "completion_denominator",
     }
     missing_fields = sorted(required_fields - set(data))
     extra_fields = sorted(set(data) - required_fields)
@@ -793,6 +1032,11 @@ def validate_inventory_contract(
         errors.append(
             f"{path}: baseline provenance is stale or differs from the "
             f"closed prerequisite contract for RFC {rfc}"
+        )
+    if candidate_payload_digest(data, rfc) != EXPECTED_CANDIDATE_PAYLOAD_DIGESTS[rfc]:
+        errors.append(
+            f"{path}: candidate payload digest does not match the pinned "
+            f"prerequisite extraction for RFC {rfc}"
         )
     if data.get("human_gates") != {
         "affected_rfc_review": "required",
@@ -930,15 +1174,18 @@ def validate_inventory_contract(
             + ", ".join(str(eid) for eid in extra_errata)
         )
 
-    requirement_rows = _contract_rows(data, "requirements", path, errors)
-    if len(requirement_rows) != expected_counts["requirements"]:
+    requirement_rows = _contract_rows(
+        data, "candidate_requirements", path, errors
+    )
+    if len(requirement_rows) != expected_counts["candidate_requirements"]:
         errors.append(
-            f"{path}: requirements must contain the baseline's "
-            f"{expected_counts['requirements']} candidate rows, found {len(requirement_rows)}"
+            f"{path}: candidate_requirements must contain the baseline's "
+            f"{expected_counts['candidate_requirements']} candidate rows, "
+            f"found {len(requirement_rows)}"
         )
     requirement_ids: set[str] = set()
     for index, raw_row in enumerate(requirement_rows):
-        label = f"{path}: requirements[{index}]"
+        label = f"{path}: candidate_requirements[{index}]"
         row = _valid_contract_row(raw_row, {6}, label, errors)
         if row is None:
             continue
@@ -992,7 +1239,8 @@ def validate_inventory_contract(
         identifier = str(row[0])
         if identifier not in requirement_ids:
             errors.append(
-                f"{label}: present card {identifier!r} is absent from requirements"
+                f"{label}: present card {identifier!r} is absent from "
+                "candidate_requirements"
             )
         if identifier in present_card_ids:
             errors.append(f"{label}: duplicate present card ID {identifier!r}")
@@ -1000,6 +1248,15 @@ def validate_inventory_contract(
         categories = row[4]
         if not isinstance(categories, list) or not categories:
             errors.append(f"{label}: categories must be a non-empty JSON array")
+    errors.extend(
+        validate_completion_denominator(
+            path,
+            rfc,
+            data.get("stage"),
+            data.get("completion_denominator"),
+            requirement_ids,
+        )
+    )
     return errors
 
 
@@ -1038,6 +1295,66 @@ def load_inventory_contracts(
     return contracts, errors
 
 
+def _git_output(root: Path, *args: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        ["git", "-C", str(root), *args],
+        capture_output=True,
+        check=False,
+        text=True,
+    )
+
+
+def validate_closure_git_state(
+    root: Path, implementation_commit: str
+) -> list[str]:
+    """Require an existing exact HEAD and clean closure-covered blobs."""
+
+    if re.fullmatch(r"[0-9a-f]{40}", implementation_commit) is None:
+        return ["implementation commit must be a full lowercase Git SHA"]
+    try:
+        resolved = _git_output(
+            root, "rev-parse", "--verify", f"{implementation_commit}^{{commit}}"
+        )
+    except OSError as error:
+        return [f"cannot execute git to validate implementation commit: {error}"]
+    if resolved.returncode != 0:
+        return [
+            f"implementation commit {implementation_commit} does not resolve to a commit"
+        ]
+    if resolved.stdout.strip() != implementation_commit:
+        return [
+            f"implementation commit {implementation_commit} does not resolve exactly"
+        ]
+
+    head = _git_output(root, "rev-parse", "HEAD")
+    if head.returncode != 0:
+        return [f"cannot resolve repository HEAD: {head.stderr.strip()}"]
+    actual_head = head.stdout.strip()
+    if actual_head != implementation_commit:
+        return [
+            f"implementation commit {implementation_commit} does not match "
+            f"repository HEAD {actual_head}"
+        ]
+
+    status = _git_output(
+        root,
+        "status",
+        "--porcelain=v1",
+        "--untracked-files=all",
+        "--",
+        *CLOSURE_COVERED_PATHS,
+    )
+    if status.returncode != 0:
+        return [f"cannot inspect closure-covered paths: {status.stderr.strip()}"]
+    dirty = [line for line in status.stdout.splitlines() if line.strip()]
+    if dirty:
+        return [
+            "closure-covered paths are dirty relative to exact HEAD: "
+            + ", ".join(line[3:] for line in dirty)
+        ]
+    return []
+
+
 def closure_request_for_repository(
     root: Path,
     implementation_commit: str,
@@ -1045,12 +1362,21 @@ def closure_request_for_repository(
 ) -> dict[str, object]:
     """Bind the candidate RFC set and its canonical content to one commit."""
 
-    if re.fullmatch(r"[0-9a-f]{40}", implementation_commit) is None:
-        raise ValueError("implementation commit must be a full lowercase Git SHA")
-    if contracts is None:
-        contracts, contract_errors = load_inventory_contracts(root)
-        if contract_errors:
-            raise ValueError("inventory contracts are invalid")
+    git_errors = validate_closure_git_state(root, implementation_commit)
+    if git_errors:
+        raise ValueError("; ".join(git_errors))
+    loaded_contracts, contract_errors = load_inventory_contracts(root)
+    if contract_errors:
+        raise ValueError("inventory contracts are invalid")
+    if contracts is not None and any(
+        rfc not in contracts
+        or contracts[rfc].data != loaded_contracts[rfc].data
+        for rfc in INVENTORY_CONTRACT_RFCS
+    ):
+        raise ValueError(
+            "provided inventory contracts do not match clean HEAD working-tree blobs"
+        )
+    contracts = loaded_contracts
     inventories: list[dict[str, object]] = []
     for rfc in INVENTORY_CONTRACT_RFCS:
         contract = contracts.get(rfc)
@@ -1130,6 +1456,51 @@ def _valid_review_timestamp(value: object) -> bool:
     return True
 
 
+def normalized_reviewer_id(value: object) -> str | None:
+    if not isinstance(value, str):
+        return None
+    normalized = value.strip().casefold()
+    if (
+        len(normalized) < 3
+        or normalized in PLACEHOLDER_REVIEW_VALUES
+        or re.fullmatch(r"[a-z0-9][a-z0-9._:@/-]*", normalized) is None
+    ):
+        return None
+    return normalized
+
+
+def validate_affected_rfcs(value: object, label: str) -> list[str]:
+    """Fail closed before comparing an untrusted affected-RFC list."""
+
+    if not isinstance(value, list):
+        return [f"{label} affected_rfcs must be a JSON array"]
+    errors: list[str] = []
+    seen: set[int] = set()
+    validated: list[int] = []
+    for index, item in enumerate(value):
+        item_label = f"{label} affected_rfcs[{index}]"
+        if isinstance(item, bool) or not isinstance(item, int) or item <= 0:
+            errors.append(
+                f"{item_label} must be a positive non-Boolean integer"
+            )
+            continue
+        if item in seen:
+            errors.append(f"{item_label} duplicates RFC {item}")
+            continue
+        seen.add(item)
+        validated.append(item)
+    if errors:
+        return errors
+    expected = list(INVENTORY_CONTRACT_RFCS)
+    if validated != expected:
+        errors.append(
+            f"{label} affected_rfcs must exactly equal the request candidate set "
+            f"{expected}; additions require request generation with all added RFC "
+            "contracts and records"
+        )
+    return errors
+
+
 def validate_closure_receipt(
     root: Path,
     receipt: object,
@@ -1171,13 +1542,16 @@ def validate_closure_receipt(
         if kind in by_kind:
             errors.append(f"{label} duplicates review kind {kind!r}")
         by_kind[kind] = review
-        reviewer = review.get("reviewer")
-        if (
-            not isinstance(reviewer, str)
-            or len(reviewer.strip()) < 3
-            or reviewer.strip().lower() in PLACEHOLDER_REVIEW_VALUES
-        ):
-            errors.append(f"{label} must identify a non-placeholder human reviewer")
+        reviewer_id = review.get("reviewer_id")
+        normalized_id = normalized_reviewer_id(reviewer_id)
+        if normalized_id is None:
+            errors.append(
+                f"{label} reviewer_id must be a non-placeholder stable identifier"
+            )
+        elif reviewer_id != normalized_id:
+            errors.append(
+                f"{label} reviewer_id must be canonical strip().casefold() form"
+            )
         if not _valid_review_timestamp(review.get("reviewed_at")):
             errors.append(f"{label} reviewed_at must be strict UTC RFC3339")
         if review.get("implementation_commit") != implementation_commit:
@@ -1187,25 +1561,22 @@ def validate_closure_receipt(
         if review.get("verdict") != "accepted":
             errors.append(f"{label} verdict must be 'accepted' before closure")
         if kind == "affected-rfc":
-            affected_rfcs = review.get("affected_rfcs")
-            if not isinstance(affected_rfcs, list) or not set(
-                INVENTORY_CONTRACT_RFCS
-            ).issubset(set(affected_rfcs)):
-                errors.append(
-                    f"{label} affected_rfcs must include RFC 7643 and RFC 7644; "
-                    "a human may add other affected records"
-                )
+            errors.extend(validate_affected_rfcs(review.get("affected_rfcs"), label))
     missing_reviews = sorted(REQUIRED_REVIEW_KINDS - set(by_kind))
     if missing_reviews:
         errors.append(
             "closure receipt is missing required human/independent reviews: "
             + ", ".join(missing_reviews)
         )
-    code_reviewer = by_kind.get("code-security-api", {}).get("reviewer")
-    standards_reviewer = by_kind.get("standards-spec", {}).get("reviewer")
-    if code_reviewer and code_reviewer == standards_reviewer:
+    code_reviewer = normalized_reviewer_id(
+        by_kind.get("code-security-api", {}).get("reviewer_id")
+    )
+    standards_reviewer = normalized_reviewer_id(
+        by_kind.get("standards-spec", {}).get("reviewer_id")
+    )
+    if code_reviewer is not None and code_reviewer == standards_reviewer:
         errors.append(
-            "code-security-api and standards-spec reviews must be independent"
+            "code-security-api and standards-spec normalized reviewer IDs are not independent"
         )
     return errors
 
@@ -2072,12 +2443,126 @@ def check_public_percentage_claims(
     return errors
 
 
+def _normalized_completion_value(field: str, value: str) -> str:
+    if field == "Source":
+        return normalized_official_locator(value)
+    if field in {
+        "Original keyword",
+        "Canonical level",
+        "Owner",
+        "Enforcement",
+    }:
+        return strip_code(value)
+    if field == "Requirement categories":
+        categories = {
+            category.strip().lower()
+            for category in re.split(r"\s*,\s*", strip_code(value))
+            if category.strip()
+        }
+        return ",".join(sorted(categories))
+    return value.strip()
+
+
+def validate_completion_card_semantics(
+    path: Path,
+    cards: list[RequirementCard],
+    contract: InventoryContract,
+) -> list[str]:
+    """Bind every reviewed/complete card semantic to the human denominator."""
+
+    errors: list[str] = []
+    card_contracts = contract.completion_card_contracts
+    for card in cards:
+        expected_fields = card_contracts.get(card.identifier)
+        if expected_fields is None:
+            errors.append(
+                f"{path}: reviewed requirement card {card.identifier} is absent "
+                "from the human completion denominator"
+            )
+            continue
+        for field in COMPLETION_SEMANTIC_FIELDS:
+            actual = _normalized_completion_value(
+                field, card.fields.get(field, "")
+            )
+            expected = _normalized_completion_value(
+                field, expected_fields.get(field, "")
+            )
+            if actual != expected:
+                errors.append(
+                    f"{path}: reviewed requirement contract {card.identifier} "
+                    f"field {field} must be {expected!r}, found {actual!r}"
+                )
+    return errors
+
+
+def _contains_source_part_id(notes: str, identifier: str) -> bool:
+    return re.search(
+        rf"(?<![A-Za-z0-9.-]){re.escape(identifier)}(?![A-Za-z0-9.-])",
+        notes,
+    ) is not None
+
+
+def validate_reviewed_source_parts(
+    path: Path,
+    manifest: list[SourceManifestEntry],
+    contract: InventoryContract,
+) -> list[str]:
+    """Reconcile every source part to reviewed live manifest evidence."""
+
+    reviewed_entries = [
+        entry
+        for entry in manifest
+        if strip_code(entry.fields.get("Assessment", "")).lower() == "reviewed"
+    ]
+    errors: list[str] = []
+    source_parts = contract.data.get("source_parts", [])
+    if not isinstance(source_parts, list):
+        return [f"{path}: reviewed source-part contract is not a JSON array"]
+    for row in source_parts:
+        if not isinstance(row, list) or len(row) not in {3, 4}:
+            continue
+        identifier, kind, locator = str(row[0]), str(row[1]), str(row[2])
+        normalized_locator = normalized_official_locator(locator)
+        reconciled = False
+        for entry in reviewed_entries:
+            entry_kind = strip_code(entry.fields.get("Kind", "")).lower()
+            entry_locator = normalized_official_locator(
+                entry.fields.get("Locator", "")
+            )
+            if kind == "section":
+                if entry_kind == "section" and entry_locator == normalized_locator:
+                    reconciled = True
+                    break
+                continue
+            if entry_kind == kind and entry_locator == normalized_locator:
+                reconciled = True
+                break
+            if (
+                kind in {"front-matter", "back-matter"}
+                and entry_kind == "document"
+                and entry_locator == normalized_locator
+                and _contains_source_part_id(
+                    entry.fields.get("Notes", ""), identifier
+                )
+            ):
+                reconciled = True
+                break
+        if not reconciled:
+            errors.append(
+                f"{path}: RFC {contract.rfc} source part is not reconciled to a "
+                f"reviewed live manifest entry or explicit grouped surrogate: "
+                f"{identifier} ({locator})"
+            )
+    return errors
+
+
 def validate_expected_inventory(
     path: Path,
     rfc: int,
     manifest: list[SourceManifestEntry],
     cards: list[RequirementCard],
     contract: InventoryContract | None,
+    inventory_stage: str | None = None,
 ) -> list[str]:
     """Reconcile a tracked record with its declarative inventory contract."""
 
@@ -2155,7 +2640,7 @@ def validate_expected_inventory(
                 f"{card.fields.get('Cross-RFC relationships', '').strip()!r}"
             )
 
-    requirement_sources = contract.requirement_sources
+    requirement_sources = contract.candidate_requirement_sources
     for card in cards:
         expected_source = requirement_sources.get(card.identifier)
         if expected_source is None:
@@ -2168,6 +2653,19 @@ def validate_expected_inventory(
                 f"{path}: RFC {rfc} baseline requirement {card.identifier} "
                 f"Source must be {expected_source!r}, found {actual_source!r}"
             )
+
+    if inventory_stage in {"reviewed", "complete"}:
+        if contract.stage != "reviewed" or not contract.completion_rows:
+            errors.append(
+                f"{path}: RFC {rfc} {inventory_stage} normative inventory "
+                "requires a separate human-reviewed completion denominator; "
+                "candidate baseline rows cannot self-certify completion"
+            )
+        else:
+            errors.extend(
+                validate_completion_card_semantics(path, cards, contract)
+            )
+        errors.extend(validate_reviewed_source_parts(path, manifest, contract))
 
     return errors
 
@@ -2302,7 +2800,12 @@ def check_repository(root: Path) -> list[str]:
             errors.extend(validate_card(card, rfc, root))
         errors.extend(
             validate_expected_inventory(
-                path, rfc, manifest, cards, inventory_contracts.get(rfc)
+                path,
+                rfc,
+                manifest,
+                cards,
+                inventory_contracts.get(rfc),
+                metadata.get("Normative inventory"),
             )
         )
 
@@ -2490,14 +2993,12 @@ def check_repository(root: Path) -> list[str]:
                 )
         elif inventory == "complete":
             inventory_contract = inventory_contracts.get(rfc)
-            if inventory_contract is not None:
-                if inventory_contract.stage != "reviewed":
-                    errors.append(
-                        f"{path}: RFC {rfc} complete normative inventory requires "
-                        "a human-reviewed inventory contract; candidate baseline "
-                        "rows cannot self-certify completion"
-                    )
-                denominator = inventory_contract.requirement_ids
+            if (
+                inventory_contract is not None
+                and inventory_contract.stage == "reviewed"
+                and inventory_contract.completion_rows
+            ):
+                denominator = inventory_contract.completion_requirement_ids
                 card_ids = {card.identifier for card in cards}
                 errors.extend(
                     validate_completion_requirement_ids(
@@ -2632,7 +3133,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     mode.add_argument(
         "--emit-closure-request",
         action="store_true",
-        help="emit canonical RFC 7643/7644 review request JSON",
+        help="emit canonical RFC 7643/7644 review request JSON for clean HEAD",
     )
     mode.add_argument(
         "--verify-closure-receipt",
@@ -2641,7 +3142,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
     parser.add_argument(
         "--implementation-commit",
-        help="exact 40-character lowercase Git SHA bound into closure evidence",
+        help="exact 40-character lowercase Git HEAD bound into closure evidence",
     )
     return parser.parse_args(argv)
 

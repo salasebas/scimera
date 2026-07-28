@@ -1,5 +1,5 @@
 {
-  "schema": "scimera-rfc-inventory-contract-v1",
+  "schema": "scimera-rfc-inventory-contract-v2",
   "rfc": 7644,
   "stage": "candidate",
   "baseline": {
@@ -469,7 +469,7 @@
     ]
   ],
   "present_cards": [],
-  "requirements": [
+  "candidate_requirements": [
     [
       "rfc7644-1.2-001",
       "https://www.rfc-editor.org/rfc/rfc7644.html#section-1.2",
@@ -2822,5 +2822,6 @@
       "`crate` · validation/serialization",
       "Bind the six registered URIs to ListResponse, SearchRequest, PatchOp, BulkRequest, BulkResponse, and Error exactly as Table 10 defines."
     ]
-  ]
+  ],
+  "completion_denominator": null
 }

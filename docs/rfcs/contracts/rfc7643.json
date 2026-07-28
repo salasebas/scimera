@@ -1,5 +1,5 @@
 {
-  "schema": "scimera-rfc-inventory-contract-v1",
+  "schema": "scimera-rfc-inventory-contract-v2",
   "rfc": 7643,
   "stage": "candidate",
   "baseline": {
@@ -1086,7 +1086,7 @@
       ]
     ]
   ],
-  "requirements": [
+  "candidate_requirements": [
     [
       "rfc7643-1.1-001",
       "https://www.rfc-editor.org/rfc/rfc7643.html#section-1.1",
@@ -2063,5 +2063,6 @@
       "crate / parse",
       "Apply W3C XML Schema 1.1 `dateTime` §3.3.7 despite its bibliography placement outside §11.1."
     ]
-  ]
+  ],
+  "completion_denominator": null
 }

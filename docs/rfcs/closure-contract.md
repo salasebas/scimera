@@ -16,7 +16,8 @@ pieces have different lifetimes:
   [`rfc7644.json`](contracts/rfc7644.json) freeze source parts, incorporated
   normative references, standards-track updates, the complete current RFC
   Editor errata catalog, candidate requirement rows, and the exact prerequisite
-  provenance from issues 49 and 50.
+  provenance from issues 49 and 50. A separately trusted digest in the checker
+  binds every value in that prerequisite-derived payload, not merely its counts.
 - The Markdown RFC records remain the canonical place for implementation
   coverage and active evidence. A candidate baseline row is not a coverage
   claim and cannot promote a record.
@@ -37,6 +38,14 @@ digest.
 | RFC 7643 | 57 | 18 | 2 | 122 | 40 total: 16 verified, 12 held for document update, 7 reported, 5 rejected |
 | RFC 7644 | 64 | 17 | 2 | 294 | 18 total: 5 verified, 6 held for document update, 7 reported, 0 rejected |
 
+The domain-separated candidate payload digests are
+`07008e19d5e04dbb9d767cbbd5f984d07ef5f5449531849f8ed83b7347179577`
+for RFC 7643 and
+`a3401115421bcdaf8364635496af197e9eb64ea4316da1a62432cfec64a44885`
+for RFC 7644. The checker stores these independently from the JSON contracts.
+Count-preserving replacement of a source part, normative reference, update,
+erratum, candidate ID, source, or semantic column therefore fails validation.
+
 The prerequisite audit date for both catalogs is 2026-07-26. Their EID sets
 and status counts were rechecked against the official RFC Editor errata pages
 on 2026-07-27; that recheck did not promote either candidate catalog.
@@ -55,10 +64,31 @@ source-part catalog is rejected. The checker also rejects a missing part,
 changed prerequisite provenance, a missing or extra candidate row, and any
 missing or extra RFC Editor erratum.
 
-The catalogs have stage `candidate`. Only a human can decide that every source
-part and normative statement is present and semantically correct, then change
-the stage to `reviewed`. The checker deliberately rejects use of a candidate
-catalog to self-certify a complete inventory.
+`candidate_requirements` preserves the six prerequisite columns in order:
+stable ID, exact source, source/level, actor/direction/condition,
+owner/enforcement, and required outcome. Those immutable baseline columns are
+not silently parsed into final card judgments. The separate reviewed
+denominator uses named semantic fields because its values are the human's
+actual card contract.
+
+The catalogs have stage `candidate` and their `completion_denominator` is
+`null`. Candidate rows are immutable audit inputs, not the final coverage
+denominator. Only a human review may populate a separate denominator and change
+the stage to `reviewed`. That denominator records final IDs, every card semantic
+field, mappings back to candidate rows, explicit exclusions with rationales,
+and the pinned candidate digest. One candidate may map to several final rows,
+several candidates may map to one final row, semantics may be reclassified,
+and newly discovered rows may be added with a review rationale. Every candidate
+must be mapped or explicitly excluded. The checker deliberately rejects a
+candidate stage flip without this separate reconciliation.
+
+At `reviewed` or `complete`, every live card must exactly match the final
+denominator for source, original keyword, canonical level, actor, applicability,
+categories, owner, enforcement, outcome summary, and cross-RFC relationships.
+Every frozen source part must also map to a reviewed live manifest entry. The
+only grouped surrogate allowed for the legacy unanchored front/back matter is a
+reviewed document entry whose Notes explicitly enumerates each stable source-
+part ID it covers.
 
 ## Coverage evidence remains exact
 
@@ -76,7 +106,8 @@ layers, so any change to either layer requires fresh review.
 
 ## Exact-commit closure protocol
 
-After the implementation commit exists, generate its canonical request:
+After the implementation commit exists and the covered files are committed,
+generate its canonical request:
 
 ```bash
 python3 scripts/check_rfc_traceability.py \
@@ -84,25 +115,38 @@ python3 scripts/check_rfc_traceability.py \
   --implementation-commit "$(git rev-parse HEAD)"
 ```
 
-The request contains the full implementation SHA, the candidate affected-RFC
-set, each inventory-contract digest, each RFC-record digest, the required
-review kinds, and a domain-separated canonical SHA-256 over the request.
+The SHA must resolve to a real commit, exactly equal repository `HEAD`, and the
+two contracts, two RFC records, and checker implementation must be clean
+relative to that commit. Nonexistent or stale SHAs and dirty covered paths are
+rejected before any request is emitted. The request contains the full
+implementation SHA, the candidate affected-RFC set, each inventory-contract
+digest, each RFC-record digest, the required review kinds, and a
+domain-separated canonical SHA-256 over the request.
 
 A closure receipt wraps that unchanged request and supplies one accepted entry
 for each of these human gates:
 
 | Review kind | Human decision |
 |---|---|
-| `affected-rfc` | Confirm RFC 7643 and RFC 7644 are the complete affected set, or name every additional affected RFC before closure |
+| `affected-rfc` | Confirm the request's exact RFC 7643/RFC 7644 candidate set; any additional RFC stops closure until its contract and record are added and the request is regenerated |
 | `code-security-api` | Independently review implementation, security boundaries, API compatibility, and evidence validity |
 | `standards-spec` | Independently compare the catalogs and claims with the controlling RFC text, errata, updates, and normative references |
 | `final-normative` | Perform the final literal normative review and accept or reject closure |
 
-Every review entry records a non-placeholder reviewer, strict UTC timestamp,
-accepted verdict, exact implementation SHA, and canonical request digest. The
-code/security/API and standards/spec reviewers must be different people. The
-affected-RFC review must explicitly contain RFC 7643 and RFC 7644 and may add
-others; automation cannot choose the set. Validate a retained receipt with:
+Every review entry records a canonical stable `reviewer_id`, strict UTC
+timestamp, accepted verdict, exact implementation SHA, and canonical request
+digest. The checker requires stored IDs to already be in `strip().casefold()`
+form and rejects equal normalized IDs for code/security/API and standards/spec
+reviews. This detects spelling, case, and surrounding-whitespace aliases; it
+does not authenticate an account or prove two real people are independent.
+The retained review system owns that authentication and the human independence
+decision.
+
+`affected_rfcs` must be the exact ordered request candidate set of unique,
+positive, non-Boolean integers. An additional RFC is a hard stop, not an
+accepted extension: first add all of its contract and record evidence to
+request generation, then commit and regenerate. Malformed arrays fail with
+deterministic validation errors. Validate a retained receipt with:
 
 ```bash
 python3 scripts/check_rfc_traceability.py \
@@ -110,9 +154,11 @@ python3 scripts/check_rfc_traceability.py \
   --implementation-commit "$(git rev-parse HEAD)"
 ```
 
-The checker can confirm shape, identities, independence, exact commit binding,
-and freshness. It cannot create an acceptance verdict, identify the affected
-RFCs, decide semantic completeness, or perform the final normative review.
+The checker can confirm shape, normalized stable-ID inequality, exact commit
+binding, covered-path cleanliness, and freshness. It cannot authenticate a
+reviewer, prove real-person independence, create an acceptance verdict,
+identify the affected RFCs, decide semantic completeness, or perform the final
+normative review.
 
 ## Alternatives for the maintainer decision
 

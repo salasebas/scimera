@@ -26,10 +26,15 @@ navigation and never count as manifest entries or active evidence.
 
 If this RFC has a declarative inventory contract under [`contracts/`](contracts/),
 record its candidate or reviewed stage here without copying its denominator
-into prose. A candidate contract may seed cards but cannot certify completion.
+into prose. A candidate contract may seed cards but cannot certify completion;
+its `completion_denominator` remains null. Human review must separately map,
+split, merge, reclassify, add, or explicitly exclude candidate rows with
+rationales before promotion. At reviewed or complete stages every final card
+semantic and every source part must reconcile to that reviewed contract and a
+reviewed live manifest entry or explicitly enumerated grouped surrogate.
 Use the [exact-commit closure protocol](closure-contract.md) only after the
-implementation commit exists; do not fabricate human review metadata or check
-a self-referential receipt into that commit.
+implementation commit exists and covered paths are clean; do not fabricate
+human review metadata or check a self-referential receipt into that commit.
 
 ## Scope
 

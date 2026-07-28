@@ -164,10 +164,13 @@ known.
 An RFC may also have a checked-in expected-inventory contract under
 [`contracts/`](contracts/). The contract binds stable source IDs to exact
 source semantics, binds present requirement cards to exact semantic contracts,
-freezes a separate completion denominator, and records the prerequisite
-artifact provenance. Candidate records need satisfy only the present-card and
-source contracts. A `complete` inventory additionally needs exact card-ID
-equality and exact-contract coverage for the entire denominator; neither a
+freezes the prerequisite-derived candidate payload behind a separately trusted
+digest, and records the prerequisite artifact provenance. Candidate rows do
+not become the completion denominator. A candidate contract keeps
+`completion_denominator` null; human review must populate a separate mapping
+that may split, merge, reclassify, add, or explicitly exclude candidate rows
+with rationales. A `complete` inventory additionally needs exact card-ID
+equality and exact semantic coverage for that reviewed denominator; neither a
 matching count nor invented replacement IDs can establish completion. These
 mechanical catalogs do not promote a candidate inventory to reviewed or
 replace the section-by-section human audit.
@@ -182,6 +185,9 @@ source manifest non-exhaustive. After independent review verifies that the
 enumeration is exhaustive and every part has a terminal non-inventory
 disposition, the surrogate may become `Assessment: reviewed` with terminal
 container `Disposition: metadata`, and the manifest may become exhaustive.
+Its Notes must enumerate every covered stable `part-rfcNNNN-*` identifier; a
+general prose claim is not a reconciliation. Reviewed and complete contracts
+require every other source part to have an exact reviewed live manifest entry.
 Unanchored normative or inventory prose still requires a distinct
 source-locator design; the grouped surrogate does not make such prose eligible
 for an exhaustive manifest.
@@ -304,6 +310,9 @@ For the RFC 7643 and RFC 7644 closure prototype, the per-record digest is one
 input to a second canonical digest that also covers both inventory contracts
 and the exact implementation commit. The resulting request is reviewed through
 an external receipt so the commit does not try to contain its own identity.
+Request generation and verification require that SHA to resolve to the exact
+repository HEAD and require every closure-covered contract, record, and checker
+path to be clean relative to it.
 See [the closure contract](closure-contract.md) for the commands, receipt
 fields, mandatory independent reviews, and human-only gates.
 
@@ -384,6 +393,10 @@ independent review described above.
 
 For RFC 7643 and RFC 7644 it additionally validates the declarative inventory
 contracts, frozen prerequisite provenance, complete current errata sets,
-source-part membership, and candidate denominators. Its closure modes emit an
-exact-commit request or verify a separately retained human receipt. They never
-produce a review verdict or promote a candidate contract.
+source-part membership, immutable candidate payloads, separate human completion
+denominators, and complete card semantics after promotion. Its closure modes
+emit an exact-clean-HEAD request or verify a separately retained human receipt.
+Receipt reviewer IDs are normalized for alias comparison but are not
+authenticated by this checker. Additional affected RFCs require their evidence
+to enter a newly generated request. The checker never produces a review verdict
+or promotes a candidate contract.
