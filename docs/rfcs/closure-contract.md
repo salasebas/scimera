@@ -35,11 +35,11 @@ digest.
 
 | RFC | Source parts | Normative references | Updates | Candidate rows | Errata reconciliation |
 |---|---:|---:|---:|---:|---|
-| RFC 7643 | 57 | 18 | 2 | 122 | 40 total: 16 verified, 12 held for document update, 7 reported, 5 rejected |
+| RFC 7643 | 57 | 18 | 4 | 122 | 40 total: 16 verified, 12 held for document update, 7 reported, 5 rejected |
 | RFC 7644 | 64 | 17 | 2 | 294 | 18 total: 5 verified, 6 held for document update, 7 reported, 0 rejected |
 
 The domain-separated candidate payload digests are
-`07008e19d5e04dbb9d767cbbd5f984d07ef5f5449531849f8ed83b7347179577`
+`522ac3801f3ef678f6d826db3123c36033cf119479fc57954c429211e91c81e7`
 for RFC 7643 and
 `a3401115421bcdaf8364635496af197e9eb64ea4316da1a62432cfec64a44885`
 for RFC 7644. The checker stores these independently from the JSON contracts.
@@ -64,6 +64,13 @@ source-part catalog is rejected. The checker also rejects a missing part,
 changed prerequisite provenance, a missing or extra candidate row, and any
 missing or extra RFC Editor erratum.
 
+RFC 7643's four update entries deliberately keep two scopes distinct. RFC
+9865 section 4 and RFC 9967 section 4 describe the currently tracked runtime
+discovery additions. RFC 9865 section 6 and RFC 9967 section 7 are retained as
+update/IANA traceability effects for the affected schema registrations and the
+SCIM Event URIs registry; they do not broaden this prototype's runtime
+implementation scope.
+
 `candidate_requirements` preserves the six prerequisite columns in order:
 stable ID, exact source, source/level, actor/direction/condition,
 owner/enforcement, and required outcome. Those immutable baseline columns are
@@ -85,10 +92,13 @@ candidate stage flip without this separate reconciliation.
 At `reviewed` or `complete`, every live card must exactly match the final
 denominator for source, original keyword, canonical level, actor, applicability,
 categories, owner, enforcement, outcome summary, and cross-RFC relationships.
-Every frozen source part must also map to a reviewed live manifest entry. The
-only grouped surrogate allowed for the legacy unanchored front/back matter is a
-reviewed document entry whose Notes explicitly enumerates each stable source-
-part ID it covers.
+Every frozen source part must also map to a reviewed live manifest entry, and
+the reviewed manifest must exactly reconcile the normative-reference set, the
+standards-track-update set, and every erratum locator/status/treatment tuple.
+Omissions, mutations, and extra entries in those domains fail promotion. The
+only grouped surrogate allowed for the legacy unanchored front/back matter is
+a reviewed document entry whose Notes explicitly enumerates each stable
+source-part ID it covers.
 
 ## Coverage evidence remains exact
 
@@ -115,13 +125,23 @@ python3 scripts/check_rfc_traceability.py \
   --implementation-commit "$(git rev-parse HEAD)"
 ```
 
-The SHA must resolve to a real commit, exactly equal repository `HEAD`, and the
-two contracts, two RFC records, and checker implementation must be clean
-relative to that commit. Nonexistent or stale SHAs and dirty covered paths are
-rejected before any request is emitted. The request contains the full
-implementation SHA, the candidate affected-RFC set, each inventory-contract
-digest, each RFC-record digest, the required review kinds, and a
+The SHA must resolve to a real commit and exactly equal repository `HEAD`.
+Every covered working file is byte-compared directly with its
+`<implementation-commit>:<path>` blob before request construction; Git status
+and index flags are not trusted. Nonexistent or stale SHAs, ordinary dirty
+files, and changes hidden with `assume-unchanged` or `skip-worktree` are
+rejected with stable diagnostics before any request is emitted. The request
+contains the full implementation SHA, the candidate affected-RFC set, each
+inventory-contract digest and stage, each RFC-record digest and inventory
+stage, the required review kinds, an explicit request phase, and a
 domain-separated canonical SHA-256 over the request.
+
+Candidate contracts still generate a `pre-closure` request so humans can
+compare the exact candidate content. That request is never receipt-eligible.
+The phase becomes `closure` only when every contract is `reviewed`, contains a
+valid non-empty human completion denominator, and its live record is `reviewed`
+or `complete`. Receipt verification independently rechecks these conditions
+and fails closed even when all four review objects are syntactically accepted.
 
 A closure receipt wraps that unchanged request and supplies one accepted entry
 for each of these human gates:
@@ -141,6 +161,10 @@ reviews. This detects spelling, case, and surrounding-whitespace aliases; it
 does not authenticate an account or prove two real people are independent.
 The retained review system owns that authentication and the human independence
 decision.
+
+Receipt JSON is parsed with duplicate-key rejection at every object depth.
+Each review kind has an exact field set: only `affected-rfc` carries
+`affected_rfcs`; missing, duplicate, or unknown review fields are rejected.
 
 `affected_rfcs` must be the exact ordered request candidate set of unique,
 positive, non-Boolean integers. An additional RFC is a hard stop, not an

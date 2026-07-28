@@ -312,11 +312,11 @@ RFC_ERRATA = {
 INVENTORY_CONTRACT_RFCS = (7643, 7644)
 INVENTORY_CONTRACT_SCHEMA = "scimera-rfc-inventory-contract-v2"
 COMPLETION_DENOMINATOR_SCHEMA = "scimera-rfc-completion-denominator-v1"
-CLOSURE_REQUEST_SCHEMA = "scimera-rfc-closure-request-v2"
-CLOSURE_RECEIPT_SCHEMA = "scimera-rfc-closure-receipt-v2"
+CLOSURE_REQUEST_SCHEMA = "scimera-rfc-closure-request-v3"
+CLOSURE_RECEIPT_SCHEMA = "scimera-rfc-closure-receipt-v3"
 INVENTORY_DIGEST_PREFIX = b"scimera-rfc-inventory-contract-v2\n"
 CANDIDATE_PAYLOAD_DIGEST_PREFIX = b"scimera-rfc-candidate-payload-v1\n"
-CLOSURE_DIGEST_PREFIX = b"scimera-rfc-closure-request-v2\n"
+CLOSURE_DIGEST_PREFIX = b"scimera-rfc-closure-request-v3\n"
 CANDIDATE_PAYLOAD_FIELDS = (
     "source_parts",
     "normative_references",
@@ -327,7 +327,7 @@ CANDIDATE_PAYLOAD_FIELDS = (
 # Independently reviewed trust anchors for the exact issue 49/50 extraction.
 # Never regenerate these from the working contract during validation.
 EXPECTED_CANDIDATE_PAYLOAD_DIGESTS = {
-    7643: "07008e19d5e04dbb9d767cbbd5f984d07ef5f5449531849f8ed83b7347179577",
+    7643: "522ac3801f3ef678f6d826db3123c36033cf119479fc57954c429211e91c81e7",
     7644: "a3401115421bcdaf8364635496af197e9eb64ea4316da1a62432cfec64a44885",
 }
 CLOSURE_COVERED_PATHS = tuple(
@@ -374,7 +374,7 @@ EXPECTED_CONTRACT_COUNTS = {
     7643: {
         "source_parts": 57,
         "normative_references": 18,
-        "updates": 2,
+        "updates": 4,
         "candidate_requirements": 122,
     },
     7644: {
@@ -390,6 +390,35 @@ REQUIRED_REVIEW_KINDS = {
     "standards-spec",
     "final-normative",
 }
+COMMON_REVIEW_FIELDS = {
+    "kind",
+    "reviewer_id",
+    "reviewed_at",
+    "implementation_commit",
+    "canonical_digest",
+    "verdict",
+}
+
+
+class DuplicateJsonKeyError(ValueError):
+    pass
+
+
+def _object_without_duplicate_keys(
+    pairs: list[tuple[str, object]],
+) -> dict[str, object]:
+    result: dict[str, object] = {}
+    for key, value in pairs:
+        if key in result:
+            raise DuplicateJsonKeyError(f"duplicate JSON key {key!r}")
+        result[key] = value
+    return result
+
+
+def strict_json_loads(text: str) -> object:
+    """Parse JSON while rejecting duplicate object keys at every depth."""
+
+    return json.loads(text, object_pairs_hook=_object_without_duplicate_keys)
 
 
 @dataclass(frozen=True)
@@ -1024,7 +1053,10 @@ def validate_inventory_contract(
         )
     if data.get("rfc") != rfc:
         errors.append(f"{path}: rfc must be {rfc}")
-    if data.get("stage") not in {"candidate", "reviewed"}:
+    stage = data.get("stage")
+    if not isinstance(stage, str):
+        errors.append(f"{path}: stage must be a JSON string")
+    elif stage not in {"candidate", "reviewed"}:
         errors.append(f"{path}: stage must be 'candidate' or 'reviewed'")
 
     baseline = data.get("baseline")
@@ -1281,8 +1313,12 @@ def load_inventory_contracts(
         if not path.is_file():
             continue
         try:
-            data = json.loads(path.read_text(encoding="utf-8"))
-        except (json.JSONDecodeError, UnicodeDecodeError) as error:
+            data = strict_json_loads(path.read_text(encoding="utf-8"))
+        except (
+            DuplicateJsonKeyError,
+            json.JSONDecodeError,
+            UnicodeDecodeError,
+        ) as error:
             errors.append(f"{path}: invalid UTF-8 JSON: {error}")
             continue
         if not isinstance(data, dict):
@@ -1301,6 +1337,16 @@ def _git_output(root: Path, *args: str) -> subprocess.CompletedProcess[str]:
         capture_output=True,
         check=False,
         text=True,
+    )
+
+
+def _git_blob(
+    root: Path, implementation_commit: str, path: str
+) -> subprocess.CompletedProcess[bytes]:
+    return subprocess.run(
+        ["git", "-C", str(root), "show", f"{implementation_commit}:{path}"],
+        capture_output=True,
+        check=False,
     )
 
 
@@ -1336,21 +1382,24 @@ def validate_closure_git_state(
             f"repository HEAD {actual_head}"
         ]
 
-    status = _git_output(
-        root,
-        "status",
-        "--porcelain=v1",
-        "--untracked-files=all",
-        "--",
-        *CLOSURE_COVERED_PATHS,
-    )
-    if status.returncode != 0:
-        return [f"cannot inspect closure-covered paths: {status.stderr.strip()}"]
-    dirty = [line for line in status.stdout.splitlines() if line.strip()]
-    if dirty:
+    changed_paths: list[str] = []
+    for path in CLOSURE_COVERED_PATHS:
+        blob = _git_blob(root, implementation_commit, path)
+        if blob.returncode != 0:
+            detail = blob.stderr.decode("utf-8", errors="replace").strip()
+            return [
+                f"cannot read closure-covered commit blob {path!r}: {detail}"
+            ]
+        try:
+            working_content = (root / path).read_bytes()
+        except OSError as error:
+            return [f"cannot read closure-covered working path {path!r}: {error}"]
+        if working_content != blob.stdout:
+            changed_paths.append(path)
+    if changed_paths:
         return [
-            "closure-covered paths are dirty relative to exact HEAD: "
-            + ", ".join(line[3:] for line in dirty)
+            "closure-covered path differs from exact implementation commit blob: "
+            + ", ".join(changed_paths)
         ]
     return []
 
@@ -1378,15 +1427,20 @@ def closure_request_for_repository(
         )
     contracts = loaded_contracts
     inventories: list[dict[str, object]] = []
+    record_stages: dict[int, str] = {}
     for rfc in INVENTORY_CONTRACT_RFCS:
         contract = contracts.get(rfc)
         if contract is None:
             raise ValueError(f"missing validated RFC {rfc} inventory contract")
         record_path = root / "docs" / "rfcs" / f"rfc{rfc}.md"
         record_text = record_path.read_text(encoding="utf-8")
+        record_stage = metadata_for(record_text).get("Normative inventory", "")
+        record_stages[rfc] = record_stage
         inventories.append(
             {
+                "contract_stage": contract.stage,
                 "contract_digest": inventory_contract_digest(contract),
+                "record_inventory_stage": record_stage,
                 "record_digest": content_digest_for_text(
                     record_path, record_text, rfc
                 ),
@@ -1397,6 +1451,11 @@ def closure_request_for_repository(
         "affected_rfc_candidates": list(INVENTORY_CONTRACT_RFCS),
         "implementation_commit": implementation_commit,
         "inventories": inventories,
+        "request_phase": (
+            "closure"
+            if not closure_eligibility_errors(root, contracts, record_stages)
+            else "pre-closure"
+        ),
         "required_reviews": sorted(REQUIRED_REVIEW_KINDS),
         "schema": CLOSURE_REQUEST_SCHEMA,
     }
@@ -1437,11 +1496,54 @@ def validate_closure_request(
         "schema",
         "affected_rfc_candidates",
         "inventories",
+        "request_phase",
         "required_reviews",
     ):
         if request.get(field) != expected[field]:
             errors.append(f"closure request field {field!r} is stale or incomplete")
     return errors or ["closure request differs from canonical content"]
+
+
+def closure_eligibility_errors(
+    root: Path,
+    contracts: dict[int, InventoryContract],
+    record_stages: dict[int, str] | None = None,
+) -> list[str]:
+    """Report why an exact request remains pre-closure."""
+
+    errors: list[str] = []
+    for rfc in INVENTORY_CONTRACT_RFCS:
+        contract = contracts.get(rfc)
+        if contract is None:
+            errors.append(f"RFC {rfc} inventory contract is missing")
+            continue
+        if contract.stage != "reviewed":
+            errors.append(
+                f"RFC {rfc} contract stage is {contract.stage!r}; closure "
+                "requires a reviewed human completion denominator"
+            )
+        elif not contract.completion_rows:
+            errors.append(
+                f"RFC {rfc} reviewed contract has no completion denominator rows"
+            )
+        if record_stages is None:
+            record_path = root / "docs" / "rfcs" / f"rfc{rfc}.md"
+            try:
+                record_text = record_path.read_text(encoding="utf-8")
+            except (OSError, UnicodeDecodeError) as error:
+                errors.append(f"RFC {rfc} live record cannot be read: {error}")
+                continue
+            record_stage = metadata_for(record_text).get(
+                "Normative inventory", ""
+            )
+        else:
+            record_stage = record_stages.get(rfc, "")
+        if record_stage not in {"reviewed", "complete"}:
+            errors.append(
+                f"RFC {rfc} live normative inventory stage is {record_stage!r}; "
+                "closure requires reviewed or complete"
+            )
+    return errors
 
 
 def _valid_review_timestamp(value: object) -> bool:
@@ -1524,6 +1626,19 @@ def validate_closure_receipt(
     )
     if not isinstance(request, dict):
         return errors
+    if request.get("request_phase") != "closure":
+        errors.append("pre-closure request cannot verify a closure receipt")
+    eligible_contracts = contracts
+    if eligible_contracts is None:
+        eligible_contracts, contract_errors = load_inventory_contracts(root)
+        errors.extend(
+            f"closure eligibility contract error: {error}"
+            for error in contract_errors
+        )
+    errors.extend(
+        f"closure receipt is ineligible: {error}"
+        for error in closure_eligibility_errors(root, eligible_contracts)
+    )
     canonical_digest = request.get("canonical_digest")
     reviews = receipt.get("reviews")
     if not isinstance(reviews, list):
@@ -1539,6 +1654,14 @@ def validate_closure_receipt(
         if not isinstance(kind, str) or kind not in REQUIRED_REVIEW_KINDS:
             errors.append(f"{label} has invalid kind {kind!r}")
             continue
+        required_fields = set(COMMON_REVIEW_FIELDS)
+        if kind == "affected-rfc":
+            required_fields.add("affected_rfcs")
+        if set(review) != required_fields:
+            errors.append(
+                f"{label} fields must be exactly "
+                + ", ".join(sorted(required_fields))
+            )
         if kind in by_kind:
             errors.append(f"{label} duplicates review kind {kind!r}")
         by_kind[kind] = review
@@ -2502,12 +2625,12 @@ def _contains_source_part_id(notes: str, identifier: str) -> bool:
     ) is not None
 
 
-def validate_reviewed_source_parts(
+def validate_reviewed_source_domains(
     path: Path,
     manifest: list[SourceManifestEntry],
     contract: InventoryContract,
 ) -> list[str]:
-    """Reconcile every source part to reviewed live manifest evidence."""
+    """Reconcile every frozen source domain to reviewed live evidence."""
 
     reviewed_entries = [
         entry
@@ -2552,6 +2675,123 @@ def validate_reviewed_source_parts(
                 f"{path}: RFC {contract.rfc} source part is not reconciled to a "
                 f"reviewed live manifest entry or explicit grouped surrogate: "
                 f"{identifier} ({locator})"
+            )
+
+    def reviewed_locators(kind: str) -> set[str]:
+        return {
+            normalized_official_locator(entry.fields.get("Locator", ""))
+            for entry in reviewed_entries
+            if strip_code(entry.fields.get("Kind", "")).lower() == kind
+        }
+
+    def reviewed_provenance(kind: str) -> dict[str, tuple[str, str]]:
+        return {
+            normalized_official_locator(entry.fields.get("Locator", "")): (
+                strip_code(entry.fields.get("Upstream status", "")).lower(),
+                strip_code(entry.fields.get("Local treatment", "")).lower(),
+            )
+            for entry in reviewed_entries
+            if strip_code(entry.fields.get("Kind", "")).lower() == kind
+        }
+
+    expected_sections = {
+        normalized_official_locator(str(row[2]))
+        for row in source_parts
+        if isinstance(row, list) and len(row) in {3, 4} and row[1] == "section"
+    }
+    extra_sections = sorted(reviewed_locators("section") - expected_sections)
+    for locator in extra_sections:
+        errors.append(
+            f"{path}: RFC {contract.rfc} reviewed source part is outside the "
+            f"frozen source_parts domain: {locator}"
+        )
+
+    expected_references = {
+        normalized_official_locator(str(locator))
+        for locator in contract.data.get("normative_references", [])
+    }
+    actual_references = reviewed_locators("normative-reference")
+    for locator in sorted(expected_references - actual_references):
+        errors.append(
+            f"{path}: RFC {contract.rfc} normative reference is missing from "
+            f"the reviewed live manifest: {locator}"
+        )
+    for locator in sorted(actual_references - expected_references):
+        errors.append(
+            f"{path}: RFC {contract.rfc} reviewed normative reference is "
+            f"outside the frozen domain: {locator}"
+        )
+    reference_provenance = reviewed_provenance("normative-reference")
+    expected_reference_provenance = ("incorporated-normative", "boundary")
+    for locator in sorted(expected_references & actual_references):
+        if reference_provenance[locator] != expected_reference_provenance:
+            errors.append(
+                f"{path}: RFC {contract.rfc} normative reference provenance "
+                f"must be exactly {expected_reference_provenance!r} for "
+                f"{locator}, found {reference_provenance[locator]!r}"
+            )
+
+    update_rows = contract.data.get("updates", [])
+    expected_updates = {
+        normalized_official_locator(str(row[0]))
+        for row in update_rows
+        if isinstance(row, list) and len(row) == 2
+    }
+    actual_updates = reviewed_locators("update")
+    for locator in sorted(expected_updates - actual_updates):
+        errors.append(
+            f"{path}: RFC {contract.rfc} standards-track update is missing "
+            f"from the reviewed live manifest: {locator}"
+        )
+    for locator in sorted(actual_updates - expected_updates):
+        errors.append(
+            f"{path}: RFC {contract.rfc} reviewed standards-track update is "
+            f"outside the frozen domain: {locator}"
+        )
+    update_provenance = reviewed_provenance("update")
+    expected_update_provenance = ("standards-track-update", "boundary")
+    for locator in sorted(expected_updates & actual_updates):
+        if update_provenance[locator] != expected_update_provenance:
+            errors.append(
+                f"{path}: RFC {contract.rfc} standards-track update provenance "
+                f"must be exactly {expected_update_provenance!r} for {locator}, "
+                f"found {update_provenance[locator]!r}"
+            )
+
+    errata_rows = contract.data.get("errata", [])
+    expected_errata = {
+        f"https://www.rfc-editor.org/errata/eid{row[0]}": (
+            str(row[1]),
+            str(row[2]),
+        )
+        for row in errata_rows
+        if isinstance(row, list) and len(row) == 3
+    }
+    actual_errata: dict[str, tuple[str, str]] = {}
+    for entry in reviewed_entries:
+        if strip_code(entry.fields.get("Kind", "")).lower() != "erratum":
+            continue
+        locator = normalized_official_locator(entry.fields.get("Locator", ""))
+        actual_errata[locator] = (
+            strip_code(entry.fields.get("Upstream status", "")).lower(),
+            strip_code(entry.fields.get("Local treatment", "")).lower(),
+        )
+    for locator in sorted(set(expected_errata) - set(actual_errata)):
+        errors.append(
+            f"{path}: RFC {contract.rfc} erratum is missing from the reviewed "
+            f"live manifest: {locator}"
+        )
+    for locator in sorted(set(actual_errata) - set(expected_errata)):
+        errors.append(
+            f"{path}: RFC {contract.rfc} reviewed erratum is outside the "
+            f"frozen domain: {locator}"
+        )
+    for locator in sorted(set(expected_errata) & set(actual_errata)):
+        if actual_errata[locator] != expected_errata[locator]:
+            errors.append(
+                f"{path}: RFC {contract.rfc} erratum provenance must be exactly "
+                f"{expected_errata[locator]!r} for {locator}, found "
+                f"{actual_errata[locator]!r}"
             )
     return errors
 
@@ -2665,7 +2905,7 @@ def validate_expected_inventory(
             errors.extend(
                 validate_completion_card_semantics(path, cards, contract)
             )
-        errors.extend(validate_reviewed_source_parts(path, manifest, contract))
+        errors.extend(validate_reviewed_source_domains(path, manifest, contract))
 
     return errors
 
@@ -3176,21 +3416,31 @@ def main(argv: list[str] | None = None) -> int:
                 print(error, file=sys.stderr)
             return 1
         if args.emit_closure_request:
+            try:
+                request = closure_request_for_repository(
+                    root, implementation_commit, contracts
+                )
+            except ValueError as error:
+                print(
+                    f"cannot emit RFC closure request: {error}",
+                    file=sys.stderr,
+                )
+                return 2
             print(
                 json.dumps(
-                    closure_request_for_repository(
-                        root, implementation_commit, contracts
-                    ),
-                    ensure_ascii=False,
-                    indent=2,
-                    sort_keys=True,
+                    request, ensure_ascii=False, indent=2, sort_keys=True
                 )
             )
             return 0
         receipt_path = args.verify_closure_receipt
         try:
-            receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
-        except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
+            receipt = strict_json_loads(receipt_path.read_text(encoding="utf-8"))
+        except (
+            DuplicateJsonKeyError,
+            OSError,
+            UnicodeDecodeError,
+            json.JSONDecodeError,
+        ) as error:
             print(f"cannot read closure receipt {receipt_path}: {error}", file=sys.stderr)
             return 2
         receipt_errors = validate_closure_receipt(

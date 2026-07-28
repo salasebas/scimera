@@ -31,10 +31,14 @@ its `completion_denominator` remains null. Human review must separately map,
 split, merge, reclassify, add, or explicitly exclude candidate rows with
 rationales before promotion. At reviewed or complete stages every final card
 semantic and every source part must reconcile to that reviewed contract and a
-reviewed live manifest entry or explicitly enumerated grouped surrogate.
+reviewed live manifest entry or explicitly enumerated grouped surrogate. The
+live manifest must also exactly reconcile normative references,
+standards-track updates, and every erratum locator/status/treatment tuple.
 Use the [exact-commit closure protocol](closure-contract.md) only after the
-implementation commit exists and covered paths are clean; do not fabricate
-human review metadata or check a self-referential receipt into that commit.
+implementation commit exists. Covered paths are byte-compared with exact
+commit blobs rather than trusted through Git status. Candidate content emits a
+pre-closure request, not a receipt-eligible closure. Do not fabricate human
+review metadata or check a self-referential receipt into that commit.
 
 ## Scope
 

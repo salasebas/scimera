@@ -187,7 +187,9 @@ disposition, the surrogate may become `Assessment: reviewed` with terminal
 container `Disposition: metadata`, and the manifest may become exhaustive.
 Its Notes must enumerate every covered stable `part-rfcNNNN-*` identifier; a
 general prose claim is not a reconciliation. Reviewed and complete contracts
-require every other source part to have an exact reviewed live manifest entry.
+require every other source part to have an exact reviewed live manifest entry,
+and require exact live reconciliation of all normative references,
+standards-track updates, and erratum locator/status/treatment tuples.
 Unanchored normative or inventory prose still requires a distinct
 source-locator design; the grouped surrogate does not make such prose eligible
 for an exhaustive manifest.
@@ -311,8 +313,12 @@ input to a second canonical digest that also covers both inventory contracts
 and the exact implementation commit. The resulting request is reviewed through
 an external receipt so the commit does not try to contain its own identity.
 Request generation and verification require that SHA to resolve to the exact
-repository HEAD and require every closure-covered contract, record, and checker
-path to be clean relative to it.
+repository HEAD and byte-compare every closure-covered contract, record, and
+checker path directly with its commit blob; index-filtered status is not
+evidence of cleanliness. Candidate inventories emit an explicit `pre-closure`
+request for comparison, while receipts remain ineligible until every contract
+has a reviewed human denominator and every live inventory is reviewed or
+complete.
 See [the closure contract](closure-contract.md) for the commands, receipt
 fields, mandatory independent reviews, and human-only gates.
 
@@ -394,8 +400,10 @@ independent review described above.
 For RFC 7643 and RFC 7644 it additionally validates the declarative inventory
 contracts, frozen prerequisite provenance, complete current errata sets,
 source-part membership, immutable candidate payloads, separate human completion
-denominators, and complete card semantics after promotion. Its closure modes
-emit an exact-clean-HEAD request or verify a separately retained human receipt.
+denominators, complete card semantics, and exact four-domain source
+reconciliation after promotion. Its closure modes emit an exact-blob-bound
+pre-closure or closure request, or verify a separately retained human receipt.
+JSON duplicate keys and review-kind field overposting fail closed.
 Receipt reviewer IDs are normalized for alias comparison but are not
 authenticated by this checker. Additional affected RFCs require their evidence
 to enter a newly generated request. The checker never produces a review verdict

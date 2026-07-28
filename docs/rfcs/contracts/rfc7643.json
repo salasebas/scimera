@@ -331,6 +331,14 @@
     [
       "https://www.rfc-editor.org/rfc/rfc9967.html#section-4",
       "c6dbda036453b2629327005e247ba073666cb39c6ca8e4f1c78d05e860b9b543"
+    ],
+    [
+      "https://www.rfc-editor.org/rfc/rfc9865.html#section-6",
+      "ed56d0cf69e82c757480a42df4c68f3c636647493cfb3e9f8f12ceea158edc6d"
+    ],
+    [
+      "https://www.rfc-editor.org/rfc/rfc9967.html#section-7",
+      "c6dbda036453b2629327005e247ba073666cb39c6ca8e4f1c78d05e860b9b543"
     ]
   ],
   "errata": [
@@ -1037,6 +1045,20 @@
       "source-rfc7643-072",
       "update",
       "https://www.rfc-editor.org/rfc/rfc9967.html#section-4",
+      "standards-track-update",
+      "boundary"
+    ],
+    [
+      "source-rfc7643-073",
+      "update",
+      "https://www.rfc-editor.org/rfc/rfc9865.html#section-6",
+      "standards-track-update",
+      "boundary"
+    ],
+    [
+      "source-rfc7643-074",
+      "update",
+      "https://www.rfc-editor.org/rfc/rfc9967.html#section-7",
       "standards-track-update",
       "boundary"
     ]
