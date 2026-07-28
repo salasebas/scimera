@@ -308,270 +308,51 @@ RFC_ERRATA = {
     9967: frozenset(),
 }
 
-RFC7643_ERRATA_EXPECTATIONS = {
-    **{
-        eid: ("verified", "base")
-        for eid in {
-            5368, 5606, 5607, 5990, 5991, 6004, 6727, 7522,
-            8361, 8415, 8417, 8435, 8450, 8471, 8472, 8475,
-        }
-    },
-    **{
-        eid: ("held-for-document-update", "document-update-compatibility")
-        for eid in {
-            6001, 6005, 6403, 8279, 8280, 8281,
-            8358, 8359, 8363, 8366, 8418, 8419,
-        }
-    },
-    **{
-        eid: ("reported", "reported-hypothesis")
-        for eid in {5999, 6000, 6007, 6011, 8011, 8924, 9018}
-    },
-    **{
-        eid: ("rejected", "rejected-non-change")
-        for eid in {4979, 6438, 7921, 8360, 8362}
-    },
-}
-RFC7643_NORMATIVE_REFERENCE_LOCATORS = tuple(
-    f"https://www.rfc-editor.org/rfc/rfc{rfc}.html"
-    for rfc in (
-        2119, 2141, 3553, 3629, 3966, 3986, 4647, 4648, 5234,
-        5280, 5321, 5646, 6557, 7159, 7231, 7232, 7644,
-    )
-) + (
-    "https://www.w3.org/TR/xmlschema11-2/#dateTime",
-)
-RFC7643_UPDATE_LOCATORS = (
-    "https://www.rfc-editor.org/rfc/rfc9865.html#section-4",
-    "https://www.rfc-editor.org/rfc/rfc9967.html#section-4",
-)
-RFC7643_SOURCE_CONTRACTS = {
-    "source-rfc7643-001": {
-        "Locator": "https://www.rfc-editor.org/rfc/rfc7643.html",
-        "Kind": "document",
-        "Upstream status": "base-rfc",
-        "Local treatment": "base",
-    },
-    **{
-        f"source-rfc7643-{index:03d}": {
-            "Locator": (
-                "https://www.rfc-editor.org/rfc/"
-                f"rfc7643.html#section-{section}"
-            ),
-            "Kind": "section",
-            "Upstream status": "base-rfc",
-            "Local treatment": "base",
-        }
-        for index, section in enumerate(range(1, 12), start=2)
-    },
-    **{
-        f"source-rfc7643-{index:03d}": {
-            "Locator": locator,
-            "Kind": "normative-reference",
-            "Upstream status": "incorporated-normative",
-            "Local treatment": "boundary",
-        }
-        for index, locator in enumerate(
-            RFC7643_NORMATIVE_REFERENCE_LOCATORS, start=13
-        )
-    },
-    **{
-        f"source-rfc7643-{index:03d}": {
-            "Locator": f"https://www.rfc-editor.org/errata/eid{eid}",
-            "Kind": "erratum",
-            "Upstream status": upstream_status,
-            "Local treatment": local_treatment,
-        }
-        for index, (eid, (upstream_status, local_treatment)) in enumerate(
-            sorted(RFC7643_ERRATA_EXPECTATIONS.items()), start=31
-        )
-    },
-    **{
-        f"source-rfc7643-{index:03d}": {
-            "Locator": locator,
-            "Kind": "update",
-            "Upstream status": "standards-track-update",
-            "Local treatment": "boundary",
-        }
-        for index, locator in enumerate(RFC7643_UPDATE_LOCATORS, start=71)
-    },
-}
-RFC7643_PRESENT_CARD_CONTRACTS = {
-    "rfc7643-1.1-001": {
-        "Source": "https://www.rfc-editor.org/rfc/rfc7643.html#section-1.1",
-        "Original keyword": "NONE",
-        "Canonical level": "unkeyed-normative",
-        "Requirement categories": frozenset({"unkeyed-prose"}),
-        "Cross-RFC relationships": "; ".join(
-            f"depends-on | RFC 2119 | "
-            f"https://www.rfc-editor.org/rfc/rfc2119.html#section-{section}"
-            for section in range(1, 6)
-        ),
-    },
-    "rfc7643-1.1-002": {
-        "Source": "https://www.rfc-editor.org/rfc/rfc7643.html#section-1.1",
-        "Original keyword": "NONE",
-        "Canonical level": "unkeyed-normative",
-        "Requirement categories": frozenset(
-            {
-                "unkeyed-prose",
-                "abnf",
-                "datatype-definition",
-                "schema-metadata",
-                "cardinality",
-                "cross-field-invariant",
-                "discovery-shape",
-            }
-        ),
-    },
-    "rfc7643-1.1-003": {
-        "Source": "https://www.rfc-editor.org/rfc/rfc7643.html#section-1.1",
-        "Original keyword": "NONE",
-        "Canonical level": "unkeyed-normative",
-        "Requirement categories": frozenset({"project-evidence"}),
-    },
-    "rfc7643-8-004": {
-        "Source": "https://www.rfc-editor.org/rfc/rfc7643.html#section-8",
-        "Original keyword": "NONE",
-        "Canonical level": "unkeyed-normative",
-        "Requirement categories": frozenset({"project-evidence"}),
-    },
-}
-RFC7643_COMPLETION_REQUIREMENT_IDS = frozenset(
-    {
-        "rfc7643-1.1-001",
-        "rfc7643-1.1-002",
-        "rfc7643-1.1-003",
-        "rfc7643-1.2-001",
-        "rfc7643-1.2-002",
-        "rfc7643-2-001",
-        "rfc7643-2-002",
-        "rfc7643-2.1-001",
-        "rfc7643-2.1-002",
-        "rfc7643-2.2-001",
-        "rfc7643-2.2-002",
-        "rfc7643-2.2-003",
-        "rfc7643-2.2-004",
-        "rfc7643-2.3.1-001",
-        "rfc7643-2.3.2-001",
-        "rfc7643-2.3.3-001",
-        "rfc7643-2.3.4-001",
-        "rfc7643-2.3.5-001",
-        "rfc7643-2.3.5-002",
-        "rfc7643-2.3.6-001",
-        "rfc7643-2.3.6-002",
-        "rfc7643-2.3.7-001",
-        "rfc7643-2.3.7-002",
-        "rfc7643-2.3.7-003",
-        "rfc7643-2.3.8-001",
-        "rfc7643-2.3.8-002",
-        "rfc7643-2.4-001",
-        "rfc7643-2.4-002",
-        "rfc7643-2.4-003",
-        "rfc7643-2.4-004",
-        "rfc7643-2.4-005",
-        "rfc7643-2.5-001",
-        "rfc7643-2.5-002",
-        "rfc7643-3-001",
-        "rfc7643-3-002",
-        "rfc7643-3-003",
-        "rfc7643-3-004",
-        "rfc7643-3-005",
-        "rfc7643-3-006",
-        "rfc7643-3.1-001",
-        "rfc7643-3.1-002",
-        "rfc7643-3.1-003",
-        "rfc7643-3.1-004",
-        "rfc7643-3.1-005",
-        "rfc7643-3.1-006",
-        "rfc7643-3.1-007",
-        "rfc7643-3.1-008",
-        "rfc7643-3.1-009",
-        "rfc7643-3.2-001",
-        "rfc7643-3.3-001",
-        "rfc7643-3.3-002",
-        "rfc7643-3.3-003",
-        "rfc7643-4.1.1-001",
-        "rfc7643-4.1.1-002",
-        "rfc7643-4.1.1-003",
-        "rfc7643-4.1.1-004",
-        "rfc7643-4.1.1-005",
-        "rfc7643-4.1.1-006",
-        "rfc7643-4.1.1-007",
-        "rfc7643-4.1.1-008",
-        "rfc7643-4.1.1-009",
-        "rfc7643-4.1.1-010",
-        "rfc7643-4.1.1-011",
-        "rfc7643-4.1.1-012",
-        "rfc7643-4.1.1-013",
-        "rfc7643-4.1.2-001",
-        "rfc7643-4.1.2-002",
-        "rfc7643-4.1.2-003",
-        "rfc7643-4.1.2-004",
-        "rfc7643-4.1.2-005",
-        "rfc7643-4.1.2-006",
-        "rfc7643-4.1.2-007",
-        "rfc7643-4.1.2-008",
-        "rfc7643-4.2-001",
-        "rfc7643-4.2-002",
-        "rfc7643-4.2-003",
-        "rfc7643-4.2-004",
-        "rfc7643-4.3-001",
-        "rfc7643-4.3-002",
-        "rfc7643-4.3-003",
-        "rfc7643-4.3-004",
-        "rfc7643-5-001",
-        "rfc7643-5-002",
-        "rfc7643-5-003",
-        "rfc7643-5-004",
-        "rfc7643-6-001",
-        "rfc7643-6-002",
-        "rfc7643-6-003",
-        "rfc7643-6-004",
-        "rfc7643-7-001",
-        "rfc7643-7-002",
-        "rfc7643-7-003",
-        "rfc7643-7-004",
-        "rfc7643-7-005",
-        "rfc7643-7-006",
-        "rfc7643-7-007",
-        "rfc7643-7-008",
-        "rfc7643-7-009",
-        "rfc7643-7-010",
-        "rfc7643-7-011",
-        "rfc7643-7-012",
-        "rfc7643-7-013",
-        "rfc7643-7-014",
-        "rfc7643-7-015",
-        "rfc7643-8-001",
-        "rfc7643-8-002",
-        "rfc7643-8-003",
-        "rfc7643-8-004",
-        "rfc7643-9.1-001",
-        "rfc7643-9.1-002",
-        "rfc7643-9.2-001",
-        "rfc7643-9.2-002",
-        "rfc7643-9.2-003",
-        "rfc7643-9.3-001",
-        "rfc7643-9.3-002",
-        "rfc7643-10.2.1-001",
-        "rfc7643-10.2.1-002",
-        "rfc7643-10.3.1-001",
-        "rfc7643-10.3.1-002",
-        "rfc7643-10.4-001",
-        "rfc7643-11.1-001",
-        "rfc7643-11.1-002",
-    }
-)
-
-# Per-RFC expected inventories are data, not procedural completion claims.
-# Add another catalog when a source audit reaches the same S00 baseline.
-RFC_EXPECTED_INVENTORIES = {
+INVENTORY_CONTRACT_RFCS = (7643, 7644)
+INVENTORY_CONTRACT_SCHEMA = "scimera-rfc-inventory-contract-v1"
+CLOSURE_REQUEST_SCHEMA = "scimera-rfc-closure-request-v1"
+CLOSURE_RECEIPT_SCHEMA = "scimera-rfc-closure-receipt-v1"
+INVENTORY_DIGEST_PREFIX = b"scimera-rfc-inventory-contract-v1\n"
+CLOSURE_DIGEST_PREFIX = b"scimera-rfc-closure-request-v1\n"
+EXPECTED_BASELINE_ANCHORS = {
     7643: {
-        "sources": RFC7643_SOURCE_CONTRACTS,
-        "present_card_contracts": RFC7643_PRESENT_CARD_CONTRACTS,
-        "completion_requirement_ids": RFC7643_COMPLETION_REQUIREMENT_IDS,
-    }
+        "issue": "https://github.com/salasebas/scimera/issues/49",
+        "commit": "800b5dcbe8323f4b429a526c52c1079817ed82b8",
+        "path": "plans/rfc7643/08-wayfinder-normative-baseline.md",
+        "blob_sha": "11fde84b45db0f7fab844bd12ac4aecbd1535f1f",
+        "sha256": "bcdf1f6c7069af81d06fc006afed6106ff5e618cab64523fc42f5f05b92ee873",
+        "audit_date": "2026-07-26",
+        "official_text_sha256": "df799c112a3fa5be3c0fe054c08b1f4eb5d07590c4c8343a014c4537bf638ae3",
+    },
+    7644: {
+        "issue": "https://github.com/salasebas/scimera/issues/50",
+        "commit": "bc1d61bbe41abf6e4afc323f47938250e6f84cae",
+        "path": "plans/rfc7644/wayfinder-normative-baseline.md",
+        "blob_sha": "c43359cc03f129e2d6b979d26cfa0d5e3ddfe0d3",
+        "sha256": "4ce24e04a749d12cc56b1db17205358a1009794ff381da00f0434b07d6e5009a",
+        "audit_date": "2026-07-26",
+        "official_text_sha256": "b9078e016c98b86934a23c80926b74fc8b59885ab2943729ec2493c17488a09b",
+    },
+}
+EXPECTED_CONTRACT_COUNTS = {
+    7643: {
+        "source_parts": 57,
+        "normative_references": 18,
+        "updates": 2,
+        "requirements": 122,
+    },
+    7644: {
+        "source_parts": 64,
+        "normative_references": 17,
+        "updates": 2,
+        "requirements": 294,
+    },
+}
+REQUIRED_REVIEW_KINDS = {
+    "affected-rfc",
+    "code-security-api",
+    "standards-spec",
+    "final-normative",
 }
 
 
@@ -611,6 +392,61 @@ class RustToken:
     kind: str
     value: str
     line: int
+
+
+@dataclass(frozen=True)
+class InventoryContract:
+    path: Path
+    rfc: int
+    data: dict[str, object]
+
+    @property
+    def stage(self) -> str:
+        return str(self.data.get("stage", ""))
+
+    @property
+    def source_contracts(self) -> dict[str, dict[str, str]]:
+        contracts: dict[str, dict[str, str]] = {}
+        for row in self.data.get("record_sources", []):
+            identifier, kind, locator, upstream_status, local_treatment = row
+            contracts[str(identifier)] = {
+                "Kind": str(kind),
+                "Locator": str(locator),
+                "Upstream status": str(upstream_status),
+                "Local treatment": str(local_treatment),
+            }
+        return contracts
+
+    @property
+    def present_card_contracts(self) -> dict[str, dict[str, object]]:
+        contracts: dict[str, dict[str, object]] = {}
+        for row in self.data.get("present_cards", []):
+            identifier, source, keyword, level, categories, *rest = row
+            contract: dict[str, object] = {
+                "Source": str(source),
+                "Original keyword": str(keyword),
+                "Canonical level": str(level),
+                "Requirement categories": frozenset(
+                    str(category) for category in categories
+                ),
+            }
+            if rest:
+                contract["Cross-RFC relationships"] = str(rest[0])
+            contracts[str(identifier)] = contract
+        return contracts
+
+    @property
+    def requirement_ids(self) -> frozenset[str]:
+        return frozenset(
+            str(row[0]) for row in self.data.get("requirements", [])
+        )
+
+    @property
+    def requirement_sources(self) -> dict[str, str]:
+        return {
+            str(row[0]): str(row[1])
+            for row in self.data.get("requirements", [])
+        }
 
 
 def strip_code(value: str) -> str:
@@ -876,6 +712,502 @@ def content_digest_for_text(path: Path, text: str, rfc: int) -> str:
     return hashlib.sha256(
         canonical_semantic_content(rfc, metadata, manifest, cards)
     ).hexdigest()
+
+
+def canonical_json_digest(prefix: bytes, payload: dict[str, object]) -> str:
+    serialized = json.dumps(
+        payload, ensure_ascii=False, separators=(",", ":"), sort_keys=True
+    ).encode("utf-8")
+    return hashlib.sha256(prefix + serialized).hexdigest()
+
+
+def inventory_contract_digest(contract: InventoryContract) -> str:
+    return canonical_json_digest(INVENTORY_DIGEST_PREFIX, contract.data)
+
+
+def _contract_rows(
+    data: dict[str, object],
+    field: str,
+    path: Path,
+    errors: list[str],
+) -> list[object]:
+    value = data.get(field)
+    if not isinstance(value, list):
+        errors.append(f"{path}: contract field {field!r} must be a JSON array")
+        return []
+    return value
+
+
+def _valid_contract_row(
+    row: object,
+    lengths: set[int],
+    label: str,
+    errors: list[str],
+) -> list[object] | None:
+    if not isinstance(row, list) or len(row) not in lengths:
+        errors.append(
+            f"{label}: expected a JSON array with length in {sorted(lengths)}"
+        )
+        return None
+    if any(not isinstance(value, (str, int, list)) for value in row):
+        errors.append(f"{label}: contains an unsupported JSON value")
+        return None
+    return row
+
+
+def validate_inventory_contract(
+    path: Path, rfc: int, data: dict[str, object]
+) -> list[str]:
+    errors: list[str] = []
+    required_fields = {
+        "schema",
+        "rfc",
+        "stage",
+        "baseline",
+        "human_gates",
+        "source_parts",
+        "normative_references",
+        "updates",
+        "errata",
+        "record_sources",
+        "present_cards",
+        "requirements",
+    }
+    missing_fields = sorted(required_fields - set(data))
+    extra_fields = sorted(set(data) - required_fields)
+    if missing_fields:
+        errors.append(f"{path}: missing contract fields: {', '.join(missing_fields)}")
+    if extra_fields:
+        errors.append(f"{path}: unknown contract fields: {', '.join(extra_fields)}")
+    if data.get("schema") != INVENTORY_CONTRACT_SCHEMA:
+        errors.append(
+            f"{path}: schema must be {INVENTORY_CONTRACT_SCHEMA!r}"
+        )
+    if data.get("rfc") != rfc:
+        errors.append(f"{path}: rfc must be {rfc}")
+    if data.get("stage") not in {"candidate", "reviewed"}:
+        errors.append(f"{path}: stage must be 'candidate' or 'reviewed'")
+
+    baseline = data.get("baseline")
+    if baseline != EXPECTED_BASELINE_ANCHORS[rfc]:
+        errors.append(
+            f"{path}: baseline provenance is stale or differs from the "
+            f"closed prerequisite contract for RFC {rfc}"
+        )
+    if data.get("human_gates") != {
+        "affected_rfc_review": "required",
+        "final_normative_review": "required",
+    }:
+        errors.append(
+            f"{path}: human_gates must keep affected-RFC and final normative "
+            "review required; the checker cannot self-certify them"
+        )
+
+    expected_counts = EXPECTED_CONTRACT_COUNTS[rfc]
+    source_rows = _contract_rows(data, "source_parts", path, errors)
+    if len(source_rows) != expected_counts["source_parts"]:
+        errors.append(
+            f"{path}: source_parts must contain the frozen candidate "
+            f"{expected_counts['source_parts']} "
+            f"parts, found {len(source_rows)}"
+        )
+    source_ids: set[str] = set()
+    section_locators: set[str] = set()
+    part_kinds: list[str] = []
+    document = f"https://www.rfc-editor.org/rfc/rfc{rfc}.html"
+    for index, raw_row in enumerate(source_rows):
+        label = f"{path}: source_parts[{index}]"
+        row = _valid_contract_row(raw_row, {3, 4}, label, errors)
+        if row is None:
+            continue
+        identifier, kind, locator = (str(row[0]), str(row[1]), str(row[2]))
+        if identifier in source_ids:
+            errors.append(f"{label}: duplicate source-part ID {identifier!r}")
+        source_ids.add(identifier)
+        part_kinds.append(kind)
+        if kind == "section":
+            match = re.fullmatch(
+                rf"part-rfc{rfc}-section-([A-Za-z0-9.]+)", identifier
+            )
+            if match is None:
+                errors.append(f"{label}: malformed section source-part ID")
+            else:
+                expected_locator = f"{document}#section-{match.group(1)}"
+                if locator != expected_locator:
+                    errors.append(
+                        f"{label}: locator must be {expected_locator!r}, found {locator!r}"
+                    )
+            if locator in section_locators:
+                errors.append(f"{label}: duplicate section locator {locator!r}")
+            section_locators.add(locator)
+        elif kind in {"front-matter", "back-matter"}:
+            if identifier != f"part-rfc{rfc}-{kind}":
+                errors.append(f"{label}: malformed grouped source-part ID")
+            if locator != document:
+                errors.append(
+                    f"{label}: grouped {kind} locator must be {document!r}"
+                )
+        else:
+            errors.append(f"{label}: invalid source-part kind {kind!r}")
+    for kind in ("front-matter", "back-matter"):
+        if part_kinds.count(kind) != 1:
+            errors.append(f"{path}: source_parts must contain exactly one {kind}")
+
+    reference_rows = _contract_rows(data, "normative_references", path, errors)
+    if len(reference_rows) != expected_counts["normative_references"]:
+        errors.append(
+            f"{path}: normative_references must contain "
+            f"{expected_counts['normative_references']} entries, found {len(reference_rows)}"
+        )
+    references = [str(value) for value in reference_rows]
+    if len(references) != len(set(references)):
+        errors.append(f"{path}: normative_references contains duplicates")
+    for locator in references:
+        if not (
+            re.fullmatch(
+                r"https://www\.rfc-editor\.org/rfc/rfc\d{4}\.html", locator
+            )
+            or locator == "https://www.w3.org/TR/xmlschema11-2/#dateTime"
+        ):
+            errors.append(
+                f"{path}: normative reference is not an exact reviewed locator: {locator!r}"
+            )
+
+    update_rows = _contract_rows(data, "updates", path, errors)
+    if len(update_rows) != expected_counts["updates"]:
+        errors.append(
+            f"{path}: updates must contain {expected_counts['updates']} entries, "
+            f"found {len(update_rows)}"
+        )
+    update_locators: set[str] = set()
+    for index, raw_row in enumerate(update_rows):
+        label = f"{path}: updates[{index}]"
+        row = _valid_contract_row(raw_row, {2}, label, errors)
+        if row is None:
+            continue
+        locator, digest = str(row[0]), str(row[1])
+        if locator in update_locators:
+            errors.append(f"{label}: duplicate update locator {locator!r}")
+        update_locators.add(locator)
+        if re.fullmatch(r"[0-9a-f]{64}", digest) is None:
+            errors.append(f"{label}: update text digest must be SHA-256")
+
+    errata_rows = _contract_rows(data, "errata", path, errors)
+    errata_ids: set[int] = set()
+    for index, raw_row in enumerate(errata_rows):
+        label = f"{path}: errata[{index}]"
+        row = _valid_contract_row(raw_row, {3}, label, errors)
+        if row is None or not isinstance(row[0], int):
+            if row is not None:
+                errors.append(f"{label}: EID must be an integer")
+            continue
+        eid, upstream_status, local_treatment = (
+            row[0],
+            str(row[1]),
+            str(row[2]),
+        )
+        if eid in errata_ids:
+            errors.append(f"{label}: duplicate EID {eid}")
+        errata_ids.add(eid)
+        expected_treatment = UPSTREAM_LOCAL_TREATMENTS.get(upstream_status)
+        if upstream_status not in KIND_UPSTREAM_STATUSES["erratum"]:
+            errors.append(f"{label}: invalid erratum upstream status {upstream_status!r}")
+        elif local_treatment != expected_treatment:
+            errors.append(
+                f"{label}: {upstream_status!r} requires local treatment "
+                f"{expected_treatment!r}"
+            )
+    missing_errata = sorted(RFC_ERRATA[rfc] - errata_ids)
+    extra_errata = sorted(errata_ids - RFC_ERRATA[rfc])
+    if missing_errata:
+        errors.append(
+            f"{path}: errata contract is missing cataloged RFC {rfc} EIDs: "
+            + ", ".join(str(eid) for eid in missing_errata)
+        )
+    if extra_errata:
+        errors.append(
+            f"{path}: errata contract contains uncataloged RFC {rfc} EIDs: "
+            + ", ".join(str(eid) for eid in extra_errata)
+        )
+
+    requirement_rows = _contract_rows(data, "requirements", path, errors)
+    if len(requirement_rows) != expected_counts["requirements"]:
+        errors.append(
+            f"{path}: requirements must contain the baseline's "
+            f"{expected_counts['requirements']} candidate rows, found {len(requirement_rows)}"
+        )
+    requirement_ids: set[str] = set()
+    for index, raw_row in enumerate(requirement_rows):
+        label = f"{path}: requirements[{index}]"
+        row = _valid_contract_row(raw_row, {6}, label, errors)
+        if row is None:
+            continue
+        identifier, source = str(row[0]), str(row[1])
+        match = CARD_ID_RE.fullmatch(identifier)
+        if match is None or int(match.group("rfc")) != rfc:
+            errors.append(f"{label}: malformed requirement ID {identifier!r}")
+        if identifier in requirement_ids:
+            errors.append(f"{label}: duplicate requirement ID {identifier!r}")
+        requirement_ids.add(identifier)
+        if source not in section_locators:
+            errors.append(
+                f"{label}: source {source!r} is absent from source_parts"
+            )
+        id_match = re.fullmatch(rf"rfc{rfc}-(.+)-\d{{3}}", identifier)
+        if rfc == 7644 and id_match is not None and source != (
+            f"{document}#section-{id_match.group(1)}"
+        ):
+            errors.append(
+                f"{label}: ID section and exact source locator disagree"
+            )
+        for value_index, value in enumerate(row[2:], start=2):
+            if not isinstance(value, str) or not value.strip():
+                errors.append(
+                    f"{label}: semantic column {value_index} must be non-empty"
+                )
+
+    source_contract_rows = _contract_rows(data, "record_sources", path, errors)
+    source_contract_ids: set[str] = set()
+    for index, raw_row in enumerate(source_contract_rows):
+        label = f"{path}: record_sources[{index}]"
+        row = _valid_contract_row(raw_row, {5}, label, errors)
+        if row is None:
+            continue
+        identifier = str(row[0])
+        if MANIFEST_ID_RE.fullmatch(identifier) is None:
+            errors.append(f"{label}: malformed record source ID {identifier!r}")
+        if identifier in source_contract_ids:
+            errors.append(f"{label}: duplicate record source ID {identifier!r}")
+        source_contract_ids.add(identifier)
+        if any(not str(value).strip() for value in row[1:]):
+            errors.append(f"{label}: record source fields must be non-empty")
+
+    present_card_rows = _contract_rows(data, "present_cards", path, errors)
+    present_card_ids: set[str] = set()
+    for index, raw_row in enumerate(present_card_rows):
+        label = f"{path}: present_cards[{index}]"
+        row = _valid_contract_row(raw_row, {5, 6}, label, errors)
+        if row is None:
+            continue
+        identifier = str(row[0])
+        if identifier not in requirement_ids:
+            errors.append(
+                f"{label}: present card {identifier!r} is absent from requirements"
+            )
+        if identifier in present_card_ids:
+            errors.append(f"{label}: duplicate present card ID {identifier!r}")
+        present_card_ids.add(identifier)
+        categories = row[4]
+        if not isinstance(categories, list) or not categories:
+            errors.append(f"{label}: categories must be a non-empty JSON array")
+    return errors
+
+
+def load_inventory_contracts(
+    root: Path,
+) -> tuple[dict[int, InventoryContract], list[str]]:
+    contract_dir = root / "docs" / "rfcs" / "contracts"
+    errors: list[str] = []
+    contracts: dict[int, InventoryContract] = {}
+    expected_paths = {
+        contract_dir / f"rfc{rfc}.json" for rfc in INVENTORY_CONTRACT_RFCS
+    }
+    actual_paths = (
+        set(contract_dir.glob("rfc*.json")) if contract_dir.is_dir() else set()
+    )
+    for path in sorted(expected_paths - actual_paths):
+        errors.append(f"missing RFC inventory contract: {path}")
+    for path in sorted(actual_paths - expected_paths):
+        errors.append(f"unexpected RFC inventory contract: {path}")
+    for rfc in INVENTORY_CONTRACT_RFCS:
+        path = contract_dir / f"rfc{rfc}.json"
+        if not path.is_file():
+            continue
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, UnicodeDecodeError) as error:
+            errors.append(f"{path}: invalid UTF-8 JSON: {error}")
+            continue
+        if not isinstance(data, dict):
+            errors.append(f"{path}: contract root must be a JSON object")
+            continue
+        contract_errors = validate_inventory_contract(path, rfc, data)
+        errors.extend(contract_errors)
+        if not contract_errors:
+            contracts[rfc] = InventoryContract(path=path, rfc=rfc, data=data)
+    return contracts, errors
+
+
+def closure_request_for_repository(
+    root: Path,
+    implementation_commit: str,
+    contracts: dict[int, InventoryContract] | None = None,
+) -> dict[str, object]:
+    """Bind the candidate RFC set and its canonical content to one commit."""
+
+    if re.fullmatch(r"[0-9a-f]{40}", implementation_commit) is None:
+        raise ValueError("implementation commit must be a full lowercase Git SHA")
+    if contracts is None:
+        contracts, contract_errors = load_inventory_contracts(root)
+        if contract_errors:
+            raise ValueError("inventory contracts are invalid")
+    inventories: list[dict[str, object]] = []
+    for rfc in INVENTORY_CONTRACT_RFCS:
+        contract = contracts.get(rfc)
+        if contract is None:
+            raise ValueError(f"missing validated RFC {rfc} inventory contract")
+        record_path = root / "docs" / "rfcs" / f"rfc{rfc}.md"
+        record_text = record_path.read_text(encoding="utf-8")
+        inventories.append(
+            {
+                "contract_digest": inventory_contract_digest(contract),
+                "record_digest": content_digest_for_text(
+                    record_path, record_text, rfc
+                ),
+                "rfc": rfc,
+            }
+        )
+    request: dict[str, object] = {
+        "affected_rfc_candidates": list(INVENTORY_CONTRACT_RFCS),
+        "implementation_commit": implementation_commit,
+        "inventories": inventories,
+        "required_reviews": sorted(REQUIRED_REVIEW_KINDS),
+        "schema": CLOSURE_REQUEST_SCHEMA,
+    }
+    request["canonical_digest"] = canonical_json_digest(
+        CLOSURE_DIGEST_PREFIX, request
+    )
+    return request
+
+
+def validate_closure_request(
+    root: Path,
+    request: object,
+    implementation_commit: str,
+    contracts: dict[int, InventoryContract] | None = None,
+) -> list[str]:
+    """Verify externally retained human reviews for an exact closure request."""
+
+    if not isinstance(request, dict):
+        return ["closure request must be a JSON object"]
+    try:
+        expected = closure_request_for_repository(
+            root, implementation_commit, contracts
+        )
+    except ValueError as error:
+        return [f"closure request cannot be validated: {error}"]
+    if request == expected:
+        return []
+    errors: list[str] = []
+    if request.get("implementation_commit") != implementation_commit:
+        errors.append(
+            "closure request implementation_commit does not match the exact reviewed commit"
+        )
+    if request.get("canonical_digest") != expected["canonical_digest"]:
+        errors.append(
+            "closure request canonical_digest is stale for the exact commit, inventory contracts, or RFC records"
+        )
+    for field in (
+        "schema",
+        "affected_rfc_candidates",
+        "inventories",
+        "required_reviews",
+    ):
+        if request.get(field) != expected[field]:
+            errors.append(f"closure request field {field!r} is stale or incomplete")
+    return errors or ["closure request differs from canonical content"]
+
+
+def _valid_review_timestamp(value: object) -> bool:
+    if not isinstance(value, str) or re.fullmatch(
+        r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z", value
+    ) is None:
+        return False
+    try:
+        datetime.strptime(value, "%Y-%m-%dT%H:%M:%SZ")
+    except ValueError:
+        return False
+    return True
+
+
+def validate_closure_receipt(
+    root: Path,
+    receipt: object,
+    implementation_commit: str,
+    contracts: dict[int, InventoryContract] | None = None,
+) -> list[str]:
+    if not isinstance(receipt, dict):
+        return ["closure receipt must be a JSON object"]
+    errors: list[str] = []
+    if set(receipt) != {"schema", "request", "reviews"}:
+        errors.append(
+            "closure receipt fields must be exactly 'schema', 'request', and 'reviews'"
+        )
+    if receipt.get("schema") != CLOSURE_RECEIPT_SCHEMA:
+        errors.append(f"closure receipt schema must be {CLOSURE_RECEIPT_SCHEMA!r}")
+    request = receipt.get("request")
+    errors.extend(
+        validate_closure_request(
+            root, request, implementation_commit, contracts
+        )
+    )
+    if not isinstance(request, dict):
+        return errors
+    canonical_digest = request.get("canonical_digest")
+    reviews = receipt.get("reviews")
+    if not isinstance(reviews, list):
+        errors.append("closure receipt reviews must be a JSON array")
+        return errors
+    by_kind: dict[str, dict[str, object]] = {}
+    for index, review in enumerate(reviews):
+        label = f"closure receipt review[{index}]"
+        if not isinstance(review, dict):
+            errors.append(f"{label} must be a JSON object")
+            continue
+        kind = review.get("kind")
+        if not isinstance(kind, str) or kind not in REQUIRED_REVIEW_KINDS:
+            errors.append(f"{label} has invalid kind {kind!r}")
+            continue
+        if kind in by_kind:
+            errors.append(f"{label} duplicates review kind {kind!r}")
+        by_kind[kind] = review
+        reviewer = review.get("reviewer")
+        if (
+            not isinstance(reviewer, str)
+            or len(reviewer.strip()) < 3
+            or reviewer.strip().lower() in PLACEHOLDER_REVIEW_VALUES
+        ):
+            errors.append(f"{label} must identify a non-placeholder human reviewer")
+        if not _valid_review_timestamp(review.get("reviewed_at")):
+            errors.append(f"{label} reviewed_at must be strict UTC RFC3339")
+        if review.get("implementation_commit") != implementation_commit:
+            errors.append(f"{label} is not bound to the exact implementation commit")
+        if review.get("canonical_digest") != canonical_digest:
+            errors.append(f"{label} is not bound to the canonical request digest")
+        if review.get("verdict") != "accepted":
+            errors.append(f"{label} verdict must be 'accepted' before closure")
+        if kind == "affected-rfc":
+            affected_rfcs = review.get("affected_rfcs")
+            if not isinstance(affected_rfcs, list) or not set(
+                INVENTORY_CONTRACT_RFCS
+            ).issubset(set(affected_rfcs)):
+                errors.append(
+                    f"{label} affected_rfcs must include RFC 7643 and RFC 7644; "
+                    "a human may add other affected records"
+                )
+    missing_reviews = sorted(REQUIRED_REVIEW_KINDS - set(by_kind))
+    if missing_reviews:
+        errors.append(
+            "closure receipt is missing required human/independent reviews: "
+            + ", ".join(missing_reviews)
+        )
+    code_reviewer = by_kind.get("code-security-api", {}).get("reviewer")
+    standards_reviewer = by_kind.get("standards-spec", {}).get("reviewer")
+    if code_reviewer and code_reviewer == standards_reviewer:
+        errors.append(
+            "code-security-api and standards-spec reviews must be independent"
+        )
+    return errors
 
 
 def validate_manifest_entry(entry: SourceManifestEntry, expected_rfc: int) -> list[str]:
@@ -1745,24 +2077,24 @@ def validate_expected_inventory(
     rfc: int,
     manifest: list[SourceManifestEntry],
     cards: list[RequirementCard],
+    contract: InventoryContract | None,
 ) -> list[str]:
-    """Reconcile a tracked record with its frozen, per-RFC S00 catalog."""
+    """Reconcile a tracked record with its declarative inventory contract."""
 
-    expected = RFC_EXPECTED_INVENTORIES.get(rfc)
-    if expected is None:
+    if contract is None:
         return []
 
     errors: list[str] = []
     by_source_id = {entry.identifier: entry for entry in manifest}
-    for identifier, contract in expected["sources"].items():
+    for identifier, source_contract in contract.source_contracts.items():
         entry = by_source_id.get(identifier)
         if entry is None:
             errors.append(
                 f"{path}: RFC {rfc} expected source ID is missing: "
-                f"{identifier} (Locator {contract['Locator']!r})"
+                f"{identifier} (Locator {source_contract['Locator']!r})"
             )
             continue
-        for field, expected_value in contract.items():
+        for field, expected_value in source_contract.items():
             actual = strip_code(entry.fields.get(field, ""))
             if field == "Locator":
                 actual = normalized_official_locator(actual)
@@ -1776,7 +2108,7 @@ def validate_expected_inventory(
                 )
 
     by_card_id = {card.identifier: card for card in cards}
-    for identifier, contract in expected["present_card_contracts"].items():
+    for identifier, card_contract in contract.present_card_contracts.items():
         card = by_card_id.get(identifier)
         if card is None:
             errors.append(
@@ -1786,7 +2118,7 @@ def validate_expected_inventory(
             continue
         label = f"{path}: RFC {rfc} requirement contract {identifier}"
         for field in ("Source", "Original keyword", "Canonical level"):
-            expected_value = contract[field]
+            expected_value = card_contract[field]
             actual = strip_code(card.fields.get(field, ""))
             if field == "Source":
                 actual = normalized_official_locator(actual)
@@ -1804,14 +2136,14 @@ def validate_expected_inventory(
             )
             if category.strip()
         )
-        expected_categories = contract["Requirement categories"]
+        expected_categories = card_contract["Requirement categories"]
         if actual_categories != expected_categories:
             errors.append(
                 f"{label} field Requirement categories must be exactly "
                 f"{sorted(expected_categories)!r}, found "
                 f"{sorted(actual_categories)!r}"
             )
-        expected_relationships = contract.get("Cross-RFC relationships")
+        expected_relationships = card_contract.get("Cross-RFC relationships")
         if (
             expected_relationships is not None
             and card.fields.get("Cross-RFC relationships", "").strip()
@@ -1821,6 +2153,20 @@ def validate_expected_inventory(
                 f"{label} field Cross-RFC relationships must be "
                 f"{expected_relationships!r}, found "
                 f"{card.fields.get('Cross-RFC relationships', '').strip()!r}"
+            )
+
+    requirement_sources = contract.requirement_sources
+    for card in cards:
+        expected_source = requirement_sources.get(card.identifier)
+        if expected_source is None:
+            continue
+        actual_source = normalized_official_locator(
+            card.fields.get("Source", "")
+        )
+        if actual_source != normalized_official_locator(expected_source):
+            errors.append(
+                f"{path}: RFC {rfc} baseline requirement {card.identifier} "
+                f"Source must be {expected_source!r}, found {actual_source!r}"
             )
 
     return errors
@@ -1858,6 +2204,9 @@ def check_repository(root: Path) -> list[str]:
     for filename in SUPPORT_FILES:
         if not (rfc_dir / filename).is_file():
             errors.append(f"missing RFC support file: {rfc_dir / filename}")
+
+    inventory_contracts, contract_errors = load_inventory_contracts(root)
+    errors.extend(contract_errors)
 
     expected_paths = {rfc_dir / f"rfc{rfc}.md" for rfc in RFC_IDS}
     actual_paths = set(rfc_dir.glob("rfc[0-9][0-9][0-9][0-9].md"))
@@ -1951,7 +2300,11 @@ def check_repository(root: Path) -> list[str]:
             else:
                 seen_ids[card.identifier] = path
             errors.extend(validate_card(card, rfc, root))
-        errors.extend(validate_expected_inventory(path, rfc, manifest, cards))
+        errors.extend(
+            validate_expected_inventory(
+                path, rfc, manifest, cards, inventory_contracts.get(rfc)
+            )
+        )
 
         inventory = metadata.get("Normative inventory")
         requirement_count = metadata.get("Requirement count")
@@ -2136,29 +2489,21 @@ def check_repository(root: Path) -> list[str]:
                     f"{path}: coverage percentage must be 'unavailable' until the normative inventory is complete"
                 )
         elif inventory == "complete":
-            expected_inventory = RFC_EXPECTED_INVENTORIES.get(rfc)
-            if expected_inventory is not None:
-                denominator = expected_inventory["completion_requirement_ids"]
+            inventory_contract = inventory_contracts.get(rfc)
+            if inventory_contract is not None:
+                if inventory_contract.stage != "reviewed":
+                    errors.append(
+                        f"{path}: RFC {rfc} complete normative inventory requires "
+                        "a human-reviewed inventory contract; candidate baseline "
+                        "rows cannot self-certify completion"
+                    )
+                denominator = inventory_contract.requirement_ids
                 card_ids = {card.identifier for card in cards}
                 errors.extend(
                     validate_completion_requirement_ids(
                         path, rfc, card_ids, denominator
                     )
                 )
-                contract_ids = frozenset(
-                    expected_inventory["present_card_contracts"]
-                )
-                for identifier in sorted(denominator - contract_ids):
-                    errors.append(
-                        f"{path}: RFC {rfc} complete normative inventory "
-                        f"has no exact semantic contract for denominator "
-                        f"requirement ID: {identifier}"
-                    )
-                for identifier in sorted(contract_ids - denominator):
-                    errors.append(
-                        f"{path}: RFC {rfc} exact semantic contract is outside "
-                        f"the frozen completion denominator: {identifier}"
-                    )
             if metadata.get("Source manifest") != "exhaustive":
                 errors.append(
                     f"{path}: complete normative inventory requires Source manifest: exhaustive"
@@ -2283,12 +2628,28 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         default=Path(__file__).resolve().parents[1],
         help="repository root (default: parent of scripts/)",
     )
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--emit-closure-request",
+        action="store_true",
+        help="emit canonical RFC 7643/7644 review request JSON",
+    )
+    mode.add_argument(
+        "--verify-closure-receipt",
+        type=Path,
+        help="verify an external human review receipt JSON file",
+    )
+    parser.add_argument(
+        "--implementation-commit",
+        help="exact 40-character lowercase Git SHA bound into closure evidence",
+    )
     return parser.parse_args(argv)
 
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
-    errors = check_repository(args.root)
+    root = args.root.resolve()
+    errors = check_repository(root)
     if errors:
         print("RFC traceability structure is invalid:", file=sys.stderr)
         for error in errors:
@@ -2298,6 +2659,50 @@ def main(argv: list[str] | None = None) -> int:
             file=sys.stderr,
         )
         return 1
+
+    if args.emit_closure_request or args.verify_closure_receipt is not None:
+        implementation_commit = args.implementation_commit or ""
+        if re.fullmatch(r"[0-9a-f]{40}", implementation_commit) is None:
+            print(
+                "closure mode requires --implementation-commit with the exact "
+                "40-character lowercase Git SHA",
+                file=sys.stderr,
+            )
+            return 2
+        contracts, contract_errors = load_inventory_contracts(root)
+        if contract_errors:
+            for error in contract_errors:
+                print(error, file=sys.stderr)
+            return 1
+        if args.emit_closure_request:
+            print(
+                json.dumps(
+                    closure_request_for_repository(
+                        root, implementation_commit, contracts
+                    ),
+                    ensure_ascii=False,
+                    indent=2,
+                    sort_keys=True,
+                )
+            )
+            return 0
+        receipt_path = args.verify_closure_receipt
+        try:
+            receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
+            print(f"cannot read closure receipt {receipt_path}: {error}", file=sys.stderr)
+            return 2
+        receipt_errors = validate_closure_receipt(
+            root, receipt, implementation_commit, contracts
+        )
+        if receipt_errors:
+            print("RFC closure receipt is invalid:", file=sys.stderr)
+            for error in receipt_errors:
+                print(f"- {error}", file=sys.stderr)
+            return 1
+        print("RFC closure receipt is structurally valid for the exact commit.")
+        print("Human verdicts remain authoritative; this command cannot create them.")
+        return 0
 
     print("RFC traceability structure is valid.")
     print("Structural validation only; semantic RFC conformance still requires human audit.")

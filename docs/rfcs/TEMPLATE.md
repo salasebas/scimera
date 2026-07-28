@@ -24,6 +24,13 @@ gates in [the traceability method](README.md) are met. Delete this
 instructional paragraph in a real RFC record. Section-overview links remain
 navigation and never count as manifest entries or active evidence.
 
+If this RFC has a declarative inventory contract under [`contracts/`](contracts/),
+record its candidate or reviewed stage here without copying its denominator
+into prose. A candidate contract may seed cards but cannot certify completion.
+Use the [exact-commit closure protocol](closure-contract.md) only after the
+implementation commit exists; do not fabricate human review metadata or check
+a self-referential receipt into that commit.
+
 ## Scope
 
 Explain what the RFC defines and how it intersects the protocol-engine

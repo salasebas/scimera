@@ -10,6 +10,11 @@ The public [support matrix](../support-matrix.md) remains the concise answer to
 is a stable index into these records. Detailed evidence belongs here so those
 two documents do not drift into competing sources of truth.
 
+RFC 7643 and RFC 7644 also have an
+[inventory and closure contract prototype](closure-contract.md). It freezes
+their candidate source denominators and defines exact-commit human closure
+without claiming that the required reviews have happened.
+
 ## Authoritative sources
 
 - [BCP 14: requirement-keyword interpretation](https://www.rfc-editor.org/info/bcp14)
@@ -156,15 +161,16 @@ candidate` and `Disposition: pending` until an independent semantic review
 accepts them, even when their upstream status and planned local treatment are
 known.
 
-An RFC may also have a checked-in expected-inventory catalog in the structural
-checker. Such a catalog can bind stable source IDs to exact source semantics,
-bind present requirement cards to exact semantic contracts, and freeze a
-separate completion denominator. Candidate records need satisfy only the
-present-card and source contracts. A `complete` inventory additionally needs
-exact card-ID equality and exact-contract coverage for the entire denominator;
-neither a matching count nor invented replacement IDs can establish
-completion. These mechanical catalogs do not promote a candidate inventory to
-reviewed or replace the section-by-section human audit.
+An RFC may also have a checked-in expected-inventory contract under
+[`contracts/`](contracts/). The contract binds stable source IDs to exact
+source semantics, binds present requirement cards to exact semantic contracts,
+freezes a separate completion denominator, and records the prerequisite
+artifact provenance. Candidate records need satisfy only the present-card and
+source contracts. A `complete` inventory additionally needs exact card-ID
+equality and exact-contract coverage for the entire denominator; neither a
+matching count nor invented replacement IDs can establish completion. These
+mechanical catalogs do not promote a candidate inventory to reviewed or
+replace the section-by-section human audit.
 
 Some legacy official HTML documents do not expose distinct stable fragments
 for named front- or back-matter parts. Never invent a `#name-*` fragment in
@@ -294,6 +300,13 @@ Canonical serialization version 1 is reproducible and dependency-free:
 Any semantic metadata, manifest, card, relationship, or evidence mutation
 after review invalidates the digest and requires recalculation and review.
 
+For the RFC 7643 and RFC 7644 closure prototype, the per-record digest is one
+input to a second canonical digest that also covers both inventory contracts
+and the exact implementation commit. The resulting request is reviewed through
+an external receipt so the commit does not try to contain its own identity.
+See [the closure contract](closure-contract.md) for the commands, receipt
+fields, mandatory independent reviews, and human-only gates.
+
 ## Audit workflow
 
 1. Read every section, appendix, normative reference incorporated by the RFC,
@@ -368,3 +381,9 @@ links. Errors are aggregated in deterministic record/field order so one run
 gives maintainers an actionable repair list. It deliberately does not declare
 semantic RFC conformance. That conclusion requires the human audit and
 independent review described above.
+
+For RFC 7643 and RFC 7644 it additionally validates the declarative inventory
+contracts, frozen prerequisite provenance, complete current errata sets,
+source-part membership, and candidate denominators. Its closure modes emit an
+exact-commit request or verify a separately retained human receipt. They never
+produce a review verdict or promote a candidate contract.

@@ -1,0 +1,2826 @@
+{
+  "schema": "scimera-rfc-inventory-contract-v1",
+  "rfc": 7644,
+  "stage": "candidate",
+  "baseline": {
+    "issue": "https://github.com/salasebas/scimera/issues/50",
+    "commit": "bc1d61bbe41abf6e4afc323f47938250e6f84cae",
+    "path": "plans/rfc7644/wayfinder-normative-baseline.md",
+    "blob_sha": "c43359cc03f129e2d6b979d26cfa0d5e3ddfe0d3",
+    "sha256": "4ce24e04a749d12cc56b1db17205358a1009794ff381da00f0434b07d6e5009a",
+    "audit_date": "2026-07-26",
+    "official_text_sha256": "b9078e016c98b86934a23c80926b74fc8b59885ab2943729ec2493c17488a09b"
+  },
+  "human_gates": {
+    "affected_rfc_review": "required",
+    "final_normative_review": "required"
+  },
+  "source_parts": [
+    [
+      "part-rfc7644-front-matter",
+      "front-matter",
+      "https://www.rfc-editor.org/rfc/rfc7644.html"
+    ],
+    [
+      "part-rfc7644-section-1",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-1"
+    ],
+    [
+      "part-rfc7644-section-1.1",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-1.1"
+    ],
+    [
+      "part-rfc7644-section-1.2",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-1.2"
+    ],
+    [
+      "part-rfc7644-section-1.3",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-1.3"
+    ],
+    [
+      "part-rfc7644-section-2",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-2"
+    ],
+    [
+      "part-rfc7644-section-2.1",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-2.1"
+    ],
+    [
+      "part-rfc7644-section-2.2",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-2.2"
+    ],
+    [
+      "part-rfc7644-section-3",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3"
+    ],
+    [
+      "part-rfc7644-section-3.1",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.1"
+    ],
+    [
+      "part-rfc7644-section-3.2",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.2"
+    ],
+    [
+      "part-rfc7644-section-3.3",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.3"
+    ],
+    [
+      "part-rfc7644-section-3.3.1",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.3.1"
+    ],
+    [
+      "part-rfc7644-section-3.4",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4"
+    ],
+    [
+      "part-rfc7644-section-3.4.1",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.1"
+    ],
+    [
+      "part-rfc7644-section-3.4.2",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.2"
+    ],
+    [
+      "part-rfc7644-section-3.4.2.1",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.2.1"
+    ],
+    [
+      "part-rfc7644-section-3.4.2.2",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.2.2"
+    ],
+    [
+      "part-rfc7644-section-3.4.2.3",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.2.3"
+    ],
+    [
+      "part-rfc7644-section-3.4.2.4",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.2.4"
+    ],
+    [
+      "part-rfc7644-section-3.4.2.5",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.2.5"
+    ],
+    [
+      "part-rfc7644-section-3.4.3",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.3"
+    ],
+    [
+      "part-rfc7644-section-3.5",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.5"
+    ],
+    [
+      "part-rfc7644-section-3.5.1",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.5.1"
+    ],
+    [
+      "part-rfc7644-section-3.5.2",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.5.2"
+    ],
+    [
+      "part-rfc7644-section-3.5.2.1",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.5.2.1"
+    ],
+    [
+      "part-rfc7644-section-3.5.2.2",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.5.2.2"
+    ],
+    [
+      "part-rfc7644-section-3.5.2.3",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.5.2.3"
+    ],
+    [
+      "part-rfc7644-section-3.6",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.6"
+    ],
+    [
+      "part-rfc7644-section-3.7",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.7"
+    ],
+    [
+      "part-rfc7644-section-3.7.1",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.7.1"
+    ],
+    [
+      "part-rfc7644-section-3.7.2",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.7.2"
+    ],
+    [
+      "part-rfc7644-section-3.7.3",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.7.3"
+    ],
+    [
+      "part-rfc7644-section-3.7.4",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.7.4"
+    ],
+    [
+      "part-rfc7644-section-3.8",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.8"
+    ],
+    [
+      "part-rfc7644-section-3.9",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.9"
+    ],
+    [
+      "part-rfc7644-section-3.10",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.10"
+    ],
+    [
+      "part-rfc7644-section-3.11",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.11"
+    ],
+    [
+      "part-rfc7644-section-3.12",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.12"
+    ],
+    [
+      "part-rfc7644-section-3.13",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.13"
+    ],
+    [
+      "part-rfc7644-section-3.14",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.14"
+    ],
+    [
+      "part-rfc7644-section-4",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-4"
+    ],
+    [
+      "part-rfc7644-section-5",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-5"
+    ],
+    [
+      "part-rfc7644-section-6",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-6"
+    ],
+    [
+      "part-rfc7644-section-6.1",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-6.1"
+    ],
+    [
+      "part-rfc7644-section-6.2",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-6.2"
+    ],
+    [
+      "part-rfc7644-section-7",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-7"
+    ],
+    [
+      "part-rfc7644-section-7.1",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-7.1"
+    ],
+    [
+      "part-rfc7644-section-7.2",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-7.2"
+    ],
+    [
+      "part-rfc7644-section-7.3",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-7.3"
+    ],
+    [
+      "part-rfc7644-section-7.4",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-7.4"
+    ],
+    [
+      "part-rfc7644-section-7.5",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-7.5"
+    ],
+    [
+      "part-rfc7644-section-7.5.1",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-7.5.1"
+    ],
+    [
+      "part-rfc7644-section-7.5.2",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-7.5.2"
+    ],
+    [
+      "part-rfc7644-section-7.6",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-7.6"
+    ],
+    [
+      "part-rfc7644-section-7.7",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-7.7"
+    ],
+    [
+      "part-rfc7644-section-7.8",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-7.8"
+    ],
+    [
+      "part-rfc7644-section-8",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-8"
+    ],
+    [
+      "part-rfc7644-section-8.1",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-8.1"
+    ],
+    [
+      "part-rfc7644-section-8.2",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-8.2"
+    ],
+    [
+      "part-rfc7644-section-9",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-9"
+    ],
+    [
+      "part-rfc7644-section-9.1",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-9.1"
+    ],
+    [
+      "part-rfc7644-section-9.2",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-9.2"
+    ],
+    [
+      "part-rfc7644-back-matter",
+      "back-matter",
+      "https://www.rfc-editor.org/rfc/rfc7644.html",
+      "Acknowledgements; Contributors; Authors' Addresses"
+    ]
+  ],
+  "normative_references": [
+    "https://www.rfc-editor.org/rfc/rfc2119.html",
+    "https://www.rfc-editor.org/rfc/rfc3629.html",
+    "https://www.rfc-editor.org/rfc/rfc3986.html",
+    "https://www.rfc-editor.org/rfc/rfc5234.html",
+    "https://www.rfc-editor.org/rfc/rfc5246.html",
+    "https://www.rfc-editor.org/rfc/rfc5789.html",
+    "https://www.rfc-editor.org/rfc/rfc6125.html",
+    "https://www.rfc-editor.org/rfc/rfc6749.html",
+    "https://www.rfc-editor.org/rfc/rfc6750.html",
+    "https://www.rfc-editor.org/rfc/rfc7159.html",
+    "https://www.rfc-editor.org/rfc/rfc7230.html",
+    "https://www.rfc-editor.org/rfc/rfc7231.html",
+    "https://www.rfc-editor.org/rfc/rfc7232.html",
+    "https://www.rfc-editor.org/rfc/rfc7235.html",
+    "https://www.rfc-editor.org/rfc/rfc7538.html",
+    "https://www.rfc-editor.org/rfc/rfc7613.html",
+    "https://www.rfc-editor.org/rfc/rfc7643.html"
+  ],
+  "updates": [
+    [
+      "https://www.rfc-editor.org/rfc/rfc9865.html",
+      "ed56d0cf69e82c757480a42df4c68f3c636647493cfb3e9f8f12ceea158edc6d"
+    ],
+    [
+      "https://www.rfc-editor.org/rfc/rfc9967.html",
+      "c6dbda036453b2629327005e247ba073666cb39c6ca8e4f1c78d05e860b9b543"
+    ]
+  ],
+  "errata": [
+    [
+      4670,
+      "held-for-document-update",
+      "document-update-compatibility"
+    ],
+    [
+      4690,
+      "held-for-document-update",
+      "document-update-compatibility"
+    ],
+    [
+      4978,
+      "reported",
+      "reported-hypothesis"
+    ],
+    [
+      5050,
+      "reported",
+      "reported-hypothesis"
+    ],
+    [
+      5295,
+      "reported",
+      "reported-hypothesis"
+    ],
+    [
+      6010,
+      "reported",
+      "reported-hypothesis"
+    ],
+    [
+      6893,
+      "verified",
+      "base"
+    ],
+    [
+      7122,
+      "held-for-document-update",
+      "document-update-compatibility"
+    ],
+    [
+      7319,
+      "reported",
+      "reported-hypothesis"
+    ],
+    [
+      7322,
+      "reported",
+      "reported-hypothesis"
+    ],
+    [
+      7898,
+      "verified",
+      "base"
+    ],
+    [
+      7916,
+      "verified",
+      "base"
+    ],
+    [
+      8057,
+      "reported",
+      "reported-hypothesis"
+    ],
+    [
+      8084,
+      "held-for-document-update",
+      "document-update-compatibility"
+    ],
+    [
+      8096,
+      "verified",
+      "base"
+    ],
+    [
+      8097,
+      "held-for-document-update",
+      "document-update-compatibility"
+    ],
+    [
+      8365,
+      "verified",
+      "base"
+    ],
+    [
+      8367,
+      "held-for-document-update",
+      "document-update-compatibility"
+    ]
+  ],
+  "record_sources": [
+    [
+      "source-rfc7644-001",
+      "document",
+      "https://www.rfc-editor.org/rfc/rfc7644.html",
+      "unassessed",
+      "pending"
+    ]
+  ],
+  "present_cards": [],
+  "requirements": [
+    [
+      "rfc7644-1.2-001",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-1.2",
+      "`must`",
+      "Implementer; outbound URI; whenever forming a URL",
+      "`shared` · serialization/adapter-contract",
+      "Percent-encode URL components according to RFC 3986 §2.1; examples are intentionally unencoded and are not wire fixtures."
+    ],
+    [
+      "rfc7644-1.3-001",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-1.3",
+      "`must-not`",
+      "Service configuration; local; whenever defining a Base URI",
+      "`shared` · validation/adapter-contract",
+      "Reject or make unrepresentable a Base URI containing a query component."
+    ],
+    [
+      "rfc7644-1.3-002",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-1.3",
+      "`may`",
+      "Client; outbound request; when building from a Base URI",
+      "`crate` · serialization",
+      "Append path and query components."
+    ],
+    [
+      "rfc7644-1.3-003",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-1.3",
+      "`may`",
+      "Client; outbound request; when versioned roots are desired",
+      "`shared` · serialization/adapter-contract",
+      "Add a version segment, subject to §3.13."
+    ],
+    [
+      "rfc7644-2-001",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-2",
+      "`may`",
+      "Service provider; transport; when mutual TLS is configured",
+      "`deployment` · documentation",
+      "Request TLS client authentication."
+    ],
+    [
+      "rfc7644-2-002",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-2",
+      "`may`",
+      "Client/service provider; transport; when bearer authentication is selected",
+      "`deployment` · documentation",
+      "Use bearer tokens only in combination with TLS and a token framework such as OAuth 2.0."
+    ],
+    [
+      "rfc7644-2-003",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-2",
+      "`should-not`",
+      "Token issuer/deployment; local; when issuing bearer tokens",
+      "`deployment` · documentation",
+      "Avoid tokens based on weak/no authentication except a justified narrow use such as a one-time anonymous-registration token."
+    ],
+    [
+      "rfc7644-2-004",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-2",
+      "`unkeyed-normative`",
+      "Service provider; inbound authentication; when bearer tokens are accepted",
+      "`deployment` · adapter-contract/documentation",
+      "Have a mechanism to validate, parse, or introspect the token for authentication and authorization data; the token system owns the method."
+    ],
+    [
+      "rfc7644-2-005",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-2",
+      "`may`",
+      "JavaScript client/service provider; transport; when cookie authentication is selected",
+      "`deployment` · documentation",
+      "Exchange understood authentication-state cookies over TLS and apply §7.4."
+    ],
+    [
+      "rfc7644-2-006",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-2",
+      "`should`",
+      "Implementer; authentication; when HTTP Basic is used",
+      "`deployment` · documentation",
+      "Combine Basic authentication with other factors."
+    ],
+    [
+      "rfc7644-2-007",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-2",
+      "`shall`",
+      "Service provider; outbound error/challenge; when advertising HTTP authentication",
+      "`adapter` · adapter-contract",
+      "Indicate supported schemes with `WWW-Authenticate` as required by RFC 7235 §4.1."
+    ],
+    [
+      "rfc7644-2-008",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-2",
+      "`must`",
+      "Service provider; inbound operation; for an authenticated client",
+      "`adapter` · adapter-contract",
+      "Map the client to an access-control policy governing resource retrieval/update."
+    ],
+    [
+      "rfc7644-2-009",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-2",
+      "`must`",
+      "Service provider; inbound operation; for the unique authenticated client",
+      "`adapter` · adapter-contract",
+      "Map the client to a security subject."
+    ],
+    [
+      "rfc7644-2-010",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-2",
+      "`should`",
+      "Service provider; inbound authorization; for every request",
+      "`adapter` · adapter-contract",
+      "Consider the requesting subject and whether the action is appropriate for the affected resource."
+    ],
+    [
+      "rfc7644-2.1-001",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-2.1",
+      "`should`",
+      "Implementer; authorization; when bearer/PoP tokens represent a grant",
+      "`adapter` · adapter-contract",
+      "Consider grant type and authorized scopes in local access-control decisions."
+    ],
+    [
+      "rfc7644-2.1-002",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-2.1",
+      "`should`",
+      "Implementer; authorization; when bearer/PoP tokens represent a grant",
+      "`adapter` · adapter-contract",
+      "Map the appropriate security subject or subjects from the grant."
+    ],
+    [
+      "rfc7644-2.1-003",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-2.1",
+      "`must`",
+      "Implementer; authorization security; when OAuth authorization tokens are used",
+      "`deployment` · documentation",
+      "Account for RFC 7521 §8 client-authorization threats and countermeasures."
+    ],
+    [
+      "rfc7644-2.1-004",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-2.1",
+      "`must`",
+      "Implementer; authorization security; when another token format/framework is used",
+      "`deployment` · documentation",
+      "Account for comparable threats, especially those in the selected token specification."
+    ],
+    [
+      "rfc7644-2.2-001",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-2.2",
+      "`may`",
+      "Service provider; inbound authorization; when deployment policy permits",
+      "`deployment` · adapter-contract",
+      "Accept bounded anonymous operations, with §7.6 security treatment activated."
+    ],
+    [
+      "rfc7644-3.1-001",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.1",
+      "`unkeyed-normative`",
+      "Resource producer/consumer; wire; for every SCIM resource",
+      "`crate` · parse/serialization/validation",
+      "Represent the resource as a JSON object with a `schemas` list identifying the included RFC 7643 schemas."
+    ],
+    [
+      "rfc7644-3.1-002",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.1",
+      "`must`",
+      "SCIM message producer; outbound serialization; for every protocol message",
+      "`crate` · validation/serialization",
+      "Use a message-schema URI whose namespace begins `urn:ietf:params:scim:api:`."
+    ],
+    [
+      "rfc7644-3.1-003",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.1",
+      "`shall-not`",
+      "Service provider; discovery response; for protocol-message schemas in that namespace",
+      "`shared` · operation/adapter-contract",
+      "Do not expose those message schemas through `/Schemas`."
+    ],
+    [
+      "rfc7644-3.1-004",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.1",
+      "`unkeyed-normative`",
+      "Service provider; inbound processing; for every request",
+      "`shared` · validation/operation",
+      "Interpret the request against the provider's schema and the operation-specific processing rules, not generic document-schema validation."
+    ],
+    [
+      "rfc7644-3.1-005",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.1",
+      "`should-not`",
+      "Client; inbound response; after submitting a representation",
+      "`informational` · documentation",
+      "Do not assume the response echoes exactly the submitted schema and values."
+    ],
+    [
+      "rfc7644-3.1-006",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.1",
+      "`shall`",
+      "Service provider; outbound response; whenever returning a resource",
+      "`shared` · operation/serialization",
+      "Reflect resource state as interpreted by the service provider."
+    ],
+    [
+      "rfc7644-3.2-001",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.2",
+      "`unkeyed-normative`",
+      "Client/service provider; request routing; for standard resources and discovery",
+      "`adapter` · adapter-contract",
+      "Bind the method/endpoint matrix in Tables 1–2, including `/Users`, `/Groups`, `/Me`, `/ServiceProviderConfig`, `/ResourceTypes`, `/Schemas`, `/Bulk`, and `[prefix]/.search`."
+    ],
+    [
+      "rfc7644-3.2-002",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.2",
+      "`should`",
+      "Service provider; route definition; when exposing an extended resource",
+      "`adapter` · adapter-contract",
+      "Default the endpoint name to the resource name pluralized with `s`."
+    ],
+    [
+      "rfc7644-3.2-003",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.2",
+      "`should`",
+      "Client; discovery; before addressing extended resources",
+      "`adapter` · documentation",
+      "Discover endpoints through `/ResourceTypes` instead of guessing pluralization."
+    ],
+    [
+      "rfc7644-3.2-004",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.2",
+      "`must-not`",
+      "Client/service provider; PUT operation; always",
+      "`shared` · validation/operation",
+      "Never use PUT to create a new resource."
+    ],
+    [
+      "rfc7644-3.2-005",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.2",
+      "`unkeyed-normative`",
+      "Client/adapter; outbound request; for all operations",
+      "`adapter` · adapter-contract",
+      "Use the method semantics of RFC 7231 §4.3 on a target derived from the Base URI."
+    ],
+    [
+      "rfc7644-3.2-006",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.2",
+      "`unkeyed-normative`",
+      "Service provider; outbound response; when a response has a body",
+      "`shared` · serialization/adapter-contract",
+      "Return the body as JSON."
+    ],
+    [
+      "rfc7644-3.2-007",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.2",
+      "`should`",
+      "Service provider; outbound failure; when an error has an HTTP status",
+      "`adapter` · adapter-contract",
+      "Transmit the error through the HTTP status when possible."
+    ],
+    [
+      "rfc7644-3.2-008",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.2",
+      "`should`",
+      "Service provider; outbound failure; when returning an error body",
+      "`shared` · serialization/adapter-contract",
+      "Include the status in the SCIM error body as defined by §3.12."
+    ],
+    [
+      "rfc7644-3.3-001",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.3",
+      "`unkeyed-normative`",
+      "Client; outbound create; when creating a resource",
+      "`adapter` · adapter-contract",
+      "POST to the endpoint discovered for the target resource type."
+    ],
+    [
+      "rfc7644-3.3-002",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.3",
+      "`shall`",
+      "Service provider; inbound create; for submitted attributes",
+      "`shared` · validation/operation",
+      "Apply all create mutability rules that follow."
+    ],
+    [
+      "rfc7644-3.3-003",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.3",
+      "`shall`",
+      "Service provider; inbound create; when request contains `readOnly` attributes",
+      "`crate` · operation",
+      "Ignore those values rather than rejecting or persisting them."
+    ],
+    [
+      "rfc7644-3.3-004",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.3",
+      "`may`",
+      "Service provider; inbound create; when `readWrite` attributes are omitted",
+      "`shared` · operation/adapter-contract",
+      "Treat them as not asserted."
+    ],
+    [
+      "rfc7644-3.3-005",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.3",
+      "`may`",
+      "Service provider; local create; for a non-asserted attribute",
+      "`adapter` · adapter-contract",
+      "Assign a default in final state."
+    ],
+    [
+      "rfc7644-3.3-006",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.3",
+      "`may`",
+      "Service provider; local create; when deciding defaults for omitted attributes",
+      "`adapter` · adapter-contract",
+      "Consider whether the client could access all resource attributes."
+    ],
+    [
+      "rfc7644-3.3-007",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.3",
+      "`may`",
+      "Client; outbound create; when clearing a default/existing conceptual value",
+      "`crate` · serialization",
+      "Send `null` for a single-valued attribute or `[]` for a multi-valued one."
+    ],
+    [
+      "rfc7644-3.3-008",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.3",
+      "`shall`",
+      "Service provider; outbound create response; on successful creation",
+      "`shared` · operation/adapter-contract",
+      "Return HTTP 201 Created."
+    ],
+    [
+      "rfc7644-3.3-009",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.3",
+      "`should`",
+      "Service provider; outbound create response; on successful creation",
+      "`shared` · serialization/adapter-contract",
+      "Include the provider's complete created representation."
+    ],
+    [
+      "rfc7644-3.3-010",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.3",
+      "`shall`",
+      "Service provider; outbound create response; on successful creation",
+      "`adapter` · adapter-contract",
+      "Put the created resource URI in `Location`."
+    ],
+    [
+      "rfc7644-3.3-011",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.3",
+      "`shall`",
+      "Service provider; outbound create representation; on successful creation",
+      "`shared` · serialization/adapter-contract",
+      "Put the same created resource URI in `meta.location`."
+    ],
+    [
+      "rfc7644-3.3-012",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.3",
+      "`must`",
+      "Service provider; outbound create failure; when uniqueness conflicts with existing/reserved data",
+      "`shared` · operation/adapter-contract",
+      "Return HTTP 409 with `scimType: uniqueness`."
+    ],
+    [
+      "rfc7644-3.3.1-001",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.3.1",
+      "`shall`",
+      "Service provider; create operation/serialization; after adding at a resource endpoint",
+      "`shared` · operation/serialization",
+      "Set `meta.resourceType` to the resource type corresponding to that endpoint."
+    ],
+    [
+      "rfc7644-3.4-001",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4",
+      "`may`",
+      "Client/service provider; retrieval; when choosing retrieval form",
+      "`adapter` · adapter-contract",
+      "Retrieve by opaque unique URL or by query."
+    ],
+    [
+      "rfc7644-3.4-002",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4",
+      "`unkeyed-normative`",
+      "Service provider; outbound resource; by default",
+      "`crate` · operation/serialization",
+      "Return attributes whose RFC 7643 `returned` value is `always` or `default`."
+    ],
+    [
+      "rfc7644-3.4.1-001",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.1",
+      "`unkeyed-normative`",
+      "Client; outbound retrieval; when resource identifier is known",
+      "`adapter` · adapter-contract",
+      "GET the resource endpoint path with its identifier."
+    ],
+    [
+      "rfc7644-3.4.1-002",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.1",
+      "`unkeyed-normative`",
+      "Service provider; outbound retrieval; when the resource exists",
+      "`shared` · serialization/adapter-contract",
+      "Return HTTP 200 with the resource in the body."
+    ],
+    [
+      "rfc7644-3.4.2-001",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.2",
+      "`may`",
+      "Client; outbound query; when selecting scope",
+      "`adapter` · adapter-contract",
+      "Query a single resource, resource-type endpoint, or Base URI."
+    ],
+    [
+      "rfc7644-3.4.2-002",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.2",
+      "`may`",
+      "Service provider; inbound query; when extending query syntax",
+      "`shared` · parse/adapter-contract",
+      "Support additional query parameters."
+    ],
+    [
+      "rfc7644-3.4.2-003",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.2",
+      "`should`",
+      "Service provider; inbound query; for unknown query parameters",
+      "`crate` · parse/operation",
+      "Ignore rather than reject them for versioning compatibility."
+    ],
+    [
+      "rfc7644-3.4.2-004",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.2",
+      "`must`",
+      "Service provider; outbound query response; always",
+      "`crate` · validation/serialization",
+      "Identify the response with the ListResponse schema URI."
+    ],
+    [
+      "rfc7644-3.4.2-005",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.2",
+      "`required`",
+      "Service provider; outbound query response; always",
+      "`shared` · validation/serialization",
+      "Include non-negative `totalResults` representing the entire matching set under base RFC 7644. RFC 9865 conditionally permits omission for cursor pagination."
+    ],
+    [
+      "rfc7644-3.4.2-006",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.2",
+      "`required`",
+      "Service provider; outbound query response; when `totalResults` is non-zero",
+      "`crate` · validation/serialization",
+      "Include multi-valued `Resources`; pagination may make it a subset."
+    ],
+    [
+      "rfc7644-3.4.2-007",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.2",
+      "`required`",
+      "Service provider; outbound query response; when returning a partial page",
+      "`crate` · validation/serialization",
+      "Include 1-based `startIndex` for index pagination."
+    ],
+    [
+      "rfc7644-3.4.2-008",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.2",
+      "`required`",
+      "Service provider; outbound query response; when returning a partial page",
+      "`crate` · validation/serialization",
+      "Include `itemsPerPage`."
+    ],
+    [
+      "rfc7644-3.4.2-009",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.2",
+      "`shall`",
+      "Service provider; outbound query response; when no resource matches",
+      "`shared` · operation/serialization",
+      "Return HTTP 200 and `totalResults: 0`."
+    ],
+    [
+      "rfc7644-3.4.2.1-001",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.2.1",
+      "`shall`",
+      "Service provider; local query scope; for a Base-URI/root query",
+      "`adapter` · adapter-contract",
+      "Include all resource types, subject to filtering."
+    ],
+    [
+      "rfc7644-3.4.2.1-002",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.2.1",
+      "`may`",
+      "Client; outbound root query; when restricting resource types",
+      "`crate` · serialization",
+      "Filter on `meta.resourceType`."
+    ],
+    [
+      "rfc7644-3.4.2.1-003",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.2.1",
+      "`shall`",
+      "Service provider; outbound query failure; when result volume is too large to calculate/process",
+      "`shared` · operation/adapter-contract",
+      "Return HTTP 400 with `scimType: tooMany`."
+    ],
+    [
+      "rfc7644-3.4.2.1-004",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.2.1",
+      "`must`",
+      "Service provider; local query; when scope includes multiple resource types",
+      "`shared` · operation",
+      "Apply §3.4.2.2 filter semantics."
+    ],
+    [
+      "rfc7644-3.4.2.1-005",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.2.1",
+      "`shall`",
+      "Service provider; filter evaluation; when an attribute is undefined for one candidate resource type",
+      "`crate` · operation",
+      "Treat it as having no value, making presence/equality false."
+    ],
+    [
+      "rfc7644-3.4.2.2-001",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.2.2",
+      "`optional`",
+      "Service provider; capability activation; when filter support is selected",
+      "`shared` · configuration/adapter-contract",
+      "Expose filtering intentionally and advertise it in ServiceProviderConfig."
+    ],
+    [
+      "rfc7644-3.4.2.2-002",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.2.2",
+      "`may`",
+      "Client; outbound query; when filtering is advertised",
+      "`crate` · serialization",
+      "Send a `filter` query parameter."
+    ],
+    [
+      "rfc7644-3.4.2.2-003",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.2.2",
+      "`shall`",
+      "Service provider; outbound query response; when a filter is specified",
+      "`shared` · operation",
+      "Return only resources for which the filter evaluates true."
+    ],
+    [
+      "rfc7644-3.4.2.2-004",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.2.2",
+      "`unkeyed-normative`",
+      "Filter parser/evaluator; inbound/local; always",
+      "`crate` · parse/operation",
+      "Compare attribute names and operators case-insensitively."
+    ],
+    [
+      "rfc7644-3.4.2.2-005",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.2.2",
+      "`must`",
+      "Client/parser; wire/parse; when `filter` is present",
+      "`crate` · parse/validation",
+      "Require at least one valid expression."
+    ],
+    [
+      "rfc7644-3.4.2.2-006",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.2.2",
+      "`must`",
+      "Client/parser; wire/parse; for each expression",
+      "`crate` · parse/validation",
+      "Require an attribute name, then an attribute operator, with a value when the operator requires one."
+    ],
+    [
+      "rfc7644-3.4.2.2-007",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.2.2",
+      "`may`",
+      "Client/parser; wire/parse; for compound filters",
+      "`crate` · parse",
+      "Combine expressions with `and`, `or`, and `not`, and group using parentheses."
+    ],
+    [
+      "rfc7644-3.4.2.2-008",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.2.2",
+      "`unkeyed-normative`",
+      "Evaluator; local; for `eq`, `ne`, `co`, `sw`, `ew`, or `pr`",
+      "`crate` · operation",
+      "Apply the exact Table 3 equality, inequality, substring, prefix, suffix, and non-empty/non-null presence semantics."
+    ],
+    [
+      "rfc7644-3.4.2.2-009",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.2.2",
+      "`unkeyed-normative`",
+      "Evaluator; local; for `gt`, `ge`, `lt`, or `le` on String/DateTime/integer",
+      "`crate` · operation",
+      "Compare lexicographically, chronologically, or numerically according to schema type and the requested relation."
+    ],
+    [
+      "rfc7644-3.4.2.2-010",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.2.2",
+      "`shall`",
+      "Service provider; outbound filter failure; when an ordering operator targets Boolean/Binary",
+      "`crate` · validation/operation",
+      "Fail with HTTP 400 and `scimType: invalidFilter`."
+    ],
+    [
+      "rfc7644-3.4.2.2-011",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.2.2",
+      "`unkeyed-normative`",
+      "Evaluator; local; for logical operators",
+      "`crate` · operation",
+      "`and` requires both true, `or` either true, and `not` negates its expression."
+    ],
+    [
+      "rfc7644-3.4.2.2-012",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.2.2",
+      "`may`",
+      "Client/parser; wire/parse; when changing precedence",
+      "`crate` · parse",
+      "Use parentheses for grouping."
+    ],
+    [
+      "rfc7644-3.4.2.2-013",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.2.2",
+      "`may`",
+      "Service provider; capability activation; when complex value filters are supported",
+      "`crate` · configuration/parse/operation",
+      "Accept bracketed complex-attribute filters."
+    ],
+    [
+      "rfc7644-3.4.2.2-014",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.2.2",
+      "`must`",
+      "Evaluator; local; when a bracketed value filter is used",
+      "`crate` · operation",
+      "Apply all bracketed predicates to the same value of the immediately preceding parent attribute."
+    ],
+    [
+      "rfc7644-3.4.2.2-015",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.2.2",
+      "`must`",
+      "Parser; inbound; for text inside brackets",
+      "`crate` · parse/validation",
+      "Require a valid filter over sub-attributes of that parent."
+    ],
+    [
+      "rfc7644-3.4.2.2-016",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.2.2",
+      "`may`",
+      "Parser/evaluator; inbound/local; within complex filters",
+      "`crate` · parse/operation",
+      "Support nested expressions subject to the published ABNF and the held errata disposition."
+    ],
+    [
+      "rfc7644-3.4.2.2-017",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.2.2",
+      "`must`",
+      "Parser; inbound; for every filter",
+      "`crate` · parse",
+      "Conform to Figure 1 ABNF, importing JSON `compValue`, RFC 5234 `ALPHA`/`DIGIT`, and RFC 3986 `URI`."
+    ],
+    [
+      "rfc7644-3.4.2.2-018",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.2.2",
+      "`must`",
+      "Evaluator; local; for every filter",
+      "`crate` · operation",
+      "Use published precedence: grouping, then logical (`not`, `and`, `or`), then attribute operators. EID 4670 is held, not verified."
+    ],
+    [
+      "rfc7644-3.4.2.2-019",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.2.2",
+      "`unkeyed-normative`",
+      "Evaluator; local; when the target attribute is multi-valued",
+      "`crate` · operation",
+      "Match the resource if any value satisfies the criterion."
+    ],
+    [
+      "rfc7644-3.4.2.2-020",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.2.2",
+      "`must`",
+      "Client/parser; wire/parse; when filtering a complex attribute",
+      "`crate` · validation",
+      "Use a fully qualified sub-attribute path in standard attribute notation."
+    ],
+    [
+      "rfc7644-3.4.2.2-021",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.2.2",
+      "`shall`",
+      "Service provider; filter evaluation; when comparing a defaulted attribute",
+      "`shared` · operation/adapter-contract",
+      "Use the value returned to the client that last created or modified that attribute."
+    ],
+    [
+      "rfc7644-3.4.2.2-022",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.2.2",
+      "`may`",
+      "Service provider; capability activation; when adding filter operations",
+      "`crate` · configuration/parse/operation",
+      "Support operators beyond the standard set without weakening standard behavior."
+    ],
+    [
+      "rfc7644-3.4.2.2-023",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.2.2",
+      "`must`",
+      "Service provider; outbound filter failure; when the requested operator is unknown/unsupported",
+      "`crate` · parse/operation",
+      "Decline filtering and return HTTP 400, `invalidFilter`, and an appropriate human-readable detail."
+    ],
+    [
+      "rfc7644-3.4.2.2-024",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.2.2",
+      "`shall`",
+      "Evaluator; local; when comparing String attributes",
+      "`crate` · operation",
+      "Determine case sensitivity from RFC 7643 `caseExact`."
+    ],
+    [
+      "rfc7644-3.4.2.2-025",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.2.2",
+      "`may`",
+      "Client; outbound query; when selecting schemas/extensions",
+      "`crate` · serialization",
+      "Filter using the `schemas` attribute."
+    ],
+    [
+      "rfc7644-3.4.2.3-001",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.2.3",
+      "`optional`",
+      "Service provider; capability activation; when sort support is selected",
+      "`shared` · configuration/adapter-contract",
+      "Expose sorting intentionally and advertise it in ServiceProviderConfig."
+    ],
+    [
+      "rfc7644-3.4.2.3-002",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.2.3",
+      "`shall`",
+      "Service provider; local query; when `sortBy` is present",
+      "`shared` · operation",
+      "Use the specified attribute to order returned resources."
+    ],
+    [
+      "rfc7644-3.4.2.3-003",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.2.3",
+      "`unkeyed-normative`",
+      "Sorter; local; when sorting singular/multi-valued/complex attributes or missing data",
+      "`crate` · operation",
+      "Use the singular value; otherwise the primary or first multi-value; require a complex sub-attribute path; place missing values last ascending/first descending."
+    ],
+    [
+      "rfc7644-3.4.2.3-004",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.2.3",
+      "`shall`",
+      "Sorter; local; when `sortBy` exists and `sortOrder` is absent",
+      "`crate` · operation",
+      "Default to ascending."
+    ],
+    [
+      "rfc7644-3.4.2.3-005",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.2.3",
+      "`must`",
+      "Sorter; local; whenever sorting",
+      "`crate` · operation",
+      "Sort by attribute type; use case-insensitive or case-sensitive Unicode alphabetic order according to `caseExact`, with no locale implied."
+    ],
+    [
+      "rfc7644-3.4.2.4-001",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.2.4",
+      "`must`",
+      "Client; inbound pages; when using index pagination",
+      "`adapter` · documentation",
+      "Tolerate inconsistent results because pagination is stateless."
+    ],
+    [
+      "rfc7644-3.4.2.4-002",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.2.4",
+      "`shall`",
+      "Service provider; inbound query; when `startIndex < 1`",
+      "`crate` · operation",
+      "Interpret it as 1."
+    ],
+    [
+      "rfc7644-3.4.2.4-003",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.2.4",
+      "`shall`",
+      "Service provider; inbound query; when `count < 0`",
+      "`crate` · operation",
+      "Interpret it as 0."
+    ],
+    [
+      "rfc7644-3.4.2.4-004",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.2.4",
+      "`unkeyed-normative`",
+      "Service provider; outbound query; when `count == 0`",
+      "`shared` · operation/serialization",
+      "Return no resources but still return `totalResults`."
+    ],
+    [
+      "rfc7644-3.4.2.4-005",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.2.4",
+      "`must-not`",
+      "Service provider; outbound query; when a non-negative `count` is specified",
+      "`shared` · operation",
+      "Return more resources than requested."
+    ],
+    [
+      "rfc7644-3.4.2.4-006",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.2.4",
+      "`may`",
+      "Service provider; outbound query; when `count` is specified",
+      "`shared` · operation",
+      "Return fewer resources."
+    ],
+    [
+      "rfc7644-3.4.2.4-007",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.2.4",
+      "`unkeyed-normative`",
+      "Service provider; outbound page; always",
+      "`crate` · validation/serialization",
+      "Encode `itemsPerPage` and `totalResults` as non-negative integers and `startIndex` as a 1-based index."
+    ],
+    [
+      "rfc7644-3.4.2.5-001",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.2.5",
+      "`must`",
+      "Service provider; inbound retrieval/query; always",
+      "`shared` · operation",
+      "Support both optional client parameters `attributes` and `excludedAttributes`."
+    ],
+    [
+      "rfc7644-3.4.2.5-002",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.2.5",
+      "`must`",
+      "Client/parser; wire/parse; when `attributes` is present",
+      "`crate` · parse/validation",
+      "Require every requested name to use standard attribute notation."
+    ],
+    [
+      "rfc7644-3.4.2.5-003",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.2.5",
+      "`shall`",
+      "Service provider; outbound projection; when `excludedAttributes` is present",
+      "`crate` · operation",
+      "Never suppress an attribute whose RFC 7643 `returned` value is `always`."
+    ],
+    [
+      "rfc7644-3.4.2.5-004",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.2.5",
+      "`must`",
+      "Client/parser; wire/parse; when `excludedAttributes` is present",
+      "`crate` · parse/validation",
+      "Require every excluded name to use standard attribute notation."
+    ],
+    [
+      "rfc7644-3.4.3-001",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.3",
+      "`may`",
+      "Client; outbound query; when avoiding query parameters in a URI",
+      "`adapter` · adapter-contract",
+      "POST a SearchRequest to a valid endpoint ending `/.search`."
+    ],
+    [
+      "rfc7644-3.4.3-002",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.3",
+      "`shall`",
+      "Adapter; inbound dispatch; when POST target ends `/.search`",
+      "`adapter` · adapter-contract",
+      "Treat the request as a query, not create."
+    ],
+    [
+      "rfc7644-3.4.3-003",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.3",
+      "`must`",
+      "Client/parser; wire/parse; for every POST query body",
+      "`crate` · validation/serialization",
+      "Identify it with the SearchRequest schema URI."
+    ],
+    [
+      "rfc7644-3.4.3-004",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.3",
+      "`optional`",
+      "Client/parser; wire/parse; when SearchRequest members are present",
+      "`crate` · parse/validation",
+      "Permit `attributes`, `excludedAttributes`, `filter`, `sortBy`, `sortOrder`, `startIndex`, and `count`; enforce their §3.4.2 semantics and standard notation."
+    ],
+    [
+      "rfc7644-3.4.3-005",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.3",
+      "`shall`",
+      "Service provider; outbound projection; when POST search has `excludedAttributes`",
+      "`crate` · operation",
+      "Preserve attributes with `returned: always`."
+    ],
+    [
+      "rfc7644-3.4.3-006",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.3",
+      "`must`",
+      "Parser; inbound; when POST search has `filter`",
+      "`crate` · parse/validation",
+      "Require a valid §3.4.2.2 filter expression."
+    ],
+    [
+      "rfc7644-3.4.3-007",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.3",
+      "`shall`",
+      "Service provider; local query; when POST search has `sortBy`",
+      "`shared` · operation",
+      "Use that attribute to order results."
+    ],
+    [
+      "rfc7644-3.4.3-008",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.3",
+      "`unkeyed-normative`",
+      "Service provider; outbound POST-search response; after processing",
+      "`shared` · operation/serialization",
+      "Return a §3.4.2 ListResponse."
+    ],
+    [
+      "rfc7644-3.5-001",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.5",
+      "`must`",
+      "Implementer/service provider; capability; always",
+      "`shared` · adapter-contract/operation",
+      "Support HTTP PUT with RFC 7231 and §3.5.1 semantics."
+    ],
+    [
+      "rfc7644-3.5-002",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.5",
+      "`should`",
+      "Implementer/service provider; capability; by default",
+      "`shared` · configuration/adapter-contract",
+      "Support optional HTTP PATCH for partial updates and advertise actual support."
+    ],
+    [
+      "rfc7644-3.5.1-001",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.5.1",
+      "`must-not`",
+      "Client/service provider; PUT operation; always",
+      "`shared` · validation/operation",
+      "Do not create a new resource through PUT."
+    ],
+    [
+      "rfc7644-3.5.1-002",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.5.1",
+      "`may`",
+      "Client; outbound PUT; when sending replacement state",
+      "`crate` · serialization",
+      "Include all attributes regardless of mutability; the service provider applies mutability rules."
+    ],
+    [
+      "rfc7644-3.5.1-003",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.5.1",
+      "`shall`",
+      "Service provider; inbound PUT; for provided `readWrite`/`writeOnly` values",
+      "`crate` · operation",
+      "Replace the existing values."
+    ],
+    [
+      "rfc7644-3.5.1-004",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.5.1",
+      "`may`",
+      "Service provider; inbound PUT; for omitted `readWrite` attributes",
+      "`shared` · operation/adapter-contract",
+      "Treat them as not asserted."
+    ],
+    [
+      "rfc7644-3.5.1-005",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.5.1",
+      "`may`",
+      "Service provider; local PUT; for omitted `readWrite` attributes",
+      "`adapter` · adapter-contract",
+      "Clear existing values or assign defaults, considering client visibility/understanding if desired."
+    ],
+    [
+      "rfc7644-3.5.1-006",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.5.1",
+      "`shall`",
+      "Service provider; local PUT; once choosing treatment of an omitted `readWrite` attribute",
+      "`shared` · operation/adapter-contract",
+      "Produce either the removed or defaulted state; do not leave the omission semantically unresolved."
+    ],
+    [
+      "rfc7644-3.5.1-007",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.5.1",
+      "`may`",
+      "Client; outbound PUT; when overriding defaults/clearing",
+      "`crate` · serialization",
+      "Send `null` for a single-valued attribute or `[]` for a multi-valued attribute."
+    ],
+    [
+      "rfc7644-3.5.1-008",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.5.1",
+      "`must`",
+      "Service provider; inbound PUT; when immutable values already exist",
+      "`crate` · validation/operation",
+      "Require submitted values to match existing values."
+    ],
+    [
+      "rfc7644-3.5.1-009",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.5.1",
+      "`should`",
+      "Service provider; outbound PUT failure; when immutable submitted values mismatch",
+      "`shared` · operation/adapter-contract",
+      "Return HTTP 400 with `scimType: mutability`."
+    ],
+    [
+      "rfc7644-3.5.1-010",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.5.1",
+      "`shall`",
+      "Service provider; inbound PUT; when immutable attribute has no existing value",
+      "`crate` · operation",
+      "Apply the new value."
+    ],
+    [
+      "rfc7644-3.5.1-011",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.5.1",
+      "`shall`",
+      "Service provider; inbound PUT; when request contains `readOnly` values",
+      "`crate` · operation",
+      "Ignore them rather than reject or replace."
+    ],
+    [
+      "rfc7644-3.5.1-012",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.5.1",
+      "`must`",
+      "Client; outbound PUT; for attributes marked required",
+      "`crate` · validation/serialization",
+      "Include each required attribute."
+    ],
+    [
+      "rfc7644-3.5.1-013",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.5.1",
+      "`unkeyed-normative`",
+      "Service provider; outbound PUT response; on success unless another rule applies",
+      "`shared` · operation/serialization/adapter-contract",
+      "Return HTTP 200 and the entire resulting resource."
+    ],
+    [
+      "rfc7644-3.5.2-001",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.5.2",
+      "`optional`",
+      "Service provider; capability activation; when PATCH support is selected",
+      "`shared` · configuration/adapter-contract",
+      "Implement the complete PatchOp contract and advertise actual support."
+    ],
+    [
+      "rfc7644-3.5.2-002",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.5.2",
+      "`unkeyed-normative`",
+      "PATCH parser/executor; inbound/local; always",
+      "`crate` · parse/validation",
+      "Do not support array indexing or RFC 6902 operations such as `move`; only SCIM operations are allowed."
+    ],
+    [
+      "rfc7644-3.5.2-003",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.5.2",
+      "`must`",
+      "PATCH producer/parser; wire/parse; for every request",
+      "`crate` · validation/serialization",
+      "Include `schemas` with the exact PatchOp message URI."
+    ],
+    [
+      "rfc7644-3.5.2-004",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.5.2",
+      "`must`",
+      "PATCH producer/parser; wire/parse; for every request",
+      "`crate` · validation/serialization",
+      "Include `Operations` as an array of one or more operations."
+    ],
+    [
+      "rfc7644-3.5.2-005",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.5.2",
+      "`must` / `may`",
+      "PATCH producer/parser; wire/parse; for each operation",
+      "`crate` · validation",
+      "Include exactly one `op` member. The three RFC-defined values that may be selected are `add`, `remove`, and `replace`; this producer wording does not by itself create a consumer rejection rule for every unknown extension value."
+    ],
+    [
+      "rfc7644-3.5.2-006",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.5.2",
+      "`optional` / `required`",
+      "PATCH producer/parser; wire/parse; by operation",
+      "`crate` · validation",
+      "Permit omitted `path` for add/replace; require it for remove."
+    ],
+    [
+      "rfc7644-3.5.2-007",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.5.2",
+      "`unkeyed-normative`",
+      "PATCH parser; inbound; when `path` exists",
+      "`crate` · parse",
+      "Conform to published Figure 7 `PATH = attrPath / valuePath [subAttr]`; EID 7122 is held and cannot silently add `attrExp`."
+    ],
+    [
+      "rfc7644-3.5.2-008",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.5.2",
+      "`must`",
+      "PATCH executor; local; for every attribute operation",
+      "`crate` · validation/operation",
+      "Enforce RFC 7643 schema and mutability compatibility."
+    ],
+    [
+      "rfc7644-3.5.2-009",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.5.2",
+      "`must-not`",
+      "Client; outbound PATCH; for an already-valued `readOnly` or `immutable` attribute",
+      "`crate` · validation",
+      "Do not modify it."
+    ],
+    [
+      "rfc7644-3.5.2-010",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.5.2",
+      "`may`",
+      "Client/executor; PATCH; when immutable attribute is unassigned",
+      "`crate` · operation",
+      "Add its initial value."
+    ],
+    [
+      "rfc7644-3.5.2-011",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.5.2",
+      "`shall`",
+      "Service provider; outbound PATCH failure; when schema/mutability is incompatible",
+      "`shared` · operation/adapter-contract",
+      "Return the appropriate HTTP status and §3.12 SCIM Error."
+    ],
+    [
+      "rfc7644-3.5.2-012",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.5.2",
+      "`shall`",
+      "PATCH executor; local; before operations unless explicitly changed",
+      "`crate` · operation",
+      "Assume the provider representation's current `schemas` value."
+    ],
+    [
+      "rfc7644-3.5.2-013",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.5.2",
+      "`shall`",
+      "PATCH executor; local; after an operation modifies `schemas`",
+      "`crate` · operation",
+      "Evaluate later operations against the modified schema set."
+    ],
+    [
+      "rfc7644-3.5.2-014",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.5.2",
+      "`may`",
+      "Client/executor; PATCH; when adding/replacing a fully qualified extension attribute",
+      "`crate` · operation",
+      "Implicitly add the extension URI to `schemas`."
+    ],
+    [
+      "rfc7644-3.5.2-015",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.5.2",
+      "`unkeyed-normative`",
+      "PATCH executor; local; for multiple operations",
+      "`crate` · operation",
+      "Apply sequentially in array order, feeding each resulting state to the next, and stop at first error."
+    ],
+    [
+      "rfc7644-3.5.2-016",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.5.2",
+      "`shall`",
+      "PATCH executor; local; when a multi-valued element's `primary` becomes true",
+      "`crate` · operation",
+      "Set every other element's `primary` to false."
+    ],
+    [
+      "rfc7644-3.5.2-017",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.5.2",
+      "`shall`",
+      "Service provider; PATCH operation; for every request",
+      "`shared` · operation/adapter-contract",
+      "Treat the entire request atomically."
+    ],
+    [
+      "rfc7644-3.5.2-018",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.5.2",
+      "`must`",
+      "Service provider; PATCH operation; when any operation fails",
+      "`adapter` · adapter-contract",
+      "Restore the original persisted resource."
+    ],
+    [
+      "rfc7644-3.5.2-019",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.5.2",
+      "`shall`",
+      "Service provider; outbound PATCH failure; when any operation fails",
+      "`shared` · operation/adapter-contract",
+      "Return a failure status and §3.12 JSON error."
+    ],
+    [
+      "rfc7644-3.5.2-020",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.5.2",
+      "`must` / `may`",
+      "Service provider; outbound PATCH success; when no `attributes` parameter is present",
+      "`shared` · operation/serialization/adapter-contract",
+      "Return either HTTP 200 plus the resulting resource or HTTP 204 plus appropriate headers."
+    ],
+    [
+      "rfc7644-3.5.2-021",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.5.2",
+      "`must`",
+      "Service provider; outbound PATCH success; when `attributes` is specified",
+      "`shared` · operation/serialization/adapter-contract",
+      "Return HTTP 200 with the projected resulting resource."
+    ],
+    [
+      "rfc7644-3.5.2.1-001",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.5.2.1",
+      "`must`",
+      "PATCH producer/parser; wire/parse; for every add operation",
+      "`crate` · validation",
+      "Include `value`."
+    ],
+    [
+      "rfc7644-3.5.2.1-002",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.5.2.1",
+      "`may`",
+      "PATCH producer/parser; wire/parse; for add `value`",
+      "`crate` · parse/serialization",
+      "Represent it as an appropriate scalar or JSON object/array for the target."
+    ],
+    [
+      "rfc7644-3.5.2.1-003",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.5.2.1",
+      "`unkeyed-normative`",
+      "PATCH executor; local; when add path is omitted",
+      "`crate` · operation",
+      "Treat the resource as target and add each attribute supplied in `value`."
+    ],
+    [
+      "rfc7644-3.5.2.1-004",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.5.2.1",
+      "`unkeyed-normative`",
+      "PATCH executor; local; when target attribute has no value",
+      "`crate` · operation",
+      "Add the attribute and value."
+    ],
+    [
+      "rfc7644-3.5.2.1-005",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.5.2.1",
+      "`shall`",
+      "PATCH producer/executor; wire/local; when target is complex",
+      "`crate` · validation/operation",
+      "Supply a set of sub-attributes in `value`."
+    ],
+    [
+      "rfc7644-3.5.2.1-006",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.5.2.1",
+      "`unkeyed-normative`",
+      "PATCH executor; local; when target is multi-valued",
+      "`crate` · operation",
+      "Append a new value."
+    ],
+    [
+      "rfc7644-3.5.2.1-007",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.5.2.1",
+      "`unkeyed-normative`",
+      "PATCH executor; local; when target is single-valued/existing",
+      "`crate` · operation",
+      "Replace the existing value."
+    ],
+    [
+      "rfc7644-3.5.2.1-008",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.5.2.1",
+      "`should`",
+      "PATCH executor; local; when target already contains an equal value",
+      "`crate` · operation",
+      "Make no state change and return success."
+    ],
+    [
+      "rfc7644-3.5.2.1-009",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.5.2.1",
+      "`shall-not`",
+      "Service provider; local metadata; for a duplicate add with no other changes",
+      "`shared` · operation/adapter-contract",
+      "Do not change the resource modification timestamp."
+    ],
+    [
+      "rfc7644-3.5.2.2-001",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.5.2.2",
+      "`unkeyed-normative`",
+      "Service provider; outbound PATCH failure; when remove path is absent",
+      "`crate` · validation/operation",
+      "Return HTTP 400 with `scimType: noTarget`."
+    ],
+    [
+      "rfc7644-3.5.2.2-002",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.5.2.2",
+      "`shall`",
+      "PATCH executor; local; when removing a single-valued attribute",
+      "`crate` · operation",
+      "Remove it and consider it unassigned."
+    ],
+    [
+      "rfc7644-3.5.2.2-003",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.5.2.2",
+      "`shall`",
+      "PATCH executor; local; when removing an unfiltered multi-valued attribute",
+      "`crate` · operation",
+      "Remove all values and consider the attribute unassigned."
+    ],
+    [
+      "rfc7644-3.5.2.2-004",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.5.2.2",
+      "`shall`",
+      "PATCH executor; local; when a value filter removes the last multi-value",
+      "`crate` · operation",
+      "Consider the multi-valued attribute unassigned."
+    ],
+    [
+      "rfc7644-3.5.2.2-005",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.5.2.2",
+      "`shall`",
+      "PATCH executor; local; when filtered complex records/sub-attributes are removed",
+      "`crate` · operation",
+      "Consider removed sub-attributes unassigned and the parent unassigned if no records remain."
+    ],
+    [
+      "rfc7644-3.5.2.2-006",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.5.2.2",
+      "`shall`",
+      "Service provider; outbound PATCH failure; when removal makes a required/read-only attribute unassigned",
+      "`shared` · operation/adapter-contract",
+      "Return §3.12 error with `scimType: mutability`."
+    ],
+    [
+      "rfc7644-3.5.2.3-001",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.5.2.3",
+      "`shall`",
+      "PATCH producer/executor; wire/local; when replace path is absent",
+      "`crate` · validation/operation",
+      "Require `value` to contain one or more attributes and replace those attributes on the resource."
+    ],
+    [
+      "rfc7644-3.5.2.3-002",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.5.2.3",
+      "`unkeyed-normative`",
+      "PATCH executor; local; when target is single-valued or unfiltered multi-valued",
+      "`crate` · operation",
+      "Replace the target value or complete value list."
+    ],
+    [
+      "rfc7644-3.5.2.3-003",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.5.2.3",
+      "`shall`",
+      "PATCH executor; local; when target attribute does not exist",
+      "`crate` · operation",
+      "Treat replace as add."
+    ],
+    [
+      "rfc7644-3.5.2.3-004",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.5.2.3",
+      "`shall`",
+      "PATCH producer/executor; wire/local; when target is complex",
+      "`crate` · validation/operation",
+      "Supply sub-attributes, replace/add those supplied, and preserve unspecified sub-attributes."
+    ],
+    [
+      "rfc7644-3.5.2.3-005",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.5.2.3",
+      "`shall`",
+      "PATCH executor; local; when a valuePath matches multi-valued records",
+      "`crate` · operation",
+      "Replace all matching record values."
+    ],
+    [
+      "rfc7644-3.5.2.3-006",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.5.2.3",
+      "`unkeyed-normative`",
+      "PATCH executor; local; when a valuePath plus sub-attribute matches records",
+      "`crate` · operation",
+      "Replace that sub-attribute in every matching record."
+    ],
+    [
+      "rfc7644-3.5.2.3-007",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.5.2.3",
+      "`shall`",
+      "Service provider; outbound PATCH failure; when supplied valuePath matches no record",
+      "`crate` · operation",
+      "Return HTTP 400 with `scimType: noTarget`."
+    ],
+    [
+      "rfc7644-3.6-001",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.6",
+      "`may`",
+      "Service provider; delete implementation; when retaining tombstoned data",
+      "`adapter` · adapter-contract",
+      "Use soft deletion."
+    ],
+    [
+      "rfc7644-3.6-002",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.6",
+      "`must`",
+      "Service provider; outbound response; for every later operation on a deleted resource",
+      "`adapter` · adapter-contract",
+      "Return HTTP 404."
+    ],
+    [
+      "rfc7644-3.6-003",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.6",
+      "`must`",
+      "Service provider; outbound query; after deletion",
+      "`adapter` · adapter-contract",
+      "Omit the resource from query results."
+    ],
+    [
+      "rfc7644-3.6-004",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.6",
+      "`should-not`",
+      "Service provider; uniqueness processing; after deletion",
+      "`adapter` · adapter-contract",
+      "Treat deleted data as a conflict."
+    ],
+    [
+      "rfc7644-3.6-005",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.6",
+      "`should-not`",
+      "Service provider; outbound create response; when recreating a formerly deleted unique value",
+      "`adapter` · adapter-contract",
+      "Fail with 409 solely because of the deleted resource."
+    ],
+    [
+      "rfc7644-3.6-006",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.6",
+      "`shall`",
+      "Service provider; outbound delete response; on success",
+      "`adapter` · adapter-contract",
+      "Return HTTP 204 No Content."
+    ],
+    [
+      "rfc7644-3.7-001",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.7",
+      "`optional`",
+      "Service provider; capability activation; when Bulk support is selected",
+      "`shared` · configuration/adapter-contract",
+      "Implement the complete BulkRequest/BulkResponse processing contract and advertise truthful limits/support."
+    ],
+    [
+      "rfc7644-3.7-002",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.7",
+      "`unkeyed-normative`",
+      "Bulk producer/parser; wire/parse; for requests/responses",
+      "`crate` · validation/serialization",
+      "Use the exact BulkRequest and BulkResponse schema URIs."
+    ],
+    [
+      "rfc7644-3.7-003",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.7",
+      "`optional`",
+      "Client/parser; wire/parse; request only",
+      "`crate` · validation",
+      "Permit integer `failOnErrors`; prohibit it in responses. The RFC does not state how a negative value is processed."
+    ],
+    [
+      "rfc7644-3.7-004",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.7",
+      "`required`",
+      "Bulk producer/parser; wire/parse; always",
+      "`crate` · validation",
+      "Include multi-valued `Operations`."
+    ],
+    [
+      "rfc7644-3.7-005",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.7",
+      "`required`",
+      "Bulk producer/parser; wire/parse; each operation",
+      "`crate` · validation",
+      "Include `method` and constrain it to POST, PUT, PATCH, or DELETE."
+    ],
+    [
+      "rfc7644-3.7-006",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.7",
+      "`required`",
+      "Bulk producer/parser; wire/parse; when method is POST",
+      "`crate` · validation",
+      "Include client-created `bulkId` unique within the request."
+    ],
+    [
+      "rfc7644-3.7-007",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.7",
+      "`may`",
+      "Bulk producer/parser; wire/parse; when ETags are supported and method is PUT/PATCH/DELETE",
+      "`crate` · validation/serialization",
+      "Include `version`."
+    ],
+    [
+      "rfc7644-3.7-008",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.7",
+      "`required`",
+      "Bulk producer/parser; inbound request; every operation",
+      "`crate` · validation",
+      "Include relative `path`; POST targets a resource-type endpoint, all other methods target a specific resource."
+    ],
+    [
+      "rfc7644-3.7-009",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.7",
+      "`required`",
+      "Bulk producer/parser; inbound request; method POST/PUT/PATCH",
+      "`crate` · validation",
+      "Include `data` shaped exactly as the corresponding standalone operation body."
+    ],
+    [
+      "rfc7644-3.7-010",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.7",
+      "`required`",
+      "Bulk producer/parser; outbound response; every operation except failed POST",
+      "`crate` · validation/serialization",
+      "Include resource endpoint `location`."
+    ],
+    [
+      "rfc7644-3.7-011",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.7",
+      "`must`",
+      "Bulk response producer; outbound; for a non-2xx operation",
+      "`crate` · validation/serialization",
+      "Include `response` with the operation's HTTP response body."
+    ],
+    [
+      "rfc7644-3.7-012",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.7",
+      "`may`",
+      "Bulk response producer; outbound; for normal 2xx completion",
+      "`crate` · serialization",
+      "Omit `response`."
+    ],
+    [
+      "rfc7644-3.7-013",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.7",
+      "`must`",
+      "Bulk response producer; outbound; for an error result",
+      "`crate` · validation/serialization",
+      "Make `response` a §3.12 detail error consistent with the per-operation `status`."
+    ],
+    [
+      "rfc7644-3.7-014",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.7",
+      "`must`",
+      "Service provider; outbound Bulk response; when the Bulk job itself is accepted/processed successfully",
+      "`adapter` · adapter-contract",
+      "Return HTTP 200; otherwise return an appropriate top-level HTTP error."
+    ],
+    [
+      "rfc7644-3.7-015",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.7",
+      "`must`",
+      "Bulk executor; local; absent a reached `failOnErrors` threshold",
+      "`adapter` · adapter-contract",
+      "Continue as many operations as possible despite partial failures."
+    ],
+    [
+      "rfc7644-3.7-016",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.7",
+      "`may`",
+      "Client/Bulk executor; request/local; when client sets `failOnErrors`",
+      "`shared` · operation/adapter-contract",
+      "Stop remaining operations after the requested number of errors and return processed results."
+    ],
+    [
+      "rfc7644-3.7-017",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.7",
+      "`may`",
+      "Client; outbound Bulk POST operation; when later operations need the new resource",
+      "`crate` · serialization",
+      "Supply a `bulkId`."
+    ],
+    [
+      "rfc7644-3.7-018",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.7",
+      "`must`",
+      "Service provider; outbound Bulk response; when POST supplied `bulkId`",
+      "`crate` · validation/serialization",
+      "Echo the same `bulkId` with the created resource result."
+    ],
+    [
+      "rfc7644-3.7-019",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.7",
+      "`may`",
+      "Service provider; local Bulk execution; when optimizing order",
+      "`adapter` · adapter-contract",
+      "Reorder operations only under the next invariant."
+    ],
+    [
+      "rfc7644-3.7-020",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.7",
+      "`must`",
+      "Service provider; local Bulk execution; when reordering",
+      "`adapter` · adapter-contract",
+      "Preserve client intent and the same stateful result as non-optimized processing."
+    ],
+    [
+      "rfc7644-3.7.1-001",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.7.1",
+      "`must`",
+      "Bulk executor; local; when circular cross-references exist in one job",
+      "`adapter` · adapter-contract",
+      "Attempt to resolve them."
+    ],
+    [
+      "rfc7644-3.7.1-002",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.7.1",
+      "`may`",
+      "Service provider; outbound Bulk result; after one failed circular-resolution attempt",
+      "`adapter` · adapter-contract",
+      "Stop trying and return HTTP 409."
+    ],
+    [
+      "rfc7644-3.7.2-001",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.7.2",
+      "`unkeyed-normative`",
+      "Client/parser; wire/parse; for a cross-reference to a new resource",
+      "`crate` · validation/serialization",
+      "Encode it as literal `bulkId:` followed by that operation's surrogate ID."
+    ],
+    [
+      "rfc7644-3.7.2-002",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.7.2",
+      "`must`",
+      "Service provider; local Bulk execution; after referenced resource creation",
+      "`adapter` · adapter-contract",
+      "Replace every matching `bulkId:<id>` reference with the permanent resource ID."
+    ],
+    [
+      "rfc7644-3.7.2-003",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.7.2",
+      "`must`",
+      "Service provider; local Bulk execution; when extensions contain resource references",
+      "`adapter` · adapter-contract",
+      "Apply the same bulkId resolution, not only core-schema references."
+    ],
+    [
+      "rfc7644-3.7.3-001",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.7.3",
+      "`must`",
+      "Bulk response producer; outbound; always",
+      "`crate` · validation/serialization",
+      "Include results for all processed operations."
+    ],
+    [
+      "rfc7644-3.7.3-002",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.7.3",
+      "`must`",
+      "Bulk response producer; outbound; each result except failed POST",
+      "`crate` · validation/serialization",
+      "Include endpoint `location`."
+    ],
+    [
+      "rfc7644-3.7.3-003",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.7.3",
+      "`must`",
+      "Bulk response producer; outbound; each result",
+      "`crate` · validation/serialization",
+      "Include the standalone HTTP status code."
+    ],
+    [
+      "rfc7644-3.7.3-004",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.7.3",
+      "`must`",
+      "Bulk response producer; outbound; on an operation error",
+      "`crate` · validation/serialization",
+      "Include a human-readable explanation; reconcile this prose with §3.7's required `response` Error object and verified EID 7916."
+    ],
+    [
+      "rfc7644-3.7.4-001",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.7.4",
+      "`must`",
+      "Service provider; capability configuration; when Bulk is supported",
+      "`shared` · configuration/adapter-contract",
+      "Define maximum operation count and raw payload size."
+    ],
+    [
+      "rfc7644-3.7.4-002",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.7.4",
+      "`may`",
+      "Service provider; discovery; when publishing Bulk limits",
+      "`shared` · serialization/adapter-contract",
+      "Expose them in ServiceProviderConfig."
+    ],
+    [
+      "rfc7644-3.7.4-003",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.7.4",
+      "`must`",
+      "Service provider; outbound Bulk failure; when either configured limit is exceeded",
+      "`shared` · operation/adapter-contract",
+      "Return HTTP 413."
+    ],
+    [
+      "rfc7644-3.7.4-004",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.7.4",
+      "`must`",
+      "Service provider; outbound Bulk failure; on HTTP 413",
+      "`shared` · serialization/adapter-contract",
+      "Identify the exceeded limit in the SCIM error body."
+    ],
+    [
+      "rfc7644-3.8-001",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.8",
+      "`must`",
+      "Server; inbound/outbound wire; always",
+      "`shared` · parse/serialization/adapter-contract",
+      "Accept requests and produce JSON-structured responses encoded as UTF-8."
+    ],
+    [
+      "rfc7644-3.8-002",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.8",
+      "`shall`",
+      "Client/server; wire; when no alternate encoding is negotiated",
+      "`shared` · parse/serialization/adapter-contract",
+      "Use UTF-8 as default."
+    ],
+    [
+      "rfc7644-3.8-003",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.8",
+      "`may`",
+      "Service provider; capability activation; when adding media types",
+      "`adapter` · adapter-contract",
+      "Support media types beyond SCIM JSON without weakening the required type."
+    ],
+    [
+      "rfc7644-3.8-004",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.8",
+      "`must`",
+      "Client; outbound request; when using a non-default encoding",
+      "`adapter` · adapter-contract",
+      "Declare the submitted format in `Content-Type` per RFC 7231."
+    ],
+    [
+      "rfc7644-3.8-005",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.8",
+      "`may`",
+      "Client; outbound request; when negotiating response format",
+      "`adapter` · adapter-contract",
+      "Use `Accept` or a supported URI suffix."
+    ],
+    [
+      "rfc7644-3.8-006",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.8",
+      "`must`",
+      "Service provider; content negotiation; always",
+      "`adapter` · adapter-contract",
+      "Support `Accept: application/scim+json`."
+    ],
+    [
+      "rfc7644-3.8-007",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.8",
+      "`should`",
+      "Service provider; content negotiation; by default",
+      "`adapter` · adapter-contract",
+      "Also support `Accept: application/json`."
+    ],
+    [
+      "rfc7644-3.8-008",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.8",
+      "`unkeyed-normative`",
+      "Service provider; outbound representation; when no format is specified",
+      "`adapter` · adapter-contract",
+      "Default to `application/scim+json`."
+    ],
+    [
+      "rfc7644-3.8-009",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.8",
+      "`unkeyed-normative`",
+      "Resource/message producer/parser; wire; always",
+      "`crate` · parse/serialization",
+      "Encode singular attributes as JSON name/value pairs, multi-valued attributes as arrays, and complex values as objects."
+    ],
+    [
+      "rfc7644-3.9-001",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.9",
+      "`unkeyed-normative`",
+      "Service provider; outbound resource; absent projection parameters",
+      "`crate` · operation",
+      "Return the `always` minimum set plus the `default` set."
+    ],
+    [
+      "rfc7644-3.9-002",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.9",
+      "`may`",
+      "Client; outbound operation; when any operation returns a resource",
+      "`crate` · serialization",
+      "Request a partial representation using exactly one of the mutually exclusive `attributes` or `excludedAttributes` parameters."
+    ],
+    [
+      "rfc7644-3.9-003",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.9",
+      "`shall`",
+      "Service provider; outbound projection; when `attributes` is supplied",
+      "`crate` · operation",
+      "Override the default set."
+    ],
+    [
+      "rfc7644-3.9-004",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.9",
+      "`must`",
+      "Service provider; outbound projection; when `attributes` is supplied",
+      "`crate` · operation",
+      "Include all `always` attributes plus every explicitly requested attribute/sub-attribute."
+    ],
+    [
+      "rfc7644-3.9-005",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.9",
+      "`must`",
+      "Service provider; outbound projection; when `excludedAttributes` is supplied",
+      "`crate` · operation",
+      "Include all `always` attributes and the `default` set minus requested exclusions."
+    ],
+    [
+      "rfc7644-3.9-006",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.9",
+      "`unkeyed-normative`",
+      "Parser; inbound; for either projection parameter",
+      "`crate` · parse/validation",
+      "Parse a comma-separated list of standard attribute paths."
+    ],
+    [
+      "rfc7644-3.10-001",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.10",
+      "`unkeyed-normative`",
+      "Path producer/parser/resolver; wire/local; all operations",
+      "`crate` · parse/validation",
+      "Identify an attribute as optional schema URN plus `:` plus attribute name, with dotted sub-attribute notation for complex attributes."
+    ],
+    [
+      "rfc7644-3.10-002",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.10",
+      "`may`",
+      "Client; outbound path; when referencing a core-schema attribute",
+      "`crate` · serialization",
+      "Omit the core schema URN prefix."
+    ],
+    [
+      "rfc7644-3.10-003",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.10",
+      "`should`",
+      "Client; outbound path; when referencing an extension attribute",
+      "`crate` · serialization",
+      "Fully qualify it with its extension schema URN to prevent collisions."
+    ],
+    [
+      "rfc7644-3.10-004",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.10",
+      "`unkeyed-normative`",
+      "Path parser/resolver; parse/local; always",
+      "`crate` · parse/operation",
+      "Compare schema URN, attribute name, and sub-attribute name case-insensitively."
+    ],
+    [
+      "rfc7644-3.11-001",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.11",
+      "`may`",
+      "Client/service provider; capability activation; for the authenticated subject alias",
+      "`shared` · configuration/adapter-contract",
+      "Use `<base-URI>/Me` for any SCIM operation."
+    ],
+    [
+      "rfc7644-3.11-002",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.11",
+      "`should`",
+      "Service provider; outbound response; when `/Me` is unsupported",
+      "`adapter` · adapter-contract",
+      "Return HTTP 501."
+    ],
+    [
+      "rfc7644-3.11-003",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.11",
+      "`may`",
+      "Service provider; outbound response; when `/Me` resolves",
+      "`adapter` · adapter-contract",
+      "Return HTTP 308 to the permanent resource; the client may repeat there."
+    ],
+    [
+      "rfc7644-3.11-004",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.11",
+      "`may`",
+      "Service provider; inbound operation; when `/Me` resolves",
+      "`adapter` · adapter-contract",
+      "Process the request directly."
+    ],
+    [
+      "rfc7644-3.11-005",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.11",
+      "`must`",
+      "Service provider; outbound direct `/Me` response",
+      "`adapter` · adapter-contract",
+      "Set `Location` to the aliased resource's permanent location."
+    ],
+    [
+      "rfc7644-3.11-006",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.11",
+      "`unkeyed-normative`",
+      "Service provider; inbound `/Me` POST; when creating",
+      "`adapter` · adapter-contract",
+      "Choose the resource type from authenticated-subject context and request attributes; apply §7.6 for anonymous use."
+    ],
+    [
+      "rfc7644-3.12-001",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.12",
+      "`must`",
+      "Implementer/service provider; outbound failure; whenever returning an operation error",
+      "`shared` · serialization/adapter-contract",
+      "Return a JSON SCIM Error body in addition to the HTTP status."
+    ],
+    [
+      "rfc7644-3.12-002",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.12",
+      "`unkeyed-normative`",
+      "Error producer/parser; wire; always",
+      "`crate` · validation/serialization",
+      "Identify the body with the Error schema URI."
+    ],
+    [
+      "rfc7644-3.12-003",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.12",
+      "`required`",
+      "Error producer/parser; wire; always",
+      "`crate` · validation/serialization",
+      "Include `status` as a JSON string matching the HTTP status."
+    ],
+    [
+      "rfc7644-3.12-004",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.12",
+      "`optional`",
+      "Error producer/parser; wire; when more detail is available",
+      "`crate` · validation/serialization",
+      "Include registered `scimType` and human-readable `detail`."
+    ],
+    [
+      "rfc7644-3.12-005",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.12",
+      "`should`",
+      "Client/service provider; inbound/outbound; for statuses in Table 8",
+      "`shared` · operation/adapter-contract",
+      "Handle each status according to its method applicability and stated meaning."
+    ],
+    [
+      "rfc7644-3.12-006",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.12",
+      "`should-not`",
+      "Client; inbound 307; when following temporary redirect",
+      "`adapter` · adapter-contract",
+      "Treat redirected location as permanent; continue using original URI."
+    ],
+    [
+      "rfc7644-3.12-007",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.12",
+      "`should`",
+      "Client; inbound 308; when following permanent redirect",
+      "`adapter` · adapter-contract",
+      "Adopt redirected location as permanent reference."
+    ],
+    [
+      "rfc7644-3.12-008",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.12",
+      "`should`",
+      "Service provider; outbound 500; when safe to disclose",
+      "`adapter` · adapter-contract",
+      "Provide descriptive debugging advice without violating security/privacy."
+    ],
+    [
+      "rfc7644-3.12-009",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.12",
+      "`unkeyed-normative`",
+      "Error producer/parser; wire; on applicable 400 failures",
+      "`crate` · validation/serialization",
+      "Use Table 9 meanings/applicability for `invalidFilter`, `tooMany`, `uniqueness`, `mutability`, `invalidSyntax`, `invalidPath`, `noTarget`, `invalidValue`, `invalidVers`, and `sensitive`."
+    ],
+    [
+      "rfc7644-3.12-010",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.12",
+      "`shall-not`",
+      "Client; outbound URI; when data is personal/sensitive",
+      "`shared` · validation/adapter-contract",
+      "Do not transmit that information in request URIs; §7.5.2 defines the operational policy."
+    ],
+    [
+      "rfc7644-3.12-011",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.12",
+      "`may`",
+      "Bulk executor; per-operation error; when Table 9 applicability fits",
+      "`crate` · operation",
+      "Use the same detail error types within Bulk."
+    ],
+    [
+      "rfc7644-3.13-001",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.13",
+      "`may`",
+      "Client/adapter; outbound target; when selecting a protocol version",
+      "`shared` · serialization/adapter-contract",
+      "Append a version path segment."
+    ],
+    [
+      "rfc7644-3.13-002",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.13",
+      "`must`",
+      "Client/parser; wire/parse; when version is present",
+      "`shared` · parse/adapter-contract",
+      "Place `v<number>` immediately before the resource endpoint."
+    ],
+    [
+      "rfc7644-3.13-003",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.13",
+      "`must`",
+      "Service provider; inbound dispatch; when version is present",
+      "`adapter` · adapter-contract",
+      "Execute that protocol version or reject the request."
+    ],
+    [
+      "rfc7644-3.13-004",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.13",
+      "`should`",
+      "Service provider; inbound dispatch; when version is omitted",
+      "`adapter` · adapter-contract",
+      "Use the most recent supported SCIM version."
+    ],
+    [
+      "rfc7644-3.14-001",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.14",
+      "`may`",
+      "Service provider; capability activation; when resource versioning is selected",
+      "`shared` · configuration/adapter-contract",
+      "Support weak ETags for conditional retrieval/update."
+    ],
+    [
+      "rfc7644-3.14-002",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.14",
+      "`must`",
+      "Service provider; outbound resource response; when ETags are supported",
+      "`adapter` · adapter-contract",
+      "Put the SCIM ETag in the HTTP `ETag` header."
+    ],
+    [
+      "rfc7644-3.14-003",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.14",
+      "`should`",
+      "Service provider; outbound resource representation; when ETags are supported",
+      "`shared` · serialization/adapter-contract",
+      "Mirror it in `meta.version`."
+    ],
+    [
+      "rfc7644-3.14-004",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.14",
+      "`may`",
+      "Client; outbound retrieval; when an ETag is known",
+      "`adapter` · adapter-contract",
+      "Use RFC 7232 `If-None-Match`; an unchanged resource yields 304 with empty body."
+    ],
+    [
+      "rfc7644-3.14-005",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.14",
+      "`may`",
+      "Client; outbound PUT/PATCH; when provider versioning is supported",
+      "`adapter` · adapter-contract",
+      "Use RFC 7232 `If-Match` so mutation succeeds only for the latest matching version."
+    ],
+    [
+      "rfc7644-4-001",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-4",
+      "`may`",
+      "Client/service provider; discovery; when retrieving provider capabilities",
+      "`shared` · adapter-contract",
+      "GET the three discovery endpoints."
+    ],
+    [
+      "rfc7644-4-002",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-4",
+      "`shall`",
+      "Service provider; outbound `/ServiceProviderConfig`; always",
+      "`shared` · validation/serialization/adapter-contract",
+      "Return the RFC 7643 ServiceProviderConfig JSON object with its exact schema URI and truthful capabilities."
+    ],
+    [
+      "rfc7644-4-003",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-4",
+      "`shall`",
+      "Service provider; outbound collection `/Schemas`; always",
+      "`shared` · operation/serialization/adapter-contract",
+      "Return every supported schema in ListResponse form."
+    ],
+    [
+      "rfc7644-4-004",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-4",
+      "`unkeyed-normative`",
+      "Service provider; outbound item `/Schemas/{schema-uri}`; when a specific schema is requested",
+      "`shared` · operation/serialization/adapter-contract",
+      "Return that RFC 7643 Schema object using the schema URI as identifier."
+    ],
+    [
+      "rfc7644-4-005",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-4",
+      "`unkeyed-normative`",
+      "Service provider; outbound `/ResourceTypes`; always",
+      "`shared` · operation/serialization/adapter-contract",
+      "Describe each available resource type's singular endpoint, core schema URI, and supported extensions. Verified EID 8365 corrects only “endpoints” to “endpoint”."
+    ],
+    [
+      "rfc7644-4-006",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-4",
+      "`unkeyed-normative`",
+      "Service provider; outbound specific discovery item; when one ResourceType/Schema is requested",
+      "`shared` · operation/serialization/adapter-contract",
+      "Return one JSON object as for a known resource."
+    ],
+    [
+      "rfc7644-4-007",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-4",
+      "`shall`",
+      "Service provider; outbound collection discovery; when multiple ResourceTypes/Schemas are returned",
+      "`crate` · serialization",
+      "Use ListResponse."
+    ],
+    [
+      "rfc7644-4-008",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-4",
+      "`shall`",
+      "Service provider; inbound discovery query; when filtering/sorting/pagination parameters are supplied",
+      "`shared` · operation/adapter-contract",
+      "Ignore them."
+    ],
+    [
+      "rfc7644-4-009",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-4",
+      "`should`",
+      "Service provider; outbound discovery response; when `filter` is supplied",
+      "`adapter` · adapter-contract",
+      "Return HTTP 403 so clients cannot infer that filter conditions were evaluated."
+    ],
+    [
+      "rfc7644-5-001",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-5",
+      "`must`",
+      "Service provider; local comparison; before comparing or testing uniqueness of `userName`/`password`",
+      "`shared` · validation/operation/adapter-contract",
+      "Apply RFC 7613 §§3–4 preparation, enforcement, and comparison rules, including its username case-mapping guidance."
+    ],
+    [
+      "rfc7644-6-001",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-6",
+      "`optional`",
+      "Service provider; deployment capability; when partitioning resources by tenants",
+      "`deployment` · documentation",
+      "Choose and document a tenancy scheme; RFC 7644 supplies no protocol scheme."
+    ],
+    [
+      "rfc7644-6.1-001",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-6.1",
+      "`may`",
+      "Service provider; local tenant resolution; when tenancy is enabled",
+      "`deployment` · adapter-contract",
+      "Infer tenant from authentication."
+    ],
+    [
+      "rfc7644-6.1-002",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-6.1",
+      "`may`",
+      "Service provider; inbound tenant selection; when a client can address multiple tenants",
+      "`deployment` · adapter-contract",
+      "Use a URL prefix, subdomain, or HTTP header."
+    ],
+    [
+      "rfc7644-6.1-003",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-6.1",
+      "`unkeyed-normative`",
+      "Service provider; authorization; when explicit tenant selection exists",
+      "`deployment` · adapter-contract/documentation",
+      "Enforce cross-tenant access control and define precedence versus implicit association; this is lowercase security guidance, not BCP 14 `SHOULD`."
+    ],
+    [
+      "rfc7644-6.2-001",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-6.2",
+      "`unkeyed-normative`",
+      "Service provider; identifier policy; in multi-tenant deployments",
+      "`deployment` · adapter-contract",
+      "Global ID uniqueness is optional; scope client-defined `externalId` uniqueness to the associated tenant."
+    ],
+    [
+      "rfc7644-7.1-001",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-7.1",
+      "`must-not`",
+      "SCIM client; outbound URI; whenever generating an HTTP URI reference",
+      "`shared` · validation/adapter-contract",
+      "Do not generate a `userinfo` component or its `@` delimiter."
+    ],
+    [
+      "rfc7644-7.2-001",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-7.2",
+      "`must`",
+      "SCIM client and service provider; transport; for all SCIM communication",
+      "`deployment` · documentation",
+      "Require a transport-layer security mechanism."
+    ],
+    [
+      "rfc7644-7.2-002",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-7.2",
+      "`must`",
+      "Service provider; transport capability; always",
+      "`deployment` · documentation",
+      "Support the exact TLS 1.2 baseline named by RFC 5246."
+    ],
+    [
+      "rfc7644-7.2-003",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-7.2",
+      "`may`",
+      "Service provider; transport capability; when adding mechanisms",
+      "`deployment` · documentation",
+      "Support additional mechanisms meeting local security requirements."
+    ],
+    [
+      "rfc7644-7.2-004",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-7.2",
+      "`must`",
+      "Client; transport validation; when TLS is used",
+      "`deployment` · documentation",
+      "Perform server identity checking under RFC 6125."
+    ],
+    [
+      "rfc7644-7.3-001",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-7.3",
+      "`must`",
+      "Implementer; authorization security; when authorization tokens are used",
+      "`deployment` · documentation",
+      "Account for RFC 7521 §8 threats and countermeasures."
+    ],
+    [
+      "rfc7644-7.4-001",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-7.4",
+      "`must`",
+      "Token/cookie issuer; security; whenever bearer tokens/cookies authorize access",
+      "`deployment` · documentation",
+      "Provide enough entropy to resist guessing."
+    ],
+    [
+      "rfc7644-7.4-002",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-7.4",
+      "`must`",
+      "Client/service provider; transport; when exchanging bearer tokens/cookies",
+      "`deployment` · documentation",
+      "Use TLS."
+    ],
+    [
+      "rfc7644-7.4-003",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-7.4",
+      "`must`",
+      "Token issuer/service provider; token lifecycle; for bearer tokens",
+      "`deployment` · documentation",
+      "Give each a limited lifetime discoverable directly or indirectly by the provider."
+    ],
+    [
+      "rfc7644-7.4-004",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-7.4",
+      "`should`",
+      "Cookie issuer/service provider; cookie lifecycle; for authentication cookies",
+      "`deployment` · documentation",
+      "Limit lifetime to no longer than a browser session."
+    ],
+    [
+      "rfc7644-7.4-005",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-7.4",
+      "`unkeyed-normative`",
+      "Cookie issuer/service provider; cookie lifecycle; when setting a cookie",
+      "`deployment` · documentation",
+      "Set an expiry limiting session-cookie lifetime; the source uses lowercase `should`."
+    ],
+    [
+      "rfc7644-7.5.1-001",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-7.5.1",
+      "`must`",
+      "Implementer/deployment; privacy; whenever processing RFC 7643 personal data",
+      "`shared` · documentation/adapter-contract",
+      "Apply RFC 7643's privacy considerations."
+    ],
+    [
+      "rfc7644-7.5.2-001",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-7.5.2",
+      "`should`",
+      "Client; outbound GET query; before placing filters in a URI",
+      "`adapter` · adapter-contract",
+      "Evaluate whether filter contents leak sensitive/confidential information through URIs/logs."
+    ],
+    [
+      "rfc7644-7.5.2-002",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-7.5.2",
+      "`should`",
+      "Client; outbound query; when a filter carries sensitive/confidential data",
+      "`adapter` · adapter-contract",
+      "Use POST `/.search` instead of GET."
+    ],
+    [
+      "rfc7644-7.5.2-003",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-7.5.2",
+      "`should`",
+      "Service provider; outbound response; when GET filter contains sensitive/confidential personal data",
+      "`shared` · operation/adapter-contract",
+      "Return HTTP 403."
+    ],
+    [
+      "rfc7644-7.5.2-004",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-7.5.2",
+      "`may`",
+      "Service provider; outbound 403; in the sensitive-filter case",
+      "`crate` · serialization",
+      "Include `scimType: sensitive`. Verified EID 6893 makes the example body status `403`."
+    ],
+    [
+      "rfc7644-7.6-001",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-7.6",
+      "`unkeyed-normative`",
+      "Service provider/deployment; security; when anonymous requests are accepted",
+      "`deployment` · documentation/adapter-contract",
+      "Put appropriate anti-abuse controls in place; the source's lowercase `should` is not BCP 14 but expresses the security boundary."
+    ],
+    [
+      "rfc7644-7.6-002",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-7.6",
+      "`may`",
+      "Deployment; security; when choosing anonymous-request controls",
+      "`deployment` · documentation",
+      "Use UI-client authentication/CAPTCHA, request limits, and/or inactive-by-default plus secondary confirmation."
+    ],
+    [
+      "rfc7644-7.7-001",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-7.7",
+      "`should`",
+      "Administrator; storage security; when storing credentials",
+      "`deployment` · documentation",
+      "Follow RFC 6819 §5.1.4.1 recommendations, including input validation and non-cleartext protected storage."
+    ],
+    [
+      "rfc7644-7.7-002",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-7.7",
+      "`should`",
+      "Administrator; online-secret security; when exposing authentication",
+      "`deployment` · documentation",
+      "Apply RFC 6819 §5.1.4.2 countermeasures such as password policy, lockout/tarpitting, and extra factors."
+    ],
+    [
+      "rfc7644-7.7-003",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-7.7",
+      "`should`",
+      "Service provider; authorization design; always",
+      "`deployment` · adapter-contract/documentation",
+      "Define an access-control model separating client applications' needs and user self-service rights."
+    ],
+    [
+      "rfc7644-7.8-001",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-7.8",
+      "`must`",
+      "Comparator; local; before Unicode filter comparison or username/password uniqueness checks",
+      "`crate` · validation/operation",
+      "Prepare strings appropriately under §5."
+    ],
+    [
+      "rfc7644-8.1-001",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-8.1",
+      "`should`",
+      "Application/client; outbound content; when using SCIM",
+      "`shared` · serialization/adapter-contract",
+      "Use `application/scim+json`."
+    ],
+    [
+      "rfc7644-8.2-001",
+      "https://www.rfc-editor.org/rfc/rfc7644.html#section-8.2",
+      "`unkeyed-normative`",
+      "Message producer/parser/registry; wire/local; for RFC 7644 messages",
+      "`crate` · validation/serialization",
+      "Bind the six registered URIs to ListResponse, SearchRequest, PatchOp, BulkRequest, BulkResponse, and Error exactly as Table 10 defines."
+    ]
+  ]
+}

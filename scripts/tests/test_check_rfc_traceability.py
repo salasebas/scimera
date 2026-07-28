@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 from pathlib import Path
 import re
+import shutil
 import sys
 import tempfile
 import unittest
@@ -558,6 +560,14 @@ class RepositoryFixture:
         self.root = Path(self.temp.name)
         self.rfc_dir = self.root / "docs" / "rfcs"
         self.rfc_dir.mkdir(parents=True)
+        contract_dir = self.rfc_dir / "contracts"
+        contract_dir.mkdir()
+        source_contract_dir = SCRIPT.parents[1] / "docs" / "rfcs" / "contracts"
+        for rfc in CHECKER.INVENTORY_CONTRACT_RFCS:
+            shutil.copyfile(
+                source_contract_dir / f"rfc{rfc}.json",
+                contract_dir / f"rfc{rfc}.json",
+            )
         (self.rfc_dir / "README.md").write_text("# Method\n", encoding="utf-8")
         (self.rfc_dir / "TEMPLATE.md").write_text("# Template\n", encoding="utf-8")
         for rfc in CHECKER.RFC_IDS:
@@ -621,6 +631,165 @@ class RfcTraceabilityTests(unittest.TestCase):
         self.assertTrue(
             any(needle in error for error in errors),
             f"expected error containing {needle!r}; got {errors!r}",
+        )
+
+    def contract_path(self, rfc: int) -> Path:
+        return self.repo.rfc_dir / "contracts" / f"rfc{rfc}.json"
+
+    def contract_data(self, rfc: int) -> dict[str, object]:
+        return json.loads(self.contract_path(rfc).read_text(encoding="utf-8"))
+
+    def write_contract(self, rfc: int, data: dict[str, object]) -> None:
+        self.contract_path(rfc).write_text(
+            json.dumps(data, indent=2) + "\n", encoding="utf-8"
+        )
+
+    def test_rfc7643_and_rfc7644_contracts_freeze_exhaustive_baselines(self):
+        contracts, errors = CHECKER.load_inventory_contracts(self.repo.root)
+        self.assertEqual(errors, [])
+        expected = {
+            7643: (57, 18, 2, 122),
+            7644: (64, 17, 2, 294),
+        }
+        for rfc, counts in expected.items():
+            with self.subTest(rfc=rfc):
+                contract = contracts[rfc]
+                self.assertEqual(
+                    (
+                        len(contract.data["source_parts"]),
+                        len(contract.data["normative_references"]),
+                        len(contract.data["updates"]),
+                        len(contract.data["requirements"]),
+                    ),
+                    counts,
+                )
+                self.assertEqual(
+                    {row[0] for row in contract.data["errata"]},
+                    CHECKER.RFC_ERRATA[rfc],
+                )
+
+    def test_inventory_contract_rejects_missing_source_part(self):
+        data = self.contract_data(7644)
+        missing_locator = (
+            "https://www.rfc-editor.org/rfc/rfc7644.html#section-3.12"
+        )
+        data["source_parts"] = [
+            row for row in data["source_parts"] if row[2] != missing_locator
+        ]
+        self.write_contract(7644, data)
+        self.assert_error_contains(
+            "source_parts must contain the frozen candidate 64 parts"
+        )
+        self.assert_error_contains(
+            f"source {missing_locator!r} is absent from source_parts"
+        )
+
+    def test_inventory_contract_rejects_stale_baseline_provenance(self):
+        data = self.contract_data(7643)
+        data["baseline"]["official_text_sha256"] = "0" * 64
+        self.write_contract(7643, data)
+        self.assert_error_contains("baseline provenance is stale")
+
+    def test_inventory_contract_reconciles_complete_errata_catalog(self):
+        data = self.contract_data(7644)
+        missing_eid = data["errata"][0][0]
+        data["errata"] = data["errata"][1:]
+        self.write_contract(7644, data)
+        self.assert_error_contains(
+            f"errata contract is missing cataloged RFC 7644 EIDs: {missing_eid}"
+        )
+
+    def test_closure_request_digest_binds_commit_contracts_and_records(self):
+        implementation_commit = "a" * 40
+        request = CHECKER.closure_request_for_repository(
+            self.repo.root, implementation_commit
+        )
+        self.assertEqual(
+            CHECKER.validate_closure_request(
+                self.repo.root, request, implementation_commit
+            ),
+            [],
+        )
+        data = self.contract_data(7644)
+        data["requirements"][0][5] += " changed"
+        self.write_contract(7644, data)
+        errors = CHECKER.validate_closure_request(
+            self.repo.root, request, implementation_commit
+        )
+        self.assertTrue(
+            any("canonical_digest is stale" in error for error in errors),
+            errors,
+        )
+        self.assertTrue(
+            any("inventories" in error for error in errors),
+            errors,
+        )
+        errors = CHECKER.validate_closure_request(
+            self.repo.root, request, "c" * 40
+        )
+        self.assertTrue(
+            any("exact reviewed commit" in error for error in errors), errors
+        )
+
+    def test_closure_receipt_requires_all_human_and_independent_reviews(self):
+        implementation_commit = "b" * 40
+        request = CHECKER.closure_request_for_repository(
+            self.repo.root, implementation_commit
+        )
+        digest = request["canonical_digest"]
+        reviewers = {
+            "affected-rfc": "Avery Scope",
+            "code-security-api": "Casey Code",
+            "standards-spec": "Sam Standards",
+            "final-normative": "Nora Normative",
+        }
+        reviews = []
+        for kind in sorted(CHECKER.REQUIRED_REVIEW_KINDS):
+            review = {
+                "kind": kind,
+                "reviewer": reviewers[kind],
+                "reviewed_at": "2026-07-27T12:00:00Z",
+                "implementation_commit": implementation_commit,
+                "canonical_digest": digest,
+                "verdict": "accepted",
+            }
+            if kind == "affected-rfc":
+                review["affected_rfcs"] = [7643, 7644]
+            reviews.append(review)
+        receipt = {
+            "schema": CHECKER.CLOSURE_RECEIPT_SCHEMA,
+            "request": request,
+            "reviews": reviews,
+        }
+        self.assertEqual(
+            CHECKER.validate_closure_receipt(
+                self.repo.root, receipt, implementation_commit
+            ),
+            [],
+        )
+        standards_review = next(
+            review
+            for review in reviews
+            if review["kind"] == "standards-spec"
+        )
+        standards_review["reviewer"] = reviewers["code-security-api"]
+        errors = CHECKER.validate_closure_receipt(
+            self.repo.root, receipt, implementation_commit
+        )
+        self.assertTrue(
+            any("must be independent" in error for error in errors), errors
+        )
+        standards_review["reviewer"] = reviewers["standards-spec"]
+        receipt["reviews"] = [
+            review
+            for review in reviews
+            if review["kind"] != "final-normative"
+        ]
+        errors = CHECKER.validate_closure_receipt(
+            self.repo.root, receipt, implementation_commit
+        )
+        self.assertTrue(
+            any("final-normative" in error for error in errors), errors
         )
 
     def test_valid_minimal_not_assessed_inventory(self):
@@ -936,9 +1105,12 @@ class RfcTraceabilityTests(unittest.TestCase):
         self.assertEqual(self.repo.errors(), [])
 
     def test_rfc7643_completion_denominator_matches_frozen_122_id_oracle(self):
+        contracts, errors = CHECKER.load_inventory_contracts(SCRIPT.parents[1])
+        self.assertEqual(errors, [])
+        contract = contracts[7643]
         self.assertEqual(len(RFC7643_COMPLETION_REQUIREMENT_IDS), 122)
         self.assertEqual(
-            CHECKER.RFC7643_COMPLETION_REQUIREMENT_IDS,
+            contract.requirement_ids,
             RFC7643_COMPLETION_REQUIREMENT_IDS,
         )
         self.assertEqual(
@@ -947,8 +1119,8 @@ class RfcTraceabilityTests(unittest.TestCase):
         )
         present_categories = frozenset(
             category
-            for contract in CHECKER.RFC7643_PRESENT_CARD_CONTRACTS.values()
-            for category in contract["Requirement categories"]
+            for card_contract in contract.present_card_contracts.values()
+            for category in card_contract["Requirement categories"]
         )
         self.assertEqual(
             present_categories,
@@ -977,8 +1149,8 @@ class RfcTraceabilityTests(unittest.TestCase):
         self.repo.sync_dashboard()
         self.assert_error_contains("missing denominator requirement ID: rfc7643-1.2-001")
         self.assert_error_contains(
-            "has no exact semantic contract for denominator requirement ID: "
-            "rfc7643-1.2-001"
+            "requires a human-reviewed inventory contract; candidate baseline "
+            "rows cannot self-certify completion"
         )
 
     def test_rfc7643_completion_rejects_fake_id_substitution(self):

@@ -1,0 +1,2067 @@
+{
+  "schema": "scimera-rfc-inventory-contract-v1",
+  "rfc": 7643,
+  "stage": "candidate",
+  "baseline": {
+    "issue": "https://github.com/salasebas/scimera/issues/49",
+    "commit": "800b5dcbe8323f4b429a526c52c1079817ed82b8",
+    "path": "plans/rfc7643/08-wayfinder-normative-baseline.md",
+    "blob_sha": "11fde84b45db0f7fab844bd12ac4aecbd1535f1f",
+    "sha256": "bcdf1f6c7069af81d06fc006afed6106ff5e618cab64523fc42f5f05b92ee873",
+    "audit_date": "2026-07-26",
+    "official_text_sha256": "df799c112a3fa5be3c0fe054c08b1f4eb5d07590c4c8343a014c4537bf638ae3"
+  },
+  "human_gates": {
+    "affected_rfc_review": "required",
+    "final_normative_review": "required"
+  },
+  "source_parts": [
+    [
+      "part-rfc7643-front-matter",
+      "front-matter",
+      "https://www.rfc-editor.org/rfc/rfc7643.html"
+    ],
+    [
+      "part-rfc7643-section-1",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-1"
+    ],
+    [
+      "part-rfc7643-section-1.1",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-1.1"
+    ],
+    [
+      "part-rfc7643-section-1.2",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-1.2"
+    ],
+    [
+      "part-rfc7643-section-2",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-2"
+    ],
+    [
+      "part-rfc7643-section-2.1",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-2.1"
+    ],
+    [
+      "part-rfc7643-section-2.2",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-2.2"
+    ],
+    [
+      "part-rfc7643-section-2.3",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-2.3"
+    ],
+    [
+      "part-rfc7643-section-2.3.1",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-2.3.1"
+    ],
+    [
+      "part-rfc7643-section-2.3.2",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-2.3.2"
+    ],
+    [
+      "part-rfc7643-section-2.3.3",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-2.3.3"
+    ],
+    [
+      "part-rfc7643-section-2.3.4",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-2.3.4"
+    ],
+    [
+      "part-rfc7643-section-2.3.5",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-2.3.5"
+    ],
+    [
+      "part-rfc7643-section-2.3.6",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-2.3.6"
+    ],
+    [
+      "part-rfc7643-section-2.3.7",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-2.3.7"
+    ],
+    [
+      "part-rfc7643-section-2.3.8",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-2.3.8"
+    ],
+    [
+      "part-rfc7643-section-2.4",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-2.4"
+    ],
+    [
+      "part-rfc7643-section-2.5",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-2.5"
+    ],
+    [
+      "part-rfc7643-section-3",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-3"
+    ],
+    [
+      "part-rfc7643-section-3.1",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-3.1"
+    ],
+    [
+      "part-rfc7643-section-3.2",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-3.2"
+    ],
+    [
+      "part-rfc7643-section-3.3",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-3.3"
+    ],
+    [
+      "part-rfc7643-section-4",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-4"
+    ],
+    [
+      "part-rfc7643-section-4.1",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-4.1"
+    ],
+    [
+      "part-rfc7643-section-4.1.1",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-4.1.1"
+    ],
+    [
+      "part-rfc7643-section-4.1.2",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-4.1.2"
+    ],
+    [
+      "part-rfc7643-section-4.2",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-4.2"
+    ],
+    [
+      "part-rfc7643-section-4.3",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-4.3"
+    ],
+    [
+      "part-rfc7643-section-5",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-5"
+    ],
+    [
+      "part-rfc7643-section-6",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-6"
+    ],
+    [
+      "part-rfc7643-section-7",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-7"
+    ],
+    [
+      "part-rfc7643-section-8",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-8"
+    ],
+    [
+      "part-rfc7643-section-8.1",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-8.1"
+    ],
+    [
+      "part-rfc7643-section-8.2",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-8.2"
+    ],
+    [
+      "part-rfc7643-section-8.3",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-8.3"
+    ],
+    [
+      "part-rfc7643-section-8.4",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-8.4"
+    ],
+    [
+      "part-rfc7643-section-8.5",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-8.5"
+    ],
+    [
+      "part-rfc7643-section-8.6",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-8.6"
+    ],
+    [
+      "part-rfc7643-section-8.7",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-8.7"
+    ],
+    [
+      "part-rfc7643-section-8.7.1",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-8.7.1"
+    ],
+    [
+      "part-rfc7643-section-8.7.2",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-8.7.2"
+    ],
+    [
+      "part-rfc7643-section-9",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-9"
+    ],
+    [
+      "part-rfc7643-section-9.1",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-9.1"
+    ],
+    [
+      "part-rfc7643-section-9.2",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-9.2"
+    ],
+    [
+      "part-rfc7643-section-9.3",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-9.3"
+    ],
+    [
+      "part-rfc7643-section-10",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-10"
+    ],
+    [
+      "part-rfc7643-section-10.1",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-10.1"
+    ],
+    [
+      "part-rfc7643-section-10.2",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-10.2"
+    ],
+    [
+      "part-rfc7643-section-10.2.1",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-10.2.1"
+    ],
+    [
+      "part-rfc7643-section-10.3",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-10.3"
+    ],
+    [
+      "part-rfc7643-section-10.3.1",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-10.3.1"
+    ],
+    [
+      "part-rfc7643-section-10.3.2",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-10.3.2"
+    ],
+    [
+      "part-rfc7643-section-10.4",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-10.4"
+    ],
+    [
+      "part-rfc7643-section-11",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-11"
+    ],
+    [
+      "part-rfc7643-section-11.1",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-11.1"
+    ],
+    [
+      "part-rfc7643-section-11.2",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-11.2"
+    ],
+    [
+      "part-rfc7643-back-matter",
+      "back-matter",
+      "https://www.rfc-editor.org/rfc/rfc7643.html",
+      "Acknowledgements; Authors' Addresses"
+    ]
+  ],
+  "normative_references": [
+    "https://www.rfc-editor.org/rfc/rfc2119.html",
+    "https://www.rfc-editor.org/rfc/rfc2141.html",
+    "https://www.rfc-editor.org/rfc/rfc3553.html",
+    "https://www.rfc-editor.org/rfc/rfc3629.html",
+    "https://www.rfc-editor.org/rfc/rfc3966.html",
+    "https://www.rfc-editor.org/rfc/rfc3986.html",
+    "https://www.rfc-editor.org/rfc/rfc4647.html",
+    "https://www.rfc-editor.org/rfc/rfc4648.html",
+    "https://www.rfc-editor.org/rfc/rfc5234.html",
+    "https://www.rfc-editor.org/rfc/rfc5280.html",
+    "https://www.rfc-editor.org/rfc/rfc5321.html",
+    "https://www.rfc-editor.org/rfc/rfc5646.html",
+    "https://www.rfc-editor.org/rfc/rfc6557.html",
+    "https://www.rfc-editor.org/rfc/rfc7159.html",
+    "https://www.rfc-editor.org/rfc/rfc7231.html",
+    "https://www.rfc-editor.org/rfc/rfc7232.html",
+    "https://www.rfc-editor.org/rfc/rfc7644.html",
+    "https://www.w3.org/TR/xmlschema11-2/#dateTime"
+  ],
+  "updates": [
+    [
+      "https://www.rfc-editor.org/rfc/rfc9865.html#section-4",
+      "ed56d0cf69e82c757480a42df4c68f3c636647493cfb3e9f8f12ceea158edc6d"
+    ],
+    [
+      "https://www.rfc-editor.org/rfc/rfc9967.html#section-4",
+      "c6dbda036453b2629327005e247ba073666cb39c6ca8e4f1c78d05e860b9b543"
+    ]
+  ],
+  "errata": [
+    [
+      4979,
+      "rejected",
+      "rejected-non-change"
+    ],
+    [
+      5368,
+      "verified",
+      "base"
+    ],
+    [
+      5606,
+      "verified",
+      "base"
+    ],
+    [
+      5607,
+      "verified",
+      "base"
+    ],
+    [
+      5990,
+      "verified",
+      "base"
+    ],
+    [
+      5991,
+      "verified",
+      "base"
+    ],
+    [
+      5999,
+      "reported",
+      "reported-hypothesis"
+    ],
+    [
+      6000,
+      "reported",
+      "reported-hypothesis"
+    ],
+    [
+      6001,
+      "held-for-document-update",
+      "document-update-compatibility"
+    ],
+    [
+      6004,
+      "verified",
+      "base"
+    ],
+    [
+      6005,
+      "held-for-document-update",
+      "document-update-compatibility"
+    ],
+    [
+      6007,
+      "reported",
+      "reported-hypothesis"
+    ],
+    [
+      6011,
+      "reported",
+      "reported-hypothesis"
+    ],
+    [
+      6403,
+      "held-for-document-update",
+      "document-update-compatibility"
+    ],
+    [
+      6438,
+      "rejected",
+      "rejected-non-change"
+    ],
+    [
+      6727,
+      "verified",
+      "base"
+    ],
+    [
+      7522,
+      "verified",
+      "base"
+    ],
+    [
+      7921,
+      "rejected",
+      "rejected-non-change"
+    ],
+    [
+      8011,
+      "reported",
+      "reported-hypothesis"
+    ],
+    [
+      8279,
+      "held-for-document-update",
+      "document-update-compatibility"
+    ],
+    [
+      8280,
+      "held-for-document-update",
+      "document-update-compatibility"
+    ],
+    [
+      8281,
+      "held-for-document-update",
+      "document-update-compatibility"
+    ],
+    [
+      8358,
+      "held-for-document-update",
+      "document-update-compatibility"
+    ],
+    [
+      8359,
+      "held-for-document-update",
+      "document-update-compatibility"
+    ],
+    [
+      8360,
+      "rejected",
+      "rejected-non-change"
+    ],
+    [
+      8361,
+      "verified",
+      "base"
+    ],
+    [
+      8362,
+      "rejected",
+      "rejected-non-change"
+    ],
+    [
+      8363,
+      "held-for-document-update",
+      "document-update-compatibility"
+    ],
+    [
+      8366,
+      "held-for-document-update",
+      "document-update-compatibility"
+    ],
+    [
+      8415,
+      "verified",
+      "base"
+    ],
+    [
+      8417,
+      "verified",
+      "base"
+    ],
+    [
+      8418,
+      "held-for-document-update",
+      "document-update-compatibility"
+    ],
+    [
+      8419,
+      "held-for-document-update",
+      "document-update-compatibility"
+    ],
+    [
+      8435,
+      "verified",
+      "base"
+    ],
+    [
+      8450,
+      "verified",
+      "base"
+    ],
+    [
+      8471,
+      "verified",
+      "base"
+    ],
+    [
+      8472,
+      "verified",
+      "base"
+    ],
+    [
+      8475,
+      "verified",
+      "base"
+    ],
+    [
+      8924,
+      "reported",
+      "reported-hypothesis"
+    ],
+    [
+      9018,
+      "reported",
+      "reported-hypothesis"
+    ]
+  ],
+  "record_sources": [
+    [
+      "source-rfc7643-001",
+      "document",
+      "https://www.rfc-editor.org/rfc/rfc7643.html",
+      "base-rfc",
+      "base"
+    ],
+    [
+      "source-rfc7643-002",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-1",
+      "base-rfc",
+      "base"
+    ],
+    [
+      "source-rfc7643-003",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-2",
+      "base-rfc",
+      "base"
+    ],
+    [
+      "source-rfc7643-004",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-3",
+      "base-rfc",
+      "base"
+    ],
+    [
+      "source-rfc7643-005",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-4",
+      "base-rfc",
+      "base"
+    ],
+    [
+      "source-rfc7643-006",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-5",
+      "base-rfc",
+      "base"
+    ],
+    [
+      "source-rfc7643-007",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-6",
+      "base-rfc",
+      "base"
+    ],
+    [
+      "source-rfc7643-008",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-7",
+      "base-rfc",
+      "base"
+    ],
+    [
+      "source-rfc7643-009",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-8",
+      "base-rfc",
+      "base"
+    ],
+    [
+      "source-rfc7643-010",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-9",
+      "base-rfc",
+      "base"
+    ],
+    [
+      "source-rfc7643-011",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-10",
+      "base-rfc",
+      "base"
+    ],
+    [
+      "source-rfc7643-012",
+      "section",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-11",
+      "base-rfc",
+      "base"
+    ],
+    [
+      "source-rfc7643-013",
+      "normative-reference",
+      "https://www.rfc-editor.org/rfc/rfc2119.html",
+      "incorporated-normative",
+      "boundary"
+    ],
+    [
+      "source-rfc7643-014",
+      "normative-reference",
+      "https://www.rfc-editor.org/rfc/rfc2141.html",
+      "incorporated-normative",
+      "boundary"
+    ],
+    [
+      "source-rfc7643-015",
+      "normative-reference",
+      "https://www.rfc-editor.org/rfc/rfc3553.html",
+      "incorporated-normative",
+      "boundary"
+    ],
+    [
+      "source-rfc7643-016",
+      "normative-reference",
+      "https://www.rfc-editor.org/rfc/rfc3629.html",
+      "incorporated-normative",
+      "boundary"
+    ],
+    [
+      "source-rfc7643-017",
+      "normative-reference",
+      "https://www.rfc-editor.org/rfc/rfc3966.html",
+      "incorporated-normative",
+      "boundary"
+    ],
+    [
+      "source-rfc7643-018",
+      "normative-reference",
+      "https://www.rfc-editor.org/rfc/rfc3986.html",
+      "incorporated-normative",
+      "boundary"
+    ],
+    [
+      "source-rfc7643-019",
+      "normative-reference",
+      "https://www.rfc-editor.org/rfc/rfc4647.html",
+      "incorporated-normative",
+      "boundary"
+    ],
+    [
+      "source-rfc7643-020",
+      "normative-reference",
+      "https://www.rfc-editor.org/rfc/rfc4648.html",
+      "incorporated-normative",
+      "boundary"
+    ],
+    [
+      "source-rfc7643-021",
+      "normative-reference",
+      "https://www.rfc-editor.org/rfc/rfc5234.html",
+      "incorporated-normative",
+      "boundary"
+    ],
+    [
+      "source-rfc7643-022",
+      "normative-reference",
+      "https://www.rfc-editor.org/rfc/rfc5280.html",
+      "incorporated-normative",
+      "boundary"
+    ],
+    [
+      "source-rfc7643-023",
+      "normative-reference",
+      "https://www.rfc-editor.org/rfc/rfc5321.html",
+      "incorporated-normative",
+      "boundary"
+    ],
+    [
+      "source-rfc7643-024",
+      "normative-reference",
+      "https://www.rfc-editor.org/rfc/rfc5646.html",
+      "incorporated-normative",
+      "boundary"
+    ],
+    [
+      "source-rfc7643-025",
+      "normative-reference",
+      "https://www.rfc-editor.org/rfc/rfc6557.html",
+      "incorporated-normative",
+      "boundary"
+    ],
+    [
+      "source-rfc7643-026",
+      "normative-reference",
+      "https://www.rfc-editor.org/rfc/rfc7159.html",
+      "incorporated-normative",
+      "boundary"
+    ],
+    [
+      "source-rfc7643-027",
+      "normative-reference",
+      "https://www.rfc-editor.org/rfc/rfc7231.html",
+      "incorporated-normative",
+      "boundary"
+    ],
+    [
+      "source-rfc7643-028",
+      "normative-reference",
+      "https://www.rfc-editor.org/rfc/rfc7232.html",
+      "incorporated-normative",
+      "boundary"
+    ],
+    [
+      "source-rfc7643-029",
+      "normative-reference",
+      "https://www.rfc-editor.org/rfc/rfc7644.html",
+      "incorporated-normative",
+      "boundary"
+    ],
+    [
+      "source-rfc7643-030",
+      "normative-reference",
+      "https://www.w3.org/TR/xmlschema11-2/#dateTime",
+      "incorporated-normative",
+      "boundary"
+    ],
+    [
+      "source-rfc7643-031",
+      "erratum",
+      "https://www.rfc-editor.org/errata/eid4979",
+      "rejected",
+      "rejected-non-change"
+    ],
+    [
+      "source-rfc7643-032",
+      "erratum",
+      "https://www.rfc-editor.org/errata/eid5368",
+      "verified",
+      "base"
+    ],
+    [
+      "source-rfc7643-033",
+      "erratum",
+      "https://www.rfc-editor.org/errata/eid5606",
+      "verified",
+      "base"
+    ],
+    [
+      "source-rfc7643-034",
+      "erratum",
+      "https://www.rfc-editor.org/errata/eid5607",
+      "verified",
+      "base"
+    ],
+    [
+      "source-rfc7643-035",
+      "erratum",
+      "https://www.rfc-editor.org/errata/eid5990",
+      "verified",
+      "base"
+    ],
+    [
+      "source-rfc7643-036",
+      "erratum",
+      "https://www.rfc-editor.org/errata/eid5991",
+      "verified",
+      "base"
+    ],
+    [
+      "source-rfc7643-037",
+      "erratum",
+      "https://www.rfc-editor.org/errata/eid5999",
+      "reported",
+      "reported-hypothesis"
+    ],
+    [
+      "source-rfc7643-038",
+      "erratum",
+      "https://www.rfc-editor.org/errata/eid6000",
+      "reported",
+      "reported-hypothesis"
+    ],
+    [
+      "source-rfc7643-039",
+      "erratum",
+      "https://www.rfc-editor.org/errata/eid6001",
+      "held-for-document-update",
+      "document-update-compatibility"
+    ],
+    [
+      "source-rfc7643-040",
+      "erratum",
+      "https://www.rfc-editor.org/errata/eid6004",
+      "verified",
+      "base"
+    ],
+    [
+      "source-rfc7643-041",
+      "erratum",
+      "https://www.rfc-editor.org/errata/eid6005",
+      "held-for-document-update",
+      "document-update-compatibility"
+    ],
+    [
+      "source-rfc7643-042",
+      "erratum",
+      "https://www.rfc-editor.org/errata/eid6007",
+      "reported",
+      "reported-hypothesis"
+    ],
+    [
+      "source-rfc7643-043",
+      "erratum",
+      "https://www.rfc-editor.org/errata/eid6011",
+      "reported",
+      "reported-hypothesis"
+    ],
+    [
+      "source-rfc7643-044",
+      "erratum",
+      "https://www.rfc-editor.org/errata/eid6403",
+      "held-for-document-update",
+      "document-update-compatibility"
+    ],
+    [
+      "source-rfc7643-045",
+      "erratum",
+      "https://www.rfc-editor.org/errata/eid6438",
+      "rejected",
+      "rejected-non-change"
+    ],
+    [
+      "source-rfc7643-046",
+      "erratum",
+      "https://www.rfc-editor.org/errata/eid6727",
+      "verified",
+      "base"
+    ],
+    [
+      "source-rfc7643-047",
+      "erratum",
+      "https://www.rfc-editor.org/errata/eid7522",
+      "verified",
+      "base"
+    ],
+    [
+      "source-rfc7643-048",
+      "erratum",
+      "https://www.rfc-editor.org/errata/eid7921",
+      "rejected",
+      "rejected-non-change"
+    ],
+    [
+      "source-rfc7643-049",
+      "erratum",
+      "https://www.rfc-editor.org/errata/eid8011",
+      "reported",
+      "reported-hypothesis"
+    ],
+    [
+      "source-rfc7643-050",
+      "erratum",
+      "https://www.rfc-editor.org/errata/eid8279",
+      "held-for-document-update",
+      "document-update-compatibility"
+    ],
+    [
+      "source-rfc7643-051",
+      "erratum",
+      "https://www.rfc-editor.org/errata/eid8280",
+      "held-for-document-update",
+      "document-update-compatibility"
+    ],
+    [
+      "source-rfc7643-052",
+      "erratum",
+      "https://www.rfc-editor.org/errata/eid8281",
+      "held-for-document-update",
+      "document-update-compatibility"
+    ],
+    [
+      "source-rfc7643-053",
+      "erratum",
+      "https://www.rfc-editor.org/errata/eid8358",
+      "held-for-document-update",
+      "document-update-compatibility"
+    ],
+    [
+      "source-rfc7643-054",
+      "erratum",
+      "https://www.rfc-editor.org/errata/eid8359",
+      "held-for-document-update",
+      "document-update-compatibility"
+    ],
+    [
+      "source-rfc7643-055",
+      "erratum",
+      "https://www.rfc-editor.org/errata/eid8360",
+      "rejected",
+      "rejected-non-change"
+    ],
+    [
+      "source-rfc7643-056",
+      "erratum",
+      "https://www.rfc-editor.org/errata/eid8361",
+      "verified",
+      "base"
+    ],
+    [
+      "source-rfc7643-057",
+      "erratum",
+      "https://www.rfc-editor.org/errata/eid8362",
+      "rejected",
+      "rejected-non-change"
+    ],
+    [
+      "source-rfc7643-058",
+      "erratum",
+      "https://www.rfc-editor.org/errata/eid8363",
+      "held-for-document-update",
+      "document-update-compatibility"
+    ],
+    [
+      "source-rfc7643-059",
+      "erratum",
+      "https://www.rfc-editor.org/errata/eid8366",
+      "held-for-document-update",
+      "document-update-compatibility"
+    ],
+    [
+      "source-rfc7643-060",
+      "erratum",
+      "https://www.rfc-editor.org/errata/eid8415",
+      "verified",
+      "base"
+    ],
+    [
+      "source-rfc7643-061",
+      "erratum",
+      "https://www.rfc-editor.org/errata/eid8417",
+      "verified",
+      "base"
+    ],
+    [
+      "source-rfc7643-062",
+      "erratum",
+      "https://www.rfc-editor.org/errata/eid8418",
+      "held-for-document-update",
+      "document-update-compatibility"
+    ],
+    [
+      "source-rfc7643-063",
+      "erratum",
+      "https://www.rfc-editor.org/errata/eid8419",
+      "held-for-document-update",
+      "document-update-compatibility"
+    ],
+    [
+      "source-rfc7643-064",
+      "erratum",
+      "https://www.rfc-editor.org/errata/eid8435",
+      "verified",
+      "base"
+    ],
+    [
+      "source-rfc7643-065",
+      "erratum",
+      "https://www.rfc-editor.org/errata/eid8450",
+      "verified",
+      "base"
+    ],
+    [
+      "source-rfc7643-066",
+      "erratum",
+      "https://www.rfc-editor.org/errata/eid8471",
+      "verified",
+      "base"
+    ],
+    [
+      "source-rfc7643-067",
+      "erratum",
+      "https://www.rfc-editor.org/errata/eid8472",
+      "verified",
+      "base"
+    ],
+    [
+      "source-rfc7643-068",
+      "erratum",
+      "https://www.rfc-editor.org/errata/eid8475",
+      "verified",
+      "base"
+    ],
+    [
+      "source-rfc7643-069",
+      "erratum",
+      "https://www.rfc-editor.org/errata/eid8924",
+      "reported",
+      "reported-hypothesis"
+    ],
+    [
+      "source-rfc7643-070",
+      "erratum",
+      "https://www.rfc-editor.org/errata/eid9018",
+      "reported",
+      "reported-hypothesis"
+    ],
+    [
+      "source-rfc7643-071",
+      "update",
+      "https://www.rfc-editor.org/rfc/rfc9865.html#section-4",
+      "standards-track-update",
+      "boundary"
+    ],
+    [
+      "source-rfc7643-072",
+      "update",
+      "https://www.rfc-editor.org/rfc/rfc9967.html#section-4",
+      "standards-track-update",
+      "boundary"
+    ]
+  ],
+  "present_cards": [
+    [
+      "rfc7643-1.1-001",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-1.1",
+      "NONE",
+      "unkeyed-normative",
+      [
+        "unkeyed-prose"
+      ],
+      "depends-on | RFC 2119 | https://www.rfc-editor.org/rfc/rfc2119.html#section-1; depends-on | RFC 2119 | https://www.rfc-editor.org/rfc/rfc2119.html#section-2; depends-on | RFC 2119 | https://www.rfc-editor.org/rfc/rfc2119.html#section-3; depends-on | RFC 2119 | https://www.rfc-editor.org/rfc/rfc2119.html#section-4; depends-on | RFC 2119 | https://www.rfc-editor.org/rfc/rfc2119.html#section-5"
+    ],
+    [
+      "rfc7643-1.1-002",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-1.1",
+      "NONE",
+      "unkeyed-normative",
+      [
+        "unkeyed-prose",
+        "abnf",
+        "datatype-definition",
+        "schema-metadata",
+        "cardinality",
+        "cross-field-invariant",
+        "discovery-shape"
+      ]
+    ],
+    [
+      "rfc7643-1.1-003",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-1.1",
+      "NONE",
+      "unkeyed-normative",
+      [
+        "project-evidence"
+      ]
+    ],
+    [
+      "rfc7643-8-004",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-8",
+      "NONE",
+      "unkeyed-normative",
+      [
+        "project-evidence"
+      ]
+    ]
+  ],
+  "requirements": [
+    [
+      "rfc7643-1.1-001",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-1.1",
+      "[§1.1](https://www.rfc-editor.org/rfc/rfc7643.html#section-1.1), `NONE`",
+      "Implementer, whenever interpreting uppercase keywords; review",
+      "shared / documentation",
+      "Apply RFC 2119 meanings and preserve the original keyword."
+    ],
+    [
+      "rfc7643-1.1-002",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-1.1",
+      "[§1.1](https://www.rfc-editor.org/rfc/rfc7643.html#section-1.1), `project`",
+      "Inventory reviewer; review",
+      "shared / documentation",
+      "Audit unkeyed schemas, tables, ABNF, definitions, cardinality, and invariants; this is project method, not an RFC wire duty."
+    ],
+    [
+      "rfc7643-1.1-003",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-1.1",
+      "[§1.1](https://www.rfc-editor.org/rfc/rfc7643.html#section-1.1), `project`",
+      "Release reviewer; conformance claim",
+      "shared / documentation",
+      "Bound claims to evidence and scope; do not count this as an RFC obligation."
+    ],
+    [
+      "rfc7643-1.2-001",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-1.2",
+      "[§1.2](https://www.rfc-editor.org/rfc/rfc7643.html#section-1.2), `definition`",
+      "Parser, validator, caller; all resource handling",
+      "shared / typed model",
+      "Preserve the vocabulary and distinguish raw JSON decoding from contextually validated resources."
+    ],
+    [
+      "rfc7643-1.2-002",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-1.2",
+      "[§1.2](https://www.rfc-editor.org/rfc/rfc7643.html#section-1.2), `MUST NOT`",
+      "Schema author; defining a simple attribute",
+      "crate / definition validation",
+      "Prohibit subattributes on simple attributes."
+    ],
+    [
+      "rfc7643-2-001",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-2",
+      "[§2](https://www.rfc-editor.org/rfc/rfc7643.html#section-2), `NONE`",
+      "Intended receiver; inbound request validation",
+      "shared / validation + adapter context",
+      "Validate using the applicable schemas and attribute characteristics in the RFC 7644 request context."
+    ],
+    [
+      "rfc7643-2-002",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-2.3",
+      "[§2.3](https://www.rfc-editor.org/rfc/rfc7643.html#section-2.3), `SHOULD NOT`",
+      "Extension author; selecting a datatype",
+      "crate / registration policy",
+      "Default to the eight standard datatypes; any extension must be an explicit justified deviation."
+    ],
+    [
+      "rfc7643-2.1-001",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-2.1",
+      "[§2.1](https://www.rfc-editor.org/rfc/rfc7643.html#section-2.1), `MUST` + ABNF",
+      "Schema author/parser; every attribute name",
+      "crate / parse + lookup",
+      "Enforce `ALPHA *(\"$\" / \"-\" / \"_\" / DIGIT / ALPHA)`, US-ASCII, and case-insensitive name identity.  Registered `$ref` is the unresolved exception described below."
+    ],
+    [
+      "rfc7643-2.1-002",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-2.1",
+      "[§2.1](https://www.rfc-editor.org/rfc/rfc7643.html#section-2.1), `MUST`",
+      "Resource producer; outbound resource",
+      "shared / validation + serialization",
+      "Include a valid `schemas` attribute as constrained by §3."
+    ],
+    [
+      "rfc7643-2.2-001",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-2.2",
+      "[§2.2](https://www.rfc-editor.org/rfc/rfc7643.html#section-2.2), `NONE`",
+      "Schema consumer; omitted characteristic",
+      "crate / definition normalization",
+      "Apply exact defaults: `required=false`, no canonical values, `caseExact=false`, `readWrite`, `returned=default`, `uniqueness=none`, `type=string`."
+    ],
+    [
+      "rfc7643-2.2-002",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-2.2",
+      "[§§2.2, 7](https://www.rfc-editor.org/rfc/rfc7643.html#section-2.2), `NONE`",
+      "Receiver; `required=true` under an operation",
+      "shared / operation validation",
+      "Enforce requiredness in the actual RFC 7644 lifecycle context, not as context-free JSON decoding."
+    ],
+    [
+      "rfc7643-2.2-003",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-2.2",
+      "[§§2.2, 7](https://www.rfc-editor.org/rfc/rfc7643.html#section-2.2), `NONE`",
+      "Filter/comparison engine; comparable value",
+      "crate / comparison",
+      "Apply value `caseExact` semantics without changing case-insensitive attribute-name identity."
+    ],
+    [
+      "rfc7643-2.2-004",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-2.2",
+      "[§§2.2, 7](https://www.rfc-editor.org/rfc/rfc7643.html#section-2.2), `NONE`",
+      "Operation, projection, and persistence boundaries",
+      "shared / typed contracts",
+      "Apply mutability, returned, and uniqueness at their responsible boundaries."
+    ],
+    [
+      "rfc7643-2.3.1-001",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-2.3.1",
+      "[§2.3.1](https://www.rfc-editor.org/rfc/rfc7643.html#section-2.3.1), `MAY` + datatype",
+      "Parser/serializer; string value",
+      "crate / parse + serialize",
+      "Use a JSON UTF-8 string; support definition-selected formats and intentionally open/closed canonical-value policy."
+    ],
+    [
+      "rfc7643-2.3.2-001",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-2.3.2",
+      "[§2.3.2](https://www.rfc-editor.org/rfc/rfc7643.html#section-2.3.2), datatype",
+      "Parser/serializer; Boolean value",
+      "crate / parse + definition validation",
+      "Accept JSON `true` or `false`; case sensitivity and uniqueness are inapplicable."
+    ],
+    [
+      "rfc7643-2.3.3-001",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-2.3.3",
+      "[§2.3.3](https://www.rfc-editor.org/rfc/rfc7643.html#section-2.3.3), datatype",
+      "Parser/serializer; decimal value",
+      "crate / lexical parse",
+      "Require a real JSON number with at least one digit on both sides of the period; case sensitivity is inapplicable."
+    ],
+    [
+      "rfc7643-2.3.4-001",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-2.3.4",
+      "[§2.3.4](https://www.rfc-editor.org/rfc/rfc7643.html#section-2.3.4), `MUST NOT`",
+      "Parser/serializer; integer value",
+      "crate / lexical parse",
+      "Prohibit fractional and exponent parts; case sensitivity is inapplicable."
+    ],
+    [
+      "rfc7643-2.3.5-001",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-2.3.5",
+      "[§2.3.5](https://www.rfc-editor.org/rfc/rfc7643.html#section-2.3.5), `MUST`",
+      "Parser/serializer; dateTime value",
+      "crate / parse",
+      "Require a JSON string in the incorporated XSD `dateTime` value space containing both date and time."
+    ],
+    [
+      "rfc7643-2.3.5-002",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-2.3.5",
+      "[§§2.3, 2.3.5, 7](https://www.rfc-editor.org/rfc/rfc7643.html#section-2.3.5), schema metadata",
+      "Schema producer/consumer; datatype token",
+      "crate / serialization + comparison",
+      "Emit the canonical spelling `dateTime`; schema consumers compare the token case-insensitively because `type.caseExact=false`."
+    ],
+    [
+      "rfc7643-2.3.6-001",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-2.3.6",
+      "[§2.3.6](https://www.rfc-editor.org/rfc/rfc7643.html#section-2.3.6), `MUST`",
+      "Parser/serializer; default binary definition",
+      "crate / definition-aware parse",
+      "Use RFC 4648 §4 base64 in a JSON string; binary is case-exact and has no uniqueness."
+    ],
+    [
+      "rfc7643-2.3.6-002",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-2.3.6",
+      "[§2.3.6](https://www.rfc-editor.org/rfc/rfc7643.html#section-2.3.6), `MAY`",
+      "Schema author/parser; definition selects URL-safe encoding or padding policy",
+      "crate / definition metadata + parse",
+      "Allow RFC 4648 §5 base64url only when selected; permit omitted trailing padding unless the definition says otherwise."
+    ],
+    [
+      "rfc7643-2.3.7-001",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-2.3.7",
+      "[§2.3.7](https://www.rfc-editor.org/rfc/rfc7643.html#section-2.3.7), `MUST`",
+      "Reference parser/resolver; reference value present",
+      "shared / URI parse + supplied base",
+      "Require an absolute or relative target URI; resolve relative references from the service root before the resource endpoint; preserve case-exact value semantics."
+    ],
+    [
+      "rfc7643-2.3.7-002",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-2.3.7",
+      "[§2.3.7](https://www.rfc-editor.org/rfc/rfc7643.html#section-2.3.7), `MUST`/`MAY`",
+      "HTTP reference consumer/provider; dereference requested",
+      "adapter / resolver contract",
+      "Reference must be HTTP-addressable and GET must yield the target or an appropriate HTTP response; referential integrity for SCIM targets is optional policy."
+    ],
+    [
+      "rfc7643-2.3.7-003",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-2.3.7",
+      "[§§2.3.7, 7](https://www.rfc-editor.org/rfc/rfc7643.html#section-2.3.7), schema metadata",
+      "Schema author/validator; `referenceTypes` present",
+      "crate / definition validation",
+      "Permit `referenceTypes` only for references and constrain targets to named resource types, `external`, or `uri`."
+    ],
+    [
+      "rfc7643-2.3.8-001",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-2.3.8",
+      "[§2.3.8](https://www.rfc-editor.org/rfc/rfc7643.html#section-2.3.8), `MUST NOT`",
+      "Client/server; complex object generation or analysis",
+      "crate / parse + serialize",
+      "Treat component order as insignificant and never require a specific order."
+    ],
+    [
+      "rfc7643-2.3.8-002",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-2.3.8",
+      "[§2.3.8](https://www.rfc-editor.org/rfc/rfc7643.html#section-2.3.8), `MUST NOT`",
+      "Schema author; complex definition",
+      "crate / definition validation",
+      "Prohibit nested complex subattributes; do not emit or enforce complex-level case sensitivity or uniqueness.  Rejecting those inapplicable fields is derived project hardening, not an RFC consumer duty."
+    ],
+    [
+      "rfc7643-2.4-001",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-2.4",
+      "[§2.4](https://www.rfc-editor.org/rfc/rfc7643.html#section-2.4), `SHALL`/`MUST`",
+      "Parser; multi-valued attribute",
+      "crate / parse + validation",
+      "Use a JSON array of primitives or objects; object elements are complex and predefined subattributes retain their specified meanings."
+    ],
+    [
+      "rfc7643-2.4-002",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-2.4",
+      "[§2.4](https://www.rfc-editor.org/rfc/rfc7643.html#section-2.4), `MUST`/`SHALL`",
+      "Validator; `primary` used",
+      "crate / validation",
+      "Allow at most one `primary=true`; treat omitted `primary` as false."
+    ],
+    [
+      "rfc7643-2.4-003",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-2.4",
+      "[§2.4](https://www.rfc-editor.org/rfc/rfc7643.html#section-2.4), `SHOULD`",
+      "Provider; returning multi-valued data",
+      "shared / normalization policy",
+      "Canonicalize returned values when appropriate by default; deviations require named policy."
+    ],
+    [
+      "rfc7643-2.4-004",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-2.4",
+      "[§2.4](https://www.rfc-editor.org/rfc/rfc7643.html#section-2.4), `MAY`/`SHOULD NOT`",
+      "Provider; returning repeated element values",
+      "shared / normalization policy",
+      "Permit same value under different types; normally avoid duplicate `(type,value)` pairs."
+    ],
+    [
+      "rfc7643-2.4-005",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-2.4",
+      "[§2.4](https://www.rfc-editor.org/rfc/rfc7643.html#section-2.4), `SHALL`",
+      "Reference comparator; comparing `$ref`",
+      "crate / URI comparison",
+      "Canonicalize under RFC 3986 §6.2 and treat versioned/unversioned SCIM resource URIs as comparable."
+    ],
+    [
+      "rfc7643-2.5-001",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-2.5",
+      "[§2.5](https://www.rfc-editor.org/rfc/rfc7643.html#section-2.5), `SHALL`",
+      "Receiver/normalizer; absent, null, or empty multi-valued input",
+      "crate / normalization",
+      "Treat unassigned, null, and empty array as equivalent state; null/empty assignment unassigns."
+    ],
+    [
+      "rfc7643-2.5-002",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-2.5",
+      "[§2.5](https://www.rfc-editor.org/rfc/rfc7643.html#section-2.5), `MAY`",
+      "JSON producer; unassigned attribute",
+      "crate / serialization policy",
+      "May omit the attribute for compactness without declaring equivalent forms invalid."
+    ],
+    [
+      "rfc7643-3-001",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-3",
+      "[§3](https://www.rfc-editor.org/rfc/rfc7643.html#section-3), schema shape",
+      "Parser/serializer; every SCIM resource",
+      "crate / parse + serialize",
+      "Represent a resource as a JSON object composed from resource type, schemas, common, core, and extension attributes."
+    ],
+    [
+      "rfc7643-3-002",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-3",
+      "[§3](https://www.rfc-editor.org/rfc/rfc7643.html#section-3), `REQUIRED`/`MUST`/`MUST NOT`",
+      "Validator; every resource `schemas` value",
+      "crate / validation",
+      "Require a non-empty unique URI set containing only the ResourceType base schema and applicable extensions; order must not affect behavior."
+    ],
+    [
+      "rfc7643-3-003",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-3",
+      "[§3](https://www.rfc-editor.org/rfc/rfc7643.html#section-3), schema shape",
+      "Parser/serializer; extension data present",
+      "crate / lossless model",
+      "Keep each extension object under its schema URI key and do not silently discard it."
+    ],
+    [
+      "rfc7643-3-004",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-3",
+      "[§§2.1, 3](https://www.rfc-editor.org/rfc/rfc7643.html#section-3), `MUST` + identity invariant",
+      "Parser/validator; root and nested keys",
+      "crate / classification + lookup",
+      "Match attribute names case-insensitively while preserving URI-keyed extension-container identity."
+    ],
+    [
+      "rfc7643-3-005",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-3.3",
+      "[§§3, 3.3](https://www.rfc-editor.org/rfc/rfc7643.html#section-3.3), `MUST`/`SHALL`",
+      "Resource; extension attributes assigned",
+      "crate / validation",
+      "Assigned extension attributes require both extension-URI membership in `schemas` and the URI-keyed container.  Whether an otherwise declared extension may omit that container is a derived compatibility decision, not explicit RFC permission."
+    ],
+    [
+      "rfc7643-3-006",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-3.1",
+      "[§§1.2, 3.1](https://www.rfc-editor.org/rfc/rfc7643.html#section-3.1) + Verified EID 8361, editorial constants",
+      "Implementation; exposing RFC 7643 discovery names",
+      "shared / constants",
+      "Preserve `/ServiceProviderConfig`, `/ResourceTypes`, and optional `/Schemas` spellings as source constants; RFC 7644, not this row, owns protocol routing/discovery behavior."
+    ],
+    [
+      "rfc7643-3.1-001",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-3.1",
+      "[§3.1](https://www.rfc-editor.org/rfc/rfc7643.html#section-3.1), multiple `MUST`/`MUST NOT`",
+      "Provider/client; accepted and returned resource",
+      "shared / lifecycle contract",
+      "Provider issues a non-empty, stable, non-reassignable, provider-global `id`; client cannot set it; value cannot contain reserved `bulkId`; return always and compare case-exactly."
+    ],
+    [
+      "rfc7643-3.1-002",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-3.1",
+      "[§3.1](https://www.rfc-editor.org/rfc/rfc7643.html#section-3.1), `MAY`/`MUST NOT`/`MUST`",
+      "Provisioning client/provider; `externalId` present",
+      "shared / provenance + scope contract",
+      "Accept non-empty client-issued `externalId`; provider must not issue it and must scope interpretation to the provisioning domain.  Preserve `caseExact=true` and `readWrite` mutability."
+    ],
+    [
+      "rfc7643-3.1-003",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-3.1",
+      "[§3.1](https://www.rfc-editor.org/rfc/rfc7643.html#section-3.1), `MUST`/`SHALL`",
+      "Schema registry; defining common attributes",
+      "shared / registration + precedence",
+      "Define common attributes for all resources except the two named discovery exceptions; §3.1 characteristics override older duplicates."
+    ],
+    [
+      "rfc7643-3.1-004",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-3.1",
+      "[§3.1](https://www.rfc-editor.org/rfc/rfc7643.html#section-3.1), `MUST`",
+      "Provider; after accepting create/modification",
+      "adapter / lifecycle, crate contract",
+      "Assign `id` and `meta` with applicable subattributes before provider output."
+    ],
+    [
+      "rfc7643-3.1-005",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-3.1",
+      "[§3.1](https://www.rfc-editor.org/rfc/rfc7643.html#section-3.1), schema metadata",
+      "Provider; provider output",
+      "shared / response validation",
+      "Assign `meta.resourceType` equal to the registered ResourceType name; read-only and case-exact."
+    ],
+    [
+      "rfc7643-3.1-006",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-3.1",
+      "[§3.1](https://www.rfc-editor.org/rfc/rfc7643.html#section-3.1), `MUST`",
+      "Provider; lifecycle metadata output",
+      "shared / dateTime + persistence contract",
+      "`created` is dateTime; `lastModified` is latest update and equals `created` until the first modification."
+    ],
+    [
+      "rfc7643-3.1-007",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-3.1",
+      "[§3.1](https://www.rfc-editor.org/rfc/rfc7643.html#section-3.1), `MUST`",
+      "Provider/HTTP adapter; response output",
+      "shared / reference + header contract",
+      "`meta.location` is the returned resource URI and equals `Content-Location`."
+    ],
+    [
+      "rfc7643-3.1-008",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-3.1",
+      "[§3.1](https://www.rfc-editor.org/rfc/rfc7643.html#section-3.1), `MUST` when versioning",
+      "Provider/HTTP adapter; version emitted",
+      "shared / opaque token + ETag contract",
+      "`meta.version` equals ETag; use case-sensitive `W/` when the validator is not strong."
+    ],
+    [
+      "rfc7643-3.1-009",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-3.1",
+      "[§3.1](https://www.rfc-editor.org/rfc/rfc7643.html#section-3.1), `SHALL`",
+      "Provider; client supplies `meta`",
+      "crate / operation normalization",
+      "Ignore client-provided `meta` rather than persist it or invent a rejection requirement."
+    ],
+    [
+      "rfc7643-3.2-001",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-3.2",
+      "[§3.2](https://www.rfc-editor.org/rfc/rfc7643.html#section-3.2), schema model",
+      "Provider; adding a resource class",
+      "shared / validated registration",
+      "Define a consistent ResourceType name, endpoint, base schema, extensions, and corresponding Schema representation.  Atomic registry admission is project hardening outside the RFC denominator."
+    ],
+    [
+      "rfc7643-3.3-001",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-3.3",
+      "[§3.3](https://www.rfc-editor.org/rfc/rfc7643.html#section-3.3), `MUST`/`MAY`",
+      "Validator; base/extension membership",
+      "crate / registry lookup",
+      "Require the base schema and permit additive in-use extensions; determine the base independently of array position.  Looking up ResourceType through `meta.resourceType` is one permitted mechanism."
+    ],
+    [
+      "rfc7643-3.3-002",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-3.3",
+      "[§3.3](https://www.rfc-editor.org/rfc/rfc7643.html#section-3.3), two `SHOULD`",
+      "Extension author; registration",
+      "crate / default advisory policy",
+      "Avoid redefining RFC 7643 attributes and follow RFC conventions unless a narrow justified policy permits deviation."
+    ],
+    [
+      "rfc7643-3.3-003",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-3.3",
+      "[§3.3](https://www.rfc-editor.org/rfc/rfc7643.html#section-3.3), `SHALL`",
+      "Parser/serializer; non-base extension",
+      "crate / parse + serialize",
+      "Use the extension schema URI as its JSON container; never flatten extension attributes."
+    ],
+    [
+      "rfc7643-4.1.1-001",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-4.1.1",
+      "[§4.1.1](https://www.rfc-editor.org/rfc/rfc7643.html#section-4.1.1), `MUST`/`REQUIRED`",
+      "User validator/provider; every User",
+      "shared / validation + atomic storage",
+      "Require non-empty case-insensitive `userName`, unique across the provider's entire set of Users."
+    ],
+    [
+      "rfc7643-4.1.1-002",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-4.1.1",
+      "[§4.1.1](https://www.rfc-editor.org/rfc/rfc7643.html#section-4.1.1), `MAY`/`SHOULD`",
+      "Provider; `name` components/formatted output",
+      "shared / recommendation policy",
+      "Permit either form; when both are returned they normally describe the same name."
+    ],
+    [
+      "rfc7643-4.1.1-003",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-4.1.1",
+      "[§4.1.1](https://www.rfc-editor.org/rfc/rfc7643.html#section-4.1.1), `MAY`/`SHOULD`",
+      "Provider; `displayName` present",
+      "shared / validation + recommendation policy",
+      "Present value is non-empty and normally the full display name or primary textual label."
+    ],
+    [
+      "rfc7643-4.1.1-004",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-4.1.1",
+      "[§4.1.1](https://www.rfc-editor.org/rfc/rfc7643.html#section-4.1.1), `SHOULD NOT`",
+      "User producer; `nickName`",
+      "shared / recommendation policy",
+      "Do not use nickname as the username by default."
+    ],
+    [
+      "rfc7643-4.1.1-005",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-4.1.1",
+      "[§4.1.1](https://www.rfc-editor.org/rfc/rfc7643.html#section-4.1.1), datatype/invariant",
+      "Parser/producer; `profileUrl`, `title`, `userType`",
+      "shared / reference + metadata",
+      "`profileUrl` is a canonicalized URL/reference to the online profile; title/userType retain their declared string semantics."
+    ],
+    [
+      "rfc7643-4.1.1-006",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-4.1.1",
+      "[§4.1.1](https://www.rfc-editor.org/rfc/rfc7643.html#section-4.1.1), datatype",
+      "Parser/application; `preferredLanguage` present",
+      "shared / parse + optional helper",
+      "Use RFC 7231 Accept-Language field-value syntax without the header name; RFC 4647 matching is an optional application/helper capability."
+    ],
+    [
+      "rfc7643-4.1.1-007",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-4.1.1",
+      "[§4.1.1](https://www.rfc-editor.org/rfc/rfc7643.html#section-4.1.1), datatype/`MAY`",
+      "Parser; `locale` present",
+      "crate / parse + compatibility policy",
+      "Require an RFC 5646 tag with no whitespace; underscore separators are an optional compatibility acceptance."
+    ],
+    [
+      "rfc7643-4.1.1-008",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-4.1.1",
+      "[§4.1.1](https://www.rfc-editor.org/rfc/rfc7643.html#section-4.1.1), datatype/policy",
+      "Parser/provider; `timezone` or `active`",
+      "shared / parse + provider policy",
+      "Use an IANA time-zone identifier; `active` is Boolean and its operational meaning is provider-defined."
+    ],
+    [
+      "rfc7643-4.1.1-009",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-4.1.1",
+      "[§§4.1.1, 9.2](https://www.rfc-editor.org/rfc/rfc7643.html#section-4.1.1), `SHALL NOT`/`MUST NOT`/`SHOULD` + Verified EID 8450",
+      "Provider; password output/storage",
+      "shared / projection + protected-storage contract",
+      "Never return password in any form; a locally held value is normally hashed or encrypted; never store cleartext."
+    ],
+    [
+      "rfc7643-4.1.1-010",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-4.1.1",
+      "[§4.1.1](https://www.rfc-editor.org/rfc/rfc7643.html#section-4.1.1), enclosing `SHOULD`",
+      "Provider; client sets/changes password",
+      "shared / staged processing contract",
+      "Normally prepare for international comparison, validate password policy, and hash or encrypt before storage."
+    ],
+    [
+      "rfc7643-4.1.1-011",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-4.1.1",
+      "[§4.1.1](https://www.rfc-editor.org/rfc/rfc7643.html#section-4.1.1), `MUST`",
+      "Provider; immediately forwarding cleartext",
+      "deployment / transport capability",
+      "Forward only over a secured connection."
+    ],
+    [
+      "rfc7643-4.1.1-012",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-4.1.1",
+      "[§4.1.1](https://www.rfc-editor.org/rfc/rfc7643.html#section-4.1.1), `MUST`",
+      "Provider; temporarily persisting password",
+      "adapter/deployment / protected storage",
+      "Protect the temporary value, such as with encryption."
+    ],
+    [
+      "rfc7643-4.1.1-013",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-4.1.1",
+      "[§4.1.1](https://www.rfc-editor.org/rfc/rfc7643.html#section-4.1.1), `MAY`",
+      "Provider; password equality capability enabled",
+      "adapter / optional credential operation",
+      "Prepare filter value, generate a salted hash, and compare to the stored hash without exposing plaintext."
+    ],
+    [
+      "rfc7643-4.1.2-001",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-4.1.2",
+      "[§4.1.2](https://www.rfc-editor.org/rfc/rfc7643.html#section-4.1.2), `SHOULD`/`MAY`",
+      "Provider/client; email value",
+      "shared / open canonical policy",
+      "Normally use and canonicalize RFC 5321 form; keep type vocabulary extensible and allow canonical display."
+    ],
+    [
+      "rfc7643-4.1.2-002",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-4.1.2",
+      "[§4.1.2](https://www.rfc-editor.org/rfc/rfc7643.html#section-4.1.2), `SHOULD`/`MAY`",
+      "Provider/client; phone value",
+      "shared / canonical policy",
+      "Normally use/canonicalize RFC 3966 form; display may carry the canonical form."
+    ],
+    [
+      "rfc7643-4.1.2-003",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-4.1.2",
+      "[§4.1.2](https://www.rfc-editor.org/rfc/rfc7643.html#section-4.1.2), `SHOULD`/`MAY`",
+      "Provider; IM value/type",
+      "shared / canonical policy",
+      "Normally remove whitespace/lowercase when appropriate; use listed open type vocabulary and allow extensions."
+    ],
+    [
+      "rfc7643-4.1.2-004",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-4.1.2",
+      "[§4.1.2](https://www.rfc-editor.org/rfc/rfc7643.html#section-4.1.2), `MUST`/`MAY`/`SHOULD NOT`",
+      "Provider; photo reference",
+      "shared / URI + media resolver + recommendation",
+      "Target must be an image file; allow same image in sizes; normally avoid arbitrary user photos; reference is case-exact."
+    ],
+    [
+      "rfc7643-4.1.2-005",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-4.1.2",
+      "[§4.1.2](https://www.rfc-editor.org/rfc/rfc7643.html#section-4.1.2), `MUST`",
+      "Validator; `addresses.country` present",
+      "crate / validation",
+      "Require ISO 3166-1 alpha-2 format."
+    ],
+    [
+      "rfc7643-4.1.2-006",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-4.1.2",
+      "[§4.1.2](https://www.rfc-editor.org/rfc/rfc7643.html#section-4.1.2), two `MAY`",
+      "Parser/serializer; formatted/street address",
+      "crate / preservation",
+      "Permit and preserve newlines."
+    ],
+    [
+      "rfc7643-4.1.2-007",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-4.1.2",
+      "[§4.1.2](https://www.rfc-editor.org/rfc/rfc7643.html#section-4.1.2), `MUST`/`SHOULD`/`MAY`",
+      "Provider; User `groups` and Group resource exposed",
+      "shared / lifecycle + reference contract",
+      "Treat as read-only; Group-only id/URI when exposed; mutate through Group; distinguish direct/indirect semantics."
+    ],
+    [
+      "rfc7643-4.1.2-008",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-4.1.2",
+      "[§4.1.2](https://www.rfc-editor.org/rfc/rfc7643.html#section-4.1.2), `MUST`/`MUST NOT`",
+      "Parser; X.509 element",
+      "shared / base64 + DER certificate validation",
+      "Each value is exactly one DER certificate in RFC 4648 §4 base64, never a multi-certificate container."
+    ],
+    [
+      "rfc7643-4.2-001",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-4.2",
+      "[§4.2](https://www.rfc-editor.org/rfc/rfc7643.html#section-4.2), `REQUIRED`",
+      "Group validator; every Group",
+      "crate / validation",
+      "Require `displayName`; Verified EID 5368 corrects the schema representation."
+    ],
+    [
+      "rfc7643-4.2-002",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-4.2",
+      "[§4.2](https://www.rfc-editor.org/rfc/rfc7643.html#section-4.2), `MAY` + immutable metadata",
+      "Provider/client; Group `members` mutation",
+      "shared / lifecycle validation",
+      "Permit adding/removing member elements while prohibiting modification of member subattributes."
+    ],
+    [
+      "rfc7643-4.2-003",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-4.2",
+      "[§4.2](https://www.rfc-editor.org/rfc/rfc7643.html#section-4.2), unkeyed/`MAY`",
+      "Provider; member reference",
+      "shared / reference + optional required policy",
+      "`value` is a SCIM id and `$ref` a User/Group URI; provider may require non-empty selected member subattributes."
+    ],
+    [
+      "rfc7643-4.2-004",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-4.2",
+      "[§4.2](https://www.rfc-editor.org/rfc/rfc7643.html#section-4.2), definition",
+      "Adapter/deployment; membership semantics",
+      "adapter / authorization policy",
+      "Nested-group support and authorization semantics are optional/provider-defined; do not claim the crate enforces them."
+    ],
+    [
+      "rfc7643-4.3-001",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-4.3",
+      "[§4.3](https://www.rfc-editor.org/rfc/rfc7643.html#section-4.3), schema definition",
+      "Parser/producer; Enterprise User extension",
+      "crate / schema + serialization",
+      "Use the exact extension URI and declared optional enterprise fields."
+    ],
+    [
+      "rfc7643-4.3-002",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-4.3",
+      "[§4.3](https://www.rfc-editor.org/rfc/rfc7643.html#section-4.3), `RECOMMENDED`",
+      "Provider; `manager.value`",
+      "shared / recommendation + identity comparison",
+      "Normally include the manager User id when manager is represented; compare case-exactly after Verified EID 8472."
+    ],
+    [
+      "rfc7643-4.3-003",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-4.3",
+      "[§4.3](https://www.rfc-editor.org/rfc/rfc7643.html#section-4.3), `RECOMMENDED`",
+      "Provider; `manager.$ref`",
+      "shared / recommendation + reference",
+      "Normally include the manager User URI; reference is case-exact."
+    ],
+    [
+      "rfc7643-4.3-004",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-4.3",
+      "[§4.3](https://www.rfc-editor.org/rfc/rfc7643.html#section-4.3), `OPTIONAL`",
+      "Provider/client; manager display name",
+      "crate / projection + operation normalization",
+      "Optional, read-only `manager.displayName`; prevent modification, with operation-specific ignore/error handling determined by RFC 7644."
+    ],
+    [
+      "rfc7643-5-001",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-5",
+      "[§5](https://www.rfc-editor.org/rfc/rfc7643.html#section-5), schema shape",
+      "Provider; ServiceProviderConfig output",
+      "shared / discovery projection",
+      "Use exact core URI; all attributes read-only; `id` not required; output must describe real capability state."
+    ],
+    [
+      "rfc7643-5-002",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-5",
+      "[§5](https://www.rfc-editor.org/rfc/rfc7643.html#section-5), multiple `REQUIRED`",
+      "Provider; capability discovery",
+      "shared / typed capability source",
+      "Include required `patch`, `bulk`, `filter`, `changePassword`, `sort`, and `etag` containers and required subfields, including limits even in false-supported branches."
+    ],
+    [
+      "rfc7643-5-003",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-5",
+      "[§5](https://www.rfc-editor.org/rfc/rfc7643.html#section-5), `REQUIRED`/`SHOULD`",
+      "Provider; authentication discovery",
+      "shared / discovery + HTTP authorization policy",
+      "Include authentication schemes and normally make them public without prior auth when security permits."
+    ],
+    [
+      "rfc7643-5-004",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-5",
+      "[§5](https://www.rfc-editor.org/rfc/rfc7643.html#section-5), `REQUIRED`/`OPTIONAL`",
+      "Provider; each authentication scheme",
+      "shared / schema + HTTP-reference validation",
+      "Require type/name/description and recognize the five specified type values; do not close the vocabulary without a named policy.  `specUri` and `documentationUri` are optional HTTP-addressable references."
+    ],
+    [
+      "rfc7643-6-001",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-6",
+      "[§6](https://www.rfc-editor.org/rfc/rfc7643.html#section-6), `REQUIRED`/`OPTIONAL` + Verified EID 8475",
+      "Provider; ResourceType output",
+      "shared / discovery + source profile",
+      "Read-only resource; prose requires all except local id, description, schemaExtensions.  `name` is case-exact and server-unique after EID 8475.  Figure 10 conflict remains explicit."
+    ],
+    [
+      "rfc7643-6-002",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-6",
+      "[§6](https://www.rfc-editor.org/rfc/rfc7643.html#section-6), `REQUIRED`",
+      "Provider; `endpoint`",
+      "shared / reference + adapter base",
+      "HTTP-addressable endpoint relative to service Base URL; case-exact and server-unique after Verified EID 8475."
+    ],
+    [
+      "rfc7643-6-003",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-6",
+      "[§6](https://www.rfc-editor.org/rfc/rfc7643.html#section-6), `MUST`/`REQUIRED`",
+      "Provider; ResourceType `schema`",
+      "shared / registry equality",
+      "Required case-exact URI equal to the associated Schema resource id."
+    ],
+    [
+      "rfc7643-6-004",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-6",
+      "[§6](https://www.rfc-editor.org/rfc/rfc7643.html#section-6), `MUST`/`MAY`/`REQUIRED`",
+      "Provider/validator; each schema extension",
+      "shared / registry + resource validation",
+      "Require extension schema/required fields; URI equals Schema id; `required=true` activates extension and required-attribute presence, false permits omission."
+    ],
+    [
+      "rfc7643-7-001",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-7",
+      "[§7](https://www.rfc-editor.org/rfc/rfc7643.html#section-7), unkeyed invariant",
+      "Provider; every schema URI used",
+      "shared / registry + discovery",
+      "Supply exactly one corresponding immutable/read-only Schema resource using the Schema core URI."
+    ],
+    [
+      "rfc7643-7-002",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-7",
+      "[§7](https://www.rfc-editor.org/rfc/rfc7643.html#section-7), `MUST`/`REQUIRED`",
+      "Provider; Schema resource output",
+      "shared / discovery",
+      "Schema id is a required URI with common id behavior; other fields read-only/default-returned.  Local Figure-10 id conflict remains separate."
+    ],
+    [
+      "rfc7643-7-003",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-7",
+      "[§7](https://www.rfc-editor.org/rfc/rfc7643.html#section-7), `MUST`/`OPTIONAL`",
+      "Provider; Schema names/descriptions",
+      "shared / source profile",
+      "Top-level name/description are optional but must be supplied when applicable; Attribute descriptions are supplied when applicable.  Figure-10 name conflict remains explicit."
+    ],
+    [
+      "rfc7643-7-004",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-7",
+      "[§7](https://www.rfc-editor.org/rfc/rfc7643.html#section-7), `SHOULD`",
+      "Schema author; complex attribute",
+      "crate / recommendation-aware definition validation",
+      "Normally define `subAttributes`; never use that recommendation to permit nested complex children."
+    ],
+    [
+      "rfc7643-7-005",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-7",
+      "[§7](https://www.rfc-editor.org/rfc/rfc7643.html#section-7), `MAY`/metadata",
+      "Schema author/consumer; type/canonical/reference metadata",
+      "crate / definition validation",
+      "Use eight corrected type tokens; canonical values are suggested/open unless source closes them; `referenceTypes` is a multi-valued reference-only constraint."
+    ],
+    [
+      "rfc7643-7-006",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-7",
+      "[§§7, 8.7](https://www.rfc-editor.org/rfc/rfc7643.html#section-7), schema metamodel",
+      "Schema producer; each Attribute/subAttribute object",
+      "crate / exact metadata serialization",
+      "Preserve the complete field metadata and omit inapplicable characteristics; apply Verified EIDs 5606, 5607, 6004, 8415, and 8435."
+    ],
+    [
+      "rfc7643-7-007",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-7",
+      "[§7](https://www.rfc-editor.org/rfc/rfc7643.html#section-7), two `SHALL`/`MAY`",
+      "Filter/storage; value comparison",
+      "crate / comparison + preservation",
+      "Use declared case sensitivity in filters; preserve submitted case for exact values; insensitive values may be case-normalized."
+    ],
+    [
+      "rfc7643-7-008",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-7",
+      "[§7](https://www.rfc-editor.org/rfc/rfc7643.html#section-7), `SHALL NOT`",
+      "Operation normalizer; readOnly input",
+      "crate / operation normalization",
+      "Do not modify the value; operation-specific RFC 7644 handling decides ignore versus other outcome."
+    ],
+    [
+      "rfc7643-7-009",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-7",
+      "[§7](https://www.rfc-editor.org/rfc/rfc7643.html#section-7), `MAY`",
+      "Operation normalizer; readWrite field",
+      "crate / operation",
+      "Allow read/update; this is default mutability."
+    ],
+    [
+      "rfc7643-7-010",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-7",
+      "[§7](https://www.rfc-editor.org/rfc/rfc7643.html#section-7), `MAY`/`SHALL NOT`",
+      "Operation normalizer; immutable field",
+      "crate / prior-state operation",
+      "Permit definition at creation or record replacement; prohibit later update."
+    ],
+    [
+      "rfc7643-7-011",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-7",
+      "[§7](https://www.rfc-editor.org/rfc/rfc7643.html#section-7), `MAY`/`SHALL NOT`",
+      "Operation/projection; writeOnly field",
+      "crate / input + projection",
+      "Permit update and never return the value."
+    ],
+    [
+      "rfc7643-7-012",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-7",
+      "[§7](https://www.rfc-editor.org/rfc/rfc7643.html#section-7), returned metadata",
+      "Response projection; always/never",
+      "crate / projection",
+      "Always-returned ignores selection; never-returned is omitted; filter support for never is optional."
+    ],
+    [
+      "rfc7643-7-013",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-7",
+      "[§7](https://www.rfc-editor.org/rfc/rfc7643.html#section-7), returned metadata",
+      "Response projection; default/request",
+      "crate / projection",
+      "Apply exact GET and write-response selection semantics."
+    ],
+    [
+      "rfc7643-7-014",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-7",
+      "[§§2.2, 7](https://www.rfc-editor.org/rfc/rfc7643.html#section-7), `MAY`/`SHOULD`",
+      "Provider/client; uniqueness metadata",
+      "adapter / atomic storage + HTTP mapping",
+      "Default `uniqueness` is `none`; when metadata explicitly declares `server` or `global`, apply the corresponding recommended scope.  Provider may reject a conflict with 400 and a client may enforce more."
+    ],
+    [
+      "rfc7643-7-015",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-7",
+      "[§§2.1, 7](https://www.rfc-editor.org/rfc/rfc7643.html#section-7), `derived`",
+      "Registry; definition admission",
+      "crate / hardening",
+      "Reject sibling case-fold collisions and invalid type/characteristic combinations as project hardening, not a newly invented BCP 14 rule."
+    ],
+    [
+      "rfc7643-8-001",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-8.7",
+      "[§8.7](https://www.rfc-editor.org/rfc/rfc7643.html#section-8.7), example representation/project evidence",
+      "Standard schema fixture reviewer",
+      "shared / provenance-tagged fixtures",
+      "Use §§2–7 plus Verified errata as normative metadata authority.  Retain §8.7.1 as example evidence; exact reproduction is a project fixture gate outside the RFC denominator because the section permits provider variation."
+    ],
+    [
+      "rfc7643-8-002",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-8.1",
+      "[§§8.1–8.3](https://www.rfc-editor.org/rfc/rfc7643.html#section-8.1), `project`",
+      "Test corpus; examples",
+      "shared / evidence",
+      "Preserve source and Verified-corrected examples as non-normative evidence; do not count as RFC obligations."
+    ],
+    [
+      "rfc7643-8-003",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-8.4",
+      "[§§8.4–8.7](https://www.rfc-editor.org/rfc/rfc7643.html#section-8.4), `project`",
+      "Test corpus; examples/representations",
+      "shared / evidence",
+      "Exercise all examples and corrected variants without allowing examples to override prose."
+    ],
+    [
+      "rfc7643-8-004",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-8",
+      "[§8](https://www.rfc-editor.org/rfc/rfc7643.html#section-8), `project`",
+      "Fixture reviewer",
+      "shared / evidence governance",
+      "Record RFC/Verified/Held/Reported/Rejected provenance; not an RFC wire duty."
+    ],
+    [
+      "rfc7643-9.1-001",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-9.1",
+      "[§9.1](https://www.rfc-editor.org/rfc/rfc7643.html#section-9.1), incorporation",
+      "SCIM deployment; protocol operation",
+      "deployment / RFC 7644 boundary",
+      "Apply RFC 7644 §7 security considerations; do not misattribute its HTTP duties to RFC 7643."
+    ],
+    [
+      "rfc7643-9.1-002",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-9.1",
+      "[§9.1](https://www.rfc-editor.org/rfc/rfc7643.html#section-9.1), `derived`",
+      "Parser/registry; hostile input",
+      "crate / limits + fail-closed policy",
+      "Bound sizes/depth and reject ambiguity as project security hardening, not a literal RFC 7643 requirement."
+    ],
+    [
+      "rfc7643-9.2-001",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-9.2",
+      "[§9.2](https://www.rfc-editor.org/rfc/rfc7643.html#section-9.2), `MUST NOT`",
+      "Credential storage; password retained",
+      "adapter/deployment / storage",
+      "Never store password cleartext."
+    ],
+    [
+      "rfc7643-9.2-002",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-9.2",
+      "[§9.2](https://www.rfc-editor.org/rfc/rfc7643.html#section-9.2), `SHOULD`",
+      "Administrator; credential system",
+      "deployment / documented policy",
+      "Follow incorporated RFC 6819 credential-storage recommendations by default."
+    ],
+    [
+      "rfc7643-9.2-003",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-9.2",
+      "[§§4.1.1, 9.2](https://www.rfc-editor.org/rfc/rfc7643.html#section-9.2), `derived`",
+      "Diagnostics/logging; secret-bearing path",
+      "crate / redaction",
+      "Prevent diagnostic leaks as project hardening supporting never-return/protected-storage duties."
+    ],
+    [
+      "rfc7643-9.3-001",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-9.3",
+      "[§9.3](https://www.rfc-editor.org/rfc/rfc7643.html#section-9.3), lowercase guidance/definition",
+      "Client/provider; any SCIM data",
+      "shared / privacy policy",
+      "Treat all attributes as sensitive PII context and normally minimize sharing/acceptance; lowercase text is not BCP 14."
+    ],
+    [
+      "rfc7643-9.3-002",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-9.3",
+      "[§9.3](https://www.rfc-editor.org/rfc/rfc7643.html#section-9.3), suggested mitigations",
+      "Provider/deployment; identifiers and persisted data",
+      "adapter/deployment / privacy + authorization",
+      "Consider tenant/client binding, separate identifiers, `externalId` access control, need-to-know access, and protected backups; do not promote suggestions to MUST."
+    ],
+    [
+      "rfc7643-10.2.1-001",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-10.2.1",
+      "[§10.2.1](https://www.rfc-editor.org/rfc/rfc7643.html#section-10.2.1), `shall`/`MAY` + grammar",
+      "SCIM URN producer/registry",
+      "shared / URI parse + constants",
+      "Use `urn:ietf:params:scim:{type}:{name}{:other}` with runtime type `schemas` or `api`, required US-ASCII name, optional colon-delimited remainder, and RFC 2141 equivalence."
+    ],
+    [
+      "rfc7643-10.2.1-002",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-10.2.1",
+      "[§10.2.1](https://www.rfc-editor.org/rfc/rfc7643.html#section-10.2.1), `MUST NOT`/`MUST`",
+      "IANA/designated contact; allocated names",
+      "informational / registration process",
+      "Never reallocate a name or change assigned meaning; runtime crate only documents this owner."
+    ],
+    [
+      "rfc7643-10.3.1-001",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-10.3.1",
+      "[§10.3.1](https://www.rfc-editor.org/rfc/rfc7643.html#section-10.3.1), `MUST`/`REQUIRED`/`MAY`",
+      "Submitter/designated expert; schema registration",
+      "informational / IANA process",
+      "Core/API schemas need expert review and an RFC.  New value datatypes that modify existing properties and modifications to RFC-defined schemas require an RFC; other URNs within `urn:ietf:params:scim` but outside core/API may use simple review."
+    ],
+    [
+      "rfc7643-10.3.1-002",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-10.3.1",
+      "[§10.3.1](https://www.rfc-editor.org/rfc/rfc7643.html#section-10.3.1), `MUST`/`MAY`/`SHOULD`",
+      "RFC author; registering schema URIs",
+      "informational / publication process",
+      "Include completed templates, optionally expand them, and normally include defined attributes."
+    ],
+    [
+      "rfc7643-10.4-001",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-10.4",
+      "[§10.4](https://www.rfc-editor.org/rfc/rfc7643.html#section-10.4), registry table",
+      "Library; standard identifier exposure",
+      "crate / constants + registry",
+      "Preserve exact registered URIs for User, Enterprise User, Group, ServiceProviderConfig, ResourceType, and Schema."
+    ],
+    [
+      "rfc7643-11.1-001",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-11.1",
+      "[§11.1](https://www.rfc-editor.org/rfc/rfc7643.html#section-11.1), normative references",
+      "Implementer; affected syntax/operation",
+      "shared / per-reference boundary",
+      "Apply only the incorporated surfaces of the seventeen formal normative references listed below."
+    ],
+    [
+      "rfc7643-11.1-002",
+      "https://www.rfc-editor.org/rfc/rfc7643.html#section-2.3.5",
+      "[§2.3.5](https://www.rfc-editor.org/rfc/rfc7643.html#section-2.3.5), `MUST` incorporation",
+      "DateTime parser; value present",
+      "crate / parse",
+      "Apply W3C XML Schema 1.1 `dateTime` §3.3.7 despite its bibliography placement outside §11.1."
+    ]
+  ]
+}
