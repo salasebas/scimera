@@ -1,2 +1,9 @@
-# Path labels are intentionally disabled until the SCIM module layout exists.
-# Add actions/labeler rules here once stable source directories are created.
+documentation:
+  - changed-files:
+      - any-glob-to-any-file: ["**/*.md", "docs/**"]
+rust:
+  - changed-files:
+      - any-glob-to-any-file: ["**/*.rs", "**/Cargo.toml"]
+github_actions:
+  - changed-files:
+      - any-glob-to-any-file: [".github/workflows/**"]

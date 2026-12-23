@@ -29,6 +29,7 @@ jobs:
         with:
           components: rustfmt
       - run: cargo fmt --all --check
+      - run: cargo fmt --manifest-path benchmarks/Cargo.toml --check
 
   clippy:
     name: Clippy
@@ -55,6 +56,7 @@ jobs:
       - run: cargo check -p scimera --no-default-features
       - run: cargo check -p scim-rs --no-default-features
       - run: cargo check --workspace --all-features
+      - run: cargo check --manifest-path benchmarks/Cargo.toml --benches --locked
 
   semver:
     name: Semver (compatibility package)
@@ -88,7 +90,7 @@ jobs:
       - uses: taiki-e/install-action@cfdc41eb4dcb5a6d098e06c87a1e91076b799307 # nextest
       - run: cargo nextest run -p ${{ matrix.package }} --all-features
       - if: matrix.package == 'scimera'
-        run: cargo test -p scimera --examples --all-features
+        run: scripts/check-examples
 
   build-and-doc:
     name: Workspace build and docs

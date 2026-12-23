@@ -1,88 +1,25 @@
-# Standards Conformance Policy
+# Standards conformance policy
 
-This document defines how `scimera` interprets and implements requirements from
-the SCIM RFCs. It is the maintainer policy for every new or changed resource,
-schema, wire representation, parser, validator, protocol helper, extension, and
-compatibility decision.
+Before implementing or reviewing a SCIM change, identify the exact rule and
+the code that enforces it. Use the [operation matrix](support-matrix.md) to
+find related paths and the [RFC index](standards-traceability.md) to locate
+their evidence. Read the sections that govern the change.
 
-The goal is precise, traceable conformance within the boundary the crate
-actually owns:
+## Normative sources
 
-- applicable mandatory requirements are satisfied at the responsible boundary;
-- recommendations are followed by default and relaxed only through an explicit
-  policy with a documented reason;
-- optional capabilities are exposed intentionally;
-- requirements keep their original actor, condition, direction, and scope;
-- library, adapter, and deployment responsibilities remain distinct;
-- no implementation preference is presented as an RFC requirement; and
-- every behavior claim is connected to exact standards and repository evidence.
+1. Check the published text, including schema tables, ABNF, security prose,
+   and examples in their context. Check the official errata and
+   [local treatment](rfcs/README.md#inventory-and-source-manifest-stages).
+   A reported correction or draft cannot change the base protocol.
+2. Follow standards-track updates and only the parts of normative references
+   incorporated by the governing text. Use the cited version. Check base and
+   extension rules together. For example, cursor behavior spans RFC 7644
+   search, RFC 7643 discovery, and RFC 9865.
+3. Check the [source catalog](rfcs/coverage.md#source-freshness) when resuming
+   an audit. Add a record and index entry before relying on a newly applicable
+   RFC. Assess RFC 7642 in context even though its status is Informational.
 
-This policy governs implementation decisions. The
-[RFC traceability method](rfcs/README.md), per-RFC records, and
-[requirement template](rfcs/TEMPLATE.md) remain the canonical record of
-individual obligations, ownership, implementation evidence, gaps, and review
-state.
-
-## Normative Sources
-
-Use the exact published RFC text, RFC Editor errata status and recorded local
-treatment, standards-track updates, and incorporated normative references that
-govern the feature under review. A blog post, generated summary, issue comment,
-or keyword search is not implementation authority.
-
-[BCP 14](https://www.rfc-editor.org/info/bcp14), comprising RFC 2119 and
-RFC 8174, defines the requirement-keyword interpretation used by the SCIM
-documents. The currently tracked SCIM specification set is:
-
-| Standard | Scope | Official text | Errata | Local record |
-|---|---|---|---|---|
-| RFC 7642 | Definitions, concepts, scenarios, and requirements | [RFC 7642](https://www.rfc-editor.org/rfc/rfc7642.html) | [Errata](https://www.rfc-editor.org/errata/rfc7642) | [Traceability](rfcs/rfc7642.md) |
-| RFC 7643 | Core schema, resources, attributes, and discovery models | [RFC 7643](https://www.rfc-editor.org/rfc/rfc7643.html) | [Errata](https://www.rfc-editor.org/errata/rfc7643) | [Traceability](rfcs/rfc7643.md) |
-| RFC 7644 | SCIM protocol operations and HTTP behavior | [RFC 7644](https://www.rfc-editor.org/rfc/rfc7644.html) | [Errata](https://www.rfc-editor.org/errata/rfc7644) | [Traceability](rfcs/rfc7644.md) |
-| RFC 9865 | Cursor-based pagination | [RFC 9865](https://www.rfc-editor.org/rfc/rfc9865.html) | [Errata](https://www.rfc-editor.org/errata/rfc9865) | [Traceability](rfcs/rfc9865.md) |
-| RFC 9944 | Device and EndpointApp schema extensions | [RFC 9944](https://www.rfc-editor.org/rfc/rfc9944.html) | [Errata](https://www.rfc-editor.org/errata/rfc9944) | [Traceability](rfcs/rfc9944.md) |
-| RFC 9967 | SCIM profile for Security Event Tokens | [RFC 9967](https://www.rfc-editor.org/rfc/rfc9967.html) | [Errata](https://www.rfc-editor.org/errata/rfc9967) | [Traceability](rfcs/rfc9967.md) |
-
-This table is a navigation aid and a record of the RFCs currently tracked in
-`docs/rfcs/`. It is not a claim that every listed RFC is completely implemented
-and it does not limit future support. Before implementing a newly applicable
-SCIM RFC or standards-track update, add its traceability record and extend this
-policy's source table in the same change.
-
-RFC 7642 is Informational, but it invokes requirement terminology and contains
-statements that still require assessment. The other listed RFCs are Standards
-Track documents. Status does not replace a literal review of whether a
-particular statement is normative, who it obligates, and when it applies.
-
-An RFC may import requirements from another RFC or dependent standard. Follow
-those requirements only to the extent incorporated by the applicable SCIM
-text, record the relationship in the affected requirement card, and use the
-exact version named by the source. Do not treat an informative citation as
-silently importing another specification's entire conformance model.
-
-An erratum does not modify local behavior merely because it appears in the RFC
-Editor catalog. Apply it according to its upstream status and the local
-treatment recorded by the per-RFC traceability method. Reported, rejected, and
-local draft corrections are not silently promoted to published requirements.
-
-Drafts, local errata proposals, and proposed architecture decisions may guide
-explicitly experimental work, but they must remain labeled as proposals and
-cannot override published standards or reviewed errata treatment.
-
-Before implementing or reviewing SCIM behavior:
-
-1. Identify the exact RFC, section, table, schema declaration, ABNF rule, or
-   other normative source.
-2. Check the RFC Editor errata catalog and any standards-track update.
-3. Check whether another tracked RFC constrains, extends, or delegates the rule.
-4. Determine the obligated actor, applicability condition, and required
-   outcome.
-5. Assign the correct crate, adapter, deployment, shared, or informational
-   owner.
-6. Record enough provenance in the RFC card, test, PR, or focused code comment
-   for another maintainer to reproduce the interpretation.
-
-## Requirement Vocabulary
+## Requirement vocabulary
 
 The canonical levels and their policy meaning are:
 
@@ -97,7 +34,7 @@ The canonical levels and their policy meaning are:
 | Terminology or non-obligatory context | `definition` | Interpretation context, not automatically an implementation duty |
 
 Only uppercase keywords have the special BCP 14 meaning when the RFC invokes
-BCP 14. Lowercase words must not be promoted mechanically. Conversely, the
+[BCP 14](https://www.rfc-editor.org/info/bcp14). Lowercase words must not be promoted mechanically. Conversely, the
 absence of an uppercase keyword does not make normative schemas, tables, ABNF,
 or binding prose optional.
 
@@ -106,48 +43,21 @@ may be optional to emit while its presence triggers required parsing,
 validation, comparison, privacy, or processing rules. Once the condition is
 true, the activated mandatory requirement is not optional.
 
-## Interpret The Rule Before Implementing It
+## Interpret the rule before implementing it
 
-Never implement a rule from its keyword alone. Establish all of the following:
+Identify the obligated actor, direction, operation, feature, trigger, and
+required outcome. Assign enforcement to the crate, adapter, deployment, or
+an explicit combination. Distinguish generation, validation, serialization,
+and the final effect on stored data.
 
-- **Actor:** client, service provider, resource producer, resource consumer,
-  adapter, deployment, SET issuer, SET recipient, or another named party.
-- **Direction:** outbound generation, inbound parsing, inbound validation,
-  response construction, or local operation.
-- **Condition:** the exact event, field, operation, capability, or prior state
-  that makes the rule applicable.
-- **Scope:** RFC, resource type, schema extension, endpoint, operation, profile,
-  pagination mode, or event type.
-- **Layer:** JSON/schema shape, protocol processing, business operation,
-  persistence, authorization, cryptographic processing, or deployment policy.
-- **Owner:** `crate`, `adapter`, `deployment`, `shared`, or `informational`.
-- **Outcome:** generate, accept, preserve, ignore, validate, compare, reject,
-  transform, expose, store, authorize, or document.
+A producer obligation alone cannot justify a consumer rejection. Check for an
+applicable consumer, processing, schema, profile, or security rule. Document
+local limits and fail-closed controls as library policy. If the text remains
+ambiguous, record the question and its impact before changing behavior.
 
-A requirement for one actor does not automatically create a rejection rule for
-another actor:
+## Policy by requirement level
 
-- `MUST generate` does not imply that a consumer `MUST reject` every other
-  representation.
-- `MUST NOT generate` does not imply that a consumer `MUST reject` the
-  prohibited output.
-- a producer `SHOULD` does not imply that a consumer should reject a producer
-  that deviates.
-
-Reject input only when an applicable schema, consumer, processing, security, or
-profile rule requires rejection. When a more permissive consumer is allowed,
-do not invent strictness and label it SCIM conformance. Separately documented
-resource limits and fail-closed security controls may be library invariants,
-but their rationale must not be misrepresented as an RFC wire requirement.
-
-Cross-RFC behavior must be evaluated as a set. An extension can activate base
-schema or protocol duties, and a profile can narrow behavior defined elsewhere.
-Update every affected record rather than documenting only the RFC that supplied
-the most visible field or API.
-
-## Policy By Requirement Level
-
-### Mandatory Requirements
+### Mandatory requirements
 
 For an applicable `must`, `must-not`, or `unkeyed-normative` obligation:
 
@@ -184,7 +94,7 @@ For an applicable `should` or `should-not`:
 A recommendation is not synonymous with a feature flag. Requirement strength
 and activation mechanism are separate decisions.
 
-### Optional Capabilities
+### Optional capabilities
 
 For an applicable `may`:
 
@@ -197,7 +107,7 @@ For an applicable `may`:
 - enforce every mandatory rule activated when the capability is selected or
   the optional data is present.
 
-### Unspecified And Application Policy
+### Unspecified and application policy
 
 Terms such as `implementation-defined`, `application-specific`, and
 `out of scope` identify a decision left to another boundary; they do not create
@@ -211,104 +121,39 @@ For those decisions:
 - distinguish protocol behavior from authorization, tenancy, storage,
   transport, key management, privacy operations, and other deployment policy.
 
-## Feature-Scoped Conformance
+## Feature-scoped conformance
 
-`scimera` is a protocol engine. It provides typed resources and messages,
-validation and operation helpers, and optional HTTP-neutral metadata. It is not
-by itself a routed SCIM service, persistence layer, authorization system,
-tenant boundary, queue, token issuer or verifier, or operational deployment.
+Limit each claim to the tested actor, direction, operation, API, configuration,
+and RFC. Name the remaining work at the adapter or deployment boundary.
+A serialized payload proves its shape. Endpoint, security, and interoperability
+claims require their own evidence.
 
-Support and conformance claims must identify their actual scope:
+## Traceability is part of the change
 
-- the governing RFC and any extension or profile;
-- the responsible actor and owner;
-- inbound, outbound, or local direction;
-- the resource, schema, endpoint, operation, event, or pagination mode;
-- whether the claim covers representation, parsing, validation, operation, or
-  end-to-end behavior; and
-- known adapter and deployment obligations.
+Update every affected [RFC record](rfcs/README.md) in the same PR. Use the
+[template](rfcs/TEMPLATE.md) for exact sources, ownership, enforcement, API,
+tests, fixtures or explicit reasons, and cross-RFC relationships. For an
+unassessed inventory, record the observation in the overview. Leave the
+obligation open until its card and supporting evidence pass review.
 
-Parsing or serializing a SCIM structure does not prove that an endpoint,
-operation, extension, or end-to-end profile is implemented. A broad claim such
-as "SCIM compliant" requires completed, independently reviewed normative
-inventories and evidence for the precise scope claimed. A green test suite or
-structural traceability check is necessary evidence, not certification.
+A human confirms the affected RFC set. Independent review of the literal
+inventory and evidence at an exact commit remains mandatory for closure.
+The [dashboard](rfcs/coverage.md) separates structural checks from review.
+Publish no percentage while the inventory is incomplete.
 
-## Traceability Is Part Of The Change
+## Existing behavior and compatibility
 
-Every change that adds, removes, or alters SCIM behavior must update all
-affected records under `docs/rfcs/` in the same change. Follow the
-[traceability method](rfcs/README.md) and copy cards from the
-[template](rfcs/TEMPLATE.md).
+Preserve existing defaults, accepted inputs, outputs, errors, and public APIs
+unless a change is authorized. For a conflict, document the source, current
+behavior, interoperability and security impact, and affected callers.
+Distinguish deliberate compatibility policy from a gap. Propose a migration
+with regression tests before changing the contract. Keep mandatory guarantees
+intact on new paths.
 
-Each affected obligation must record:
+## Change and review checklist
 
-- the exact source locator and original requirement language;
-- canonical level, actor, applicability condition, and requirement categories;
-- owner and enforcement point;
-- coverage and evidence status;
-- public API and implementation evidence;
-- focused tests;
-- a fixture when a wire representation materially proves behavior, or a
-  structured reason that no fixture applies;
-- cross-RFC relationships; and
-- any gap, deviation, errata impact, or unresolved interpretation.
-
-Section-level overview tables are navigation, not a substitute for individual
-requirement cards. Passing `scripts/check_rfc_traceability.py` proves structural
-consistency only; semantic interpretation and identification of every affected
-RFC still require human review.
-
-## Existing Behavior And Compatibility
-
-This policy governs new work. It does not silently redefine existing behavior
-or authorize a repository-wide conformance migration.
-
-Do not change an existing default, accepted input, emitted representation,
-error, feature boundary, or public API solely because the policy now exists
-unless the task explicitly authorizes that behavioral change. When existing
-behavior appears to conflict with an RFC:
-
-1. preserve it while investigating;
-2. cite the exact normative evidence and affected RFC records;
-3. describe interoperability, compatibility, and security impact;
-4. determine whether the current behavior is a deliberate compatibility policy
-   or an untracked gap; and
-5. propose an explicit migration, deprecation, or security fix with regression
-   tests.
-
-Do not weaken a mandatory guarantee in new behavior to match a legacy
-exception. Keep compatibility escape hatches separate, narrowly named, and
-traceable.
-
-## Change And Review Checklist
-
-Every change that adds or alters SCIM behavior should answer:
-
-1. What exact RFC text, schema, table, ABNF, erratum, update, or normative
-   reference governs the behavior?
-2. Which tracked RFC records are affected?
-3. What is the original keyword and canonical requirement level?
-4. Who is the obligated actor, and which owner enforces the rule?
-5. What exact condition makes the rule applicable?
-6. What direction, resource, schema, endpoint, operation, profile, or extension
-   is in scope?
-7. What outcome does the source require: generation, acceptance, processing,
-   preservation, comparison, rejection, storage, authorization, or another
-   action?
-8. Does the implementation enforce only that rule without inventing a stricter
-   consumer requirement?
-9. Is a recommendation the default, with every exception explicit and
-   justified?
-10. Is optional behavior intentional, and are activated mandatory rules still
-    enforced?
-11. Are crate, adapter, and deployment responsibilities explicit?
-12. Do API, implementation, tests, fixtures, and documentation provide exact
-    traceability without overstating coverage?
-13. Does the change preserve existing behavior unless a compatibility or
-    security migration was explicitly authorized?
-
-When evidence is ambiguous, investigate the full RFC context, RFC Editor errata
-status, related standards, and existing interoperability behavior before
-changing validation. Do not guess, and do not convert uncertainty into a new
-rejection rule or conformance claim.
+- Which actors, directions, clauses, updates, and errata apply?
+- What activates each rule, and where does enforcement stop?
+- What does the caller observe under defaults and explicit exceptions?
+- Which test would fail without the change? Which fixture does it consume?
+- Who reviewed the affected RFC set, evidence, and remaining gaps?

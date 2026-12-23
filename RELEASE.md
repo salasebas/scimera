@@ -1,30 +1,28 @@
-# Release
+# Release Scimera
 
-Releases are intended to be managed by `release-plz` after the packages are
-published and the GitHub release environment is configured.
+Run [the workspace checks](CONTRIBUTING.md#checks) from a clean checkout.
+Compare the [errata snapshot](docs/rfcs/coverage.md#source-freshness)
+with the current export and review changed support claims. Check that both
+packages include the current license and the historical MIT notice.
 
-The workspace release covers the canonical root implementation and the
-publishable compatibility facade under `crates/`.
-
-Local preflight:
-
-```bash
-cargo fmt --all --check
-cargo clippy --workspace --all-targets --all-features -- -D warnings
-cargo +1.88.0 check --workspace --no-default-features
-cargo +1.88.0 check --workspace --all-features
-cargo check --workspace --no-default-features
-cargo check --workspace --all-features
-cargo tree -e features -p scimera --all-features
-cargo nextest run --workspace --all-features
-cargo test --workspace --doc --all-features
-cargo test -p scimera --examples --all-features
-cargo doc --workspace --all-features --no-deps
-cargo publish --dry-run
+```sh
+cargo +1.88.0 check --workspace --no-default-features --locked
+cargo +1.88.0 check --workspace --all-features --locked
+cargo deny check
+cargo package --list -p scimera
+cargo package --list -p scim-rs
+cargo publish --dry-run --workspace --locked
 ```
 
-The declared MSRV is Rust 1.88. Keep this aligned with `Cargo.toml` and the
-resolved dependency graph before publishing.
+The [workflow](.github/workflows/release-plz.yml) serializes pushes to
+`main`. The release job uses the `release` environment. Confirm publishing
+access for both crates before merging a release PR. Manual dispatch only
+runs the release PR job.
 
-If `cargo-deny` is installed locally, also run `cargo deny check`; the security
-audit workflow runs cargo-deny in CI.
+Review the generated versions, facade dependency, and shared changelog.
+Check migration notes for breaking changes. Merge the release PR to trigger
+publication. Only `scimera` creates the workspace tag and GitHub release.
+Verify both packages on crates.io and check the published docs.
+
+If publication stops midway, compare registry versions with the release
+commit before retrying the failed job. Published versions cannot be replaced.

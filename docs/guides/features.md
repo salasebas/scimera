@@ -4,15 +4,13 @@
 
 ## Scope
 
-The default feature set is empty. Feature gates add optional integration or
-tooling APIs without changing the core SCIM model surface. Each gated namespace
-and item identifies its controlling feature in rustdoc. The canonical root
-implementation and the publishable compatibility facade under `crates/` expose
-the same feature set; the facade forwards each feature to the implementation.
+The implementation enables no optional features by default. The
+[compatibility facade](../../crates/scim-rs/Cargo.toml) forwards all three
+features and enables its historical no-op `serde` flag by default.
 
 ```toml
 [dependencies]
-scimera = { version = "...", features = ["http", "json-schema"] }
+scimera = { version = "0.1", features = ["http", "json-schema"] }
 ```
 
 ## `http`
@@ -20,7 +18,7 @@ scimera = { version = "...", features = ["http", "json-schema"] }
 The `http` feature enables framework-neutral request-target, header,
 conditional ETag, asynchronous response, and HTTP response helpers. It uses
 the `http` crate's types but does not provide route mounting or a web framework
-adapter. See [011 HTTP and ETag](http-and-etag.md).
+adapter. See [HTTP and ETag](http-and-etag.md).
 
 ## `json-schema`
 
@@ -47,23 +45,9 @@ does not provide a hosted conformance service or a SCIM server.
 
 ## Feature checks
 
-When a feature boundary changes, run the relevant focused tests plus the
-all-features rustdoc and semver checks. The repository's standard boundary
-commands include:
-
-```bash
-cargo check --workspace --no-default-features
-cargo check --workspace --all-features
-cargo test --workspace --all-features
-cargo test --workspace --doc --all-features
-cargo test -p scimera --examples --all-features
-cargo doc --workspace --all-features --no-deps
-```
-
-## Related docs
-
-- [001 Naming, conventions, and facade](../contributing/public-api-design.md)
-- [Contributor dependency policy](../../CONTRIBUTING.md#dependency-policy)
+Run the [workspace checks](../../CONTRIBUTING.md#checks) and review the
+[dependency policy](../../CONTRIBUTING.md#dependencies-and-releases) when
+changing a feature boundary. Check semver for both packages.
 
 ## Runnable quickstart
 

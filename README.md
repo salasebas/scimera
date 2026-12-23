@@ -1,35 +1,13 @@
 # scimera
 
-Framework-agnostic SCIM 2.0 protocol engine for Rust.
+Build SCIM 2.0 integrations in Rust. Scimera parses filters, validates
+resources, applies PATCH in memory, and plans Bulk operations. Your service
+handles HTTP routing, authorization, tenant isolation, and persistence.
 
-`scimera` is not a SCIM server. It does not mount routes, store users,
-authenticate requests, or require a web framework.
-
-It provides the protocol pieces needed to build SCIM integrations:
-
-- SCIM User, Group, EnterpriseUser, Schema, ResourceType, and ServiceProviderConfig models
-- typed SCIM identifiers, typed EnterpriseUser access, and serde JSON support
-- schema-driven validation
-- SCIM filter parser, evaluator, and query compiler
-- PATCH parser and schema-aware JSON/typed PATCH applier
-- `attributes` / `excludedAttributes` projection and `sortBy` / `sortOrder` sorting
-- ListResponse, SearchRequest, and ErrorResponse builders
-- Bulk request planning
-- meta/version/ETag helpers
-- custom extension registry
-- RFC 9967 security events discovery, decoded event DTOs, and async HTTP metadata helpers
-- vendor compatibility profiles
-
-For current support boundaries, see the public
-[Support Matrix](docs/support-matrix.md). Initial standards evidence maps and
-the literal-audit method live in [RFC Traceability](docs/rfcs/README.md), with
-audit state summarized in the
-[RFC Coverage Dashboard](docs/rfcs/coverage.md).
-
-Use it inside your own SCIM server, RustAuth plugin, Axum handler, Actix
-service, test suite, or provisioning integration. The core crate does not
-depend on a web framework, database, tenant model, JWT/SET signing, or auth
-system.
+- [Support by operation](docs/support-matrix.md) lists tested paths and gaps.
+- [Runnable examples](examples/README.md) and [guides](docs/guides/README.md)
+  show how to use the engine.
+- [RFC coverage](docs/rfcs/coverage.md) tracks source checks and audit status.
 
 ## Install
 
@@ -54,12 +32,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let filter = Filter::parse(r#"active eq true and userName co "@example.com""#)?;
     assert!(filter.evaluate_user(&user)?);
 
-    let patch = PatchRequest::from_json_value(serde_json::json!({
+    let patch = PatchRequest::from_json_str(r#"{
         "schemas": ["urn:ietf:params:scim:api:messages:2.0:PatchOp"],
         "Operations": [
             {"op": "replace", "path": "userName", "value": "new@example.com"}
         ]
-    }))?;
+    }"#)?;
     PatchApplier::new().apply_validated_to_user(&mut user, patch)?;
 
     assert_eq!(user.user_name(), Some("new@example.com"));
@@ -67,33 +45,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 ```
 
-## Scope
-
-This table is an ecosystem responsibility map, not a list of packages built by
-this workspace.
-
-| Ecosystem component | Relationship to this workspace | Responsibility |
-|---|---|---|
-| `scimera` | Workspace implementation package, imported as `scimera` | Protocol engine: resources, PATCH, filters, projection, sorting, validation, errors, Bulk planning, extensions, and HTTP-neutral helpers |
-| `scim-rs` | Workspace compatibility-facade package under `crates/scim-rs`, imported as `scim_rs` | Reexports the `scimera` implementation and forwards compatible features |
-| `scim_v2` | External ecosystem/design reference; not built or published by this workspace | Reference point for SCIM models and utilities |
-| `scim-server` | External ecosystem/design reference; not built or published by this workspace | Reference point for server and storage abstractions |
-| `rustauth-scim` | External ecosystem/design reference; not built or published by this workspace | Reference point for a RustAuth SCIM plugin or adapter |
-
-The workspace contains exactly the `scimera` implementation package and the
-`scim-rs` compatibility facade. See the
-[adapter and deployment contract](docs/guides/adapter-and-deployment-contract.md)
-for the application and operational responsibilities that neither package can
-prove.
-
-## What this crate is not
-
-`scimera` does not provide route mounting, request authentication, tenant
-isolation, storage, directory lifecycle workflows, async job execution,
-JWT/SET signing or verification, provider onboarding, or marketplace/gallery
-publication. Those responsibilities belong to the application, adapter, or
-deployment that uses the crate, as detailed in the
-[adapter and deployment contract](docs/guides/adapter-and-deployment-contract.md).
+The [scim-rs facade](crates/scim-rs/README.md) preserves the historical
+package name and forwards features. New applications can use `scimera` directly.
 
 ## Features
 
@@ -112,15 +65,14 @@ feature that changes default validation strictness.
 Call `PatchApplier::schema_free()` only for intentionally tolerant JSON flows
 that enforce equivalent schema controls elsewhere.
 
-## Acknowledgements
+## Project status
 
-This project may include design references from existing SCIM projects such as
-`scim_v2`, `scim-server`, and RustAuth's SCIM implementation.
+The API is experimental. See [Contributing](CONTRIBUTING.md) for local checks,
+[benchmarks](benchmarks/README.md) for performance workloads, and
+[Security](SECURITY.md) for disclosure and deployment boundaries.
 
-Any third-party code copied into this repository is documented in
-`THIRD_PARTY_NOTICES.md`.
+## License
 
-## Status
-
-This crate is early and experimental. Do not treat the API as stable until a
-1.0 release.
+[MPL-2.0](LICENSE) covers this version. Previously released MIT code retains
+its [MIT notice](LICENSE-MIT). Copied fixtures keep their
+[original terms](THIRD_PARTY_NOTICES.md).

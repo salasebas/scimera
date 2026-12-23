@@ -1,0 +1,32 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/.."
+
+case "${1:-all}" in
+    quick|all) ;;
+    *) echo "usage: scripts/check [quick|all]" >&2; exit 2 ;;
+esac
+
+cargo fmt --all --check
+cargo fmt --manifest-path benchmarks/Cargo.toml --check
+cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
+python3 scripts/check_rfc_traceability.py
+if [ "${1:-all}" = quick ]; then
+    exit 0
+fi
+
+cargo check --workspace --no-default-features --locked
+cargo check --workspace --all-features --locked
+cargo check --manifest-path benchmarks/Cargo.toml --benches --locked
+cargo tree -e features -p scimera --all-features --locked
+if cargo nextest --version >/dev/null 2>&1; then
+    cargo nextest run --workspace --all-features --locked
+else
+    echo "cargo-nextest unavailable, using cargo test" >&2
+    cargo test --workspace --all-features --locked
+fi
+cargo test --workspace --doc --all-features --locked
+scripts/check-examples
+cargo doc --workspace --all-features --no-deps --locked
+python3 -m unittest discover -s scripts/tests -p 'test_*.py'
+python3 scripts/generate_public_api_reference.py --check
