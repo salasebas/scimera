@@ -3,15 +3,14 @@ name = "scim-rs"
 version = "0.2.0"
 edition = "2021"
 rust-version = "1.88"
-license = "MIT"
+license = "MPL-2.0"
 description = "Compatibility facade for the scimera SCIM 2.0 protocol engine."
 repository = "https://github.com/salasebas/scimera"
-homepage = "https://github.com/salasebas/scimera"
 documentation = "https://docs.rs/scim-rs"
 readme = "README.md"
 keywords = ["scim", "identity", "provisioning", "iam"]
 categories = ["authentication", "web-programming", "data-structures"]
-include = ["/Cargo.toml", "/README.md", "/src/**", "/tests/**"]
+include = ["/Cargo.toml", "/LICENSE", "/LICENSE-MIT", "/README.md", "/src/**", "/tests/**"]
 
 [lib]
 name = "scim_rs"

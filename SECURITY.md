@@ -6,10 +6,15 @@ identity boundary until the relevant APIs are explicitly documented as stable.
 
 ## Reporting a Vulnerability
 
-Please report suspected vulnerabilities privately through GitHub Security
-Advisories when available. If a private channel is not available, open a
-minimal public issue that does not include exploit details and ask for a private
-disclosure channel.
+Use [GitHub private reporting](https://github.com/salasebas/scimera/security/advisories/new)
+when available. If the form is unavailable, open a public issue asking only
+for a private contact. Keep the affected path, reproduction, and impact private
+until the maintainer coordinates disclosure.
+
+Include the package name, version or commit, feature flags, and a minimal
+reproduction with synthetic identities. Remove tenant identifiers, credentials,
+tokens, and production payloads. A report about `scim-rs` should also include
+the resolved `scimera` version.
 
 ## Scope
 

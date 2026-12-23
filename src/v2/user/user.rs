@@ -2,13 +2,12 @@
 
 use indexmap::IndexMap;
 
+use crate::v2::user::{
+    Address, Email, Entitlement, Im, Name, PhoneNumber, Photo, Role, UserBuilder, X509Certificate,
+};
 use crate::v2::{
     constants::{CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA},
     enterprise_user::EnterpriseUser,
-    user::{
-        Address, Email, Entitlement, Im, Name, PhoneNumber, Photo, Role, UserBuilder,
-        X509Certificate,
-    },
     ExternalId, Meta, ScimId,
 };
 
