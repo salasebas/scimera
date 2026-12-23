@@ -13,25 +13,37 @@ this directory; the public capability summary remains the
 | [RFC 9944](rfc9944.md) | Device schema extensions | `missing` | `candidate` | `in-progress` | `not-started` | unavailable | unavailable |
 | [RFC 9967](rfc9967.md) | Security Event Token profile | `partial` | `not-assessed` | `not-started` | `not-started` | unavailable | unavailable |
 
-## What this dashboard means
+## Source freshness
 
-`Current implementation view` is a conservative result of repository
-reconnaissance, not a count of RFC obligations. It answers whether there is
-useful implementation evidence today. It does not answer "what percentage of
-the RFC is complete?"
+Last catalog comparison on **2026-12-23** against the
+[RFC Editor export](https://www.rfc-editor.org/errata.json). The
+[IETF working group](https://datatracker.ietf.org/wg/scim/documents/)
+lists the six published RFCs above. RFCs 9865 and 9967 update both 7643 and
+7644. Recheck their discovery requirements when a capability changes.
 
-All requirement counts and percentages remain unavailable because no normative
-inventory has completed literal audit and independent review. RFC 7642 has a
-candidate source manifest and its errata review is in progress pending
-independent acceptance; its individual cards and independent review are also
-still pending. RFC 7643 has candidate S00 cards and an omission-sensitive
-expected catalog, but neither is an independently reviewed semantic
-denominator. RFC 9944 has candidate cards and an in-progress errata review; the
-other records remain `not-assessed`. Establishing each denominator requires a
-literal, section-by-section audit, including BCP 14 statements, unkeyed
-normative prose, definitions, ABNF, schema tables, security prose, normative
-references, and errata. See [the method](README.md) and the [requirement-card
-template](TEMPLATE.md).
+| Record | Change since 2026-07-16 | Effect |
+| --- | --- | --- |
+| [7643](rfc7643.md#source-rfc7643-069) | 8924 moved to Held for Document Update. Reports 9190, 9292, and 9293 arrived. | Review attribute names, password matching, and membership references. The base grammar stays unchanged. |
+| [7644](rfc7644.md#source-rfc7644-020) | Reports 9309 and 9310 arrived. | Check filter examples in search and Bulk. |
+| [9865](rfc9865.md#source-rfc9865-002) | Report 9171 arrived. | Check the quoted key in the cursor example. |
+
+The other ID sets and statuses matched. A catalog comparison does not complete
+semantic review. All six inventories still need independent review. Until then,
+requirement counts and percentages remain unavailable.
+
+Before release or when resuming review, run from the repository root:
+
+```sh
+snapshot=$(mktemp) &&
+  curl -fsSL https://www.rfc-editor.org/errata.json -o "$snapshot" &&
+  python3 scripts/check_errata.py "$snapshot"
+```
+
+Investigate each difference on the official erratum page. Update the
+[offline catalog](../../scripts/check_rfc_traceability.py), affected manifests,
+tests, and comparison date together. Apply the [treatment rules](README.md#inventory-and-source-manifest-stages).
+Keep the previous date if retrieval or comparison fails. Audit sign-off remains
+bound to the reviewed implementation commit and digest.
 
 ## Completion gates
 

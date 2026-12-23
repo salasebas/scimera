@@ -211,12 +211,12 @@ RFC7643_ERRATA_STATUS = {
         eid: ("held-for-document-update", "document-update-compatibility")
         for eid in {
             6001, 6005, 6403, 8279, 8280, 8281,
-            8358, 8359, 8363, 8366, 8418, 8419,
+            8358, 8359, 8363, 8366, 8418, 8419, 8924,
         }
     },
     **{
         eid: ("reported", "reported-hypothesis")
-        for eid in {5999, 6000, 6007, 6011, 8011, 8924, 9018}
+        for eid in {5999, 6000, 6007, 6011, 8011, 9018, 9190, 9292, 9293}
     },
     **{
         eid: ("rejected", "rejected-non-change")
@@ -266,7 +266,7 @@ RFC7643_SOURCE_CONTRACTS = (
     ),
     *(
         (
-            f"source-rfc7643-{index:03d}",
+            f"source-rfc7643-{index if index < 71 else index + 2:03d}",
             "erratum",
             f"https://www.rfc-editor.org/errata/eid{eid}",
             upstream_status,
@@ -527,7 +527,7 @@ def promoted_rfc7643_record(path: Path) -> str:
         1,
     )
     subsection = source_entry(
-        "source-rfc7643-073",
+        "source-rfc7643-076",
         kind="section",
         locator="https://www.rfc-editor.org/rfc/rfc7643.html#section-1.1",
         upstream_status="base-rfc",
@@ -628,7 +628,7 @@ class RfcTraceabilityTests(unittest.TestCase):
 
     def test_rfc7643_s00_binds_every_source_to_its_stable_id(self):
         base = rfc7643_s00_record()
-        self.assertEqual(len(RFC7643_SOURCE_CONTRACTS), 72)
+        self.assertEqual(len(RFC7643_SOURCE_CONTRACTS), 75)
         for (
             identifier,
             kind,
@@ -1459,14 +1459,41 @@ class RfcTraceabilityTests(unittest.TestCase):
         self.repo.sync_dashboard()
         self.assertEqual(self.repo.errors(), [])
 
+    def test_update_locators_survive_the_errata_refresh(self) -> None:
+        sources = CHECKER.RFC7643_SOURCE_CONTRACTS
+        self.assertEqual(
+            [sources[f"source-rfc7643-{index:03d}"]["Locator"] for index in range(71, 76)],
+            [
+                "https://www.rfc-editor.org/rfc/rfc9865.html#section-4",
+                "https://www.rfc-editor.org/rfc/rfc9967.html#section-4",
+                "https://www.rfc-editor.org/errata/eid9190",
+                "https://www.rfc-editor.org/errata/eid9292",
+                "https://www.rfc-editor.org/errata/eid9293",
+            ],
+        )
+        self.assertEqual(set(CHECKER.RFC7643_ERRATA_SOURCE_IDS), CHECKER.RFC_ERRATA[7643])
+        self.assertEqual(len(sources), 75)
+
+    def test_cursor_erratum_requires_the_recorded_upstream_status(self) -> None:
+        entry = source_entry(
+            "source-rfc9865-002",
+            kind="erratum",
+            locator="https://www.rfc-editor.org/errata/eid9171",
+            upstream_status="verified",
+            local_treatment="base",
+            assessment="unassessed",
+        )
+        self.repo.write_record(9865, add_manifest_entries(record(9865), entry))
+        self.assert_error_contains("EID 9171 has status reported, found verified")
+
     def test_complete_errata_review_accepts_an_empty_catalog_and_rejects_extras(self):
-        valid = candidate_record(9865, errata="complete")
-        self.repo.write_record(9865, valid)
+        valid = candidate_record(9967, errata="complete")
+        self.repo.write_record(9967, valid)
         self.repo.sync_dashboard()
         self.assertEqual(self.repo.errors(), [])
 
         extra = """
-### source-rfc9865-002
+### source-rfc9967-002
 
 - Kind: `erratum`
 - Locator: https://www.rfc-editor.org/errata/eid7696
@@ -1476,10 +1503,10 @@ class RfcTraceabilityTests(unittest.TestCase):
 - Local treatment: `pending`
 - Notes: an EID from a different RFC must not reconcile
 """
-        self.repo.write_record(9865, add_manifest_entries(valid, extra))
-        self.assert_error_contains("is not cataloged for RFC 9865")
+        self.repo.write_record(9967, add_manifest_entries(valid, extra))
+        self.assert_error_contains("is not cataloged for RFC 9967")
         self.assert_error_contains(
-            "complete Errata review contains EIDs not cataloged for RFC 9865"
+            "complete Errata review contains EIDs not cataloged for RFC 9967"
         )
 
     def test_legacy_records_fail_with_aggregated_actionable_errors(self):
