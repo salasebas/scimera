@@ -537,14 +537,15 @@ fn plans_long_dependency_chain_on_a_small_stack() -> Result<(), Box<dyn std::err
     let operations = (0..OPERATIONS)
         .map(|index| {
             let data = if index + 1 < OPERATIONS {
-                json!({"ref": format!("bulkId:u{}", index + 1)})
+                format!(r#"{{"ref":"bulkId:u{}"}}"#, index + 1)
             } else {
-                json!({})
+                "{}".to_owned()
             };
-            json!({"method": "POST", "bulkId": format!("u{index}"), "path": "/Users", "data": data})
+            format!(r#"{{"method":"POST","bulkId":"u{index}","path":"/Users","data":{data}}}"#)
         })
-        .collect::<Vec<_>>();
-    let body = json!({"Operations": operations}).to_string();
+        .collect::<Vec<_>>()
+        .join(",");
+    let body = format!(r#"{{"Operations":[{operations}]}}"#);
     let limits = ScimLimits {
         max_bulk_operations: OPERATIONS,
         max_bulk_payload_size: body.len(),
