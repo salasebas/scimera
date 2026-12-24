@@ -1,24 +1,24 @@
 # Standards conformance policy
 
 Before implementing or reviewing a SCIM change, identify the exact rule and
-the code that enforces it. Use the [operation matrix](support-matrix.md) to
-find related paths and the [RFC index](standards-traceability.md) to locate
-their evidence. Read the sections that govern the change.
+the code that enforces it. Use the [support matrix](support-matrix.md) to find
+related paths, tests, and gaps. Read the sections that govern the change.
 
 ## Normative sources
 
 1. Check the published text, including schema tables, ABNF, security prose,
-   and examples in their context. Check the official errata and
-   [local treatment](rfcs/README.md#inventory-and-source-manifest-stages).
-   A reported correction or draft cannot change the base protocol.
+   and examples in their context. Check the errata of
+   [RFC 7643](https://www.rfc-editor.org/errata/rfc7643),
+   [RFC 7644](https://www.rfc-editor.org/errata/rfc7644), and any extension
+   involved. Apply `Verified` errata. A `Reported` or `Held for Document Update`
+   erratum or a draft cannot change the base protocol.
 2. Follow standards-track updates and only the parts of normative references
    incorporated by the governing text. Use the cited version. Check base and
    extension rules together. For example, cursor behavior spans RFC 7644
    search, RFC 7643 discovery, and RFC 9865.
-3. Compare the [full errata catalog](rfcs/coverage.md#source-freshness) before
-   a release or when resuming an audit. Add a record and index entry before
-   relying on a newly applicable RFC. Assess RFC 7642 in context even though its
-   status is Informational.
+3. Add a newly applicable RFC to the
+   [support matrix](support-matrix.md) before you rely on it. RFC 7642 is
+   Informational and gives context.
 
 ## Requirement vocabulary
 
@@ -76,7 +76,7 @@ date. Test the default behavior separately from any opt-in accommodation.
 
 For an applicable `must`, `must-not`, or `unkeyed-normative` obligation:
 
-- implement or enforce it at the boundary assigned by the RFC record;
+- implement or enforce it at the boundary that owns it;
 - do not add a switch that disables a mandatory guarantee in an API claiming
   that behavior;
 - make invalid crate-owned states unrepresentable or return an explicit crate
@@ -103,7 +103,7 @@ For an applicable `should` or `should-not`:
 - avoid a generic `strict` boolean that relaxes unrelated recommendations;
 - document the exact recommendation, the reason for deviation, and understood
   interoperability or security consequences;
-- record the deviation in the affected requirement card; and
+- record the deviation in the guide for that operation; and
 - test both the conforming default and any supported exception.
 
 A recommendation is not synonymous with a feature flag. Requirement strength
@@ -143,18 +143,12 @@ and RFC. Name the remaining work at the adapter or deployment boundary.
 A serialized payload proves its shape. Endpoint, security, and interoperability
 claims require their own evidence.
 
-## Traceability is part of the change
+## Record support with the change
 
-Update every affected [RFC record](rfcs/README.md) in the same PR. Use the
-[template](rfcs/TEMPLATE.md) for exact sources, ownership, enforcement, API,
-tests, fixtures or explicit reasons, and cross-RFC relationships. For an
-unassessed inventory, record the observation in the overview. Leave the
-obligation open until its card and supporting evidence pass review.
-
-Closing a record requires independent review of the literal inventory and
-evidence at an exact commit.
-The [dashboard](rfcs/coverage.md) separates structural checks from review.
-Publish no percentage while the inventory is incomplete.
+Cite the RFC section in the PR and add a test. When a capability or a gap
+changes, update its page in [RFC support](support-matrix.md) in the same PR. Track
+each gap you plan to fix in an issue. Do not claim full conformance or publish
+a coverage percentage.
 
 ## Existing behavior and compatibility
 
@@ -171,4 +165,4 @@ intact on new paths.
 - What activates each rule, and where does enforcement stop?
 - What does the caller observe under defaults and explicit exceptions?
 - Which test would fail without the change? Which fixture does it consume?
-- Who reviewed the affected RFC set, evidence, and remaining gaps?
+- Does the support matrix still say what works and what remains?

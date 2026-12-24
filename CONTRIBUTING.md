@@ -38,20 +38,23 @@ is stale. Review the generated diff. The generator accepts
 `--input PATH` for existing rustdoc JSON and `--output PATH` for a separate
 output directory.
 
-## Standards traceability
+## Standards support
 
 Before editing a SCIM path, follow the [standards policy](docs/standards-conformance.md).
-Use the [operation index](docs/support-matrix.md) to locate relevant evidence.
-Check every applicable RFC, including updates to the base protocol.
-Update each affected [record](docs/rfcs/README.md) with the change.
-Use the [template](docs/rfcs/TEMPLATE.md) for individual obligations.
-If the inventory cannot accept cards yet, record the evidence and gap in its
-section overview and leave the audit open.
+Check every applicable RFC, including updates to the base protocol. Cite the
+section in the PR and prove the behavior with a test.
 
-When a caller-visible capability changes, update the matrix. Name the actor,
-direction, public call, required feature, result, and remaining owner. Link a
-test and the matching record. Split rows if the answer depends on configuration.
-Include absent operations. Mark unknown behavior as unassessed.
+When a caller-visible capability or a known gap changes, update the page of that
+RFC in [RFC support](docs/support-matrix.md):
+
+- Use one row per feature and one of the
+  [four statuses](docs/support-matrix.md#status). Split a row when two calls
+  behave differently.
+- Start from the features in the RFC, so a missing one still has a row.
+- Say what the caller sees in one or two short sentences. Put longer
+  explanations in a guide.
+- Link the issue that tracks a gap. When you close it, check the status again.
+- For a new RFC, copy the layout of the [RFC 9865 page](docs/support/rfc9865.md).
 
 ## Dependencies and releases
 

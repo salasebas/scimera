@@ -172,4 +172,4 @@ Construction, inspection, and conversion mechanics are in the
 - [006 Patch](../guides/patch.md)
 - [009 Bulk](../guides/bulk.md)
 - [011 HTTP and ETag](../guides/http-and-etag.md)
-- [Error response semantics](../standards-traceability.md)
+- [Error response semantics](https://www.rfc-editor.org/rfc/rfc7644.html#section-3.12)

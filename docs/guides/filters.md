@@ -65,6 +65,13 @@ proposes to add it. The parser rejects `not(...)` ([#93](https://github.com/sala
 most one sub-attribute segment; PATCH-style suffixes after a value path belong
 to `PatchPath` and are rejected here.
 
+The parser also rejects a value path inside another one, such as
+`emails[type eq "work" and value[display eq "a"]]`. The published grammar allows
+it, but [RFC 7643 §2.3.8](https://www.rfc-editor.org/rfc/rfc7643.html#section-2.3.8)
+forbids complex sub-attributes, so it could never match.
+[EID 4690](https://www.rfc-editor.org/errata/eid4690), Held for Document Update,
+calls this nesting unintentional.
+
 `Scim::matches` uses `SchemaRegistry` metadata for `caseExact`,
 date-time comparison, nested value-path attributes, and literal/operator type
 validation. Unknown attributes, invalid sub-attributes, and incompatible
@@ -178,4 +185,4 @@ cargo run --example parse_filter
 
 - [Filter API](../reference/public-api/filter.md)
 - [Public API boundaries](../architecture/public-api-boundaries.md)
-- [Standards traceability](../standards-traceability.md)
+- [RFC support](../support-matrix.md)

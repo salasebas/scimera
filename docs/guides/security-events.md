@@ -134,5 +134,4 @@ encrypted token to the authorized recipient.
 ## Related reference
 
 - [Security-event API](../reference/public-api/security-event.md)
-- [Standards traceability](../standards-traceability.md)
 - [Support matrix](../support-matrix.md)

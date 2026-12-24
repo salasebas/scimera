@@ -12,8 +12,7 @@ API. `crates/scim-rs` reexports it and forwards features. Check both packages.
   in its module when the public API cannot expose the edge case clearly.
 - Before changing or reviewing SCIM behavior, read the
   [standards policy](docs/standards-conformance.md). Check the exact text,
-  errata, updates, incorporated references, and affected sections of the
-  [RFC records](docs/standards-traceability.md). Identify the actor, direction,
+  errata, updates, and incorporated references. Identify the actor, direction,
   condition, required outcome, owner, and enforcement point before coding.
   A producer rule alone cannot justify rejecting input.
   For ambiguous rules or interoperability decisions, follow the
@@ -23,11 +22,11 @@ API. `crates/scim-rs` reexports it and forwards features. Check both packages.
 
 ## Before handoff
 
-- For SCIM changes, update every affected record in the same PR using the
-  [method](docs/rfcs/README.md) and [template](docs/rfcs/TEMPLATE.md).
-  Keep unaudited percentages unpublished.
-- When a public claim changes, check the [support matrix](docs/support-matrix.md),
-  README, guides, examples, generated reference, and security policy.
+- For SCIM changes, cite the RFC section in the PR and add a test. If a
+  capability or gap changes, update its page in
+  [RFC support](docs/support-matrix.md) in the same PR.
+- When a public claim changes, check the README, guides, examples, generated
+  reference, and security policy.
   Leave future version numbers to release-plz.
 - Run focused tests, then `scripts/check`. See [Contributing](CONTRIBUTING.md)
   for prerequisites, optional checks, and the nextest fallback. Report gaps.

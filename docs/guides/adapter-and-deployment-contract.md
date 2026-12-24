@@ -238,7 +238,6 @@ met.
 - [Support matrix](../support-matrix.md)
 - [Public API boundaries](../architecture/public-api-boundaries.md)
 - [Security policy](../../SECURITY.md)
-- [RFC 7642 traceability](../rfcs/rfc7642.md)
 - [HTTP and ETag](http-and-etag.md)
 - [Security events](security-events.md)
 - [Generated public API reference](../reference/public-api/README.md)

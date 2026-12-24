@@ -139,8 +139,8 @@ cargo test --examples --all-features
       or a link to one.
 - [ ] Public behavior has integration/doc coverage; private edge cases have
       unit coverage where useful.
-- [ ] `docs/guides/`, the support matrix, and standards traceability are
-      updated if the capability or ownership boundary changed.
+- [ ] `docs/guides/` and the support matrix are updated if the capability or
+      ownership boundary changed.
 - [ ] The generated reference was regenerated and checked.
 - [ ] Formatting, examples, clippy/tests appropriate to the change, docs, and
       package contents pass.

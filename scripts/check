@@ -10,7 +10,6 @@ esac
 cargo fmt --all --check
 cargo fmt --manifest-path benchmarks/Cargo.toml --check
 cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
-python3 scripts/check_rfc_traceability.py
 if [ "${1:-all}" = quick ]; then
     exit 0
 fi

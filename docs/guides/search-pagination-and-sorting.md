@@ -121,9 +121,9 @@ needs `schemas` on each resource.
 pages over 200 resources, whatever limit you configure ([#106](https://github.com/salasebas/scimera/issues/106)). Empty
 index pages may start beyond `totalResults`. Cursor responses may omit
 `totalResults` and `startIndex`, and may carry next and previous cursors. The
-current validator only identifies some first/final-page shapes; see the known
-RFC 9865 gaps in [RFC traceability](../rfcs/rfc9865.md) before treating it as a
-complete cursor-response conformance boundary.
+current validator only identifies some first/final-page shapes. See the
+[known cursor gaps](../support/rfc9865.md) before you rely
+on it to check cursor responses.
 
 `ListResponse<AnyResource>` dispatches heterogeneous built-in resources by
 top-level schema URN. User and Group require explicit discriminators;
@@ -186,4 +186,4 @@ cargo run --example search_and_pagination
 
 - [Search API](../reference/public-api/search.md)
 - [Public API boundaries](../architecture/public-api-boundaries.md)
-- [Standards traceability](../standards-traceability.md)
+- [RFC support](../support-matrix.md)
