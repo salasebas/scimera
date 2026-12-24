@@ -34,6 +34,7 @@ Check these before you replace names.
 | `schema_free::apply_patch` takes only JSON. | For a typed resource, convert it with `to_json_value` first |
 | `Query::index_response` projects every resource, so each one needs `schemas`. `ListResponse::page` did not read them. | Keep `schemas` on stored resources |
 | `query_tolerant` and `search_tolerant` accept only a malformed filter. Every other error is a structured `ScimError`. | Remove separate validation calls |
+| `index_response` and `cursor_response` fail with 500 when the page has more resources than the client's `count`. | Load at most the count that `index_page` or `page` returns |
 | `cursor_response` omits `startIndex`, because a cursor page has no index position. `ListResponse::new` set it to 1 even with cursors. | Check clients that read `startIndex` from cursor pages |
 | `Bulk::finish` fails with 500 when a step has no recorded outcome, or got a success with an error status. No other step starts after such an outcome. | Record every step, and record failures as `BulkFailure` |
 | `Filter`, `PatchPath`, `PatchOp`, `PatchOperation`, `PatchRequest`, `BulkRequest`, and `SearchRequest` no longer implement `Deserialize`. | Parse the message with `Scim`, or a `Filter` or `PatchPath` with `str::parse` |

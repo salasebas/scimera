@@ -111,8 +111,10 @@ is best-effort. Missing values sort last ascending and first descending.
 
 ### Responses
 
-`Query::index_response` rejects a page above `max_search_results` when the client
-sent `startIndex` or `count`. Projection needs `schemas` on each resource.
+`Query::index_response` and `Query::cursor_response` reject a page above the
+requested `count` or `max_search_results`. The one exception is a complete
+index result for a client that sent neither `startIndex` nor `count`. Projection
+needs `schemas` on each resource.
 
 `ListResponse::validate` requires exactly the ListResponse schema, validates
 `itemsPerPage` against `Resources`, and checks index-page consistency. It rejects
