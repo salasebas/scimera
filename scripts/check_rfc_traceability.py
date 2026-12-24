@@ -965,48 +965,57 @@ def _link_destination(payload: str) -> str | None:
     return payload[:index] or None
 
 
+def _link_payload_end(text: str, start: int) -> int | None:
+    """Return the index of the parenthesis that closes a link destination."""
+
+    depth = 0
+    for index in range(start, len(text)):
+        if text[index] not in "()" or _is_escaped(text, index):
+            continue
+        if text[index] == "(":
+            depth += 1
+        elif depth == 0:
+            return index
+        else:
+            depth -= 1
+    return None
+
+
 def markdown_links(text: str) -> list[tuple[str, str]]:
-    """Extract live inline-link labels and destinations without a dependency."""
+    """Extract live inline-link labels and destinations without a dependency.
+
+    As in CommonMark, a link cannot contain another link, so the inner one wins.
+    An image can be part of a link label.
+    """
 
     visible = _mask_inline_code(live_markdown_text(text))
     links: list[tuple[str, str]] = []
+    openers: list[int] = []
     index = 0
     while index < len(visible):
-        if visible[index] != "[" or _is_escaped(visible, index):
+        char = visible[index]
+        if char not in "[]" or _is_escaped(visible, index):
             index += 1
             continue
-        label_end = index + 1
-        while label_end < len(visible):
-            if visible[label_end] == "]" and not _is_escaped(visible, label_end):
-                break
-            label_end += 1
-        if label_end >= len(visible) or label_end + 1 >= len(visible):
+        if char == "[":
+            openers.append(index)
             index += 1
             continue
-        if visible[label_end + 1] != "(":
-            index = label_end + 1
+        opener = openers.pop() if openers else None
+        index += 1
+        if opener is None or not visible.startswith("(", index):
             continue
-        payload_start = label_end + 2
-        cursor = payload_start
-        depth = 0
-        while cursor < len(visible):
-            char = visible[cursor]
-            if char == "\\" and cursor + 1 < len(visible):
-                cursor += 2
-                continue
-            if char == "(":
-                depth += 1
-            elif char == ")":
-                if depth == 0:
-                    destination = _link_destination(visible[payload_start:cursor])
-                    if destination is not None:
-                        links.append((text[index + 1 : label_end], destination))
-                    index = cursor + 1
-                    break
-                depth -= 1
-            cursor += 1
-        else:
-            index += 1
+        end = _link_payload_end(visible, index + 1)
+        if end is None:
+            continue
+        destination = _link_destination(visible[index + 1 : end])
+        if destination is None:
+            continue
+        links.append((text[opener + 1 : index - 1], destination))
+        is_image = opener > 0 and visible[opener - 1] == "!"
+        if not is_image or _is_escaped(visible, opener - 1):
+            openers.clear()
+        index = end + 1
     return links
 
 

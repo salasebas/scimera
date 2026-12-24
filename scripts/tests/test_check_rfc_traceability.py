@@ -897,11 +897,19 @@ class RfcTraceabilityTests(unittest.TestCase):
         )
 
     def test_evidence_none_reason_cannot_link_a_file(self):
-        fixtures = "none [no-wire-format]: see [example](../../fixtures/example.json)"
-        self.repo.write_record(
-            7642, candidate_record(7642) + card(7642, "rfc7642-1-001", fixtures=fixtures)
-        )
-        self.assert_error_contains("Fixtures none value must not link evidence")
+        for link in (
+            "[example](../../fixtures/example.json)",
+            "[example [JSON]](../../fixtures/example.json)",
+            "[as in [example](../../fixtures/example.json)]",
+            "[as in [example](../../fixtures/example.json)](https://example.org)",
+            "[![logo](https://example.org/logo.svg)](../../fixtures/example.json)",
+        ):
+            with self.subTest(link=link):
+                fixtures = f"none [no-wire-format]: see {link}"
+                self.repo.write_record(
+                    7642, candidate_record(7642) + card(7642, "rfc7642-1-001", fixtures=fixtures)
+                )
+                self.assert_error_contains("Fixtures none value must not link evidence")
 
     def test_code_span_and_escaped_link_text_do_not_count_as_active_evidence(self):
         cases = {
