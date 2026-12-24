@@ -7,7 +7,7 @@ use crate::v2::{
 };
 
 use super::{
-    super::error::{malformed_target, target_absent},
+    super::error::{approved_path_metadata, malformed_target, target_absent},
     json_value::{merge_value_object, value_at_components_mut},
     mutability::{
         ensure_mutable_added_value, ensure_mutable_merged_value, ensure_mutable_replaced_value,
@@ -55,7 +55,7 @@ pub(super) fn set_filtered_path(
         return Err(target_absent(context));
     }
 
-    let path_label = path.to_string();
+    let path_label = approved_path_metadata(path);
     for index in &matched {
         let item = &items[*index];
         if let Some(sub_attr) = &path.sub_attr {

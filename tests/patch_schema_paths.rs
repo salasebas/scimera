@@ -219,7 +219,7 @@ fn schema_aware_filtered_group_member_parent_replace_rejects_immutable_descendan
         "schemas": [CORE_GROUP_SCHEMA],
         "displayName": "Admins",
         "members": [
-            {"value": "old", "type": "User", "display": "Old User"}
+            {"value": "s3cret-sentinel", "type": "User", "display": "Old User"}
         ]
     });
     let original = group.clone();
@@ -227,7 +227,7 @@ fn schema_aware_filtered_group_member_parent_replace_rejects_immutable_descendan
         "Operations": [
             {
                 "op": "replace",
-                "path": "members[value eq \"old\"]",
+                "path": "members[value eq \"s3cret-sentinel\"]",
                 "value": {"value": "new", "type": "User", "display": "New User"}
             }
         ]
@@ -241,6 +241,14 @@ fn schema_aware_filtered_group_member_parent_replace_rejects_immutable_descendan
 
     assert_eq!(error.scim_type(), Some(ScimType::Mutability));
     assert_eq!(group, original);
+    for output in [
+        format!("{error:?}"),
+        format!("{error:#?}"),
+        error.to_string(),
+    ] {
+        assert!(!output.contains("s3cret-sentinel"), "{output}");
+    }
+    assert!(format!("{error:?}").contains("members.value"), "{error:?}");
     Ok(())
 }
 
