@@ -53,7 +53,7 @@ pub fn apply_patch(patch: &crate::v2::Patch, resource: &mut serde_json::Value) -
 <summary><code>scimera::v2::schema_free::matches</code> — function</summary>
 
 - Summary: Tests `resource` against `filter` without attribute types or `caseExact`.
-- Source: `src/v2/schema_free.rs:32`
+- Source: `src/v2/schema_free.rs:36`
 - Feature: `core`
 
 ```rust
@@ -66,7 +66,7 @@ pub fn matches(filter: &crate::v2::Filter, resource: &serde_json::Value) -> Resu
 <summary><code>scimera::v2::schema_free::project</code> — function</summary>
 
 - Summary: Selects attributes of `resource` without `returned` metadata.
-- Source: `src/v2/schema_free.rs:54`
+- Source: `src/v2/schema_free.rs:58`
 - Feature: `core`
 
 ```rust
@@ -79,7 +79,7 @@ pub fn project(resource: &serde_json::Value, projection: &crate::v2::Projection)
 <summary><code>scimera::v2::schema_free::sort</code> — function</summary>
 
 - Summary: Sorts `resources` without attribute types or `caseExact`.
-- Source: `src/v2/schema_free.rs:42`
+- Source: `src/v2/schema_free.rs:46`
 - Feature: `core`
 
 ```rust

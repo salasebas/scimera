@@ -86,22 +86,23 @@ Any other comparison on a complex attribute, such as `name co "x"` or
 `addresses co "x"`, is `invalidFilter`. `emails pr` still tests the attribute
 itself.
 
-With a registry, the schema decides. If it does not define `value`, the filter
-is invalid whatever the resource stores. If it does, items without a `value` do
-not match. Without a registry, the crate sees only the stored JSON:
+`Scim::matches` and `Query::select` use the schema. If it does not define
+`value`, the filter is invalid whatever the resource stores. If it does, items
+without a `value` do not match. `schema_free::matches` sees only the stored
+JSON:
 
-| Stored JSON | Result without a registry |
+| Stored JSON | Result of `schema_free::matches` |
 |---|---|
 | Array of objects, at least one with `value` | Compares each `value` |
 | Array of objects, none with `value` | `invalidFilter` |
 | Single object | `invalidFilter` |
 | Attribute absent or empty array | No match |
 
-Use a registry when a search spans many resources. Without one, a single
+Use `Scim` when a search spans many resources. Without a schema, a single
 resource whose items all lack `value` fails the filter, and a comparison on an
 absent complex attribute is not detected as invalid.
 
-`compile_to_query_expr` has no schema and keeps the bare path. An adapter must
+A parsed `Filter` keeps the bare path. An adapter that translates the tree must
 treat it as the `value` sub-attribute or reject it. `compile_mapped_filter`
 matches paths as written, so a mapping for `emails.value` does not cover
 `emails`.

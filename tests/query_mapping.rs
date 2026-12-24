@@ -60,8 +60,7 @@ fn unsupported_attribute_does_not_map() -> Result<(), Box<dyn std::error::Error>
 fn bare_multi_valued_path_does_not_use_the_value_mapping() -> Result<(), Box<dyn std::error::Error>>
 {
     let filter = r#"emails co "example.com""#.parse::<Filter>()?;
-    let mappings =
-        [QueryFieldMapping::new("emails.value", "email")?.operators([QueryOperator::Contains])];
+    let mappings = [QueryFieldMapping::new("emails.value", "email")?.operators([CompareOp::Co])];
 
     assert!(filter.compile_mapped_filter(&mappings)?.is_none());
     Ok(())
