@@ -51,9 +51,11 @@ empty or extension-only `schemas` array is rejected. Structural validation also 
 An adapter may accept `User.password` in an authorized create, replace, or
 PATCH operation, subject to its policy and the operation-aware validator.
 Passwords and other writeOnly values must never be logged, echoed, serialized
-into responses, or placed in unsafe diagnostics. `Debug` output redacts the
-values of `User::password` and `User::extensions`, `PatchOperation::value`,
-`BulkOperation::data`, and `BulkOperationResponse::response`. Caller authentication
+into responses, or placed in unsafe diagnostics. `Debug` output redacts
+`User::password`, `PatchOperation::value`, `BulkOperation::data`,
+`BulkOperationResponse::response`, and the raw JSON values in `User`, `Group`,
+`DynamicExtension`, and the security event types. Keys, URNs, and typed fields
+stay visible. Caller authentication
 credentials and bearer/transport tokens are a separate boundary and must not
 be represented as SCIM resource attributes.
 

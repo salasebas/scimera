@@ -44,7 +44,7 @@ pub mod security_event
 <summary><code>scimera::v2::security_event::EmptyEventPayload</code> — struct</summary>
 
 - Summary: Payload for RFC 9967 events with no payload attributes.
-- Source: `src/v2/security_event/mod.rs:505`
+- Source: `src/v2/security_event/mod.rs:581`
 - Feature: `core`
 
 ```rust
@@ -59,7 +59,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::security_event::ProvisioningEventPayload</code> — struct</summary>
 
 - Summary: Payload for RFC 9967 provisioning events.
-- Source: `src/v2/security_event/mod.rs:524`
+- Source: `src/v2/security_event/mod.rs:612`
 - Feature: `core`
 
 ```rust
@@ -74,7 +74,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::security_event::ScimSubjectId</code> — struct</summary>
 
 - Summary: RFC 9967 `sub_id` claim for a SCIM subject.
-- Source: `src/v2/security_event/mod.rs:199`
+- Source: `src/v2/security_event/mod.rs:230`
 - Feature: `core`
 
 ```rust
@@ -89,7 +89,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::security_event::SecurityEventAudience</code> — enum</summary>
 
 - Summary: RFC 9967 event audience claim.
-- Source: `src/v2/security_event/mod.rs:172`
+- Source: `src/v2/security_event/mod.rs:201`
 - Feature: `core`
 
 ```rust
@@ -104,7 +104,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::security_event::SecurityEventClaims</code> — struct</summary>
 
 - Summary: Decoded RFC 9967 Security Event Token claims.
-- Source: `src/v2/security_event/mod.rs:27`
+- Source: `src/v2/security_event/mod.rs:30`
 - Feature: `core`
 
 ```rust
@@ -119,7 +119,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::security_event::SecurityEventMap</code> — struct</summary>
 
 - Summary: Security event payload map keyed by event URI.
-- Source: `src/v2/security_event/mod.rs:234`
+- Source: `src/v2/security_event/mod.rs:285`
 - Feature: `core`
 
 ```rust
@@ -134,7 +134,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::security_event::SecurityEventPayload</code> — enum</summary>
 
 - Summary: Decoded RFC 9967 event payload.
-- Source: `src/v2/security_event/mod.rs:327`
+- Source: `src/v2/security_event/mod.rs:380`
 - Feature: `core`
 
 ```rust

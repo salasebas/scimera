@@ -86,7 +86,7 @@ pub mod group
 <summary><code>scimera::v2::group::group::Group</code> — struct</summary>
 
 - Summary: SCIM 2.0 Group resource.
-- Source: `src/v2/group/group.rs:13`
+- Source: `src/v2/group/group.rs:15`
 - Feature: `core`
 
 ```rust

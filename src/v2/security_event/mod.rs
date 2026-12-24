@@ -10,6 +10,7 @@ use serde_json::Value;
 
 use crate::v2::{
     error::{SecurityEventError, SecurityEventPayloadKind},
+    redaction::{Redacted, RedactedMap},
     BulkOperationResponse, ScimError, SCIM_EVENT_URI_FEED_ADD, SCIM_EVENT_URI_FEED_REMOVE,
     SCIM_EVENT_URI_MISC_ASYNC_RESPONSE, SCIM_EVENT_URI_PROVISIONING_ACTIVATE,
     SCIM_EVENT_URI_PROVISIONING_CREATE_FULL, SCIM_EVENT_URI_PROVISIONING_CREATE_NOTICE,
@@ -23,7 +24,9 @@ use crate::v2::{
 /// The canonical `from_json_*` helpers preserve structured payload errors.
 /// Direct serde deserialization is supported for compatibility, but serde's
 /// text-only error channel cannot retain a nested [`SecurityEventError`].
-#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
+///
+/// `Debug` redacts every value in `extra` and the raw JSON in `sub_id` and `events`.
+#[derive(Clone, PartialEq, Deserialize, Serialize)]
 pub struct SecurityEventClaims {
     /// Unique token identifier.
     pub jti: String,
@@ -44,6 +47,32 @@ pub struct SecurityEventClaims {
     /// Additional decoded JWT claims not modeled by this crate.
     #[serde(flatten, default, skip_serializing_if = "BTreeMap::is_empty")]
     pub extra: BTreeMap<String, Value>,
+}
+
+impl std::fmt::Debug for SecurityEventClaims {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let Self {
+            jti,
+            iat,
+            iss,
+            aud,
+            sub_id,
+            txn,
+            events,
+            extra,
+        } = self;
+        formatter
+            .debug_struct("SecurityEventClaims")
+            .field("jti", jti)
+            .field("iat", iat)
+            .field("iss", iss)
+            .field("aud", aud)
+            .field("sub_id", sub_id)
+            .field("txn", txn)
+            .field("events", events)
+            .field("extra", &RedactedMap(extra))
+            .finish()
+    }
 }
 
 impl SecurityEventClaims {
@@ -195,7 +224,9 @@ impl SecurityEventAudience {
 }
 
 /// RFC 9967 `sub_id` claim for a SCIM subject.
-#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
+///
+/// `Debug` redacts every value in `attributes`.
+#[derive(Clone, PartialEq, Deserialize, Serialize)]
 pub struct ScimSubjectId {
     /// Subject identifier format. RFC 9967 defines `scim`.
     pub format: String,
@@ -210,6 +241,26 @@ pub struct ScimSubjectId {
     /// Additional SCIM subject attributes with server/global uniqueness.
     #[serde(flatten, default, skip_serializing_if = "BTreeMap::is_empty")]
     pub attributes: BTreeMap<String, Value>,
+}
+
+impl std::fmt::Debug for ScimSubjectId {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let Self {
+            format,
+            uri,
+            external_id,
+            id,
+            attributes,
+        } = self;
+        formatter
+            .debug_struct("ScimSubjectId")
+            .field("format", format)
+            .field("uri", uri)
+            .field("external_id", external_id)
+            .field("id", id)
+            .field("attributes", &RedactedMap(attributes))
+            .finish()
+    }
 }
 
 impl ScimSubjectId {
@@ -323,7 +374,9 @@ impl<'de> Deserialize<'de> for SecurityEventMap {
 }
 
 /// Decoded RFC 9967 event payload.
-#[derive(Debug, Clone, PartialEq)]
+///
+/// `Debug` redacts raw JSON, including the whole `Unknown` payload.
+#[derive(Clone, PartialEq)]
 pub enum SecurityEventPayload {
     /// `urn:ietf:params:scim:event:feed:add`.
     FeedAdd(EmptyEventPayload),
@@ -351,6 +404,27 @@ pub enum SecurityEventPayload {
     AsyncResponse(Box<BulkOperationResponse>),
     /// Event URI not modeled by this crate.
     Unknown(Box<Value>),
+}
+
+impl std::fmt::Debug for SecurityEventPayload {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let (name, payload): (&str, &dyn std::fmt::Debug) = match self {
+            Self::FeedAdd(payload) => ("FeedAdd", payload),
+            Self::FeedRemove(payload) => ("FeedRemove", payload),
+            Self::ProvisioningCreateFull(payload) => ("ProvisioningCreateFull", payload),
+            Self::ProvisioningCreateNotice(payload) => ("ProvisioningCreateNotice", payload),
+            Self::ProvisioningPatchFull(payload) => ("ProvisioningPatchFull", payload),
+            Self::ProvisioningPatchNotice(payload) => ("ProvisioningPatchNotice", payload),
+            Self::ProvisioningPutFull(payload) => ("ProvisioningPutFull", payload),
+            Self::ProvisioningPutNotice(payload) => ("ProvisioningPutNotice", payload),
+            Self::ProvisioningDelete(payload) => ("ProvisioningDelete", payload),
+            Self::ProvisioningActivate(payload) => ("ProvisioningActivate", payload),
+            Self::ProvisioningDeactivate(payload) => ("ProvisioningDeactivate", payload),
+            Self::AsyncResponse(payload) => ("AsyncResponse", payload),
+            Self::Unknown(_) => ("Unknown", &Redacted),
+        };
+        formatter.debug_tuple(name).field(payload).finish()
+    }
 }
 
 impl SecurityEventPayload {
@@ -501,11 +575,23 @@ impl Serialize for SecurityEventPayload {
 }
 
 /// Payload for RFC 9967 events with no payload attributes.
-#[derive(Debug, Clone, Default, PartialEq, Deserialize, Serialize)]
+///
+/// `Debug` redacts every value in `extra`.
+#[derive(Clone, Default, PartialEq, Deserialize, Serialize)]
 pub struct EmptyEventPayload {
     /// Unexpected extra payload attributes.
     #[serde(flatten, default, skip_serializing_if = "BTreeMap::is_empty")]
     pub extra: BTreeMap<String, Value>,
+}
+
+impl std::fmt::Debug for EmptyEventPayload {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let Self { extra } = self;
+        formatter
+            .debug_struct("EmptyEventPayload")
+            .field("extra", &RedactedMap(extra))
+            .finish()
+    }
 }
 
 impl EmptyEventPayload {
@@ -519,7 +605,9 @@ impl EmptyEventPayload {
 }
 
 /// Payload for RFC 9967 provisioning events.
-#[derive(Debug, Clone, Default, PartialEq, Deserialize, Serialize)]
+///
+/// `Debug` redacts `data` and every value in `extra`.
+#[derive(Clone, Default, PartialEq, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ProvisioningEventPayload {
     /// ETag version string associated with the resource state change.
@@ -534,6 +622,24 @@ pub struct ProvisioningEventPayload {
     /// Additional payload fields not modeled by this crate.
     #[serde(flatten, default, skip_serializing_if = "BTreeMap::is_empty")]
     pub extra: BTreeMap<String, Value>,
+}
+
+impl std::fmt::Debug for ProvisioningEventPayload {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let Self {
+            version,
+            data,
+            attributes,
+            extra,
+        } = self;
+        formatter
+            .debug_struct("ProvisioningEventPayload")
+            .field("version", version)
+            .field("data", &data.as_ref().map(|_| Redacted))
+            .field("attributes", attributes)
+            .field("extra", &RedactedMap(extra))
+            .finish()
+    }
 }
 
 impl ProvisioningEventPayload {
