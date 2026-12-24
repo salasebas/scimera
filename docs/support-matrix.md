@@ -9,7 +9,7 @@ login, permissions, and storage. Pick an RFC to see each feature.
 | [7644](support/rfc7644.md) | Requests, search, PATCH, and Bulk | 🟡 Partial |
 | [9865](support/rfc9865.md) | Cursor pagination | 🟡 Partial |
 | [9967](support/rfc9967.md) | Security events | 🟡 Partial |
-| [9944](https://www.rfc-editor.org/rfc/rfc9944.html) | Devices | ❌ Not supported |
+| [9944](https://www.rfc-editor.org/rfc/rfc9944.html) | Devices ([open design questions](adr/README.md#rfc-9944-proposals)) | ❌ Not supported |
 
 [RFC 7642](https://www.rfc-editor.org/rfc/rfc7642.html) defines the terms and
 use cases. It has nothing to implement on its own.

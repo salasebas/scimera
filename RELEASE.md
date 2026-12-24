@@ -1,8 +1,9 @@
 # Release Scimera
 
 Run [the workspace checks](CONTRIBUTING.md#checks) from a clean checkout.
-Review new [errata](docs/standards-conformance.md#normative-sources) and
-changed support claims. Check that both packages include the MPL-2.0 license.
+Review changed support claims and the
+[errata](docs/standards-conformance.md#normative-sources) reported or updated
+since the last release. Check that both packages include the MPL-2.0 license.
 
 ```sh
 cargo +1.88.0 check --workspace --no-default-features --locked

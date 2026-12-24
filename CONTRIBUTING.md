@@ -45,8 +45,16 @@ Check every applicable RFC, including updates to the base protocol. Cite the
 section in the PR and prove the behavior with a test.
 
 When a caller-visible capability or a known gap changes, update the page of that
-RFC in [RFC support](docs/support-matrix.md). Use one row per feature, one short
-note, and a link to the issue for each gap you plan to fix.
+RFC in [RFC support](docs/support-matrix.md):
+
+- Use one row per feature and one of the
+  [four statuses](docs/support-matrix.md#status). Split a row when two calls
+  behave differently.
+- Start from the features in the RFC, so a missing one still has a row.
+- Say what the caller sees in one or two short sentences. Put longer
+  explanations in a guide.
+- Link the issue that tracks a gap. When you close it, check the status again.
+- For a new RFC, copy the layout of the [RFC 9865 page](docs/support/rfc9865.md).
 
 ## Dependencies and releases
 

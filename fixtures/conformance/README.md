@@ -156,7 +156,7 @@ Keep one active positive/negative control pair whenever strict schema cases are
 present. The current RFC 7643 controls use a valid User with `userName` and an
 invalid User missing required `userName`; they prove that the strict branch is
 live independently of the five pending future-red cases. Four pending cases
-navigate RFC 9944 cards. The fifth, empty `certificateInfo`, navigates only the
+point to RFC 9944 sections. The fifth, empty `certificateInfo`, navigates only the
 local A-28 authentication policy and must not be treated as an RFC obligation.
 
 ### `bulk-response`
