@@ -1459,7 +1459,7 @@ enum ResourceOperation {
     CreateRequest,
     /// Client resource body submitted to replace a resource.
     ReplaceRequest,
-    /// Resource after applying a PATCH request.
+    /// Resource to store after applying a PATCH request.
     PatchResult,
     /// Resource being returned to a SCIM client.
     Response,

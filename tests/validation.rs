@@ -645,27 +645,122 @@ fn response_operation_validation_rejects_user_password() -> Result<(), Box<dyn s
 }
 
 #[test]
-fn patch_result_operation_validation_rejects_write_only_password(
+fn patch_result_can_be_validated_and_stored_with_its_secrets(
 ) -> Result<(), Box<dyn std::error::Error>> {
-    let resource = serde_json::json!({
-        "schemas": [CORE_USER_SCHEMA],
+    let urn = "urn:example:params:scim:schemas:extension:secret:2.0:User";
+    let mut registry = SchemaRegistry::scim_v2();
+    registry.register_optional_extension(
+        CORE_USER_SCHEMA,
+        Schema::builder(urn)
+            .schema_attribute(
+                SchemaAttribute::builder("pin", AttributeType::String)
+                    .mutability(Mutability::WriteOnly)
+                    .build(),
+            )
+            .schema_attribute(
+                SchemaAttribute::builder("hint", AttributeType::String)
+                    .returned(Returned::Never)
+                    .build(),
+            )
+            .build()?,
+    )?;
+    let scim = Scim::new(registry);
+    let secrets = serde_json::json!({"pin": "1234", "hint": "pet"});
+    let mut document = serde_json::json!({
+        "schemas": [CORE_USER_SCHEMA, urn],
+        "id": "usr_123",
         "userName": "sebas@example.com",
-        "password": "secret"
+        "password": "secret",
+        urn: secrets
     });
-    let error = Scim::default()
-        .validate_tolerant(&resource, ResourceOperation::PatchResult)
-        .err()
-        .ok_or_else(|| std::io::Error::other("expected sensitive patch result error"))?;
+    let mut user: User = serde_json::from_value(document.clone())?;
+    let patch = scim.patch(
+        r#"{
+            "schemas": ["urn:ietf:params:scim:api:messages:2.0:PatchOp"],
+            "Operations": [{"op": "add", "path": "title", "value": "Guide"}]
+        }"#,
+    )?;
 
-    assert_eq!(error.scim_type(), Some(ScimType::Sensitive));
-    assert!(matches!(
-        error,
-        ScimError::Schema(SchemaError::Sensitive(SensitiveError::Policy {
-            ref path,
-            rule: SensitiveRule::WriteOnly,
-            operation: ResourceOperation::PatchResult
-        })) if path == &format!("{CORE_USER_SCHEMA}.password")
-    ));
+    patch.apply(&mut user)?;
+    patch.apply(&mut document)?;
+
+    scim.validate(&user, ResourceOperation::PatchResult)?;
+    scim.validate(&document, ResourceOperation::PatchResult)?;
+    assert_eq!(user.password.as_deref(), Some("secret"));
+    assert_eq!(document["password"], "secret");
+    assert_eq!(user.extensions[urn], secrets);
+    assert_eq!(document[urn], secrets);
+    assert!(scim.validate(&user, ResourceOperation::Response).is_err());
+    assert!(scim
+        .validate(&document, ResourceOperation::Response)
+        .is_err());
+
+    user.user_name = None;
+    assert!(scim
+        .validate(&user, ResourceOperation::PatchResult)
+        .is_err());
+    Ok(())
+}
+
+#[test]
+fn user_with_two_passwords_is_rejected() {
+    let mut user = User::builder().user_name("ada").build();
+    user.password = Some("first-secret".to_owned());
+    user.extensions
+        .insert("password".to_owned(), serde_json::json!(["second-secret"]));
+
+    for operation in [
+        ResourceOperation::CreateRequest,
+        ResourceOperation::ReplaceRequest,
+        ResourceOperation::PatchResult,
+        ResourceOperation::Response,
+    ] {
+        let error = Scim::default().validate(&user, operation).err();
+        assert!(error.is_some(), "{operation:?}");
+        assert!(!format!("{error:?}").contains("-secret"), "{operation:?}");
+    }
+}
+
+#[test]
+fn typed_password_follows_the_registered_schema() -> Result<(), Box<dyn std::error::Error>> {
+    let standard = SchemaRegistry::scim_v2()
+        .get(CORE_USER_SCHEMA)
+        .ok_or("expected the User schema")?
+        .clone();
+    let mut without_password = standard.clone();
+    without_password
+        .attributes
+        .retain(|attribute| attribute.name != "password");
+    let mut required_password = standard;
+    for attribute in &mut required_password.attributes {
+        attribute.required |= attribute.name == "password";
+    }
+
+    for (schema, password, valid) in [
+        (&without_password, Some("secret"), false),
+        (&without_password, None, true),
+        (&required_password, Some("secret"), true),
+        (&required_password, None, false),
+    ] {
+        let mut registry = SchemaRegistry::scim_v2();
+        registry.register_schema(schema.clone())?;
+        let scim = Scim::new(registry);
+        let mut document = serde_json::json!({
+            "schemas": [CORE_USER_SCHEMA],
+            "userName": "sebas@example.com"
+        });
+        if let Some(password) = password {
+            document["password"] = password.into();
+        }
+        let user: User = serde_json::from_value(document.clone())?;
+        for operation in [
+            ResourceOperation::CreateRequest,
+            ResourceOperation::PatchResult,
+        ] {
+            assert_eq!(scim.validate(&document, operation).is_ok(), valid);
+            assert_eq!(scim.validate(&user, operation).is_ok(), valid);
+        }
+    }
     Ok(())
 }
 

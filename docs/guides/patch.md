@@ -90,9 +90,10 @@ Application is atomic. If any operation, schema check, or final validation
 fails, the original JSON remains unchanged. Typed User and Group application
 also assigns the typed value only after JSON application and typed
 deserialization both succeed. A typed `User` keeps its `password` unless an
-operation changes it. Serialized output omits it. Validation with
-`ResourceOperation::PatchResult` rejects a `User` that holds a password, so
-clear the field first.
+operation changes it. Serialized output omits it. `ResourceOperation::PatchResult`
+checks the resource that you store and accepts the password. Hash the password
+before you persist it: RFC 7643 §9.2 forbids storing it in cleartext.
+`ResourceOperation::Response` checks the one that you return and rejects it.
 
 Error classifications remain safe and specific: absent targets use
 `noTarget`, including a filtered add with no match. Malformed or unknown paths

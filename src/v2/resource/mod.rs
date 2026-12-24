@@ -8,7 +8,7 @@ mod id;
 pub(crate) mod json;
 mod meta;
 pub(crate) mod schemas;
-mod typed;
+pub(crate) mod typed;
 
 pub use any::AnyResource;
 pub use common::{ResourceKind, ScimDateTime};

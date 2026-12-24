@@ -28,9 +28,9 @@ pub(crate) mod sealed {
 
         fn document(&self) -> Result<Cow<'_, Value>, serde_json::Error>;
 
-        /// Returns the state that PATCH edits. It can hold values that
-        /// [`Self::document`] omits, so it must not reach output.
-        fn patch_document(&self) -> Result<Value, serde_json::Error> {
+        /// Returns the state that PATCH edits and validation checks. It can hold
+        /// values that [`Self::document`] omits, so it must not reach output.
+        fn complete_document(&self) -> Result<Value, serde_json::Error> {
             self.document().map(Cow::into_owned)
         }
 
@@ -53,10 +53,16 @@ impl sealed::Resource for User {
         serde_json::to_value(self).map(Cow::Owned)
     }
 
-    fn patch_document(&self) -> Result<Value, serde_json::Error> {
+    fn complete_document(&self) -> Result<Value, serde_json::Error> {
         let mut document = serde_json::to_value(self)?;
         if let (Some(password), Some(attributes)) = (&self.password, document.as_object_mut()) {
-            attributes.insert("password".to_owned(), Value::String(password.clone()));
+            let duplicate =
+                attributes.insert("password".to_owned(), Value::String(password.clone()));
+            if duplicate.is_some() {
+                return Err(serde::ser::Error::custom(
+                    "User.extensions repeats User.password",
+                ));
+            }
         }
         Ok(document)
     }
