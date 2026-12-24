@@ -8,4 +8,4 @@ Use the [SCIM definitions](https://www.rfc-editor.org/rfc/rfc7642.html#section-2
 [adapter contract](../guides/adapter-and-deployment-contract.md) for local
 ownership. Read the [decisions](../adr/README.md) relevant to the operation.
 They explain the current code and do not forbid changing it. If a better option
-conflicts with one, propose the change and say which decision it replaces.
+conflicts with one, make the change and update the record.

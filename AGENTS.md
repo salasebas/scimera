@@ -6,7 +6,9 @@ API. `crates/scim-rs` reexports it and forwards features. Check both packages.
 ## Before editing
 
 - Read nearby code and tests. Preserve local work, defaults, and public
-  behavior outside the task. Propose new dependencies first.
+  behavior outside the task.
+- Make the changes the task needs without asking for approval, including
+  breaking API changes and new dependencies. Explain them in the PR.
 - Treat existing code, tests, docs, and ADRs as past decisions to question.
   Check each one your task relies on against the RFC and the caller's need.
   Fix a wrong one when the task covers it.
