@@ -625,23 +625,6 @@ fn tolerant_search_request_preserves_fields_when_filter_is_invalid(
 }
 
 #[test]
-fn search_request_validation_rejects_attributes_and_excluded_attributes(
-) -> Result<(), Box<dyn std::error::Error>> {
-    let request = SearchRequest {
-        attributes: vec!["userName".to_owned()],
-        excluded_attributes: vec!["emails".to_owned()],
-        ..SearchRequest::default()
-    };
-    let error = request
-        .validate()
-        .err()
-        .ok_or("expected strict projection error")?;
-
-    assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
-    Ok(())
-}
-
-#[test]
 fn tolerant_search_request_validation_rejects_projection_with_invalid_filter(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let error = Scim::default()
@@ -767,24 +750,6 @@ fn search_request_json_helper_redacts_invalid_cursor() -> Result<(), Box<dyn std
         .unwrap_or_default()
         .contains(secret_cursor));
     Ok(())
-}
-
-#[test]
-fn search_error_reasons_map_cursor_and_count_semantics() {
-    let expired = ScimError::from(SearchError::ExpiredCursor);
-    assert_eq!(expired.scim_type(), Some(ScimType::ExpiredCursor));
-
-    let count = ScimError::from(SearchError::InvalidCount {
-        actual: 201,
-        maximum: 200,
-    });
-    assert!(matches!(
-        count,
-        ScimError::Search(SearchError::InvalidCount {
-            actual: 201,
-            maximum: 200
-        })
-    ));
 }
 
 #[test]

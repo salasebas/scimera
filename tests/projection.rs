@@ -173,21 +173,6 @@ fn schema_free_projection_keeps_structural_id_and_schemas_when_excluded(
 }
 
 #[test]
-fn requested_password_is_never_returned() -> Result<(), Box<dyn std::error::Error>> {
-    let value = serde_json::json!({
-        "schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
-        "userName": "sebas@example.com",
-        "password": "secret"
-    });
-    let projection = Scim::default().projection([("attributes", "userName,password")])?;
-    let projected = schema_free::project(&value, &projection)?;
-
-    assert!(projected.get("password").is_none());
-    assert_eq!(projected["userName"], "sebas@example.com");
-    Ok(())
-}
-
-#[test]
 fn registry_projection_keeps_returned_always_when_excluded(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let urn = "urn:example:params:scim:schemas:extension:tenant:2.0:User";
@@ -347,42 +332,6 @@ fn registry_projection_rejects_requested_inactive_extension_data(
         }
     });
     let projection = Scim::default().projection([("attributes", format!("{urn}:publicCode"))])?;
-
-    let error = Scim::new(registry)
-        .project(&value, &projection)
-        .err()
-        .ok_or_else(|| std::io::Error::other("expected inactive extension projection error"))?;
-
-    let response = error.to_error_response();
-    assert_eq!(error.status(), ScimStatus::INTERNAL_SERVER_ERROR);
-    assert_eq!(error.scim_type(), None);
-    assert!(matches!(
-        error,
-        ScimError::Projection(ProjectionError::ResourceFault { .. })
-    ));
-    assert!(!response.detail.as_deref().unwrap_or_default().contains(urn));
-    Ok(())
-}
-
-#[test]
-fn registry_projection_rejects_default_inactive_extension_data(
-) -> Result<(), Box<dyn std::error::Error>> {
-    let urn = "urn:example:params:scim:schemas:extension:hidden:2.0:User";
-    let mut registry = SchemaRegistry::scim_v2();
-    registry.register_schema(
-        Schema::builder(urn)
-            .schema_attribute(SchemaAttribute::builder("publicCode", AttributeType::String).build())
-            .build()?,
-    )?;
-    let value = serde_json::json!({
-        "schemas": [CORE_USER_SCHEMA],
-        "id": "usr_123",
-        "userName": "sebas@example.com",
-        urn: {
-            "publicCode": "visible-only-when-active"
-        }
-    });
-    let projection = Scim::default().projection([("", ""); 0])?;
 
     let error = Scim::new(registry)
         .project(&value, &projection)

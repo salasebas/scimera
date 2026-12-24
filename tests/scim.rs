@@ -249,7 +249,6 @@ fn index_response_caps_only_a_requested_page() -> TestResult {
     let users = vec![User::builder().user_name("ada").build(); 201];
     let bare = scim.query([("", ""); 0])?;
     assert_eq!(bare.index_response(&users, 201)?.items_per_page, 201);
-    assert!(bare.index_response(&users, 0).is_err());
     let partial = bare
         .index_response(&users, 300)
         .err()

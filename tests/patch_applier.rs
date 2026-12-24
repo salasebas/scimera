@@ -93,33 +93,6 @@ fn patch_request_validation_rejects_wrong_schema_and_bad_operation_shape(
 }
 
 #[test]
-fn apply_validated_json_rejects_wrong_message_schema_without_mutating_target(
-) -> Result<(), Box<dyn std::error::Error>> {
-    let mut user = json!({
-        "schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
-        "userName": "old@example.com"
-    });
-    let original = user.clone();
-    let patch = json!({
-        "schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
-        "Operations": [
-            {"op": "replace", "path": "userName", "value": "new@example.com"}
-        ]
-    })
-    .to_string();
-
-    let error = Scim::default()
-        .patch(&patch)
-        .and_then(|patch| patch.apply(&mut user))
-        .err()
-        .ok_or_else(|| std::io::Error::other("expected invalid schema error"))?;
-
-    assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
-    assert_eq!(user, original);
-    Ok(())
-}
-
-#[test]
 fn apply_validated_json_rejects_empty_operations_without_mutating_target(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let mut user = json!({

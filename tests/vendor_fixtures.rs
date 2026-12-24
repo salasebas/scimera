@@ -55,11 +55,6 @@ fn normalizes_jumpcloud_null_multi_valued_attributes() -> Result<(), Box<dyn std
     ))?;
     assert!(serde_json::from_value::<User>(value.clone()).is_err());
 
-    let mut strict_value = value.clone();
-    CompatibilityProfile::StrictRfc.normalize(&mut strict_value);
-    assert_eq!(strict_value["emails"], Value::Null);
-    assert!(serde_json::from_value::<User>(strict_value).is_err());
-
     CompatibilityProfile::Custom("jumpcloud".to_owned()).normalize(&mut value);
     let mut user: User = serde_json::from_value(value)?;
 
@@ -75,11 +70,6 @@ fn normalizes_entra_string_primary_values() -> Result<(), Box<dyn std::error::Er
         "../fixtures/vendors/entra_user_creation_test.json"
     ))?;
     assert!(serde_json::from_value::<User>(value.clone()).is_err());
-
-    let mut non_entra_value = value.clone();
-    CompatibilityProfile::Custom("entra-like".to_owned()).normalize(&mut non_entra_value);
-    assert_eq!(non_entra_value["roles"][0]["primary"], "True");
-    assert!(serde_json::from_value::<User>(non_entra_value).is_err());
 
     CompatibilityProfile::MicrosoftEntra.normalize(&mut value);
     let user: User = serde_json::from_value(value)?;

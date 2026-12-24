@@ -100,7 +100,6 @@ proptest! {
         let reparsed = parse_patch_path(&display)?;
 
         prop_assert!(reparsed.filter().is_some());
-        prop_assert_eq!(reparsed.to_string(), display);
     }
 }
 

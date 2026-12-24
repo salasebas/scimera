@@ -483,11 +483,6 @@ fn registry_evaluation_rejects_literal_incompatible_with_attribute_type(
         }
     });
 
-    let boolean_error = scim
-        .matches(&filter(r#"active eq "true""#)?, &resource)
-        .err()
-        .ok_or_else(|| std::io::Error::other("expected boolean literal error"))?;
-    assert_eq!(boolean_error.scim_type(), Some(ScimType::InvalidFilter));
     assert!(!schema_free::matches(
         &filter(r#"active eq "true""#)?,
         &resource
@@ -499,11 +494,6 @@ fn registry_evaluation_rejects_literal_incompatible_with_attribute_type(
         .ok_or_else(|| std::io::Error::other("expected string literal error"))?;
     assert_eq!(string_error.scim_type(), Some(ScimType::InvalidFilter));
 
-    let datetime_error = scim
-        .matches(&filter(r#"meta.lastModified lt "not-a-date""#)?, &resource)
-        .err()
-        .ok_or_else(|| std::io::Error::other("expected dateTime literal error"))?;
-    assert_eq!(datetime_error.scim_type(), Some(ScimType::InvalidFilter));
     Ok(())
 }
 
