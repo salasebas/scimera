@@ -60,7 +60,7 @@ RFC in [RFC support](docs/support-matrix.md):
 
 ## Dependencies and releases
 
-Propose dependencies before adding them. Keep core defaults empty. Gate
+Explain each new dependency in the PR. Keep core defaults empty. Gate
 optional integrations behind documented features. Keep framework, storage,
 runtime, and authentication choices with the application. Reuse structured
 parsers and schema-aware helpers for untrusted input. Run `cargo deny check`

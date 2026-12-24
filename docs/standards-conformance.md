@@ -152,12 +152,13 @@ a coverage percentage.
 
 ## Existing behavior and compatibility
 
-Preserve existing defaults, accepted inputs, outputs, errors, and public APIs
-unless a change is authorized. For a conflict, document the source, current
-behavior, interoperability and security impact, and affected callers.
-Distinguish deliberate compatibility policy from a gap. Propose a migration
-with regression tests before changing the contract. Keep mandatory guarantees
-intact on new paths.
+Existing behavior is not a reason to keep a gap. Change defaults, accepted
+inputs, outputs, errors, and public APIs when the standard or the caller's
+need calls for it. In the PR, cite the source and describe the old and new
+behavior, the interoperability and security impact, and the affected callers.
+Add regression tests, and document the migration for a breaking change.
+Distinguish deliberate compatibility policy from a gap. Keep mandatory
+guarantees intact on new paths.
 
 ## Change and review checklist
 
