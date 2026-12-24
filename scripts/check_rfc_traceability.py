@@ -173,6 +173,12 @@ CARD_FIELDS = (
     "Notes",
 )
 OPTIONAL_CARD_FIELDS = ("Source lines",)
+SIGNED_METADATA = (
+    "Affected RFCs",
+    "Source manifest",
+    "Errata review",
+    "Implementation audit",
+)
 KEYWORD_LEVELS = {
     "MUST": {"must"},
     "REQUIRED": {"must"},
@@ -276,7 +282,7 @@ class Record:
     manifest: list[SourceManifestEntry]
     cards: list[RequirementCard]
     catalog: dict
-    candidates: frozenset[str]
+    candidates: dict[str, str]
 
 
 @dataclass(frozen=True)
@@ -526,15 +532,19 @@ def candidates_path(root: Path) -> Path:
     return root / "docs" / "rfcs" / "sources" / "candidates.json"
 
 
-def candidate_ids(payload: bytes, rfc: int) -> frozenset[str]:
-    """Expand the numbered duties that the baseline audit found per section."""
+def candidate_sources(payload: bytes, rfc: int) -> dict[str, str]:
+    """Map each duty that the baseline audit found to the section that states it."""
 
-    audit = json.loads(payload).get(str(rfc), {"duties": {}})
-    return frozenset(
-        f"rfc{rfc}-{section}-{number:03d}"
+    audit = json.loads(payload).get(str(rfc), {"duties": {}, "other_sections": {}})
+    sections = {
+        f"rfc{rfc}-{section}-{number:03d}": section
         for section, count in audit["duties"].items()
         for number in range(1, count + 1)
-    )
+    }
+    return {
+        identifier: f"https://www.rfc-editor.org/rfc/rfc{rfc}.html#section-{section}"
+        for identifier, section in (sections | audit["other_sections"]).items()
+    }
 
 
 def reference_locator(rfc: int, tag: str) -> str:
@@ -546,21 +556,24 @@ def reference_locator(rfc: int, tag: str) -> str:
     return f"https://www.rfc-editor.org/rfc/rfc{rfc}.html#{tag}"
 
 
-def catalog_locators(catalog: dict) -> set[str]:
-    """Return every source part that an exhaustive manifest must contain."""
+def catalog_sources(catalog: dict) -> set[tuple[str, str]]:
+    """Return the kind and locator of every part that an exhaustive manifest contains."""
 
     rfc = catalog["rfc"]
     document = f"https://www.rfc-editor.org/rfc/rfc{rfc}.html"
     return {
-        document,
-        *(f"{document}#{part}" for part in catalog["parts"]),
-        *(reference_locator(rfc, tag) for tag in catalog["normative_references"]),
+        ("document", document),
+        *((part.partition("-")[0], f"{document}#{part}") for part in catalog["parts"]),
         *(
-            f"https://www.rfc-editor.org/rfc/rfc{update}.html"
+            ("normative-reference", reference_locator(rfc, tag))
+            for tag in catalog["normative_references"]
+        ),
+        *(
+            ("update", f"https://www.rfc-editor.org/rfc/rfc{update}.html")
             for update in catalog["updated_by"]
         ),
         *(
-            f"https://www.rfc-editor.org/errata/eid{eid}"
+            ("erratum", f"https://www.rfc-editor.org/errata/eid{eid}")
             for eid in catalog["errata"]
         ),
     }
@@ -623,7 +636,7 @@ def unclaimed_candidates(record: Record) -> list[str]:
     claimed = {card.identifier for card in record.cards}
     for entry in record.manifest:
         claimed |= excluded_candidates(entry) or set()
-    return sorted(record.candidates - claimed)
+    return sorted(record.candidates.keys() - claimed)
 
 
 def unclaimed_keywords(record: Record) -> dict[str, list[str]]:
@@ -653,7 +666,7 @@ def unclaimed_keywords(record: Record) -> dict[str, list[str]]:
 
 
 def parse_record(
-    rfc: int, path: Path, text: str, catalog: dict, candidates: frozenset[str]
+    rfc: int, path: Path, text: str, catalog: dict, candidates: dict[str, str]
 ) -> tuple[Record, list[str]]:
     cards, errors = requirement_cards(path, text)
     manifest, manifest_errors = source_manifest_entries(path, text)
@@ -667,7 +680,7 @@ def audit_content(root: Path, rfc: int, read: Callable[[str], bytes]) -> dict:
     path = root / "docs" / "rfcs" / f"rfc{rfc}.md"
     text = read(path.relative_to(root).as_posix()).decode("utf-8")
     catalog = json.loads(read(catalog_path(root, rfc).relative_to(root).as_posix()))
-    candidates = candidate_ids(read(candidates_path(root).relative_to(root).as_posix()), rfc)
+    candidates = candidate_sources(read(candidates_path(root).relative_to(root).as_posix()), rfc)
     record, _ = parse_record(rfc, path, text, catalog, candidates)
     evidence = {
         link.path.relative_to(root).as_posix()
@@ -677,9 +690,9 @@ def audit_content(root: Path, rfc: int, read: Callable[[str], bytes]) -> dict:
         for link in local_links(path, card.fields.get(field, ""))
     }
     return {
-        "affected RFCs": record.metadata.get("Affected RFCs"),
+        "metadata": {field: record.metadata.get(field) for field in SIGNED_METADATA},
         "catalog": catalog,
-        "candidates": sorted(candidates),
+        "candidates": candidates,
         "cards": {card.identifier: card.fields for card in record.cards},
         "manifest": {entry.identifier: entry.fields for entry in record.manifest},
         "evidence": {
@@ -707,7 +720,7 @@ def content_digest(content: dict, commit: str, reviewer: str, reviewed_at: str) 
 
 def changed_content(audited: dict, current: dict) -> list[str]:
     changes = []
-    for name in ("cards", "manifest", "evidence"):
+    for name in ("metadata", "cards", "manifest", "evidence"):
         before, after = audited[name], current[name]
         changes.extend(
             key
@@ -716,7 +729,7 @@ def changed_content(audited: dict, current: dict) -> list[str]:
         )
     changes.extend(
         name
-        for name in ("affected RFCs", "catalog", "candidates")
+        for name in ("catalog", "candidates")
         if audited[name] != current[name]
     )
     return changes
@@ -1613,7 +1626,7 @@ def validate_sources(record: Record, catalogs: dict[int, dict]) -> list[str]:
     errors: list[str] = []
     parts = record.catalog["parts"]
     errata = record.catalog["errata"]
-    locators = catalog_locators(record.catalog)
+    sources = catalog_sources(record.catalog)
     recorded_errata: set[str] = set()
     claimed: dict[int, str] = {}
     card_ids = {card.identifier for card in record.cards}
@@ -1625,6 +1638,10 @@ def validate_sources(record: Record, catalogs: dict[int, dict]) -> list[str]:
         ):
             if unknown_tracked_part(target, catalogs):
                 errors.append(f"{label}: {target} is not a cataloged part of its RFC")
+        source = normalized_official_locator(card.fields.get("Source", ""))
+        audited_source = record.candidates.get(card.identifier, source)
+        if source != audited_source:
+            errors.append(f"{label}: the audited candidate with this ID is at {audited_source}")
         value = card.fields.get("Source lines")
         part = parts.get(strip_code(card.fields.get("Source", "")).partition("#")[2])
         if part is None:
@@ -1660,7 +1677,7 @@ def validate_sources(record: Record, catalogs: dict[int, dict]) -> list[str]:
                 )
             elif status != errata[eid]:
                 errors.append(f"{label}: EID {eid} has status {errata[eid]}, found {status}")
-        elif kind in {"section", "appendix", "update"} and locator not in locators:
+        elif kind in {"section", "appendix", "update"} and (kind, locator) not in sources:
             errors.append(f"{label}: {locator} is not a cataloged {kind} of RFC {record.rfc}")
 
         target = normalized_official_locator(entry.fields.get("Locator", ""))
@@ -1672,8 +1689,9 @@ def validate_sources(record: Record, catalogs: dict[int, dict]) -> list[str]:
             errors.append(
                 f"{label}: each Excluded candidates line must use 'rfcNNNN-SECTION-NNN: reason'"
             )
-        for identifier in sorted((excluded or set()) - record.candidates):
-            errors.append(f"{label}: {identifier} is not an audited candidate")
+        for identifier in sorted(excluded or set()):
+            if record.candidates.get(identifier) != target:
+                errors.append(f"{label}: {identifier} is not an audited candidate of {target}")
         for identifier in sorted((excluded or set()) & card_ids):
             errors.append(f"{label}: candidate {identifier} is excluded but has a card")
 
@@ -1705,13 +1723,12 @@ def validate_sources(record: Record, catalogs: dict[int, dict]) -> list[str]:
 
 def missing_sources(record: Record) -> list[str]:
     recorded = {
-        cataloged_locator(entry)
+        (strip_code(entry.fields.get("Kind", "")).lower(), cataloged_locator(entry))
         for entry in record.manifest
-        if strip_code(entry.fields.get("Kind", "")).lower() != "informative-reference"
     }
     return [
-        f"{record.path}: the source manifest has no entry for {locator}"
-        for locator in sorted(catalog_locators(record.catalog) - recorded)
+        f"{record.path}: the source manifest has no {kind} entry for {locator}"
+        for kind, locator in sorted(catalog_sources(record.catalog) - recorded)
     ]
 
 
@@ -1722,13 +1739,18 @@ def required_affected_rfcs(record: Record) -> set[int]:
         int(target)
         for card in record.cards
         for target in re.findall(
-            r"\| RFC (\d{4}) \|", card.fields.get("Cross-RFC relationships", "")
+            r"\|\s*RFC (\d{4})\s*\|", card.fields.get("Cross-RFC relationships", "")
         )
     }
+    incorporated = catalog_sources(record.catalog) | {
+        (strip_code(entry.fields.get("Kind", "")).lower(), cataloged_locator(entry))
+        for entry in record.manifest
+    }
     related.update(
-        int(tag[3:])
-        for tag in record.catalog["normative_references"]
-        if re.fullmatch(r"RFC\d{4}", tag)
+        int(match[1])
+        for kind, locator in incorporated
+        if kind == "normative-reference"
+        and (match := re.search(r"/rfc(\d{4})\.html$", locator))
     )
     return {record.rfc, *record.catalog["updated_by"], *(related & set(RFC_IDS))}
 
@@ -1940,7 +1962,7 @@ def check_repository(root: Path) -> list[str]:
         except (OSError, ValueError) as error:
             errors.append(f"cannot read the RFC {rfc} source catalog: {error}")
     try:
-        candidates = {rfc: candidate_ids(candidates_path(root).read_bytes(), rfc) for rfc in RFC_IDS}
+        candidates = {rfc: candidate_sources(candidates_path(root).read_bytes(), rfc) for rfc in RFC_IDS}
     except (OSError, ValueError, KeyError) as error:
         return [*errors, f"cannot read the audited candidates: {error}"]
 
@@ -2104,7 +2126,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 def report_gaps(root: Path, rfc: int) -> int:
     path = root / "docs" / "rfcs" / f"rfc{rfc}.md"
     catalog = json.loads(catalog_path(root, rfc).read_text(encoding="utf-8"))
-    candidates = candidate_ids(candidates_path(root).read_bytes(), rfc)
+    candidates = candidate_sources(candidates_path(root).read_bytes(), rfc)
     record, _ = parse_record(rfc, path, path.read_text(encoding="utf-8"), catalog, candidates)
     gaps = closure_gaps(record)
     print("\n".join(gaps) or "No machine-checkable gap. The human review remains.")
@@ -2127,6 +2149,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.gaps:
         return report_gaps(root, args.gaps)
     if args.digest:
+        if report_gaps(root, args.digest):
+            return 1
         commit = git(root, "rev-parse", "HEAD").stdout.decode().strip()
         content = audit_content(root, args.digest, commit_reader(root, commit))
         if content != audit_content(root, args.digest, worktree_reader(root)):

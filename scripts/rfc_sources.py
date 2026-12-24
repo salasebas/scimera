@@ -63,7 +63,7 @@ def parse_text(text: str) -> tuple[dict[str, dict], list[str]]:
             in_references = line.endswith("Normative References")
             current = None
         if heading:
-            kind = heading.lastgroup
+            kind = "section" if heading["section"] else "appendix"
             fragment = f"{kind}-{heading[kind]}"
             if fragment in parts:
                 raise ValueError(f"line {number}: duplicate heading {fragment}")

@@ -178,9 +178,24 @@ class ClosureTests(unittest.TestCase):
     def test_complete_inventory_needs_every_source_part(self):
         self.close_record()
         cases = (
-            (SECTION_2, "", f"no entry for {DOCUMENT}#section-2"),
-            (REFERENCE, "", "no entry for https://www.rfc-editor.org/rfc/rfc2119.html"),
-            (UPDATE, "", "no entry for https://www.rfc-editor.org/rfc/rfc9865.html"),
+            (SECTION_2, "", f"no section entry for {DOCUMENT}#section-2"),
+            (REFERENCE, "", "no normative-reference entry for https://www.rfc-editor.org/rfc/rfc2119.html"),
+            (UPDATE, "", "no update entry for https://www.rfc-editor.org/rfc/rfc9865.html"),
+            (
+                UPDATE,
+                entry(
+                    5,
+                    "normative-reference",
+                    "https://www.rfc-editor.org/rfc/rfc9865.html#section-4",
+                    "reference",
+                ),
+                "no update entry for https://www.rfc-editor.org/rfc/rfc9865.html",
+            ),
+            (
+                REFERENCE,
+                entry(4, "update", "https://www.rfc-editor.org/rfc/rfc2119.html", "reference"),
+                "rfc2119.html is not a cataloged update",
+            ),
             (ERRATUM, "", "missing source-manifest entry for EID 7696"),
             (CARDS[0], "", "section-1 has keywords without a card or exclusion: L12 MUST"),
             (CARDS[2], "", "section-1 has keywords without a card or exclusion: L16 MUST"),
@@ -221,13 +236,25 @@ class ClosureTests(unittest.TestCase):
                 self.replace(old, new)
                 self.assert_error_contains(expected)
 
-    def test_affected_rfcs_include_card_relationship_targets(self):
-        self.replace(
-            "none [no-cross-rfc]: no cross-RFC relationship applies",
-            "refines | RFC 7644 | https://www.rfc-editor.org/rfc/rfc7644.html#section-3",
+    def test_affected_rfcs_include_relationships_and_added_references(self):
+        added = entry(
+            7,
+            "normative-reference",
+            "https://www.rfc-editor.org/rfc/rfc7644.html#section-3",
+            "reference",
         )
-        self.sign(self.commit())
-        self.assert_error_contains("Affected RFCs must include RFC 7644")
+        no_relationship = "none [no-cross-rfc]: no cross-RFC relationship applies"
+        target = "https://www.rfc-editor.org/rfc/rfc7644.html#section-3"
+        for old, new in (
+            (no_relationship, f"refines | RFC 7644 | {target}"),
+            (no_relationship, f"refines|RFC 7644|{target}"),
+            (ERRATUM, ERRATUM + added),
+        ):
+            with self.subTest(new=new):
+                self.path.write_text(ready_record().replace(old, new), encoding="utf-8")
+                self.repo.sync_dashboard()
+                self.sign(self.commit())
+                self.assert_error_contains("Affected RFCs must include RFC 7644")
 
     def test_exclusions_cannot_hide_other_text(self):
         for value, expected in (
@@ -246,11 +273,17 @@ class ClosureTests(unittest.TestCase):
             ("rfc7642-2-001", "each Excluded candidates line must use"),
             ("rfc7642-2-009: no such duty", "rfc7642-2-009 is not an audited candidate"),
             ("rfc7642-1-001: hides a card", "rfc7642-1-001 is excluded but has a card"),
+            ("rfc7642-1-003: wrong entry", f"not an audited candidate of {DOCUMENT}#section-2"),
         ):
             with self.subTest(value=value):
                 text = ready_record().replace("rfc7642-2-001: repeats section 1", value)
                 self.path.write_text(text, encoding="utf-8")
                 self.assert_error_contains(expected)
+
+    def test_card_cannot_use_the_id_of_a_candidate_from_another_section(self):
+        unrelated = CARDS[0].replace("rfc7642-1-001", "rfc7642-2-001")
+        self.path.write_text(ready_record() + unrelated, encoding="utf-8")
+        self.assert_error_contains(f"candidate with this ID is at {DOCUMENT}#section-2")
 
     def test_updates_must_name_a_part_that_the_updating_rfc_has(self):
         self.replace("rfc9865.html#section-4", "rfc9865.html#section-999999")
@@ -270,6 +303,22 @@ class ClosureTests(unittest.TestCase):
                 self.path.write_text(original, encoding="utf-8")
                 self.set_metadata(**fields)
                 self.assert_error_contains("Content digest does not match")
+
+    def test_closing_commit_cannot_supply_gates_that_the_audited_commit_lacked(self):
+        for name, value in (
+            ("Implementation_audit", "initial"),
+            ("Errata_review", "in-progress"),
+            ("Source_manifest", "non-exhaustive"),
+        ):
+            with self.subTest(name=name):
+                self.path.write_text(ready_record(), encoding="utf-8")
+                ready = CHECKER.metadata_for(ready_record())
+                self.set_metadata(**{name: value})
+                commit = self.commit()
+                field = name.replace("_", " ")
+                self.sign(commit)
+                self.set_metadata(**{name: ready[field]})
+                self.assert_error_contains(f"changed since audited commit {commit}: {field}")
 
     def test_evidence_cannot_be_redirected_with_an_untracked_symlink(self):
         self.replace("[`// code`](../../src/lib.rs)", "[`// other`](../../src/alias.rs)")
@@ -310,7 +359,7 @@ class ClosureTests(unittest.TestCase):
         for old, new, changed in (
             ("validate one independently", "check one independently", f"rfc{RFC}-1-001"),
             ("L14: example text", "L14: other reason", f"source-rfc{RFC}-002"),
-            ("RFC 7642, RFC 9865", "RFC 7642, RFC 7643, RFC 9865", "affected RFCs"),
+            ("RFC 7642, RFC 9865", "RFC 7642, RFC 7643, RFC 9865", "Affected RFCs"),
         ):
             with self.subTest(changed=changed):
                 self.path.write_text(original, encoding="utf-8")
@@ -366,18 +415,27 @@ class ClosureTests(unittest.TestCase):
         self.assertEqual(status, 1)
         self.assertIn("requires Implementation audit: complete", output)
 
-        commit = self.commit()
         sign = ("--digest", str(RFC), "--reviewer", REVIEWER, "--reviewed-at", REVIEWED_AT)
+        self.commit()
+        status, output = run(*sign)
+        self.assertEqual(status, 1)
+        self.assertNotIn("Content digest", output)
+
+        self.set_metadata(Implementation_audit="complete")
+        commit = self.commit()
         self.assertEqual(
             run(*sign),
             (
                 0,
+                "No machine-checkable gap. The human review remains.\n"
                 f"Audited implementation commit: {commit}\n"
                 f"Content digest: {self.digest(commit)}\n",
             ),
         )
         self.evidence.write_text("// code\n// uncommitted\n", encoding="utf-8")
-        self.assertEqual(run(*sign), (1, ""))
+        status, output = run(*sign)
+        self.assertEqual(status, 1)
+        self.assertNotIn("Content digest", output)
 
 
 if __name__ == "__main__":

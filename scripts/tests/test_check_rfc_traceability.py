@@ -208,7 +208,7 @@ class RepositoryFixture:
 
     def write_candidates(self, duties: dict[str, int], rfc: int = 7642) -> None:
         CHECKER.candidates_path(self.root).write_text(
-            json.dumps({str(rfc): {"duties": duties}}), encoding="utf-8"
+            json.dumps({str(rfc): {"duties": duties, "other_sections": {}}}), encoding="utf-8"
         )
 
     def write_catalog(self, rfc: int, **fields: object) -> None:

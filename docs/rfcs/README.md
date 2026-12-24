@@ -99,7 +99,8 @@ about those facts.
 the duties that the baseline audits found in each section, including rules
 without a keyword. Each count stands for IDs numbered from `001`: three duties
 in section 1.1 are `rfc7643-1.1-001` to `rfc7643-1.1-003`. The linked reports
-hold their wording. People made this list, so it can be incomplete or wrong.
+hold their wording. `other_sections` lists the IDs whose rule is in a different
+section than the ID says. People made this list, so it can be incomplete or wrong.
 
 ## Inventory and source-manifest stages
 
@@ -196,8 +197,8 @@ the duty correctly.
 
 ### Candidate accounting
 
-Before a record can close, each audited candidate needs a card with its ID, or
-an exclusion. To split a candidate, keep its ID on one card and give the others
+Before a record can close, each audited candidate needs a card with its ID and
+section, or an exclusion on the manifest entry of that section. To split a candidate, keep its ID on one card and give the others
 unused IDs. To merge candidates, exclude all but one and name the remaining card
 in the reason. A newly found duty gets an unused ID.
 
@@ -300,8 +301,8 @@ exist yet.
 `Affected RFCs` lists the tracked RFCs whose text or updates this record had to
 consider, for example `RFC 7643, RFC 7644, RFC 9865, RFC 9967`. The author
 proposes the set and the reviewer confirms it. The checker requires the record's
-own RFC, its updating RFCs, its tracked normative references, and every tracked
-RFC that a card relates to. Only a person can tell whether another one belongs.
+own RFC, its updating RFCs, its tracked normative references in the catalog or
+the manifest, and every tracked RFC that a card relates to. Only a person can tell whether another one belongs.
 
 These fields stay `unavailable` until the record closes:
 
@@ -314,7 +315,8 @@ These fields stay `unavailable` until the record closes:
 when the record closes. Before that, it may name the commit of the latest
 implementation audit.
 
-The digest covers the affected RFCs, the source catalog, the candidate list,
+The digest covers the affected RFCs, the source manifest, errata, and
+implementation audit states, the source catalog, the candidate list,
 every manifest entry, every card, and the bytes of every file that active
 evidence links. It also covers the audited commit, the reviewer, and the
 timestamp, so a signature cannot move to another commit or person. For a closed
@@ -363,7 +365,8 @@ on `main`.
    affected RFC set, compare the inventory with the literal RFC text and
    errata, and check that the evidence proves each claim. Reports from
    automated reviewers are input. They do not replace the signature.
-4. The reviewer prints the commit and digest to sign:
+4. The reviewer prints the commit and digest to sign. The command refuses a
+   commit that still has gaps:
 
    ```sh
    python3 scripts/check_rfc_traceability.py --digest 7643 \
