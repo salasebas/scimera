@@ -1,9 +1,13 @@
 use scimera::v2::{
     error::{OperationKind, PatchError, PatchOperationKind},
-    PatchApplier, PatchRequest, Projection, SchemaRegistry, ScimError, ScimStatus, ScimType,
-    CORE_GROUP_SCHEMA, CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA,
+    schema_free, PatchPath, Projection, SchemaRegistry, Scim, ScimError, ScimStatus, ScimType,
+    CORE_GROUP_SCHEMA, CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA, PATCH_OP_SCHEMA,
 };
-use serde_json::json;
+use serde_json::{json, Value};
+fn patch_body(operations: Value) -> String {
+    json!({"schemas": [PATCH_OP_SCHEMA], "Operations": operations}).to_string()
+}
+
 #[test]
 fn applies_filtered_array_update_to_json() -> Result<(), Box<dyn std::error::Error>> {
     let mut user = json!({
@@ -12,13 +16,11 @@ fn applies_filtered_array_update_to_json() -> Result<(), Box<dyn std::error::Err
             {"type": "work", "value": "old@example.com"}
         ]
     });
-    let patch: PatchRequest = serde_json::from_value(json!({
-        "Operations": [
-            {"op": "replace", "path": "emails[type eq \"work\"].value", "value": "new@example.com"}
-        ]
-    }))?;
+    let body = patch_body(json!([
+        {"op": "replace", "path": "emails[type eq \"work\"].value", "value": "new@example.com"}
+    ]));
 
-    PatchApplier::schema_free().apply_json(&mut user, patch)?;
+    schema_free::apply_patch(&Scim::default().patch(&body)?, &mut user)?;
     assert_eq!(user["emails"][1]["value"], "new@example.com");
     Ok(())
 }
@@ -26,13 +28,11 @@ fn applies_filtered_array_update_to_json() -> Result<(), Box<dyn std::error::Err
 #[test]
 fn rejects_read_only_patch_path() -> Result<(), Box<dyn std::error::Error>> {
     let mut user = json!({"id": "usr_123"});
-    let patch: PatchRequest = serde_json::from_value(json!({
-        "Operations": [
-            {"op": "replace", "path": "id", "value": "usr_456"}
-        ]
-    }))?;
+    let body = patch_body(json!([
+        {"op": "replace", "path": "id", "value": "usr_456"}
+    ]));
 
-    let result = PatchApplier::schema_free().apply_json(&mut user, patch);
+    let result = schema_free::apply_patch(&Scim::default().patch(&body)?, &mut user);
     assert!(result.is_err());
     Ok(())
 }
@@ -45,14 +45,11 @@ fn remove_missing_attribute_returns_no_target_and_rolls_back(
         "active": true
     });
     let original = user.clone();
-    let patch: PatchRequest = serde_json::from_value(json!({
-        "Operations": [
-            {"op": "remove", "path": "emails"}
-        ]
-    }))?;
+    let body = patch_body(json!([
+        {"op": "remove", "path": "emails"}
+    ]));
 
-    let error = PatchApplier::schema_free()
-        .apply_json(&mut user, patch)
+    let error = schema_free::apply_patch(&Scim::default().patch(&body)?, &mut user)
         .err()
         .ok_or_else(|| std::io::Error::other("expected noTarget error"))?;
 
@@ -77,14 +74,11 @@ fn filtered_replace_without_match_returns_no_target() -> Result<(), Box<dyn std:
         ]
     });
     let original = user.clone();
-    let patch: PatchRequest = serde_json::from_value(json!({
-        "Operations": [
-            {"op": "replace", "path": "emails[type eq \"work\"].value", "value": "work@example.com"}
-        ]
-    }))?;
+    let body = patch_body(json!([
+        {"op": "replace", "path": "emails[type eq \"work\"].value", "value": "work@example.com"}
+    ]));
 
-    let error = PatchApplier::schema_free()
-        .apply_json(&mut user, patch)
+    let error = schema_free::apply_patch(&Scim::default().patch(&body)?, &mut user)
         .err()
         .ok_or_else(|| std::io::Error::other("expected noTarget error"))?;
 
@@ -108,14 +102,11 @@ fn filtered_path_on_non_array_is_an_existing_target_fault() -> Result<(), Box<dy
         }
     });
     let original = user.clone();
-    let patch: PatchRequest = serde_json::from_value(json!({
-        "Operations": [
-            {"op": "replace", "path": "emails[type eq \"work\"].value", "value": "new@example.com"}
-        ]
-    }))?;
+    let body = patch_body(json!([
+        {"op": "replace", "path": "emails[type eq \"work\"].value", "value": "new@example.com"}
+    ]));
 
-    let error = PatchApplier::schema_free()
-        .apply_json(&mut user, patch)
+    let error = schema_free::apply_patch(&Scim::default().patch(&body)?, &mut user)
         .err()
         .ok_or_else(|| std::io::Error::other("expected existing target error"))?;
 
@@ -140,15 +131,13 @@ fn schema_aware_group_member_value_rejects_immutable_sub_attribute(
         ]
     });
     let original = group.clone();
-    let patch: PatchRequest = serde_json::from_value(json!({
-        "Operations": [
-            {"op": "replace", "path": "members.value", "value": "new"}
-        ]
-    }))?;
+    let body = patch_body(json!([
+        {"op": "replace", "path": "members.value", "value": "new"}
+    ]));
 
-    let error = PatchApplier::new()
-        .schema_registry(SchemaRegistry::scim_v2())
-        .apply_json(&mut group, patch)
+    let error = Scim::new(SchemaRegistry::scim_v2())
+        .patch(&body)?
+        .apply(&mut group)
         .err()
         .ok_or_else(|| std::io::Error::other("expected mutability error"))?;
 
@@ -168,15 +157,13 @@ fn schema_aware_filtered_group_member_value_rejects_immutable_sub_attribute(
         ]
     });
     let original = group.clone();
-    let patch: PatchRequest = serde_json::from_value(json!({
-        "Operations": [
-            {"op": "replace", "path": "members[value eq \"old\"].value", "value": "new"}
-        ]
-    }))?;
+    let body = patch_body(json!([
+        {"op": "replace", "path": "members[value eq \"old\"].value", "value": "new"}
+    ]));
 
-    let error = PatchApplier::new()
-        .schema_registry(SchemaRegistry::scim_v2())
-        .apply_json(&mut group, patch)
+    let error = Scim::new(SchemaRegistry::scim_v2())
+        .patch(&body)?
+        .apply(&mut group)
         .err()
         .ok_or_else(|| std::io::Error::other("expected mutability error"))?;
 
@@ -196,14 +183,13 @@ fn default_patch_rejects_schema_protected_group_member_value(
         ]
     });
     let original = group.clone();
-    let patch: PatchRequest = serde_json::from_value(json!({
-        "Operations": [
-            {"op": "replace", "path": "members[value eq \"old\"].value", "value": "new"}
-        ]
-    }))?;
+    let body = patch_body(json!([
+        {"op": "replace", "path": "members[value eq \"old\"].value", "value": "new"}
+    ]));
 
-    let error = PatchApplier::new()
-        .apply_json(&mut group, patch)
+    let error = Scim::default()
+        .patch(&body)?
+        .apply(&mut group)
         .err()
         .ok_or_else(|| std::io::Error::other("expected default mutability error"))?;
 
@@ -223,19 +209,17 @@ fn schema_aware_filtered_group_member_parent_replace_rejects_immutable_descendan
         ]
     });
     let original = group.clone();
-    let patch: PatchRequest = serde_json::from_value(json!({
-        "Operations": [
-            {
-                "op": "replace",
-                "path": "members[value eq \"s3cret-sentinel\"]",
-                "value": {"value": "new", "type": "User", "display": "New User"}
-            }
-        ]
-    }))?;
+    let body = patch_body(json!([
+        {
+            "op": "replace",
+            "path": "members[value eq \"s3cret-sentinel\"]",
+            "value": {"value": "new", "type": "User", "display": "New User"}
+        }
+    ]));
 
-    let error = PatchApplier::new()
-        .schema_registry(SchemaRegistry::scim_v2())
-        .apply_json(&mut group, patch)
+    let error = Scim::new(SchemaRegistry::scim_v2())
+        .patch(&body)?
+        .apply(&mut group)
         .err()
         .ok_or_else(|| std::io::Error::other("expected mutability error"))?;
 
@@ -263,19 +247,17 @@ fn schema_aware_group_members_replace_rejects_immutable_descendant_change(
         ]
     });
     let original = group.clone();
-    let patch: PatchRequest = serde_json::from_value(json!({
-        "Operations": [
-            {
-                "op": "replace",
-                "path": "members",
-                "value": [{"value": "new", "type": "User", "display": "New User"}]
-            }
-        ]
-    }))?;
+    let body = patch_body(json!([
+        {
+            "op": "replace",
+            "path": "members",
+            "value": [{"value": "new", "type": "User", "display": "New User"}]
+        }
+    ]));
 
-    let error = PatchApplier::new()
-        .schema_registry(SchemaRegistry::scim_v2())
-        .apply_json(&mut group, patch)
+    let error = Scim::new(SchemaRegistry::scim_v2())
+        .patch(&body)?
+        .apply(&mut group)
         .err()
         .ok_or_else(|| std::io::Error::other("expected mutability error"))?;
 
@@ -294,19 +276,17 @@ fn schema_aware_group_members_add_allows_new_immutable_descendants(
             {"value": "old", "type": "User", "display": "Old User"}
         ]
     });
-    let patch: PatchRequest = serde_json::from_value(json!({
-        "Operations": [
-            {
-                "op": "add",
-                "path": "members",
-                "value": {"value": "new", "type": "User", "display": "New User"}
-            }
-        ]
-    }))?;
+    let body = patch_body(json!([
+        {
+            "op": "add",
+            "path": "members",
+            "value": {"value": "new", "type": "User", "display": "New User"}
+        }
+    ]));
 
-    PatchApplier::new()
-        .schema_registry(SchemaRegistry::scim_v2())
-        .apply_json(&mut group, patch)?;
+    Scim::new(SchemaRegistry::scim_v2())
+        .patch(&body)?
+        .apply(&mut group)?;
 
     assert_eq!(group["members"][0]["value"], "old");
     assert_eq!(group["members"][1]["value"], "new");
@@ -324,19 +304,17 @@ fn schema_aware_filtered_group_member_parent_add_allows_mutable_descendant_merge
             {"value": "old", "type": "User", "display": "Old User"}
         ]
     });
-    let patch: PatchRequest = serde_json::from_value(json!({
-        "Operations": [
-            {
-                "op": "add",
-                "path": "members[value eq \"old\"]",
-                "value": {"display": "New User"}
-            }
-        ]
-    }))?;
+    let body = patch_body(json!([
+        {
+            "op": "add",
+            "path": "members[value eq \"old\"]",
+            "value": {"display": "New User"}
+        }
+    ]));
 
-    PatchApplier::new()
-        .schema_registry(SchemaRegistry::scim_v2())
-        .apply_json(&mut group, patch)?;
+    Scim::new(SchemaRegistry::scim_v2())
+        .patch(&body)?
+        .apply(&mut group)?;
 
     assert_eq!(group["members"][0]["value"], "old");
     assert_eq!(group["members"][0]["type"], "User");
@@ -359,23 +337,21 @@ fn schema_aware_enterprise_manager_replace_rejects_read_only_descendant(
         }
     });
     let original = user.clone();
-    let patch: PatchRequest = serde_json::from_value(json!({
-        "Operations": [
-            {
-                "op": "replace",
-                "path": format!("{ENTERPRISE_USER_SCHEMA}:manager"),
-                "value": {
-                    "value": "manager-1",
-                    "$ref": "/Users/manager-1",
-                    "displayName": "Attacker Controlled"
-                }
+    let body = patch_body(json!([
+        {
+            "op": "replace",
+            "path": format!("{ENTERPRISE_USER_SCHEMA}:manager"),
+            "value": {
+                "value": "manager-1",
+                "$ref": "/Users/manager-1",
+                "displayName": "Attacker Controlled"
             }
-        ]
-    }))?;
+        }
+    ]));
 
-    let error = PatchApplier::new()
-        .schema_registry(SchemaRegistry::scim_v2())
-        .apply_json(&mut user, patch)
+    let error = Scim::new(SchemaRegistry::scim_v2())
+        .patch(&body)?
+        .apply(&mut user)
         .err()
         .ok_or_else(|| std::io::Error::other("expected mutability error"))?;
 
@@ -385,27 +361,13 @@ fn schema_aware_enterprise_manager_replace_rejects_read_only_descendant(
 }
 
 #[test]
-fn accepts_schema_registry_builder_method() {
-    let applier = PatchApplier::new().schema_registry(SchemaRegistry::scim_v2());
-    assert!(applier.registry().is_some());
-}
-
-#[test]
-fn schema_free_applier_omits_schema_registry() {
-    assert!(PatchApplier::new().registry().is_some());
-    assert!(PatchApplier::schema_free().registry().is_none());
-}
-
-#[test]
 fn rejects_read_only_groups_patch_path() -> Result<(), Box<dyn std::error::Error>> {
     let mut user = json!({"groups": [{"value": "grp_123"}]});
-    let patch: PatchRequest = serde_json::from_value(json!({
-        "Operations": [
-            {"op": "remove", "path": "groups"}
-        ]
-    }))?;
+    let body = patch_body(json!([
+        {"op": "remove", "path": "groups"}
+    ]));
 
-    let result = PatchApplier::schema_free().apply_json(&mut user, patch);
+    let result = schema_free::apply_patch(&Scim::default().patch(&body)?, &mut user);
     assert!(result.is_err());
     Ok(())
 }
@@ -432,14 +394,11 @@ fn schema_free_patch_rejects_schema_qualified_protected_paths(
             "groups": [{"value": "grp_123"}]
         });
         let original = user.clone();
-        let patch: PatchRequest = serde_json::from_value(json!({
-            "Operations": [
-                {"op": "replace", "path": path, "value": value}
-            ]
-        }))?;
+        let body = patch_body(json!([
+            {"op": "replace", "path": path, "value": value}
+        ]));
 
-        let error = PatchApplier::schema_free()
-            .apply_json(&mut user, patch)
+        let error = schema_free::apply_patch(&Scim::default().patch(&body)?, &mut user)
             .err()
             .ok_or_else(|| std::io::Error::other("expected protected path mutability error"))?;
 
@@ -451,13 +410,11 @@ fn schema_free_patch_rejects_schema_qualified_protected_paths(
 
 #[test]
 fn patch_path_deserializes_as_typed_path() -> Result<(), Box<dyn std::error::Error>> {
-    let patch: PatchRequest = serde_json::from_value(json!({
-        "Operations": [
-            {"op": "replace", "path": "emails[type eq \"work\"].value", "value": "new@example.com"}
-        ]
-    }))?;
+    let patch = Scim::default().patch(patch_body(json!([
+        {"op": "replace", "path": "emails[type eq \"work\"].value", "value": "new@example.com"}
+    ])))?;
 
-    let path = patch.operations[0].path.as_ref().ok_or("missing path")?;
+    let path = patch.operations()[0].path.as_ref().ok_or("missing path")?;
     assert_eq!(path.to_string(), r#"emails[type eq "work"].value"#);
     Ok(())
 }
@@ -465,7 +422,7 @@ fn patch_path_deserializes_as_typed_path() -> Result<(), Box<dyn std::error::Err
 #[test]
 fn patch_path_allows_closing_bracket_inside_filter_string() -> Result<(), Box<dyn std::error::Error>>
 {
-    let path = scimera::v2::PatchPath::parse(r#"emails[value eq "a]b"].type"#)?;
+    let path = r#"emails[value eq "a]b"].type"#.parse::<PatchPath>()?;
 
     assert_eq!(path.to_string(), r#"emails[value eq "a]b"].type"#);
     Ok(())
@@ -473,7 +430,8 @@ fn patch_path_allows_closing_bracket_inside_filter_string() -> Result<(), Box<dy
 
 #[test]
 fn patch_path_rejects_nested_value_path_filter() -> Result<(), Box<dyn std::error::Error>> {
-    let error = scimera::v2::PatchPath::parse(r#"emails[value[type eq "work"]].value"#)
+    let error = r#"emails[value[type eq "work"]].value"#
+        .parse::<PatchPath>()
         .err()
         .ok_or_else(|| std::io::Error::other("expected invalid nested value filter"))?;
 
@@ -483,11 +441,10 @@ fn patch_path_rejects_nested_value_path_filter() -> Result<(), Box<dyn std::erro
 
 #[test]
 fn patch_path_rejects_schema_qualified_value_filter() -> Result<(), Box<dyn std::error::Error>> {
-    let error = scimera::v2::PatchPath::parse(&format!(
-        r#"emails[{CORE_USER_SCHEMA}:userName eq "bjensen"].value"#
-    ))
-    .err()
-    .ok_or_else(|| std::io::Error::other("expected invalid schema-qualified value filter"))?;
+    let error = format!(r#"emails[{CORE_USER_SCHEMA}:userName eq "bjensen"].value"#)
+        .parse::<PatchPath>()
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected invalid schema-qualified value filter"))?;
 
     assert_eq!(error.scim_type(), Some(ScimType::InvalidFilter));
     Ok(())
@@ -500,19 +457,17 @@ fn schema_aware_add_wraps_single_value_for_multi_valued_attribute(
         "schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
         "userName": "sebas@example.com"
     });
-    let patch: PatchRequest = serde_json::from_value(json!({
-        "Operations": [
-            {
-                "op": "add",
-                "path": "emails",
-                "value": {"value": "sebas@example.com", "type": "work"}
-            }
-        ]
-    }))?;
+    let body = patch_body(json!([
+        {
+            "op": "add",
+            "path": "emails",
+            "value": {"value": "sebas@example.com", "type": "work"}
+        }
+    ]));
 
-    PatchApplier::new()
-        .schema_registry(SchemaRegistry::scim_v2())
-        .apply_json(&mut user, patch)?;
+    Scim::new(SchemaRegistry::scim_v2())
+        .patch(&body)?
+        .apply(&mut user)?;
 
     assert_eq!(user["emails"][0]["value"], "sebas@example.com");
     Ok(())
@@ -528,19 +483,17 @@ fn schema_aware_add_primary_multi_valued_value_clears_existing_primary(
             {"value": "old@example.com", "type": "home", "primary": true}
         ]
     });
-    let patch: PatchRequest = serde_json::from_value(json!({
-        "Operations": [
-            {
-                "op": "add",
-                "path": "emails",
-                "value": {"value": "new@example.com", "type": "work", "primary": true}
-            }
-        ]
-    }))?;
+    let body = patch_body(json!([
+        {
+            "op": "add",
+            "path": "emails",
+            "value": {"value": "new@example.com", "type": "work", "primary": true}
+        }
+    ]));
 
-    PatchApplier::new()
-        .schema_registry(SchemaRegistry::scim_v2())
-        .apply_json(&mut user, patch)?;
+    Scim::new(SchemaRegistry::scim_v2())
+        .patch(&body)?
+        .apply(&mut user)?;
 
     assert_eq!(user["emails"].as_array().map(Vec::len), Some(2));
     assert_eq!(user["emails"][0]["primary"], false);
@@ -555,30 +508,28 @@ fn schema_aware_core_schema_qualified_patch_path_does_not_create_shadow_attribut
         "schemas": [CORE_USER_SCHEMA],
         "userName": "bjensen@example.com"
     });
-    let patch: PatchRequest = serde_json::from_value(json!({
-        "Operations": [
-            {
-                "op": "replace",
-                "path": format!("{CORE_USER_SCHEMA}:password"),
-                "value": "secret"
-            },
-            {
-                "op": "replace",
-                "path": format!("{CORE_USER_SCHEMA}:displayName"),
-                "value": "Barbara Jensen"
-            }
-        ]
-    }))?;
+    let body = patch_body(json!([
+        {
+            "op": "replace",
+            "path": format!("{CORE_USER_SCHEMA}:password"),
+            "value": "secret"
+        },
+        {
+            "op": "replace",
+            "path": format!("{CORE_USER_SCHEMA}:displayName"),
+            "value": "Barbara Jensen"
+        }
+    ]));
 
-    PatchApplier::new()
-        .schema_registry(SchemaRegistry::scim_v2())
-        .apply_json(&mut user, patch)?;
+    Scim::new(SchemaRegistry::scim_v2())
+        .patch(&body)?
+        .apply(&mut user)?;
 
     assert_eq!(user["password"], "secret");
     assert_eq!(user["displayName"], "Barbara Jensen");
     assert!(user.get(CORE_USER_SCHEMA).is_none());
 
-    let projected = Projection::from_query(None, None)?.apply_json(&user)?;
+    let projected = schema_free::project(&user, &Projection::default())?;
 
     assert!(projected.get("password").is_none());
     assert_eq!(projected["displayName"], "Barbara Jensen");
@@ -593,15 +544,13 @@ fn schema_aware_patch_rejects_unknown_attribute_path() -> Result<(), Box<dyn std
         "userName": "bjensen@example.com"
     });
     let original = user.clone();
-    let patch: PatchRequest = serde_json::from_value(json!({
-        "Operations": [
-            {"op": "replace", "path": "localOnly", "value": "shadow"}
-        ]
-    }))?;
+    let body = patch_body(json!([
+        {"op": "replace", "path": "localOnly", "value": "shadow"}
+    ]));
 
-    let error = PatchApplier::new()
-        .schema_registry(SchemaRegistry::scim_v2())
-        .apply_json(&mut user, patch)
+    let error = Scim::new(SchemaRegistry::scim_v2())
+        .patch(&body)?
+        .apply(&mut user)
         .err()
         .ok_or_else(|| std::io::Error::other("expected unknown PATCH path error"))?;
 
@@ -618,20 +567,18 @@ fn schema_aware_pathless_patch_rejects_unknown_attribute() -> Result<(), Box<dyn
         "userName": "bjensen@example.com"
     });
     let original = user.clone();
-    let patch: PatchRequest = serde_json::from_value(json!({
-        "Operations": [
-            {
-                "op": "add",
-                "value": {
-                    "localOnly": "shadow"
-                }
+    let body = patch_body(json!([
+        {
+            "op": "add",
+            "value": {
+                "localOnly": "shadow"
             }
-        ]
-    }))?;
+        }
+    ]));
 
-    let error = PatchApplier::new()
-        .schema_registry(SchemaRegistry::scim_v2())
-        .apply_json(&mut user, patch)
+    let error = Scim::new(SchemaRegistry::scim_v2())
+        .patch(&body)?
+        .apply(&mut user)
         .err()
         .ok_or_else(|| std::io::Error::other("expected unknown pathless PATCH error"))?;
 
@@ -651,19 +598,17 @@ fn schema_aware_patch_rejects_unknown_filtered_sub_attribute(
         ]
     });
     let original = user.clone();
-    let patch: PatchRequest = serde_json::from_value(json!({
-        "Operations": [
-            {
-                "op": "replace",
-                "path": "emails[type eq \"work\"].localOnly",
-                "value": "shadow"
-            }
-        ]
-    }))?;
+    let body = patch_body(json!([
+        {
+            "op": "replace",
+            "path": "emails[type eq \"work\"].localOnly",
+            "value": "shadow"
+        }
+    ]));
 
-    let error = PatchApplier::new()
-        .schema_registry(SchemaRegistry::scim_v2())
-        .apply_json(&mut user, patch)
+    let error = Scim::new(SchemaRegistry::scim_v2())
+        .patch(&body)?
+        .apply(&mut user)
         .err()
         .ok_or_else(|| std::io::Error::other("expected unknown filtered sub-attribute error"))?;
 
@@ -682,19 +627,17 @@ fn schema_aware_patch_rejects_unknown_filter_attribute() -> Result<(), Box<dyn s
         ]
     });
     let original = user.clone();
-    let patch: PatchRequest = serde_json::from_value(json!({
-        "Operations": [
-            {
-                "op": "replace",
-                "path": "emails[localOnly eq \"work\"].value",
-                "value": "new@example.com"
-            }
-        ]
-    }))?;
+    let body = patch_body(json!([
+        {
+            "op": "replace",
+            "path": "emails[localOnly eq \"work\"].value",
+            "value": "new@example.com"
+        }
+    ]));
 
-    let error = PatchApplier::new()
-        .schema_registry(SchemaRegistry::scim_v2())
-        .apply_json(&mut user, patch)
+    let error = Scim::new(SchemaRegistry::scim_v2())
+        .patch(&body)?
+        .apply(&mut user)
         .err()
         .ok_or_else(|| std::io::Error::other("expected unknown PATCH filter attribute error"))?;
 
@@ -710,13 +653,11 @@ fn schema_free_patch_still_allows_unknown_attribute_path() -> Result<(), Box<dyn
         "schemas": [CORE_USER_SCHEMA],
         "userName": "bjensen@example.com"
     });
-    let patch: PatchRequest = serde_json::from_value(json!({
-        "Operations": [
-            {"op": "replace", "path": "localOnly", "value": "shadow"}
-        ]
-    }))?;
+    let body = patch_body(json!([
+        {"op": "replace", "path": "localOnly", "value": "shadow"}
+    ]));
 
-    PatchApplier::schema_free().apply_json(&mut user, patch)?;
+    schema_free::apply_patch(&Scim::default().patch(&body)?, &mut user)?;
 
     assert_eq!(user["localOnly"], "shadow");
     Ok(())
@@ -729,15 +670,13 @@ fn patch_applier_applies_schema_valid_result() -> Result<(), Box<dyn std::error:
         "userName": "bjensen@example.com",
         "active": true
     });
-    let patch: PatchRequest = serde_json::from_value(json!({
-        "Operations": [
-            {"op": "replace", "path": "active", "value": false}
-        ]
-    }))?;
+    let body = patch_body(json!([
+        {"op": "replace", "path": "active", "value": false}
+    ]));
 
-    PatchApplier::new()
-        .schema_registry(SchemaRegistry::scim_v2())
-        .apply_json(&mut user, patch)?;
+    Scim::new(SchemaRegistry::scim_v2())
+        .patch(&body)?
+        .apply(&mut user)?;
 
     assert_eq!(user["active"], false);
     Ok(())
@@ -752,15 +691,13 @@ fn patch_applier_rejects_schema_invalid_result_and_rolls_back(
         "active": true
     });
     let original = user.clone();
-    let patch: PatchRequest = serde_json::from_value(json!({
-        "Operations": [
-            {"op": "replace", "path": "active", "value": "not-a-boolean"}
-        ]
-    }))?;
+    let body = patch_body(json!([
+        {"op": "replace", "path": "active", "value": "not-a-boolean"}
+    ]));
 
-    let error = PatchApplier::new()
-        .schema_registry(SchemaRegistry::scim_v2())
-        .apply_json(&mut user, patch)
+    let error = Scim::new(SchemaRegistry::scim_v2())
+        .patch(&body)?
+        .apply(&mut user)
         .err()
         .ok_or_else(|| std::io::Error::other("expected schema validation error"))?;
 

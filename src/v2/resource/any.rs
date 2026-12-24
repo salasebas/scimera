@@ -26,32 +26,6 @@ pub enum AnyResource {
 }
 
 impl AnyResource {
-    /// Deserializes a heterogeneous SCIM resource from a JSON string.
-    ///
-    /// Unlike direct serde deserialization, this canonical helper preserves a
-    /// structured [`ScimError`] for both JSON decoding and semantic dispatch.
-    pub fn from_json_str(input: &str) -> Result<Self, ScimError> {
-        let value = crate::v2::resource::json::from_json_str_with_target(input, "AnyResource")?;
-        Self::from_value(value)
-    }
-
-    /// Deserializes a heterogeneous SCIM resource from JSON bytes.
-    ///
-    /// Unlike direct serde deserialization, this canonical helper preserves a
-    /// structured [`ScimError`] for both JSON decoding and semantic dispatch.
-    pub fn from_json_slice(input: &[u8]) -> Result<Self, ScimError> {
-        let value = crate::v2::resource::json::from_json_slice_with_target(input, "AnyResource")?;
-        Self::from_value(value)
-    }
-
-    /// Deserializes a heterogeneous SCIM resource from JSON.
-    pub fn from_value(value: Value) -> Result<Self, ScimError> {
-        match schemas(&value)? {
-            Some(schemas) => dispatch_with_schemas(value, &schemas),
-            None => dispatch_without_schemas(value),
-        }
-    }
-
     /// Returns this resource's built-in kind.
     #[must_use]
     pub const fn kind(&self) -> ResourceKind {
@@ -64,8 +38,8 @@ impl AnyResource {
         }
     }
 
-    /// Converts the resource back into JSON.
-    pub fn into_value(self) -> Result<Value, ScimError> {
+    /// Serializes the resource to a JSON value.
+    pub fn to_json_value(&self) -> Result<Value, ScimError> {
         serde_json::to_value(self).map_err(|source| {
             ResourceError::Serialization {
                 target: "AnyResource".to_owned(),
@@ -73,6 +47,18 @@ impl AnyResource {
             }
             .into()
         })
+    }
+}
+
+impl TryFrom<Value> for AnyResource {
+    type Error = ScimError;
+
+    /// Selects the resource type from `schemas`, or from the shape when absent.
+    fn try_from(value: Value) -> Result<Self, Self::Error> {
+        match schemas(&value)? {
+            Some(schemas) => dispatch_with_schemas(value, &schemas),
+            None => dispatch_without_schemas(value),
+        }
     }
 }
 
@@ -94,15 +80,14 @@ impl Serialize for AnyResource {
 impl<'de> Deserialize<'de> for AnyResource {
     /// Deserializes through serde's text-only error channel.
     ///
-    /// Prefer [`AnyResource::from_json_str`], [`AnyResource::from_json_slice`],
-    /// or [`AnyResource::from_value`] when the structured semantic reason and
-    /// source chain must remain available.
+    /// Use [`decode_unvalidated`](crate::v2::decode_unvalidated) or
+    /// `AnyResource::try_from` when the structured reason must stay available.
     fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
     where
         D: Deserializer<'de>,
     {
         let value = Value::deserialize(deserializer)?;
-        Self::from_value(value).map_err(serde::de::Error::custom)
+        Self::try_from(value).map_err(serde::de::Error::custom)
     }
 }
 

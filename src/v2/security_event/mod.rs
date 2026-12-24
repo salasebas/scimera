@@ -11,12 +11,16 @@ use serde_json::Value;
 use crate::v2::{
     error::{SecurityEventError, SecurityEventPayloadKind},
     redaction::{Redacted, RedactedMap},
-    BulkOperationResponse, ScimError, SCIM_EVENT_URI_FEED_ADD, SCIM_EVENT_URI_FEED_REMOVE,
-    SCIM_EVENT_URI_MISC_ASYNC_RESPONSE, SCIM_EVENT_URI_PROVISIONING_ACTIVATE,
-    SCIM_EVENT_URI_PROVISIONING_CREATE_FULL, SCIM_EVENT_URI_PROVISIONING_CREATE_NOTICE,
-    SCIM_EVENT_URI_PROVISIONING_DEACTIVATE, SCIM_EVENT_URI_PROVISIONING_DELETE,
-    SCIM_EVENT_URI_PROVISIONING_PATCH_FULL, SCIM_EVENT_URI_PROVISIONING_PATCH_NOTICE,
-    SCIM_EVENT_URI_PROVISIONING_PUT_FULL, SCIM_EVENT_URI_PROVISIONING_PUT_NOTICE,
+    BulkOperationResponse, ScimError,
+};
+
+pub use crate::v2::constants::{
+    SCIM_EVENT_URI_FEED_ADD, SCIM_EVENT_URI_FEED_REMOVE, SCIM_EVENT_URI_MISC_ASYNC_RESPONSE,
+    SCIM_EVENT_URI_PROVISIONING_ACTIVATE, SCIM_EVENT_URI_PROVISIONING_CREATE_FULL,
+    SCIM_EVENT_URI_PROVISIONING_CREATE_NOTICE, SCIM_EVENT_URI_PROVISIONING_DEACTIVATE,
+    SCIM_EVENT_URI_PROVISIONING_DELETE, SCIM_EVENT_URI_PROVISIONING_PATCH_FULL,
+    SCIM_EVENT_URI_PROVISIONING_PATCH_NOTICE, SCIM_EVENT_URI_PROVISIONING_PUT_FULL,
+    SCIM_EVENT_URI_PROVISIONING_PUT_NOTICE,
 };
 
 /// Decoded RFC 9967 Security Event Token claims.
@@ -78,21 +82,21 @@ impl std::fmt::Debug for SecurityEventClaims {
 impl SecurityEventClaims {
     /// Parses a JSON string and validates all claim and event invariants.
     pub fn from_json_str(input: &str) -> Result<Self, ScimError> {
-        let claims = Self::from_json_str_raw(input)?;
+        let claims = Self::from_json_str_unvalidated(input)?;
         claims.validate()?;
         Ok(claims)
     }
 
     /// Parses JSON bytes and validates all claim and event invariants.
     pub fn from_json_slice(input: &[u8]) -> Result<Self, ScimError> {
-        let claims = Self::from_json_slice_raw(input)?;
+        let claims = Self::from_json_slice_unvalidated(input)?;
         claims.validate()?;
         Ok(claims)
     }
 
     /// Parses a JSON value and validates all claim and event invariants.
     pub fn from_json_value(value: Value) -> Result<Self, ScimError> {
-        let claims = Self::from_json_value_raw(value)?;
+        let claims = Self::from_json_value_unvalidated(value)?;
         claims.validate()?;
         Ok(claims)
     }
@@ -102,9 +106,11 @@ impl SecurityEventClaims {
     /// Unlike direct serde deserialization, this helper preserves structured
     /// [`SecurityEventError`] payload failures. Call [`Self::validate`] before
     /// trusting claim or payload semantics.
-    pub fn from_json_str_raw(input: &str) -> Result<Self, ScimError> {
-        let raw: RawSecurityEventClaims =
-            crate::v2::resource::json::from_json_str_with_target(input, "SecurityEventClaims")?;
+    pub fn from_json_str_unvalidated(input: &str) -> Result<Self, ScimError> {
+        let raw: RawSecurityEventClaims = crate::v2::resource::json::from_json_slice_with_target(
+            input.as_bytes(),
+            "SecurityEventClaims",
+        )?;
         Self::try_from(raw)
     }
 
@@ -112,7 +118,7 @@ impl SecurityEventClaims {
     ///
     /// This preserves structured payload failures; call [`Self::validate`]
     /// before trusting claim or payload semantics.
-    pub fn from_json_slice_raw(input: &[u8]) -> Result<Self, ScimError> {
+    pub fn from_json_slice_unvalidated(input: &[u8]) -> Result<Self, ScimError> {
         let raw: RawSecurityEventClaims =
             crate::v2::resource::json::from_json_slice_with_target(input, "SecurityEventClaims")?;
         Self::try_from(raw)
@@ -122,7 +128,7 @@ impl SecurityEventClaims {
     ///
     /// This preserves structured payload failures; call [`Self::validate`]
     /// before trusting claim or payload semantics.
-    pub fn from_json_value_raw(value: Value) -> Result<Self, ScimError> {
+    pub fn from_json_value_unvalidated(value: Value) -> Result<Self, ScimError> {
         let raw: RawSecurityEventClaims = serde_json::from_value(value).map_err(|source| {
             crate::v2::error::JsonError::Decode {
                 target: "SecurityEventClaims".to_owned(),
@@ -298,7 +304,7 @@ impl SecurityEventMap {
     fn from_raw(raw: BTreeMap<String, Value>) -> Result<Self, ScimError> {
         let mut events = BTreeMap::new();
         for (uri, value) in raw {
-            let payload = SecurityEventPayload::from_uri_value_raw(&uri, value)?;
+            let payload = SecurityEventPayload::from_uri_value_unvalidated(&uri, value)?;
             events.insert(uri, payload);
         }
         Ok(Self(events))
@@ -440,13 +446,13 @@ impl std::fmt::Debug for SecurityEventPayload {
 impl SecurityEventPayload {
     /// Decodes and validates an event payload from an event URI and JSON payload.
     pub fn from_uri_value(uri: &str, value: Value) -> Result<Self, ScimError> {
-        let payload = Self::from_uri_value_raw(uri, value)?;
+        let payload = Self::from_uri_value_unvalidated(uri, value)?;
         payload.validate_for_uri(uri)?;
         Ok(payload)
     }
 
     /// Decodes an event payload from an event URI and JSON payload without validation.
-    pub fn from_uri_value_raw(uri: &str, value: Value) -> Result<Self, ScimError> {
+    pub fn from_uri_value_unvalidated(uri: &str, value: Value) -> Result<Self, ScimError> {
         match uri {
             SCIM_EVENT_URI_FEED_ADD => {
                 decode_payload(value, SecurityEventPayloadKind::Empty).map(Self::FeedAdd)

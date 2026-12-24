@@ -1,6 +1,7 @@
 use scimera::v2::{
-    group::Member, user::GroupMembership, EnterpriseUser, ErrorResponse, Group, PatchRequest,
-    ScimId, ScimType, User, CORE_GROUP_SCHEMA, CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA,
+    decode_unvalidated, EnterpriseUser, ErrorResponse, Group, GroupMembership, ListResponse,
+    Member, PatchRequest, Scim, ScimId, ScimType, User, CORE_GROUP_SCHEMA, CORE_USER_SCHEMA,
+    ENTERPRISE_USER_SCHEMA, LIST_RESPONSE_SCHEMA,
 };
 use serde_json::json;
 
@@ -10,7 +11,7 @@ fn user_roundtrips_with_scim_field_names() -> Result<(), Box<dyn std::error::Err
         .id("usr_123")
         .user_name("sebas@example.com")
         .active(true)
-        .email("sebas@example.com")
+        .work_email("sebas@example.com")
         .enterprise_user(EnterpriseUser::builder().department("Engineering").build())
         .build();
 
@@ -89,7 +90,7 @@ fn group_roundtrips_with_members() -> Result<(), Box<dyn std::error::Error>> {
     let group = Group::builder()
         .id("grp_123")
         .display_name("Admins")
-        .member("usr_123")
+        .user_member("usr_123")
         .build();
 
     let value = serde_json::to_value(&group)?;
@@ -146,10 +147,15 @@ fn relationship_references_serialize_ref_fields() -> Result<(), Box<dyn std::err
 
 #[test]
 fn list_response_preserves_uppercase_resources() -> Result<(), Box<dyn std::error::Error>> {
-    let response = scimera::v2::ListResponse::new(vec![json!({"id": "usr_123"})])
-        .total_results(1)
-        .start_index(1)
-        .items_per_page(1);
+    let response = ListResponse {
+        schemas: vec![LIST_RESPONSE_SCHEMA.to_owned()],
+        total_results: Some(1),
+        start_index: Some(1),
+        items_per_page: 1,
+        resources: vec![json!({"id": "usr_123"})],
+        next_cursor: None,
+        previous_cursor: None,
+    };
 
     let value = serde_json::to_value(response)?;
     assert_eq!(value["Resources"][0]["id"], "usr_123");
@@ -159,14 +165,14 @@ fn list_response_preserves_uppercase_resources() -> Result<(), Box<dyn std::erro
 
 #[test]
 fn user_and_group_json_helpers_parse_and_serialize() -> Result<(), Box<dyn std::error::Error>> {
-    let user = User::from_json_str(
+    let user: User = decode_unvalidated(
         r#"{"schemas":["urn:ietf:params:scim:schemas:core:2.0:User"],"id":"usr_123","userName":"sebas@example.com"}"#,
     )?;
     assert_eq!(user.id(), Some("usr_123"));
     assert_eq!(user.user_name(), Some("sebas@example.com"));
     assert_eq!(user.to_json_value()?["id"], "usr_123");
 
-    let group = Group::from_json_slice(
+    let group: Group = decode_unvalidated(
         br#"{"schemas":["urn:ietf:params:scim:schemas:core:2.0:Group"],"id":"grp_123","displayName":"Admins"}"#,
     )?;
     assert_eq!(group.id(), Some("grp_123"));
@@ -179,17 +185,24 @@ fn user_and_group_json_helpers_parse_and_serialize() -> Result<(), Box<dyn std::
 
 #[test]
 fn protocol_message_json_helpers_parse_and_serialize() -> Result<(), Box<dyn std::error::Error>> {
-    let patch = PatchRequest::from_json_value(json!({
-        "schemas": ["urn:ietf:params:scim:api:messages:2.0:PatchOp"],
-        "Operations": [{"op": "replace", "path": "active", "value": false}]
-    }))?;
-    assert_eq!(patch.operations.len(), 1);
+    let parsed = Scim::default().patch(
+        json!({
+            "schemas": ["urn:ietf:params:scim:api:messages:2.0:PatchOp"],
+            "Operations": [{"op": "replace", "path": "active", "value": false}]
+        })
+        .to_string(),
+    )?;
+    assert_eq!(parsed.operations().len(), 1);
+    let patch = PatchRequest {
+        schemas: vec!["urn:ietf:params:scim:api:messages:2.0:PatchOp".to_owned()],
+        operations: parsed.operations().to_vec(),
+    };
     assert_eq!(
         patch.to_json_value()?["schemas"][0],
         "urn:ietf:params:scim:api:messages:2.0:PatchOp"
     );
 
-    let error = ErrorResponse::from_json_str(
+    let error: ErrorResponse = decode_unvalidated(
         r#"{"schemas":["urn:ietf:params:scim:api:messages:2.0:Error"],"status":"400","scimType":"invalidValue"}"#,
     )?;
     assert_eq!(

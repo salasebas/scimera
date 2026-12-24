@@ -1,8 +1,8 @@
-use scimera::v2::{Filter, QueryFieldMapping, QueryOperator, ScimValue};
+use scimera::v2::{CompareOp, Filter, QueryFieldMapping, ScimValue};
 
 #[test]
 fn maps_user_name_eq_to_caller_field() -> Result<(), Box<dyn std::error::Error>> {
-    let filter = Filter::parse(r#"userName eq "User-A@example.com""#)?;
+    let filter = r#"userName eq "User-A@example.com""#.parse::<Filter>()?;
     let mappings = [QueryFieldMapping::new("userName", "email")?
         .ascii_lowercase_values()
         .require_non_empty_string()];
@@ -12,7 +12,7 @@ fn maps_user_name_eq_to_caller_field() -> Result<(), Box<dyn std::error::Error>>
         .ok_or("expected mapped filter")?;
 
     assert_eq!(mapped.field, "email");
-    assert_eq!(mapped.operator, QueryOperator::Eq);
+    assert_eq!(mapped.operator, CompareOp::Eq);
     assert_eq!(
         mapped.value,
         ScimValue::String("user-a@example.com".to_owned())
@@ -22,7 +22,7 @@ fn maps_user_name_eq_to_caller_field() -> Result<(), Box<dyn std::error::Error>>
 
 #[test]
 fn maps_attribute_names_case_insensitively() -> Result<(), Box<dyn std::error::Error>> {
-    let filter = Filter::parse(r#"USERNAME eq "User-A@example.com""#)?;
+    let filter = r#"USERNAME eq "User-A@example.com""#.parse::<Filter>()?;
     let mappings = [QueryFieldMapping::new("userName", "email")?];
 
     let mapped = filter
@@ -30,7 +30,7 @@ fn maps_attribute_names_case_insensitively() -> Result<(), Box<dyn std::error::E
         .ok_or("expected mapped filter")?;
 
     assert_eq!(mapped.field, "email");
-    assert_eq!(mapped.operator, QueryOperator::Eq);
+    assert_eq!(mapped.operator, CompareOp::Eq);
     assert_eq!(
         mapped.value,
         ScimValue::String("User-A@example.com".to_owned())
@@ -40,7 +40,7 @@ fn maps_attribute_names_case_insensitively() -> Result<(), Box<dyn std::error::E
 
 #[test]
 fn unsupported_operator_does_not_map() -> Result<(), Box<dyn std::error::Error>> {
-    let filter = Filter::parse(r#"userName co "user""#)?;
+    let filter = r#"userName co "user""#.parse::<Filter>()?;
     let mappings = [QueryFieldMapping::new("userName", "email")?];
 
     assert!(filter.compile_mapped_filter(&mappings)?.is_none());
@@ -49,7 +49,7 @@ fn unsupported_operator_does_not_map() -> Result<(), Box<dyn std::error::Error>>
 
 #[test]
 fn unsupported_attribute_does_not_map() -> Result<(), Box<dyn std::error::Error>> {
-    let filter = Filter::parse(r#"displayName eq "Ada Lovelace""#)?;
+    let filter = r#"displayName eq "Ada Lovelace""#.parse::<Filter>()?;
     let mappings = [QueryFieldMapping::new("userName", "email")?];
 
     assert!(filter.compile_mapped_filter(&mappings)?.is_none());
@@ -59,7 +59,7 @@ fn unsupported_attribute_does_not_map() -> Result<(), Box<dyn std::error::Error>
 #[test]
 fn bare_multi_valued_path_does_not_use_the_value_mapping() -> Result<(), Box<dyn std::error::Error>>
 {
-    let filter = Filter::parse(r#"emails co "example.com""#)?;
+    let filter = r#"emails co "example.com""#.parse::<Filter>()?;
     let mappings =
         [QueryFieldMapping::new("emails.value", "email")?.operators([QueryOperator::Contains])];
 
@@ -69,7 +69,7 @@ fn bare_multi_valued_path_does_not_use_the_value_mapping() -> Result<(), Box<dyn
 
 #[test]
 fn logical_filter_does_not_map_to_single_field() -> Result<(), Box<dyn std::error::Error>> {
-    let filter = Filter::parse(r#"userName eq "ada@example.com" and active eq true"#)?;
+    let filter = r#"userName eq "ada@example.com" and active eq true"#.parse::<Filter>()?;
     let mappings = [QueryFieldMapping::new("userName", "email")?];
 
     assert!(filter.compile_mapped_filter(&mappings)?.is_none());
@@ -78,7 +78,7 @@ fn logical_filter_does_not_map_to_single_field() -> Result<(), Box<dyn std::erro
 
 #[test]
 fn rejects_empty_string_when_mapping_requires_value() -> Result<(), Box<dyn std::error::Error>> {
-    let filter = Filter::parse(r#"userName eq """#)?;
+    let filter = r#"userName eq """#.parse::<Filter>()?;
     let mappings = [QueryFieldMapping::new("userName", "email")?.require_non_empty_string()];
 
     assert!(filter.compile_mapped_filter(&mappings).is_err());
@@ -88,9 +88,9 @@ fn rejects_empty_string_when_mapping_requires_value() -> Result<(), Box<dyn std:
 #[test]
 fn maps_extension_attribute_to_caller_field() -> Result<(), Box<dyn std::error::Error>> {
     let path = "urn:example:params:scim:schemas:extension:directory:2.0:User:employeeNumber";
-    let filter = Filter::parse(
-        "urn:example:params:scim:schemas:extension:directory:2.0:User:EMPLOYEENUMBER eq \"E-123\"",
-    )?;
+    let filter =
+        "urn:example:params:scim:schemas:extension:directory:2.0:User:EMPLOYEENUMBER eq \"E-123\""
+            .parse::<Filter>()?;
     let mappings = [QueryFieldMapping::new(path, "employee_number")?];
 
     let mapped = filter

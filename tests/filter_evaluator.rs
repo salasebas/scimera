@@ -1,19 +1,23 @@
 use scimera::v2::{
-    error::FilterError, schema::SchemaAttribute, AttributeType, Filter, Schema, SchemaRegistry,
-    ScimError, ScimStatus, ScimType, User, CORE_USER_SCHEMA,
+    error::FilterError, schema_free, AttributeType, Filter, Schema, SchemaAttribute,
+    SchemaRegistry, Scim, ScimError, ScimStatus, ScimType, User, CORE_USER_SCHEMA,
 };
 use serde_json::json;
 
+fn filter(input: &str) -> Result<Filter, ScimError> {
+    input.parse()
+}
+
 #[test]
 fn evaluates_json_filter() -> Result<(), Box<dyn std::error::Error>> {
-    let filter = Filter::parse(r#"active eq true and userName co "@example.com""#)?;
+    let parsed = filter(r#"active eq true and userName co "@example.com""#)?;
     let user = json!({
         "schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
         "userName": "sebas@example.com",
         "active": true
     });
 
-    assert!(filter.evaluate_json(&user)?);
+    assert!(schema_free::matches(&parsed, &user)?);
     Ok(())
 }
 
@@ -23,25 +27,25 @@ fn evaluates_typed_user_filter() -> Result<(), Box<dyn std::error::Error>> {
         .user_name("sebas@example.com")
         .active(true)
         .build();
-    let filter = Filter::parse(r#"active eq true"#)?;
+    let parsed = filter(r#"active eq true"#)?;
 
-    assert!(filter.evaluate_user(&user)?);
+    assert!(schema_free::matches(&parsed, &user.to_json_value()?)?);
     Ok(())
 }
 
 #[test]
 fn evaluates_default_string_comparison_case_insensitively() -> Result<(), Box<dyn std::error::Error>>
 {
-    let filter = Filter::parse(r#"userName eq "SEBAS@EXAMPLE.COM""#)?;
+    let parsed = filter(r#"userName eq "SEBAS@EXAMPLE.COM""#)?;
     let user = json!({"userName": "sebas@example.com"});
 
-    assert!(filter.evaluate_json(&user)?);
+    assert!(schema_free::matches(&parsed, &user)?);
     Ok(())
 }
 
 #[test]
 fn evaluates_multi_valued_value_path() -> Result<(), Box<dyn std::error::Error>> {
-    let filter = Filter::parse(r#"emails[type eq "work" and value co "@example.com"]"#)?;
+    let parsed = filter(r#"emails[type eq "work" and value co "@example.com"]"#)?;
     let user = json!({
         "emails": [
             {"type": "home", "value": "a@home.test"},
@@ -49,13 +53,13 @@ fn evaluates_multi_valued_value_path() -> Result<(), Box<dyn std::error::Error>>
         ]
     });
 
-    assert!(filter.evaluate_json(&user)?);
+    assert!(schema_free::matches(&parsed, &user)?);
     Ok(())
 }
 
 #[test]
 fn evaluates_filter_attribute_names_case_insensitively() -> Result<(), Box<dyn std::error::Error>> {
-    let registry = SchemaRegistry::scim_v2();
+    let scim = Scim::default();
     let user = json!({
         "schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
         "userName": "bjensen",
@@ -65,14 +69,13 @@ fn evaluates_filter_attribute_names_case_insensitively() -> Result<(), Box<dyn s
         ]
     });
 
-    assert!(
-        Filter::parse(r#"USERNAME eq "bjensen""#)?.evaluate_json_with_registry(&user, &registry)?
-    );
-    assert!(Filter::parse(r#"name.FAMILYNAME sw "J""#)?
-        .evaluate_json_with_registry(&user, &registry)?);
-    assert!(Filter::parse(r#"emails[TYPE eq "work"]"#)?
-        .evaluate_json_with_registry(&user, &registry)?);
-    assert!(Filter::parse(r#"USERNAME eq "bjensen""#)?.evaluate_json(&user)?);
+    assert!(scim.matches(&filter(r#"USERNAME eq "bjensen""#)?, &user)?);
+    assert!(scim.matches(&filter(r#"name.FAMILYNAME sw "J""#)?, &user)?);
+    assert!(scim.matches(&filter(r#"emails[TYPE eq "work"]"#)?, &user)?);
+    assert!(schema_free::matches(
+        &filter(r#"USERNAME eq "bjensen""#)?,
+        &user
+    )?);
     Ok(())
 }
 
@@ -94,21 +97,38 @@ fn honors_case_exact_attribute_policy() -> Result<(), Box<dyn std::error::Error>
         }
     });
 
-    assert!(Filter::parse(r#"userName eq "ada@example.com""#)?.evaluate_json(&resource)?);
-    assert!(Filter::parse(r#"emails.value co "example.com""#)?.evaluate_json(&resource)?);
-    assert!(Filter::parse(
-        r#"urn:ietf:params:scim:schemas:extension:enterprise:2.0:User:department eq "identity""#
-    )?
-    .evaluate_json(&resource)?);
-    assert!(!Filter::parse(r#"id eq "user-123""#)?.evaluate_json(&resource)?);
-    assert!(!Filter::parse(r#"displayName eq "ada lovelace""#)?.evaluate_json(&resource)?);
-    assert!(!Filter::parse(r#"groups.value eq "group-123""#)?.evaluate_json(&resource)?);
-    assert!(
-        !Filter::parse(
+    assert!(schema_free::matches(
+        &filter(r#"userName eq "ada@example.com""#)?,
+        &resource
+    )?);
+    assert!(schema_free::matches(
+        &filter(r#"emails.value co "example.com""#)?,
+        &resource
+    )?);
+    assert!(schema_free::matches(
+        &filter(
+            r#"urn:ietf:params:scim:schemas:extension:enterprise:2.0:User:department eq "identity""#
+        )?,
+        &resource
+    )?);
+    assert!(!schema_free::matches(
+        &filter(r#"id eq "user-123""#)?,
+        &resource
+    )?);
+    assert!(!schema_free::matches(
+        &filter(r#"displayName eq "ada lovelace""#)?,
+        &resource
+    )?);
+    assert!(!schema_free::matches(
+        &filter(r#"groups.value eq "group-123""#)?,
+        &resource
+    )?);
+    assert!(!schema_free::matches(
+        &filter(
             r#"urn:ietf:params:scim:schemas:extension:enterprise:2.0:User:manager.value eq "manager-123""#
-        )?
-        .evaluate_json(&resource)?
-    );
+        )?,
+        &resource
+    )?);
     Ok(())
 }
 
@@ -116,14 +136,20 @@ fn honors_case_exact_attribute_policy() -> Result<(), Box<dyn std::error::Error>
 fn evaluates_string_ordering() -> Result<(), Box<dyn std::error::Error>> {
     let resource = json!({"userName": "maria@example.com"});
 
-    assert!(Filter::parse(r#"userName gt "ada@example.com""#)?.evaluate_json(&resource)?);
-    assert!(Filter::parse(r#"userName le "maria@example.com""#)?.evaluate_json(&resource)?);
+    assert!(schema_free::matches(
+        &filter(r#"userName gt "ada@example.com""#)?,
+        &resource
+    )?);
+    assert!(schema_free::matches(
+        &filter(r#"userName le "maria@example.com""#)?,
+        &resource
+    )?);
     Ok(())
 }
 
 #[test]
 fn evaluates_standard_datetime_with_schema_registry() -> Result<(), Box<dyn std::error::Error>> {
-    let registry = SchemaRegistry::scim_v2();
+    let scim = Scim::default();
     let resource = json!({
         "schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
         "userName": "bjensen@example.com",
@@ -132,23 +158,26 @@ fn evaluates_standard_datetime_with_schema_registry() -> Result<(), Box<dyn std:
         }
     });
 
-    let filter = Filter::parse(r#"meta.lastModified lt "2024-12-31T23:00:00Z""#)?;
+    let parsed = filter(r#"meta.lastModified lt "2024-12-31T23:00:00Z""#)?;
 
-    assert!(filter.evaluate_json_with_registry(&resource, &registry)?);
-    assert!(!filter.evaluate_json(&resource)?);
+    assert!(scim.matches(&parsed, &resource)?);
+    assert!(!schema_free::matches(&parsed, &resource)?);
     Ok(())
 }
 
 #[test]
 fn datetime_filter_distinguishes_request_and_resource_sources(
 ) -> Result<(), Box<dyn std::error::Error>> {
-    let registry = SchemaRegistry::scim_v2();
+    let scim = Scim::default();
     let valid_resource = json!({
         "schemas": [CORE_USER_SCHEMA],
         "meta": {"lastModified": "2025-01-01T00:00:00Z"}
     });
-    let request_error = Filter::parse(r#"meta.lastModified gt "not-a-date""#)?
-        .evaluate_json_with_registry(&valid_resource, &registry)
+    let request_error = scim
+        .matches(
+            &filter(r#"meta.lastModified gt "not-a-date""#)?,
+            &valid_resource,
+        )
         .err()
         .ok_or_else(|| std::io::Error::other("expected invalid request dateTime"))?;
 
@@ -163,8 +192,11 @@ fn datetime_filter_distinguishes_request_and_resource_sources(
         "schemas": [CORE_USER_SCHEMA],
         "meta": {"lastModified": "not-a-resource-date"}
     });
-    let resource_error = Filter::parse(r#"meta.lastModified gt "2024-01-01T00:00:00Z""#)?
-        .evaluate_json_with_registry(&invalid_resource, &registry)
+    let resource_error = scim
+        .matches(
+            &filter(r#"meta.lastModified gt "2024-01-01T00:00:00Z""#)?,
+            &invalid_resource,
+        )
         .err()
         .ok_or_else(|| std::io::Error::other("expected invalid resource dateTime"))?;
 
@@ -180,10 +212,10 @@ fn datetime_filter_distinguishes_request_and_resource_sources(
 #[test]
 fn registry_evaluation_distinguishes_bad_literal_from_bad_resource_type(
 ) -> Result<(), Box<dyn std::error::Error>> {
-    let registry = SchemaRegistry::scim_v2();
+    let scim = Scim::default();
     let valid_resource = json!({"schemas": [CORE_USER_SCHEMA], "active": true});
-    let request_error = Filter::parse(r#"active eq "yes""#)?
-        .evaluate_json_with_registry(&valid_resource, &registry)
+    let request_error = scim
+        .matches(&filter(r#"active eq "yes""#)?, &valid_resource)
         .err()
         .ok_or_else(|| std::io::Error::other("expected literal type error"))?;
     assert!(matches!(
@@ -192,8 +224,8 @@ fn registry_evaluation_distinguishes_bad_literal_from_bad_resource_type(
     ));
 
     let invalid_resource = json!({"schemas": [CORE_USER_SCHEMA], "active": "yes"});
-    let resource_error = Filter::parse("active eq true")?
-        .evaluate_json_with_registry(&invalid_resource, &registry)
+    let resource_error = scim
+        .matches(&filter("active eq true")?, &invalid_resource)
         .err()
         .ok_or_else(|| std::io::Error::other("expected resource type error"))?;
     assert_eq!(resource_error.status(), ScimStatus::INTERNAL_SERVER_ERROR);
@@ -208,8 +240,7 @@ fn registry_evaluation_distinguishes_bad_literal_from_bad_resource_type(
 fn schema_free_evaluation_rejects_and_redacts_non_object_resource(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let secret_resource = "resource-secret-123";
-    let error = Filter::parse("active eq true")?
-        .evaluate_json(&json!(secret_resource))
+    let error = schema_free::matches(&filter("active eq true")?, &json!(secret_resource))
         .err()
         .ok_or_else(|| std::io::Error::other("expected resource fault"))?;
     let response = error.to_error_response();
@@ -230,7 +261,7 @@ fn schema_free_evaluation_rejects_and_redacts_non_object_resource(
 #[test]
 fn registry_evaluation_rejects_operator_incompatible_with_attribute_type(
 ) -> Result<(), Box<dyn std::error::Error>> {
-    let registry = SchemaRegistry::scim_v2();
+    let scim = Scim::default();
     let resource = json!({
         "schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
         "userName": "bjensen@example.com",
@@ -238,15 +269,18 @@ fn registry_evaluation_rejects_operator_incompatible_with_attribute_type(
         "name": {"givenName": "Barbara"}
     });
 
-    let boolean_error = Filter::parse(r#"active co "tr""#)?
-        .evaluate_json_with_registry(&resource, &registry)
+    let boolean_error = scim
+        .matches(&filter(r#"active co "tr""#)?, &resource)
         .err()
         .ok_or_else(|| std::io::Error::other("expected invalidFilter error"))?;
     assert_eq!(boolean_error.scim_type(), Some(ScimType::InvalidFilter));
-    assert!(!Filter::parse(r#"active co "tr""#)?.evaluate_json(&resource)?);
+    assert!(!schema_free::matches(
+        &filter(r#"active co "tr""#)?,
+        &resource
+    )?);
 
-    let complex_error = Filter::parse(r#"name eq "Barbara""#)?
-        .evaluate_json_with_registry(&resource, &registry)
+    let complex_error = scim
+        .matches(&filter(r#"name eq "Barbara""#)?, &resource)
         .err()
         .ok_or_else(|| std::io::Error::other("expected invalidFilter error"))?;
     assert_eq!(complex_error.scim_type(), Some(ScimType::InvalidFilter));
@@ -256,7 +290,7 @@ fn registry_evaluation_rejects_operator_incompatible_with_attribute_type(
 #[test]
 fn registry_evaluation_rejects_unknown_filter_attributes() -> Result<(), Box<dyn std::error::Error>>
 {
-    let registry = SchemaRegistry::scim_v2();
+    let scim = Scim::default();
     let resource = json!({
         "schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
         "userName": "bjensen@example.com",
@@ -265,22 +299,23 @@ fn registry_evaluation_rejects_unknown_filter_attributes() -> Result<(), Box<dyn
         ]
     });
 
-    let top_level_error = Filter::parse(r#"notAUserAttribute eq "value""#)?
-        .evaluate_json_with_registry(&resource, &registry)
+    let top_level_error = scim
+        .matches(&filter(r#"notAUserAttribute eq "value""#)?, &resource)
         .err()
         .ok_or_else(|| std::io::Error::other("expected unknown attribute error"))?;
     assert_eq!(top_level_error.scim_type(), Some(ScimType::InvalidFilter));
     assert!(
-        !Filter::parse(r#"notAUserAttribute eq "value""#)?.evaluate_json(&resource)?,
+        !schema_free::matches(&filter(r#"notAUserAttribute eq "value""#)?, &resource)?,
         "schema-free evaluation remains best-effort"
     );
 
-    let extension_error = Filter::parse(
-        r#"urn:example:params:scim:schemas:extension:unknown:2.0:User:code eq "abc""#,
-    )?
-    .evaluate_json_with_registry(&resource, &registry)
-    .err()
-    .ok_or_else(|| std::io::Error::other("expected unknown extension error"))?;
+    let extension_error = scim
+        .matches(
+            &filter(r#"urn:example:params:scim:schemas:extension:unknown:2.0:User:code eq "abc""#)?,
+            &resource,
+        )
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected unknown extension error"))?;
     assert_eq!(extension_error.scim_type(), Some(ScimType::InvalidFilter));
     Ok(())
 }
@@ -288,14 +323,14 @@ fn registry_evaluation_rejects_unknown_filter_attributes() -> Result<(), Box<dyn
 #[test]
 fn registry_evaluation_rejects_non_string_schema_entries() -> Result<(), Box<dyn std::error::Error>>
 {
-    let registry = SchemaRegistry::scim_v2();
+    let scim = Scim::default();
     let resource = json!({
         "schemas": ["urn:ietf:params:scim:schemas:core:2.0:User", 123],
         "userName": "bjensen@example.com"
     });
 
-    let error = Filter::parse(r#"userName eq "bjensen@example.com""#)?
-        .evaluate_json_with_registry(&resource, &registry)
+    let error = scim
+        .matches(&filter(r#"userName eq "bjensen@example.com""#)?, &resource)
         .err()
         .ok_or_else(|| std::io::Error::other("expected invalid schemas error"))?;
 
@@ -310,7 +345,7 @@ fn registry_evaluation_rejects_non_string_schema_entries() -> Result<(), Box<dyn
 
 #[test]
 fn registry_evaluation_rejects_unknown_schema_entries() -> Result<(), Box<dyn std::error::Error>> {
-    let registry = SchemaRegistry::scim_v2();
+    let scim = Scim::default();
     let resource = json!({
         "schemas": [
             CORE_USER_SCHEMA,
@@ -319,8 +354,8 @@ fn registry_evaluation_rejects_unknown_schema_entries() -> Result<(), Box<dyn st
         "userName": "bjensen@example.com"
     });
 
-    let error = Filter::parse(r#"userName eq "bjensen@example.com""#)?
-        .evaluate_json_with_registry(&resource, &registry)
+    let error = scim
+        .matches(&filter(r#"userName eq "bjensen@example.com""#)?, &resource)
         .err()
         .ok_or_else(|| std::io::Error::other("expected unknown schema error"))?;
 
@@ -336,7 +371,7 @@ fn registry_evaluation_rejects_unknown_schema_entries() -> Result<(), Box<dyn st
 #[test]
 fn registry_evaluation_rejects_unknown_value_path_sub_attributes(
 ) -> Result<(), Box<dyn std::error::Error>> {
-    let registry = SchemaRegistry::scim_v2();
+    let scim = Scim::default();
     let resource = json!({
         "schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
         "userName": "bjensen@example.com",
@@ -345,14 +380,20 @@ fn registry_evaluation_rejects_unknown_value_path_sub_attributes(
         ]
     });
 
-    let nested_error = Filter::parse(r#"emails[notAnEmailSubAttr eq "work"]"#)?
-        .evaluate_json_with_registry(&resource, &registry)
+    let nested_error = scim
+        .matches(
+            &filter(r#"emails[notAnEmailSubAttr eq "work"]"#)?,
+            &resource,
+        )
         .err()
         .ok_or_else(|| std::io::Error::other("expected unknown sub-attribute error"))?;
     assert_eq!(nested_error.scim_type(), Some(ScimType::InvalidFilter));
 
-    let outer_error = Filter::parse(r#"emails[type eq "work" and notAnEmailSubAttr pr]"#)?
-        .evaluate_json_with_registry(&resource, &registry)
+    let outer_error = scim
+        .matches(
+            &filter(r#"emails[type eq "work" and notAnEmailSubAttr pr]"#)?,
+            &resource,
+        )
         .err()
         .ok_or_else(|| std::io::Error::other("expected unknown projected sub-attribute error"))?;
     assert_eq!(outer_error.scim_type(), Some(ScimType::InvalidFilter));
@@ -362,14 +403,14 @@ fn registry_evaluation_rejects_unknown_value_path_sub_attributes(
 #[test]
 fn registry_evaluation_rejects_value_path_on_non_complex_attribute(
 ) -> Result<(), Box<dyn std::error::Error>> {
-    let registry = SchemaRegistry::scim_v2();
+    let scim = Scim::default();
     let resource = json!({
         "schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
         "userName": "bjensen@example.com"
     });
 
-    let error = Filter::parse(r#"userName[value eq "bjensen"]"#)?
-        .evaluate_json_with_registry(&resource, &registry)
+    let error = scim
+        .matches(&filter(r#"userName[value eq "bjensen"]"#)?, &resource)
         .err()
         .ok_or_else(|| std::io::Error::other("expected invalid value-path error"))?;
 
@@ -380,7 +421,7 @@ fn registry_evaluation_rejects_value_path_on_non_complex_attribute(
 #[test]
 fn registry_evaluation_rejects_datetime_filter_with_non_string_literal(
 ) -> Result<(), Box<dyn std::error::Error>> {
-    let registry = SchemaRegistry::scim_v2();
+    let scim = Scim::default();
     let resource = json!({
         "schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
         "userName": "bjensen@example.com",
@@ -389,8 +430,8 @@ fn registry_evaluation_rejects_datetime_filter_with_non_string_literal(
         }
     });
 
-    let error = Filter::parse(r#"meta.lastModified lt 123"#)?
-        .evaluate_json_with_registry(&resource, &registry)
+    let error = scim
+        .matches(&filter(r#"meta.lastModified lt 123"#)?, &resource)
         .err()
         .ok_or_else(|| std::io::Error::other("expected invalidFilter error"))?;
 
@@ -401,7 +442,7 @@ fn registry_evaluation_rejects_datetime_filter_with_non_string_literal(
 #[test]
 fn registry_evaluation_rejects_literal_incompatible_with_attribute_type(
 ) -> Result<(), Box<dyn std::error::Error>> {
-    let registry = SchemaRegistry::scim_v2();
+    let scim = Scim::default();
     let resource = json!({
         "schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
         "userName": "bjensen@example.com",
@@ -411,21 +452,24 @@ fn registry_evaluation_rejects_literal_incompatible_with_attribute_type(
         }
     });
 
-    let boolean_error = Filter::parse(r#"active eq "true""#)?
-        .evaluate_json_with_registry(&resource, &registry)
+    let boolean_error = scim
+        .matches(&filter(r#"active eq "true""#)?, &resource)
         .err()
         .ok_or_else(|| std::io::Error::other("expected boolean literal error"))?;
     assert_eq!(boolean_error.scim_type(), Some(ScimType::InvalidFilter));
-    assert!(!Filter::parse(r#"active eq "true""#)?.evaluate_json(&resource)?);
+    assert!(!schema_free::matches(
+        &filter(r#"active eq "true""#)?,
+        &resource
+    )?);
 
-    let string_error = Filter::parse(r#"userName co true"#)?
-        .evaluate_json_with_registry(&resource, &registry)
+    let string_error = scim
+        .matches(&filter(r#"userName co true"#)?, &resource)
         .err()
         .ok_or_else(|| std::io::Error::other("expected string literal error"))?;
     assert_eq!(string_error.scim_type(), Some(ScimType::InvalidFilter));
 
-    let datetime_error = Filter::parse(r#"meta.lastModified lt "not-a-date""#)?
-        .evaluate_json_with_registry(&resource, &registry)
+    let datetime_error = scim
+        .matches(&filter(r#"meta.lastModified lt "not-a-date""#)?, &resource)
         .err()
         .ok_or_else(|| std::io::Error::other("expected dateTime literal error"))?;
     assert_eq!(datetime_error.scim_type(), Some(ScimType::InvalidFilter));
@@ -435,21 +479,20 @@ fn registry_evaluation_rejects_literal_incompatible_with_attribute_type(
 #[test]
 fn registry_evaluation_rejects_bad_literal_even_when_attribute_is_absent(
 ) -> Result<(), Box<dyn std::error::Error>> {
-    let registry = SchemaRegistry::scim_v2();
+    let scim = Scim::default();
     let resource = json!({
         "schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
         "userName": "bjensen@example.com"
     });
 
-    let error = Filter::parse(r#"active eq "true""#)?
-        .evaluate_json_with_registry(&resource, &registry)
+    let error = scim
+        .matches(&filter(r#"active eq "true""#)?, &resource)
         .err()
         .ok_or_else(|| std::io::Error::other("expected absent bad literal error"))?;
 
     assert_eq!(error.scim_type(), Some(ScimType::InvalidFilter));
 
-    let valid_absent =
-        Filter::parse(r#"active eq true"#)?.evaluate_json_with_registry(&resource, &registry)?;
+    let valid_absent = scim.matches(&filter(r#"active eq true"#)?, &resource)?;
     assert!(!valid_absent);
     Ok(())
 }
@@ -457,7 +500,7 @@ fn registry_evaluation_rejects_bad_literal_even_when_attribute_is_absent(
 #[test]
 fn registry_evaluation_handles_presence_and_null_values() -> Result<(), Box<dyn std::error::Error>>
 {
-    let registry = SchemaRegistry::scim_v2();
+    let scim = Scim::default();
     let resource = json!({
         "schemas": [CORE_USER_SCHEMA],
         "userName": "bjensen@example.com",
@@ -467,17 +510,13 @@ fn registry_evaluation_handles_presence_and_null_values() -> Result<(), Box<dyn 
         "active": false
     });
 
-    assert!(!Filter::parse(r#"nickName pr"#)?.evaluate_json_with_registry(&resource, &registry)?);
-    assert!(!Filter::parse(r#"emails pr"#)?.evaluate_json_with_registry(&resource, &registry)?);
-    assert!(!Filter::parse(r#"name pr"#)?.evaluate_json_with_registry(&resource, &registry)?);
-    assert!(Filter::parse(r#"active pr"#)?.evaluate_json_with_registry(&resource, &registry)?);
-    assert!(
-        Filter::parse(r#"nickName eq null"#)?.evaluate_json_with_registry(&resource, &registry)?
-    );
-    assert!(
-        !Filter::parse(r#"nickName ne null"#)?.evaluate_json_with_registry(&resource, &registry)?
-    );
-    assert!(!Filter::parse(r#"title eq null"#)?.evaluate_json_with_registry(&resource, &registry)?);
+    assert!(!scim.matches(&filter(r#"nickName pr"#)?, &resource)?);
+    assert!(!scim.matches(&filter(r#"emails pr"#)?, &resource)?);
+    assert!(!scim.matches(&filter(r#"name pr"#)?, &resource)?);
+    assert!(scim.matches(&filter(r#"active pr"#)?, &resource)?);
+    assert!(scim.matches(&filter(r#"nickName eq null"#)?, &resource)?);
+    assert!(!scim.matches(&filter(r#"nickName ne null"#)?, &resource)?);
+    assert!(!scim.matches(&filter(r#"title eq null"#)?, &resource)?);
     Ok(())
 }
 
@@ -486,12 +525,13 @@ fn registry_evaluation_validates_decimal_and_reference_filter_literals(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let urn = "urn:example:params:scim:schemas:extension:metrics:2.0:User";
     let mut registry = SchemaRegistry::scim_v2();
-    registry.register_extension(
+    registry.register_schema(
         Schema::builder(urn)
             .attribute("score", AttributeType::Decimal)
             .attribute("managerRef", AttributeType::Reference)
             .build()?,
     )?;
+    let scim = Scim::new(registry);
     let resource = json!({
         "schemas": [CORE_USER_SCHEMA, urn],
         "userName": "bjensen@example.com",
@@ -501,21 +541,20 @@ fn registry_evaluation_validates_decimal_and_reference_filter_literals(
         }
     });
 
-    assert!(Filter::parse(&format!(r#"{urn}:score gt 9.5"#))?
-        .evaluate_json_with_registry(&resource, &registry)?);
-    assert!(
-        Filter::parse(&format!(r#"{urn}:managerRef sw "https://example.com/""#))?
-            .evaluate_json_with_registry(&resource, &registry)?
-    );
+    assert!(scim.matches(&filter(&format!(r#"{urn}:score gt 9.5"#))?, &resource)?);
+    assert!(scim.matches(
+        &filter(&format!(r#"{urn}:managerRef sw "https://example.com/""#))?,
+        &resource
+    )?);
 
-    let decimal_error = Filter::parse(&format!(r#"{urn}:score eq "9.75""#))?
-        .evaluate_json_with_registry(&resource, &registry)
+    let decimal_error = scim
+        .matches(&filter(&format!(r#"{urn}:score eq "9.75""#))?, &resource)
         .err()
         .ok_or_else(|| std::io::Error::other("expected decimal literal error"))?;
     assert_eq!(decimal_error.scim_type(), Some(ScimType::InvalidFilter));
 
-    let reference_error = Filter::parse(&format!(r#"{urn}:managerRef eq true"#))?
-        .evaluate_json_with_registry(&resource, &registry)
+    let reference_error = scim
+        .matches(&filter(&format!(r#"{urn}:managerRef eq true"#))?, &resource)
         .err()
         .ok_or_else(|| std::io::Error::other("expected reference literal error"))?;
     assert_eq!(reference_error.scim_type(), Some(ScimType::InvalidFilter));
@@ -527,11 +566,12 @@ fn registry_evaluation_validates_integer_filter_literals() -> Result<(), Box<dyn
 {
     let urn = "urn:example:params:scim:schemas:extension:quota:2.0:User";
     let mut registry = SchemaRegistry::scim_v2();
-    registry.register_extension(
+    registry.register_schema(
         Schema::builder(urn)
             .attribute("seats", AttributeType::Integer)
             .build()?,
     )?;
+    let scim = Scim::new(registry);
     let resource = json!({
         "schemas": ["urn:ietf:params:scim:schemas:core:2.0:User", urn],
         "userName": "bjensen@example.com",
@@ -540,11 +580,10 @@ fn registry_evaluation_validates_integer_filter_literals() -> Result<(), Box<dyn
         }
     });
 
-    assert!(Filter::parse(&format!(r#"{urn}:seats ge 3"#))?
-        .evaluate_json_with_registry(&resource, &registry)?);
+    assert!(scim.matches(&filter(&format!(r#"{urn}:seats ge 3"#))?, &resource)?);
 
-    let error = Filter::parse(&format!(r#"{urn}:seats ge 3.5"#))?
-        .evaluate_json_with_registry(&resource, &registry)
+    let error = scim
+        .matches(&filter(&format!(r#"{urn}:seats ge 3.5"#))?, &resource)
         .err()
         .ok_or_else(|| std::io::Error::other("expected integer literal error"))?;
 
@@ -555,7 +594,7 @@ fn registry_evaluation_validates_integer_filter_literals() -> Result<(), Box<dyn
 #[test]
 fn registry_evaluation_validates_binary_filter_literals() -> Result<(), Box<dyn std::error::Error>>
 {
-    let registry = SchemaRegistry::scim_v2();
+    let scim = Scim::default();
     let resource = json!({
         "schemas": [CORE_USER_SCHEMA],
         "userName": "bjensen@example.com",
@@ -564,11 +603,13 @@ fn registry_evaluation_validates_binary_filter_literals() -> Result<(), Box<dyn 
         ]
     });
 
-    assert!(Filter::parse(r#"x509Certificates[value eq "TWFu"]"#)?
-        .evaluate_json_with_registry(&resource, &registry)?);
+    assert!(scim.matches(&filter(r#"x509Certificates[value eq "TWFu"]"#)?, &resource)?);
 
-    let error = Filter::parse(r#"x509Certificates[value eq "not base64!"]"#)?
-        .evaluate_json_with_registry(&resource, &registry)
+    let error = scim
+        .matches(
+            &filter(r#"x509Certificates[value eq "not base64!"]"#)?,
+            &resource,
+        )
         .err()
         .ok_or_else(|| std::io::Error::other("expected binary literal error"))?;
 
@@ -580,11 +621,12 @@ fn registry_evaluation_validates_binary_filter_literals() -> Result<(), Box<dyn 
 fn evaluates_extension_datetime_with_schema_registry() -> Result<(), Box<dyn std::error::Error>> {
     let urn = "urn:example:params:scim:schemas:extension:lifecycle:2.0:User";
     let mut registry = SchemaRegistry::scim_v2();
-    registry.register_extension(
+    registry.register_schema(
         Schema::builder(urn)
             .attribute("expiresAt", AttributeType::DateTime)
             .build()?,
     )?;
+    let scim = Scim::new(registry);
     let resource = json!({
         "schemas": ["urn:ietf:params:scim:schemas:core:2.0:User", urn],
         "userName": "bjensen@example.com",
@@ -593,12 +635,12 @@ fn evaluates_extension_datetime_with_schema_registry() -> Result<(), Box<dyn std
         }
     });
 
-    let filter = Filter::parse(&format!(
+    let parsed = filter(&format!(
         r#"{urn}:expiresAt lt "2024-12-31T20:00:00-05:00""#
     ))?;
 
-    assert!(filter.evaluate_json_with_registry(&resource, &registry)?);
-    assert!(!filter.evaluate_json(&resource)?);
+    assert!(scim.matches(&parsed, &resource)?);
+    assert!(!schema_free::matches(&parsed, &resource)?);
     Ok(())
 }
 
@@ -606,7 +648,7 @@ fn evaluates_extension_datetime_with_schema_registry() -> Result<(), Box<dyn std
 fn uses_schema_case_exact_for_custom_extension() -> Result<(), Box<dyn std::error::Error>> {
     let urn = "urn:example:params:scim:schemas:extension:directory:2.0:User";
     let mut registry = SchemaRegistry::scim_v2();
-    registry.register_extension(
+    registry.register_schema(
         Schema::builder(urn)
             .schema_attribute(
                 SchemaAttribute::builder("employeeCode", AttributeType::String)
@@ -615,6 +657,7 @@ fn uses_schema_case_exact_for_custom_extension() -> Result<(), Box<dyn std::erro
             )
             .build()?,
     )?;
+    let scim = Scim::new(registry);
     let resource = json!({
         "schemas": ["urn:ietf:params:scim:schemas:core:2.0:User", urn],
         "userName": "bjensen@example.com",
@@ -623,10 +666,10 @@ fn uses_schema_case_exact_for_custom_extension() -> Result<(), Box<dyn std::erro
         }
     });
 
-    let filter = Filter::parse(&format!(r#"{urn}:employeeCode eq "abc-123""#))?;
+    let parsed = filter(&format!(r#"{urn}:employeeCode eq "abc-123""#))?;
 
-    assert!(filter.evaluate_json(&resource)?);
-    assert!(!filter.evaluate_json_with_registry(&resource, &registry)?);
+    assert!(schema_free::matches(&parsed, &resource)?);
+    assert!(!scim.matches(&parsed, &resource)?);
     Ok(())
 }
 
@@ -635,7 +678,7 @@ fn value_path_uses_schema_case_exact_for_complex_sub_attribute(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let urn = "urn:example:params:scim:schemas:extension:directory:2.0:User";
     let mut registry = SchemaRegistry::scim_v2();
-    registry.register_extension(
+    registry.register_schema(
         Schema::builder(urn)
             .schema_attribute(
                 SchemaAttribute::builder("codes", AttributeType::Complex)
@@ -649,6 +692,7 @@ fn value_path_uses_schema_case_exact_for_complex_sub_attribute(
             )
             .build()?,
     )?;
+    let scim = Scim::new(registry);
     let resource = json!({
         "schemas": ["urn:ietf:params:scim:schemas:core:2.0:User", urn],
         "userName": "bjensen@example.com",
@@ -659,10 +703,10 @@ fn value_path_uses_schema_case_exact_for_complex_sub_attribute(
         }
     });
 
-    let filter = Filter::parse(&format!(r#"{urn}:codes[value eq "abc-123"]"#))?;
+    let parsed = filter(&format!(r#"{urn}:codes[value eq "abc-123"]"#))?;
 
-    assert!(filter.evaluate_json(&resource)?);
-    assert!(!filter.evaluate_json_with_registry(&resource, &registry)?);
+    assert!(schema_free::matches(&parsed, &resource)?);
+    assert!(!scim.matches(&parsed, &resource)?);
     Ok(())
 }
 
@@ -671,7 +715,7 @@ fn value_path_uses_schema_datetime_for_complex_sub_attribute(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let urn = "urn:example:params:scim:schemas:extension:lifecycle:2.0:User";
     let mut registry = SchemaRegistry::scim_v2();
-    registry.register_extension(
+    registry.register_schema(
         Schema::builder(urn)
             .schema_attribute(
                 SchemaAttribute::builder("events", AttributeType::Complex)
@@ -682,6 +726,7 @@ fn value_path_uses_schema_datetime_for_complex_sub_attribute(
             )
             .build()?,
     )?;
+    let scim = Scim::new(registry);
     let resource = json!({
         "schemas": ["urn:ietf:params:scim:schemas:core:2.0:User", urn],
         "userName": "bjensen@example.com",
@@ -692,11 +737,11 @@ fn value_path_uses_schema_datetime_for_complex_sub_attribute(
         }
     });
 
-    let filter = Filter::parse(&format!(
+    let parsed = filter(&format!(
         r#"{urn}:events[kind eq "start" and at lt "2024-12-31T20:00:00-05:00"]"#
     ))?;
 
-    assert!(filter.evaluate_json_with_registry(&resource, &registry)?);
-    assert!(!filter.evaluate_json(&resource)?);
+    assert!(scim.matches(&parsed, &resource)?);
+    assert!(!schema_free::matches(&parsed, &resource)?);
     Ok(())
 }

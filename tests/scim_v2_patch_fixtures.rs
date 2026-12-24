@@ -1,14 +1,19 @@
-use scimera::v2::{Group, PatchApplier, PatchRequest, User};
+use scimera::v2::{schema_free, Group, Scim, User};
 use serde_json::{json, Value};
 
 fn apply_fixture(fixture: &str, target: &mut Value) -> Result<(), Box<dyn std::error::Error>> {
-    let patch: PatchRequest = serde_json::from_str(fixture)?;
-    PatchApplier::schema_free().apply_json(target, patch)?;
+    schema_free::apply_patch(&Scim::default().patch(fixture)?, target)?;
     Ok(())
 }
 
-fn patch_fixture(fixture: &str) -> Result<PatchRequest, serde_json::Error> {
-    serde_json::from_str(fixture)
+fn apply_typed_fixture<T>(fixture: &str, target: &mut T) -> Result<(), Box<dyn std::error::Error>>
+where
+    T: serde::Serialize + serde::de::DeserializeOwned,
+{
+    let mut document = serde_json::to_value(&*target)?;
+    apply_fixture(fixture, &mut document)?;
+    *target = serde_json::from_value(document)?;
+    Ok(())
 }
 
 #[test]
@@ -245,18 +250,14 @@ fn applies_scim_v2_operation_10_pathless_replace() -> Result<(), Box<dyn std::er
 
 #[test]
 fn typed_group_applies_scim_v2_group_patch_fixtures() -> Result<(), Box<dyn std::error::Error>> {
-    let applier = PatchApplier::schema_free();
-
     let mut add_member_group: Group = serde_json::from_value(json!({
         "schemas": ["urn:ietf:params:scim:schemas:core:2.0:Group"],
         "displayName": "Tour Guides",
         "members": [{"display": "Existing Member", "value": "existing"}]
     }))?;
-    applier.apply_to_group(
+    apply_typed_fixture(
+        include_str!("../fixtures/reference/scim_v2/patch_operations/operations_01.json"),
         &mut add_member_group,
-        patch_fixture(include_str!(
-            "../fixtures/reference/scim_v2/patch_operations/operations_01.json"
-        ))?,
     )?;
     assert_eq!(add_member_group.members.len(), 2);
     assert_eq!(
@@ -272,11 +273,9 @@ fn typed_group_applies_scim_v2_group_patch_fixtures() -> Result<(), Box<dyn std:
             {"display": "James Smith", "value": "08e1d05d-121c-4561-8b96-473d93df9210"}
         ]
     }))?;
-    applier.apply_to_group(
+    apply_typed_fixture(
+        include_str!("../fixtures/reference/scim_v2/patch_operations/operations_03.json"),
         &mut filtered_remove_group,
-        patch_fixture(include_str!(
-            "../fixtures/reference/scim_v2/patch_operations/operations_03.json"
-        ))?,
     )?;
     assert_eq!(filtered_remove_group.members.len(), 1);
     assert_eq!(
@@ -289,11 +288,9 @@ fn typed_group_applies_scim_v2_group_patch_fixtures() -> Result<(), Box<dyn std:
         "displayName": "Tour Guides",
         "members": [{"display": "Babs Jensen", "value": "2819c223-7f76-453a-919d-413861904646"}]
     }))?;
-    applier.apply_to_group(
+    apply_typed_fixture(
+        include_str!("../fixtures/reference/scim_v2/patch_operations/operations_04.json"),
         &mut remove_all_group,
-        patch_fixture(include_str!(
-            "../fixtures/reference/scim_v2/patch_operations/operations_04.json"
-        ))?,
     )?;
     assert!(remove_all_group.members.is_empty());
 
@@ -302,11 +299,9 @@ fn typed_group_applies_scim_v2_group_patch_fixtures() -> Result<(), Box<dyn std:
         "displayName": "Tour Guides",
         "members": [{"display": "Old Member", "value": "old"}]
     }))?;
-    applier.apply_to_group(
+    apply_typed_fixture(
+        include_str!("../fixtures/reference/scim_v2/patch_operations/operations_07.json"),
         &mut replace_group,
-        patch_fixture(include_str!(
-            "../fixtures/reference/scim_v2/patch_operations/operations_07.json"
-        ))?,
     )?;
     assert_eq!(replace_group.members.len(), 2);
     assert_eq!(
@@ -319,17 +314,13 @@ fn typed_group_applies_scim_v2_group_patch_fixtures() -> Result<(), Box<dyn std:
 
 #[test]
 fn typed_user_applies_scim_v2_user_patch_fixtures() -> Result<(), Box<dyn std::error::Error>> {
-    let applier = PatchApplier::schema_free();
-
     let mut pathless_add_user: User = serde_json::from_value(json!({
         "schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
         "userName": "bjensen@example.com"
     }))?;
-    applier.apply_to_user(
+    apply_typed_fixture(
+        include_str!("../fixtures/reference/scim_v2/patch_operations/operations_02.json"),
         &mut pathless_add_user,
-        patch_fixture(include_str!(
-            "../fixtures/reference/scim_v2/patch_operations/operations_02.json"
-        ))?,
     )?;
     assert_eq!(pathless_add_user.emails.len(), 1);
     assert_eq!(
@@ -349,11 +340,9 @@ fn typed_user_applies_scim_v2_user_patch_fixtures() -> Result<(), Box<dyn std::e
             {"type": "home", "value": "babs@jensen.org"}
         ]
     }))?;
-    applier.apply_to_user(
+    apply_typed_fixture(
+        include_str!("../fixtures/reference/scim_v2/patch_operations/operations_05.json"),
         &mut filtered_email_remove_user,
-        patch_fixture(include_str!(
-            "../fixtures/reference/scim_v2/patch_operations/operations_05.json"
-        ))?,
     )?;
     assert_eq!(filtered_email_remove_user.emails.len(), 1);
     assert_eq!(
@@ -369,11 +358,9 @@ fn typed_user_applies_scim_v2_user_patch_fixtures() -> Result<(), Box<dyn std::e
             {"type": "work", "streetAddress": "old"}
         ]
     }))?;
-    applier.apply_to_user(
+    apply_typed_fixture(
+        include_str!("../fixtures/reference/scim_v2/patch_operations/operations_08.json"),
         &mut address_replace_user,
-        patch_fixture(include_str!(
-            "../fixtures/reference/scim_v2/patch_operations/operations_08.json"
-        ))?,
     )?;
     assert_eq!(
         address_replace_user.addresses[1].street_address.as_deref(),
@@ -381,11 +368,9 @@ fn typed_user_applies_scim_v2_user_patch_fixtures() -> Result<(), Box<dyn std::e
     );
     assert_eq!(address_replace_user.addresses[1].primary, Some(true));
 
-    applier.apply_to_user(
+    apply_typed_fixture(
+        include_str!("../fixtures/reference/scim_v2/patch_operations/operations_09.json"),
         &mut address_replace_user,
-        patch_fixture(include_str!(
-            "../fixtures/reference/scim_v2/patch_operations/operations_09.json"
-        ))?,
     )?;
     assert_eq!(
         address_replace_user.addresses[1].street_address.as_deref(),
@@ -397,11 +382,9 @@ fn typed_user_applies_scim_v2_user_patch_fixtures() -> Result<(), Box<dyn std::e
         "userName": "bjensen@example.com",
         "emails": [{"value": "old@example.com", "type": "work"}]
     }))?;
-    applier.apply_to_user(
+    apply_typed_fixture(
+        include_str!("../fixtures/reference/scim_v2/patch_operations/operations_10.json"),
         &mut pathless_replace_user,
-        patch_fixture(include_str!(
-            "../fixtures/reference/scim_v2/patch_operations/operations_10.json"
-        ))?,
     )?;
     assert_eq!(pathless_replace_user.emails.len(), 2);
     assert_eq!(pathless_replace_user.emails[0].primary, Some(true));

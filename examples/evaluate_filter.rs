@@ -1,15 +1,13 @@
-use scimera::v2::Filter;
+use scimera::v2::{Scim, User};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let filter = Filter::parse(r#"active eq true and userName co "@example.com""#)?;
+    let scim = Scim::default();
+    let filter = scim.filter(r#"active eq true and userName co "@example.com""#)?;
+    let user = User::builder()
+        .user_name("ada@example.com")
+        .active(true)
+        .build();
 
-    let user = serde_json::json!({
-        "schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
-        "id": "usr_123",
-        "userName": "sebas@example.com",
-        "active": true
-    });
-
-    assert!(filter.evaluate_json(&user)?);
+    assert!(scim.matches(&filter, &user)?);
     Ok(())
 }

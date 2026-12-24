@@ -1,18 +1,18 @@
-//! SCIM schema metadata and validation registry.
+//! SCIM schema metadata, the schema registry, and discovery documents.
 
-pub mod attribute;
-pub mod canonical_values;
+mod attribute;
+mod discovery;
 #[cfg(feature = "json-schema")]
-pub mod json_schema;
-pub mod mutability;
+mod json_schema;
+mod mutability;
 pub(crate) mod protected;
-pub mod registry;
-pub mod resource_type;
-pub mod returned;
-pub mod service_provider_config;
+mod registry;
+mod resource_type;
+mod returned;
+mod service_provider_config;
 mod standard;
-pub mod uniqueness;
-pub mod validation;
+mod uniqueness;
+pub(crate) mod validation;
 
 pub use attribute::{AttributeType, SchemaAttribute, SchemaAttributeBuilder};
 #[cfg(feature = "json-schema")]
@@ -26,7 +26,7 @@ pub use service_provider_config::{
     SecurityEventsConfig, ServiceProviderConfig, ServiceProviderConfigBuilder, Supported,
 };
 pub use uniqueness::Uniqueness;
-pub use validation::{ResourceOperation, ValidationMode, Validator};
+pub use validation::ResourceOperation;
 
 use crate::v2::Meta;
 
@@ -66,21 +66,6 @@ impl Schema {
                 attributes: Vec::new(),
             },
         }
-    }
-
-    /// Parses a Schema document from a JSON string without running validation.
-    pub fn from_json_str(input: &str) -> Result<Self, crate::v2::ScimError> {
-        crate::v2::resource::json::from_json_str(input)
-    }
-
-    /// Parses a Schema document from JSON bytes without running validation.
-    pub fn from_json_slice(input: &[u8]) -> Result<Self, crate::v2::ScimError> {
-        crate::v2::resource::json::from_json_slice(input)
-    }
-
-    /// Parses a Schema document from a JSON value without running validation.
-    pub fn from_json_value(value: serde_json::Value) -> Result<Self, crate::v2::ScimError> {
-        crate::v2::resource::json::from_json_value(value)
     }
 
     /// Serializes this Schema document to a JSON string.

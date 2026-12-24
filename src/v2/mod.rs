@@ -1,80 +1,83 @@
 //! SCIM 2.0 protocol engine.
+//!
+//! [`Scim`] holds the schemas and limits. Parse each request with it:
+//!
+//! | Request | Call | Result |
+//! |---|---|---|
+//! | `POST /Users` | [`Scim::create`] | a checked resource |
+//! | `PUT /Users/{id}` | [`Scim::replace`] | a checked resource |
+//! | `PATCH /Users/{id}` | [`Scim::patch`] | a [`Patch`] to apply |
+//! | `GET /Users` | [`Scim::query`] | a [`Query`] |
+//! | `POST /.search` | [`Scim::search`] | a [`Query`] |
+//! | `POST /Bulk` | [`Scim::bulk`] | a [`Bulk`] to execute |
+//!
+//! [`ScimError::to_error_response`] turns any failure into a response body.
 
-pub mod bulk;
-pub mod compat;
-pub mod constants;
-pub mod enterprise_user;
+mod bulk;
+mod compat;
+mod constants;
+mod enterprise_user;
 pub mod error;
-pub mod etag;
-pub mod extension;
-pub mod filter;
-pub mod group;
+mod etag;
+mod filter;
+mod group;
 #[cfg(feature = "http")]
 pub mod http;
-pub mod patch;
-pub mod projection;
+mod patch;
+mod projection;
 mod redaction;
-pub mod resource;
-pub mod schema;
-pub mod search;
+mod resource;
+mod schema;
+pub mod schema_free;
+mod scim;
+mod search;
 pub mod security_event;
 #[cfg(feature = "testkit")]
 pub mod testkit;
-pub mod user;
+mod user;
 
 pub use bulk::{
-    BulkDependency, BulkMethod, BulkOperation, BulkOperationResponse, BulkPlan, BulkPlanner,
-    BulkRequest, BulkResponse,
+    Bulk, BulkFailure, BulkMethod, BulkOperation, BulkOperationResponse, BulkRequest, BulkResponse,
+    BulkStep, BulkSuccess,
 };
-pub use compat::{normalize_resource_for_profile, CompatibilityProfile, ScimConfig};
+pub use compat::CompatibilityProfile;
 pub use constants::{
     BULK_REQUEST_SCHEMA, BULK_RESPONSE_SCHEMA, CORE_GROUP_SCHEMA, CORE_USER_SCHEMA,
     ENTERPRISE_USER_SCHEMA, ERROR_SCHEMA, LIST_RESPONSE_SCHEMA, PATCH_OP_SCHEMA,
-    RESOURCE_TYPE_SCHEMA, SCHEMA_SCHEMA, SCIM_EVENT_URI_FEED_ADD, SCIM_EVENT_URI_FEED_PREFIX,
-    SCIM_EVENT_URI_FEED_REMOVE, SCIM_EVENT_URI_MISC_ASYNC_RESPONSE, SCIM_EVENT_URI_MISC_PREFIX,
-    SCIM_EVENT_URI_PREFIX, SCIM_EVENT_URI_PROVISIONING_ACTIVATE,
-    SCIM_EVENT_URI_PROVISIONING_CREATE_FULL, SCIM_EVENT_URI_PROVISIONING_CREATE_NOTICE,
-    SCIM_EVENT_URI_PROVISIONING_DEACTIVATE, SCIM_EVENT_URI_PROVISIONING_DELETE,
-    SCIM_EVENT_URI_PROVISIONING_PATCH_FULL, SCIM_EVENT_URI_PROVISIONING_PATCH_NOTICE,
-    SCIM_EVENT_URI_PROVISIONING_PREFIX, SCIM_EVENT_URI_PROVISIONING_PUT_FULL,
-    SCIM_EVENT_URI_PROVISIONING_PUT_NOTICE, SCIM_JSON_CONTENT_TYPE, SEARCH_REQUEST_SCHEMA,
+    RESOURCE_TYPE_SCHEMA, SCHEMA_SCHEMA, SCIM_JSON_CONTENT_TYPE, SEARCH_REQUEST_SCHEMA,
     SERVICE_PROVIDER_CONFIG_SCHEMA,
 };
+pub use enterprise_user::{EnterpriseUser, EnterpriseUserBuilder, Manager};
 pub use error::{ErrorResponse, ScimError, ScimStatus, ScimType};
 pub use etag::{ETag, ETagStrength};
-pub use extension::{DynamicExtension, ExtensionRegistry};
 pub use filter::{
-    CompareOp, Filter, InvalidFilter, LogicalOperands, MappedQueryFilter, MaybeFilter, QueryExpr,
-    QueryFieldMapping, QueryOperator, QueryValueTransform, ScimPath, ScimValue,
+    CompareOp, Filter, InvalidFilter, LogicalOperands, MappedQueryFilter, QueryFieldMapping,
+    ScimPath, ScimValue,
 };
-pub use group::Group;
-pub use patch::{PatchApplier, PatchOp, PatchOperation, PatchPath, PatchRequest};
+pub use group::{Group, GroupBuilder, Member};
+pub use patch::{Patch, PatchOp, PatchOperation, PatchPath, PatchRequest};
 pub use projection::Projection;
 pub use resource::{
-    AnyResource, ExternalId, Meta, ResourceKind, ResourceTypeName, SchemaUrn, ScimDateTime, ScimId,
+    decode_unvalidated, AnyResource, Document, ExternalId, Meta, Resource, ResourceKind,
+    ScimDateTime, ScimId,
 };
 #[cfg(feature = "json-schema")]
 pub use schema::{json_schema_for_schema, JSON_SCHEMA_DIALECT};
 pub use schema::{
-    AttributeType, AuthenticationScheme, BulkConfig, FilterConfig, PaginationConfig,
-    ResourceOperation, ResourceType, ResourceTypeExtension, Schema, SchemaAttribute,
-    SchemaRegistry, SecurityEventsAsyncRequest, SecurityEventsConfig, ServiceProviderConfig,
-    ServiceProviderConfigBuilder, Supported, ValidationMode,
+    AttributeType, AuthenticationScheme, BulkConfig, FilterConfig, Mutability, PaginationConfig,
+    ResourceOperation, ResourceType, ResourceTypeExtension, Returned, Schema, SchemaAttribute,
+    SchemaAttributeBuilder, SchemaBuilder, SchemaRegistry, SecurityEventsAsyncRequest,
+    SecurityEventsConfig, ServiceProviderConfig, ServiceProviderConfigBuilder, Supported,
+    Uniqueness,
 };
+pub use scim::Scim;
 pub use search::{
-    sort_json_values, sort_json_values_with_registry, ListQuery, ListResponse, PageRequest,
-    Pagination, PaginationMethod, SearchRequest, SortOrder, SortSpec, TolerantListQuery,
-    TolerantSearchRequest,
+    ListResponse, PageCursors, Pagination, PaginationMethod, Paging, Query, SearchRequest,
+    SortOrder, SortSpec, TolerantQuery,
 };
-pub use security_event::{
-    EmptyEventPayload, ProvisioningEventPayload, ScimSubjectId, SecurityEventAudience,
-    SecurityEventClaims, SecurityEventMap, SecurityEventPayload,
-};
-#[cfg(feature = "testkit")]
-pub use testkit::{ConformanceCase, ConformanceCaseKind};
 pub use user::{
-    canonical_email_identity, is_usable_email_address, validate_email_identity,
-    validate_email_values, EnterpriseUser, User,
+    canonical_email_identity, is_usable_email_address, Address, Email, Entitlement,
+    GroupMembership, Im, Name, PhoneNumber, Photo, Role, User, UserBuilder, X509Certificate,
 };
 
 /// Limits used to keep untrusted SCIM inputs bounded.

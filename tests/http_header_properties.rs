@@ -3,9 +3,10 @@
 use proptest::prelude::*;
 use proptest::test_runner::TestCaseError;
 use scimera::v2::http::{
-    evaluate_conditional_headers, validate_scim_accept, validate_scim_json_content_type,
-    ScimAsyncPreference, ScimHttpMethod,
+    validate_request_content_type, validate_scim_accept, ConditionalHeaders,
+    ConditionalRequestDecision, ScimAsyncPreference, ScimHttpMethod,
 };
+use scimera::v2::ScimError;
 
 fn ows() -> impl Strategy<Value = &'static str> {
     prop_oneof![Just(""), Just(" "), Just("\t"), Just(" \t")]
@@ -52,6 +53,21 @@ fn unsupported_media_range() -> impl Strategy<Value = &'static str> {
     ]
 }
 
+fn evaluate(
+    if_match: Option<&str>,
+    if_none_match: Option<&str>,
+) -> Result<ConditionalRequestDecision, ScimError> {
+    ConditionalHeaders {
+        if_match,
+        if_none_match,
+    }
+    .evaluate(ScimHttpMethod::Get, None)
+}
+
+fn validate_content_type(value: &str) -> Result<(), ScimError> {
+    validate_request_content_type(ScimHttpMethod::Post, Some(value))
+}
+
 fn to_test_error(error: impl std::fmt::Display) -> TestCaseError {
     TestCaseError::fail(error.to_string())
 }
@@ -61,13 +77,13 @@ proptest! {
 
     #[test]
     fn conditional_etag_lists_accept_valid_strong_and_weak_tags(header in conditional_header_list()) {
-        evaluate_conditional_headers(ScimHttpMethod::Get, Some(&header), None, None).map_err(to_test_error)?;
-        evaluate_conditional_headers(ScimHttpMethod::Get, None, Some(&header), None).map_err(to_test_error)?;
+        evaluate(Some(&header), None).map_err(to_test_error)?;
+        evaluate(None, Some(&header)).map_err(to_test_error)?;
     }
 
     #[test]
     fn scim_content_type_accepts_supported_application_scim_json_forms(value in valid_content_type()) {
-        validate_scim_json_content_type(value).map_err(to_test_error)?;
+        validate_content_type(value).map_err(to_test_error)?;
     }
 
     #[test]
@@ -82,7 +98,7 @@ proptest! {
         let header = format!("respond-async, wait={wait}");
         let preference = ScimAsyncPreference::parse(Some(&header)).map_err(to_test_error)?;
 
-        prop_assert!(preference.is_async_requested());
+        prop_assert!(preference.respond_async);
         prop_assert_eq!(preference.wait, Some(wait));
     }
 }
@@ -97,11 +113,11 @@ fn conditional_headers_reject_control_characters() {
         "W/\"v1\"\n",
     ] {
         assert!(
-            evaluate_conditional_headers(ScimHttpMethod::Get, Some(value), None, None).is_err(),
+            evaluate(Some(value), None).is_err(),
             "{value:?} should be rejected"
         );
         assert!(
-            evaluate_conditional_headers(ScimHttpMethod::Get, None, Some(value), None).is_err(),
+            evaluate(None, Some(value)).is_err(),
             "{value:?} should be rejected"
         );
     }
@@ -116,7 +132,7 @@ fn scim_content_type_rejects_unsupported_forms() {
         "application/scim+xml",
     ] {
         assert!(
-            validate_scim_json_content_type(value).is_err(),
+            validate_content_type(value).is_err(),
             "{value:?} should be rejected"
         );
     }

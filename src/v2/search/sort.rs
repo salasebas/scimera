@@ -39,17 +39,6 @@ impl SortSpec {
         })
     }
 
-    /// Builds a sorting directive from request options.
-    pub fn from_options(
-        sort_by: Option<&str>,
-        sort_order: Option<SortOrder>,
-    ) -> Result<Option<Self>, ScimError> {
-        let Some(sort_by) = sort_by else {
-            return Ok(None);
-        };
-        Self::new(sort_by, sort_order.unwrap_or(SortOrder::Ascending)).map(Some)
-    }
-
     /// Returns the sort path.
     #[must_use]
     pub const fn path(&self) -> &ScimPath {
@@ -61,61 +50,37 @@ impl SortSpec {
     pub const fn order(&self) -> SortOrder {
         self.order
     }
-
-    /// Sorts JSON resources using schema-free SCIM sorting semantics.
-    pub fn sort_json_values(&self, resources: &mut [serde_json::Value]) -> Result<(), ScimError> {
-        sort_json_values(resources, self)
-    }
-
-    /// Sorts JSON resources using registry metadata for type and `caseExact`.
-    pub fn sort_json_values_with_registry(
-        &self,
-        resources: &mut [serde_json::Value],
-        registry: &SchemaRegistry,
-    ) -> Result<(), ScimError> {
-        sort_json_values_with_registry(resources, self, registry)
-    }
 }
 
-/// Sorts JSON resources using schema-free SCIM sorting semantics.
-pub fn sort_json_values(
+/// Sorts JSON resources without schema metadata.
+///
+/// The slice keeps its order when a key cannot be computed or compared.
+pub(crate) fn sort_values(
     resources: &mut [serde_json::Value],
     spec: &SortSpec,
 ) -> Result<(), ScimError> {
-    sort_json_values_inner(resources, spec, None)
-}
-
-/// Sorts JSON resources using registry metadata for type and `caseExact`.
-pub fn sort_json_values_with_registry(
-    resources: &mut [serde_json::Value],
-    spec: &SortSpec,
-    registry: &SchemaRegistry,
-) -> Result<(), ScimError> {
-    sort_json_values_inner(resources, spec, Some(registry))
-}
-
-fn sort_json_values_inner(
-    resources: &mut [serde_json::Value],
-    spec: &SortSpec,
-    registry: Option<&SchemaRegistry>,
-) -> Result<(), ScimError> {
-    let keys = resources
+    let keyed = resources
         .iter()
-        .map(|resource| sort_key(resource, spec, registry))
+        .enumerate()
+        .map(|(index, resource)| sort_key(resource, spec, None).map(|key| (key, index)))
         .collect::<Result<Vec<_>, _>>()?;
-    validate_consistent_key_types(&keys, spec)?;
+    let order = sort_keyed(keyed, spec)?;
 
-    let mut decorated = resources
-        .iter_mut()
-        .zip(keys)
-        .map(|(resource, key)| (key, std::mem::take(resource)))
-        .collect::<Vec<_>>();
-    decorated.sort_by(|left, right| compare_keys(&left.0, &right.0, spec.order));
-
-    for (resource, (_, sorted)) in resources.iter_mut().zip(decorated) {
-        *resource = sorted;
+    let mut unsorted = resources.iter_mut().map(std::mem::take).collect::<Vec<_>>();
+    for (slot, source) in resources.iter_mut().zip(order) {
+        *slot = std::mem::take(&mut unsorted[source]);
     }
     Ok(())
+}
+
+/// Orders items by the keys that [`sort_key`] computed for them.
+pub(super) fn sort_keyed<T>(
+    mut items: Vec<(SortKey, T)>,
+    spec: &SortSpec,
+) -> Result<Vec<T>, ScimError> {
+    validate_consistent_key_types(items.iter().map(|(key, _)| key), spec)?;
+    items.sort_by(|left, right| compare_keys(&left.0, &right.0, spec.order));
+    Ok(items.into_iter().map(|(_, item)| item).collect())
 }
 
 fn validate_sort_path(path: &str) -> Result<(), ScimError> {
@@ -137,7 +102,7 @@ fn validate_sort_path(path: &str) -> Result<(), ScimError> {
 }
 
 #[derive(Debug, Clone, PartialEq)]
-enum SortKey {
+pub(super) enum SortKey {
     Missing,
     Bool(bool),
     Number(f64),
@@ -165,7 +130,7 @@ impl SortKey {
     }
 }
 
-fn sort_key(
+pub(super) fn sort_key(
     resource: &serde_json::Value,
     spec: &SortSpec,
     registry: Option<&SchemaRegistry>,
@@ -402,7 +367,10 @@ fn fallback_case_exact_path(path: &ScimPath) -> bool {
     }
 }
 
-fn validate_consistent_key_types(keys: &[SortKey], spec: &SortSpec) -> Result<(), ScimError> {
+fn validate_consistent_key_types<'a>(
+    keys: impl IntoIterator<Item = &'a SortKey>,
+    spec: &SortSpec,
+) -> Result<(), ScimError> {
     let mut expected = None;
     for key in keys {
         let Some(kind) = key.kind() else {

@@ -1,13 +1,15 @@
+use scimera::v2::error::{SchemaError, SchemaSetError, SensitiveError, SensitiveRule};
+use scimera::v2::security_event::{
+    ScimSubjectId, SecurityEventClaims, SecurityEventPayload, SCIM_EVENT_URI_FEED_ADD,
+    SCIM_EVENT_URI_PROVISIONING_CREATE_FULL,
+};
 use scimera::v2::{
-    error::{SchemaError, SchemaSetError, SensitiveError, SensitiveRule},
-    schema::{Mutability, Returned},
-    AnyResource, AttributeType, BulkOperationResponse, BulkRequest, DynamicExtension, ETag, Filter,
-    Group, ListQuery, MaybeFilter, PatchApplier, PatchPath, PatchRequest, Projection,
-    QueryFieldMapping, ResourceOperation, Schema, SchemaAttribute, SchemaRegistry, ScimError,
-    ScimStatus, ScimSubjectId, ScimType, ScimValue, SearchRequest, SecurityEventClaims,
-    SecurityEventPayload, TolerantListQuery, User, ValidationMode, BULK_REQUEST_SCHEMA,
-    CORE_GROUP_SCHEMA, CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA, PATCH_OP_SCHEMA,
-    SCIM_EVENT_URI_FEED_ADD, SCIM_EVENT_URI_PROVISIONING_CREATE_FULL, SEARCH_REQUEST_SCHEMA,
+    decode_unvalidated, schema_free, AnyResource, AttributeType, BulkMethod, BulkOperation,
+    BulkOperationResponse, BulkRequest, ETag, Filter, Group, Mutability, PatchPath, PatchRequest,
+    Projection, QueryFieldMapping, ResourceOperation, ResourceType, Returned, Schema,
+    SchemaAttribute, SchemaRegistry, Scim, ScimError, ScimStatus, ScimType, ScimValue, User,
+    BULK_REQUEST_SCHEMA, CORE_GROUP_SCHEMA, CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA,
+    PATCH_OP_SCHEMA, SEARCH_REQUEST_SCHEMA,
 };
 use serde_json::{json, Value};
 
@@ -35,7 +37,7 @@ fn vault_registry(returned: Returned) -> Result<SchemaRegistry, ScimError> {
             .sub_attribute(pin())
     };
     let mut registry = SchemaRegistry::scim_v2();
-    registry.register_extension_for_resource(
+    registry.register_optional_extension(
         CORE_USER_SCHEMA,
         Schema::builder(VAULT_SCHEMA)
             .attribute("label", AttributeType::String)
@@ -43,7 +45,6 @@ fn vault_registry(returned: Returned) -> Result<SchemaRegistry, ScimError> {
             .schema_attribute(complex("box").build())
             .schema_attribute(complex("boxes").multi_valued(true).build())
             .build()?,
-        false,
     )?;
     Ok(registry)
 }
@@ -73,7 +74,7 @@ fn assert_policy(result: Result<(), ScimError>, path: &str, rule: SensitiveRule)
 
 #[test]
 fn no_password_spelling_leaves_projection() -> TestResult {
-    let registry = SchemaRegistry::scim_v2();
+    let scim = Scim::default();
     for key in ["password", "Password", "PASSWORD"] {
         let mut value = json!({
             "schemas": [CORE_USER_SCHEMA],
@@ -84,19 +85,19 @@ fn no_password_spelling_leaves_projection() -> TestResult {
         let user: User = serde_json::from_value(value.clone())?;
 
         for projection in [
-            Projection::from_query(None, None)?,
-            Projection::from_query(Some("userName,password"), None)?,
+            Projection::default(),
+            scim.projection([("attributes", "userName,password")])?,
         ] {
             for projected in [
-                projection.apply_json(&value)?,
-                projection.apply_json_with_registry(&value, &registry)?,
-                projection.apply_to_user(&user)?,
+                schema_free::project(&value, &projection)?,
+                scim.project(&value, &projection)?,
+                scim.project(&user, &projection)?,
             ] {
                 assert!(!projected.to_string().contains(SECRET), "{key}");
                 assert_eq!(projected["userName"], "ada@example.com");
             }
         }
-        let requested = Projection::from_query(Some(key), None)?.apply_json(&value)?;
+        let requested = schema_free::project(&value, &scim.projection([("attributes", key)])?)?;
         assert!(!requested.to_string().contains(SECRET), "{key}");
     }
     Ok(())
@@ -104,8 +105,7 @@ fn no_password_spelling_leaves_projection() -> TestResult {
 
 #[test]
 fn default_output_validation_rejects_every_password_spelling() -> TestResult {
-    let registry = SchemaRegistry::scim_v2();
-    let validator = registry.validator();
+    let scim = Scim::default();
     for schema in [CORE_USER_SCHEMA, CORE_GROUP_SCHEMA] {
         for key in ["password", "Password", "PASSWORD"] {
             let mut value = json!({"schemas": [schema], "displayName": "Ada"});
@@ -115,9 +115,9 @@ fn default_output_validation_rejects_every_password_spelling() -> TestResult {
 
             for operation in [ResourceOperation::PatchResult, ResourceOperation::Response] {
                 for result in [
-                    validator.validate_resource_for_operation(&value, operation),
-                    validator.validate_user_for_operation(&user, operation),
-                    validator.validate_group_for_operation(&group, operation),
+                    scim.validate_tolerant(&value, operation),
+                    scim.validate_tolerant(&user, operation),
+                    scim.validate_tolerant(&group, operation),
                 ] {
                     assert_policy(
                         result,
@@ -135,7 +135,7 @@ fn default_output_validation_rejects_every_password_spelling() -> TestResult {
 fn extension_password_does_not_allow_a_top_level_password() -> TestResult {
     let urn = "urn:example:params:scim:schemas:extension:wifi:2.0:Group";
     let mut registry = SchemaRegistry::scim_v2();
-    registry.register_extension(
+    registry.register_schema(
         Schema::builder(urn)
             .attribute("password", AttributeType::String)
             .build()?,
@@ -145,13 +145,13 @@ fn extension_password_does_not_allow_a_top_level_password() -> TestResult {
         "displayName": "Guests",
         urn: {"password": "shared"},
     });
-    let validator = registry.validator();
-    validator.validate_resource_for_operation(&value, ResourceOperation::Response)?;
+    let scim = Scim::new(registry);
+    scim.validate_tolerant(&value, ResourceOperation::Response)?;
 
     value["PASSWORD"] = json!(SECRET);
     for operation in [ResourceOperation::PatchResult, ResourceOperation::Response] {
         assert_policy(
-            validator.validate_resource_for_operation(&value, operation),
+            scim.validate_tolerant(&value, operation),
             &format!("{CORE_USER_SCHEMA}.password"),
             SensitiveRule::WriteOnly,
         );
@@ -163,8 +163,9 @@ fn extension_password_does_not_allow_a_top_level_password() -> TestResult {
 fn schema_id_that_matches_an_attribute_name_does_not_disable_protection() -> TestResult {
     let mut registry = vault_registry(Returned::Default)?;
     for id in ["password", "pin"] {
-        registry.register_extension(Schema::builder(id).build()?)?;
+        registry.register_schema(Schema::builder(id).build()?)?;
     }
+    let scim = Scim::new(registry);
     for (key, path) in [
         ("password", format!("{CORE_USER_SCHEMA}.password")),
         ("pin", format!("{VAULT_SCHEMA}.pin")),
@@ -173,15 +174,12 @@ fn schema_id_that_matches_an_attribute_name_does_not_disable_protection() -> Tes
         value[key] = json!(SECRET);
         for operation in [ResourceOperation::PatchResult, ResourceOperation::Response] {
             assert_policy(
-                registry
-                    .validator()
-                    .validate_resource_for_operation(&value, operation),
+                scim.validate_tolerant(&value, operation),
                 &path,
                 SensitiveRule::WriteOnly,
             );
         }
-        let projected =
-            Projection::from_query(None, None)?.apply_json_with_registry(&value, &registry)?;
+        let projected = scim.project(&value, &Projection::default())?;
         assert!(!projected.to_string().contains(SECRET), "{key}");
     }
     Ok(())
@@ -196,12 +194,12 @@ fn custom_resource_may_return_its_own_password_attribute() -> TestResult {
             .attribute("password", AttributeType::String)
             .build()?,
     )?;
-    let mut resource_type = scimera::v2::ResourceType::user();
+    let mut resource_type = ResourceType::user();
     resource_type.schema = urn.to_owned();
     resource_type.schema_extensions.clear();
     registry.register_resource_type(resource_type)?;
 
-    registry.validator().validate_resource_for_operation(
+    Scim::new(registry).validate_tolerant(
         &json!({"schemas": [urn], "password": "speak friend"}),
         ResourceOperation::Response,
     )?;
@@ -227,13 +225,11 @@ fn write_only_overrides_returned_in_projection_and_validation() -> TestResult {
         ),
     ];
     for returned in [Returned::Default, Returned::Always, Returned::Request] {
-        let registry = vault_registry(returned)?;
+        let scim = Scim::new(vault_registry(returned)?);
         for (extension, path) in &cases {
             let value = vault_user(extension.clone());
             assert_policy(
-                registry
-                    .validator()
-                    .validate_resource_for_operation(&value, ResourceOperation::Response),
+                scim.validate_tolerant(&value, ResourceOperation::Response),
                 &format!("{VAULT_SCHEMA}.{path}"),
                 SensitiveRule::WriteOnly,
             );
@@ -241,16 +237,15 @@ fn write_only_overrides_returned_in_projection_and_validation() -> TestResult {
             let label = format!("{VAULT_SCHEMA}:label");
             let requested = format!("{label},{VAULT_SCHEMA}:{path}");
             for attributes in [None, Some(label.as_str()), Some(requested.as_str())] {
-                let projected = Projection::from_query(attributes, None)?
-                    .apply_json_with_registry(&value, &registry)?;
+                let projection =
+                    scim.projection(attributes.map(|selected| ("attributes", selected)))?;
+                let projected = scim.project(&value, &projection)?;
                 assert!(
                     !projected.to_string().contains(SECRET),
                     "{returned:?} {path} {attributes:?}: {projected}"
                 );
                 assert_eq!(projected[VAULT_SCHEMA]["label"], "keep");
-                registry
-                    .validator()
-                    .validate_resource_for_operation(&projected, ResourceOperation::Response)?;
+                scim.validate_tolerant(&projected, ResourceOperation::Response)?;
             }
         }
     }
@@ -261,7 +256,7 @@ fn write_only_overrides_returned_in_projection_and_validation() -> TestResult {
 fn returned_never_ignores_attribute_and_container_case() -> TestResult {
     let urn = "urn:example:params:scim:schemas:extension:audit:2.0:User";
     let mut registry = SchemaRegistry::scim_v2();
-    registry.register_extension(
+    registry.register_schema(
         Schema::builder(urn)
             .schema_attribute(
                 SchemaAttribute::builder("internalNote", AttributeType::String)
@@ -278,9 +273,7 @@ fn returned_never_ignores_attribute_and_container_case() -> TestResult {
     });
 
     assert_policy(
-        registry
-            .validator()
-            .validate_resource_for_operation(&value, ResourceOperation::Response),
+        Scim::new(registry).validate_tolerant(&value, ResourceOperation::Response),
         &format!("{urn}.internalNote"),
         SensitiveRule::ReturnedNever,
     );
@@ -291,7 +284,7 @@ fn returned_never_ignores_attribute_and_container_case() -> TestResult {
 fn extension_policy_does_not_hide_a_core_attribute_with_the_same_name() -> TestResult {
     let urn = "urn:example:params:scim:schemas:extension:alias:2.0:User";
     let mut registry = SchemaRegistry::scim_v2();
-    registry.register_extension(
+    registry.register_schema(
         Schema::builder(urn)
             .schema_attribute(
                 SchemaAttribute::builder("displayName", AttributeType::String)
@@ -307,20 +300,17 @@ fn extension_policy_does_not_hide_a_core_attribute_with_the_same_name() -> TestR
         urn: {"displayName": SECRET},
     });
 
-    let projected =
-        Projection::from_query(None, None)?.apply_json_with_registry(&value, &registry)?;
+    let scim = Scim::new(registry);
+    let projected = scim.project(&value, &Projection::default())?;
     assert_eq!(projected["displayName"], "Ada");
     assert!(!projected.to_string().contains(SECRET));
-    registry
-        .validator()
-        .validate_resource_for_operation(&projected, ResourceOperation::Response)?;
+    scim.validate_tolerant(&projected, ResourceOperation::Response)?;
     Ok(())
 }
 
 #[test]
 fn default_operation_validation_requires_a_top_level_schema() -> TestResult {
-    let registry = SchemaRegistry::scim_v2();
-    let validator = registry.validator().mode(ValidationMode::Lax);
+    let scim = Scim::default();
     for schemas in [json!([]), json!([ENTERPRISE_USER_SCHEMA])] {
         let value = json!({"schemas": schemas, "displayName": "Ada"});
         let user: User = serde_json::from_value(value.clone())?;
@@ -332,9 +322,9 @@ fn default_operation_validation_requires_a_top_level_schema() -> TestResult {
                 ResourceOperation::CreateRequest | ResourceOperation::ReplaceRequest
             );
             for result in [
-                validator.validate_resource_for_operation(&value, operation),
-                validator.validate_user_for_operation(&user, operation),
-                validator.validate_group_for_operation(&group, operation),
+                scim.validate_tolerant(&value, operation),
+                scim.validate_tolerant(&user, operation),
+                scim.validate_tolerant(&group, operation),
             ] {
                 let error = result.err().ok_or("expected a missing schema error")?;
                 let (reason, status) = match &error {
@@ -367,22 +357,33 @@ fn debug_output_redacts_values_that_can_hold_a_password() -> TestResult {
         VAULT_SCHEMA: {"pin": SECRET},
     }))?;
     user.password = Some(SECRET.to_owned());
-    let patch = PatchRequest::from_json_value(json!({
-        "schemas": [PATCH_OP_SCHEMA],
-        "Operations": [
-            {"op": "replace", "path": "password", "value": SECRET},
-            {"op": "add", "value": {"password": SECRET}},
-        ],
-    }))?;
-    let bulk: BulkRequest = serde_json::from_value(json!({
-        "schemas": [BULK_REQUEST_SCHEMA],
-        "Operations": [{
-            "method": "POST",
-            "path": "/Users",
-            "bulkId": "b1",
-            "data": {"password": SECRET},
+    let scim = Scim::default();
+    let parsed_patch = scim.patch(
+        json!({
+            "schemas": [PATCH_OP_SCHEMA],
+            "Operations": [
+                {"op": "replace", "path": "password", "value": SECRET},
+                {"op": "add", "value": {"password": SECRET}},
+            ],
+        })
+        .to_string(),
+    )?;
+    let patch = PatchRequest {
+        schemas: vec![PATCH_OP_SCHEMA.to_owned()],
+        operations: parsed_patch.operations().to_vec(),
+    };
+    let bulk = BulkRequest {
+        schemas: vec![BULK_REQUEST_SCHEMA.to_owned()],
+        fail_on_errors: None,
+        operations: vec![BulkOperation {
+            method: BulkMethod::Post,
+            bulk_id: Some("b1".to_owned()),
+            version: None,
+            path: "/Users".to_owned(),
+            data: Some(json!({"password": SECRET})),
         }],
-    }))?;
+    };
+    let parsed_bulk = scim.bulk(bulk.to_json_string()?)?;
     let bulk_response: BulkOperationResponse = serde_json::from_value(json!({
         "method": "POST",
         "status": "200",
@@ -396,28 +397,27 @@ fn debug_output_redacts_values_that_can_hold_a_password() -> TestResult {
     group.set_extension(VAULT_SCHEMA, extension.clone())?;
     let group_builder = Group::builder().try_extension(VAULT_SCHEMA, extension.clone())?;
     let any_group = AnyResource::Group(Box::new(group.clone()));
-    let dynamic = DynamicExtension::new(VAULT_SCHEMA, extension.clone());
     let subject: ScimSubjectId = serde_json::from_value(json!({
         "format": "scim",
         "uri": "/Users/usr_123",
         "badge": SECRET,
     }))?;
-    let full_event = SecurityEventPayload::from_uri_value_raw(
+    let full_event = SecurityEventPayload::from_uri_value_unvalidated(
         SCIM_EVENT_URI_PROVISIONING_CREATE_FULL,
         json!({"version": "v7", "data": extension.clone()}),
     )?;
-    let full_event_extra = SecurityEventPayload::from_uri_value_raw(
+    let full_event_extra = SecurityEventPayload::from_uri_value_unvalidated(
         SCIM_EVENT_URI_PROVISIONING_CREATE_FULL,
         json!({"vendorField": SECRET}),
     )?;
-    let empty_event = SecurityEventPayload::from_uri_value_raw(
+    let empty_event = SecurityEventPayload::from_uri_value_unvalidated(
         SCIM_EVENT_URI_FEED_ADD,
         json!({"vendorField": SECRET}),
     )?;
     let unknown_event =
-        SecurityEventPayload::from_uri_value_raw("urn:example:event", extension.clone())?;
+        SecurityEventPayload::from_uri_value_unvalidated("urn:example:event", extension.clone())?;
     let claims = |events: Value, claim: Value| {
-        SecurityEventClaims::from_json_value_raw(json!({
+        SecurityEventClaims::from_json_value_unvalidated(json!({
             "jti": "event-1",
             "iat": 1,
             "iss": "https://issuer.example",
@@ -429,22 +429,27 @@ fn debug_output_redacts_values_that_can_hold_a_password() -> TestResult {
     };
     let claims_extra = claims(json!({}), json!(SECRET))?;
     let claims_events = claims(json!({"urn:example:event": extension}), json!(null))?;
-    let filter = Filter::parse(&format!(r#"password eq "{SECRET}""#))?;
-    let query_expr = filter.compile_to_query_expr()?;
+    let filter: Filter = format!(r#"password eq "{SECRET}""#).parse()?;
     let mapped = filter
         .compile_mapped_filter(&[QueryFieldMapping::new("password", "password_hash")?])?
         .ok_or("expected a mapped filter")?;
-    let patch_path = PatchPath::parse(&format!(r#"emails[value eq "{SECRET}"].display"#))?;
+    let patch_path: PatchPath = format!(r#"emails[value eq "{SECRET}"].display"#).parse()?;
     let malformed = format!(r#"password eq "{SECRET}" and"#);
-    let maybe_filter = MaybeFilter::parse(&malformed);
-    let tolerant_query =
-        TolerantListQuery::from_json_value(json!({"filter": malformed, "sortBy": "userName"}))?;
+    let pairs = [("filter", malformed.as_str()), ("sortBy", "userName")];
+    let tolerant_query = scim.query_tolerant(pairs)?;
+    let invalid_filter = scim
+        .query_tolerant(pairs)?
+        .into_strict()
+        .err()
+        .ok_or("expected an invalid filter")?;
 
     for (output, visible) in [
         (format!("{user:?}"), "ada@example.com"),
         (format!("{user:#?}"), VAULT_SCHEMA),
         (format!("{patch:?}"), "Replace"),
         (format!("{patch:#?}"), "password"),
+        (format!("{parsed_patch:?}"), "Replace"),
+        (format!("{parsed_bulk:?}"), "/Users"),
         (format!("{bulk:?}"), "/Users"),
         (format!("{bulk:#?}"), "b1"),
         (format!("{bulk_response:?}"), "200"),
@@ -452,8 +457,6 @@ fn debug_output_redacts_values_that_can_hold_a_password() -> TestResult {
         (format!("{group:#?}"), VAULT_SCHEMA),
         (format!("{group_builder:?}"), VAULT_SCHEMA),
         (format!("{any_group:#?}"), VAULT_SCHEMA),
-        (format!("{dynamic:?}"), VAULT_SCHEMA),
-        (format!("{dynamic:#?}"), VAULT_SCHEMA),
         (format!("{subject:?}"), "badge"),
         (format!("{subject:#?}"), "/Users/usr_123"),
         (format!("{full_event:?}"), "ProvisioningCreateFull"),
@@ -467,14 +470,12 @@ fn debug_output_redacts_values_that_can_hold_a_password() -> TestResult {
         (format!("{:?}", claims_events.events), "urn:example:event"),
         (format!("{filter:?}"), "Eq"),
         (format!("{filter:#?}"), "password"),
-        (format!("{query_expr:?}"), "password"),
-        (format!("{query_expr:#?}"), "Eq"),
         (format!("{mapped:?}"), "password_hash"),
         (format!("{mapped:#?}"), "Eq"),
         (format!("{patch_path:?}"), "emails"),
         (format!("{patch_path:#?}"), "display"),
-        (format!("{maybe_filter:?}"), "Grammar"),
-        (format!("{maybe_filter:#?}"), "position"),
+        (format!("{invalid_filter:?}"), "Grammar"),
+        (format!("{invalid_filter:#?}"), "position"),
         (format!("{tolerant_query:?}"), "userName"),
     ] {
         assert!(!output.contains(SECRET), "{output}");
@@ -529,32 +530,36 @@ fn json_errors_omit_rejected_values_from_every_diagnostic() -> TestResult {
     let value = Some(ScimType::InvalidValue);
 
     let user_active = json!({"schemas": [CORE_USER_SCHEMA], "active": SECRET});
-    let patch_active = PatchRequest::from_json_value(json!({
-        "schemas": [PATCH_OP_SCHEMA],
-        "Operations": [{"op": "replace", "path": "active", "value": SECRET}]
-    }))?;
+    let scim = Scim::default();
+    let patch_active = scim.patch(
+        json!({
+            "schemas": [PATCH_OP_SCHEMA],
+            "Operations": [{"op": "replace", "path": "active", "value": SECRET}]
+        })
+        .to_string(),
+    )?;
+    let patch_members = scim.patch(
+        json!({
+            "schemas": [PATCH_OP_SCHEMA],
+            "Operations": [{"op": "replace", "path": "members", "value": SECRET}]
+        })
+        .to_string(),
+    )?;
     let mut typed_user = User::builder().user_name("ada@example.com").build();
     let mut typed_group = Group::builder().display_name("Guests").build();
 
     let cases = [
         (
-            "user value",
-            failure(User::from_json_value(user_active.clone()))?,
-            400,
-            syntax,
-            MALFORMED,
-        ),
-        (
-            "user text",
-            failure(User::from_json_str(&user_active.to_string()))?,
+            "user",
+            failure(decode_unvalidated::<User>(user_active.to_string()))?,
             400,
             syntax,
             MALFORMED,
         ),
         (
             "group",
-            failure(Group::from_json_value(
-                json!({"schemas": [CORE_GROUP_SCHEMA], "members": SECRET}),
+            failure(decode_unvalidated::<Group>(
+                json!({"schemas": [CORE_GROUP_SCHEMA], "members": SECRET}).to_string(),
             ))?,
             400,
             syntax,
@@ -562,7 +567,7 @@ fn json_errors_omit_rejected_values_from_every_diagnostic() -> TestResult {
         ),
         (
             "any resource",
-            failure(AnyResource::from_value(user_active))?,
+            failure(AnyResource::try_from(user_active))?,
             400,
             syntax,
             MALFORMED,
@@ -576,37 +581,31 @@ fn json_errors_omit_rejected_values_from_every_diagnostic() -> TestResult {
         ),
         (
             "patch request",
-            failure(PatchRequest::from_json_value(
-                json!({"schemas": [PATCH_OP_SCHEMA], "Operations": SECRET}),
-            ))?,
+            failure(
+                scim.patch(json!({"schemas": [PATCH_OP_SCHEMA], "Operations": SECRET}).to_string()),
+            )?,
             400,
             syntax,
             MALFORMED,
         ),
         (
             "patched user",
-            failure(PatchApplier::schema_free().apply_to_user(&mut typed_user, patch_active))?,
+            failure(patch_active.apply(&mut typed_user))?,
             400,
-            syntax,
-            MALFORMED,
+            Some(ScimType::InvalidValue),
+            INVALID,
         ),
         (
             "patched group",
-            failure(PatchApplier::schema_free().apply_to_group(
-                &mut typed_group,
-                PatchRequest::from_json_value(json!({
-                    "schemas": [PATCH_OP_SCHEMA],
-                    "Operations": [{"op": "replace", "path": "members", "value": SECRET}]
-                }))?,
-            ))?,
+            failure(patch_members.apply(&mut typed_group))?,
             400,
-            syntax,
-            MALFORMED,
+            Some(ScimType::InvalidValue),
+            INVALID,
         ),
         (
             "bulk request",
-            failure(BulkRequest::from_json_value(
-                json!({"schemas": [BULK_REQUEST_SCHEMA], "Operations": SECRET}),
+            failure(scim.bulk(
+                json!({"schemas": [BULK_REQUEST_SCHEMA], "Operations": SECRET}).to_string(),
             ))?,
             400,
             syntax,
@@ -614,26 +613,31 @@ fn json_errors_omit_rejected_values_from_every_diagnostic() -> TestResult {
         ),
         (
             "bulk operation method",
-            failure(BulkRequest::from_json_value(json!({
-                "schemas": [BULK_REQUEST_SCHEMA],
-                "Operations": [{"method": SECRET, "path": "/Users"}]
-            })))?,
+            failure(
+                scim.bulk(
+                    json!({
+                        "schemas": [BULK_REQUEST_SCHEMA],
+                        "Operations": [{"method": SECRET, "path": "/Users"}]
+                    })
+                    .to_string(),
+                ),
+            )?,
             400,
             syntax,
             MALFORMED,
         ),
         (
             "search request",
-            failure(SearchRequest::from_json_value(
-                json!({"schemas": [SEARCH_REQUEST_SCHEMA], "attributes": SECRET}),
+            failure(scim.search(
+                json!({"schemas": [SEARCH_REQUEST_SCHEMA], "attributes": SECRET}).to_string(),
             ))?,
             400,
             syntax,
             MALFORMED,
         ),
         (
-            "list query",
-            failure(ListQuery::from_json_value(json!(SECRET)))?,
+            "search body that is not an object",
+            failure(scim.search(json!(SECRET).to_string()))?,
             400,
             syntax,
             MALFORMED,
@@ -695,8 +699,7 @@ fn json_errors_omit_rejected_values_shaped_like_positions() -> TestResult {
     });
 
     for error in [
-        failure(BulkRequest::from_json_value(bulk.clone()))?,
-        failure(BulkRequest::from_json_str(&bulk.to_string()))?,
+        failure(Scim::default().bulk(bulk.to_string()))?,
         failure(ETag::weak_sha256(&PositionShapedSecret))?,
     ] {
         let diagnostics = error_chain_diagnostics(&error);

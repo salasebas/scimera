@@ -1,10 +1,7 @@
 use std::hint::black_box;
 use std::time::{Duration, Instant};
 
-use scimera::v2::{
-    group::Member, user::Email, Filter, Group, PatchApplier, PatchRequest, SchemaRegistry,
-    ScimError, User,
-};
+use scimera::v2::{Email, Group, Member, ResourceOperation, Scim, ScimError, User};
 
 const USERNAME_LOOKUP: &str = r#"userName eq "ada@example.com""#;
 const COMPOUND_FILTER: &str =
@@ -23,19 +20,19 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
     }
 
-    let registry = SchemaRegistry::scim_v2();
-    let applier = PatchApplier::new();
+    let scim = Scim::default();
+    let checked = ResourceOperation::PatchResult;
     let user = User::builder()
         .id("user-000")
         .user_name("ada@example.com")
         .display_name("Ada Lovelace")
         .active(true)
-        .email_attr(Email {
+        .email(Email {
             value: Some("ada@home.example".to_owned()),
             type_: Some("home".to_owned()),
             ..Email::default()
         })
-        .email("ada@example.com")
+        .work_email("ada@example.com")
         .build();
     let group = Group {
         members: (0..MEMBER_COUNT)
@@ -51,33 +48,33 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             .display_name("Engineering")
             .build()
     };
-    let user_patch = PatchRequest::from_json_str(
+    let user_patch = scim.patch(
         r#"{
             "schemas": ["urn:ietf:params:scim:api:messages:2.0:PatchOp"],
             "Operations": [{"op": "replace", "path": "displayName", "value": "Ada Byron"}]
         }"#,
     )?;
-    let group_patch = PatchRequest::from_json_str(
+    let group_patch = scim.patch(
         r#"{
             "schemas": ["urn:ietf:params:scim:api:messages:2.0:PatchOp"],
             "Operations": [{"op": "remove", "path": "members[value eq \"user-255\"]"}]
         }"#,
     )?;
 
-    let lookup = Filter::parse(USERNAME_LOOKUP)?;
-    let compound = Filter::parse(COMPOUND_FILTER)?;
-    assert!(lookup.evaluate_user_with_registry(&user, &registry)?);
-    assert!(compound.evaluate_user_with_registry(&user, &registry)?);
+    let lookup = scim.filter(USERNAME_LOOKUP)?;
+    let compound = scim.filter(COMPOUND_FILTER)?;
+    assert!(scim.matches(&lookup, &user)?);
+    assert!(scim.matches(&compound, &user)?);
     let mut nonmatching_user = user.clone();
     nonmatching_user.user_name = Some("grace@example.com".to_owned());
     nonmatching_user.emails.swap_remove(1);
-    assert!(!lookup.evaluate_user_with_registry(&nonmatching_user, &registry)?);
-    assert!(!compound.evaluate_user_with_registry(&nonmatching_user, &registry)?);
-    registry.validate_user(&user)?;
-    registry.validate_group(&group)?;
+    assert!(!scim.matches(&lookup, &nonmatching_user)?);
+    assert!(!scim.matches(&compound, &nonmatching_user)?);
+    scim.validate_tolerant(&user, checked)?;
+    scim.validate_tolerant(&group, checked)?;
 
     let mut updated_user = user.clone();
-    applier.apply_validated_to_user(&mut updated_user, user_patch.clone())?;
+    user_patch.apply(&mut updated_user)?;
     assert_eq!(
         updated_user,
         User {
@@ -86,7 +83,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
     );
     let mut updated_group = group.clone();
-    applier.apply_validated_to_group(&mut updated_group, group_patch.clone())?;
+    group_patch.apply(&mut updated_group)?;
     assert_eq!(
         updated_group,
         Group {
@@ -100,53 +97,53 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         "filter/parse_username",
         batch_count,
         || USERNAME_LOOKUP,
-        Filter::parse,
+        |input| scim.filter(input),
     )?;
     measure(
         "filter/parse_compound",
         batch_count,
         || COMPOUND_FILTER,
-        Filter::parse,
+        |input| scim.filter(input),
     )?;
     measure(
         "filter/evaluate_compound",
         batch_count,
-        || (&compound, &user, &registry),
-        |(filter, user, registry)| filter.evaluate_user_with_registry(user, registry),
+        || (&compound, &user),
+        |(filter, user)| scim.matches(filter, user),
     )?;
     measure(
         "filter/parse_evaluate_compound",
         batch_count,
-        || (COMPOUND_FILTER, &user, &registry),
-        |(input, user, registry)| Filter::parse(input)?.evaluate_user_with_registry(user, registry),
+        || (COMPOUND_FILTER, &user),
+        |(input, user)| scim.matches(&scim.filter(input)?, user),
     )?;
     measure(
         "validate/user",
         batch_count,
-        || (&registry, &user),
-        |(registry, user)| registry.validate_user(user),
+        || &user,
+        |user| scim.validate_tolerant(user, checked),
     )?;
     measure(
         "validate/group",
         batch_count,
-        || (&registry, &group),
-        |(registry, group)| registry.validate_group(group),
+        || &group,
+        |group| scim.validate_tolerant(group, checked),
     )?;
     measure(
         "patch/user",
         batch_count,
-        || (user.clone(), user_patch.clone()),
-        |(mut user, patch)| {
-            applier.apply_validated_to_user(&mut user, patch)?;
+        || user.clone(),
+        |mut user| {
+            user_patch.apply(&mut user)?;
             Ok(user)
         },
     )?;
     measure(
         "patch/group",
         batch_count,
-        || (group.clone(), group_patch.clone()),
-        |(mut group, patch)| {
-            applier.apply_validated_to_group(&mut group, patch)?;
+        || group.clone(),
+        |mut group| {
+            group_patch.apply(&mut group)?;
             Ok(group)
         },
     )?;

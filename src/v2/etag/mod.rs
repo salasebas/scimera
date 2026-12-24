@@ -1,11 +1,7 @@
 //! SCIM ETag parsing and helpers.
 
-pub mod hash;
-pub mod parser;
-pub mod strong;
-pub mod weak;
-
-pub use hash::weak_sha256;
+mod hash;
+mod parser;
 
 use crate::v2::{error::ETagError, ScimError};
 
@@ -46,8 +42,7 @@ impl ETag {
         hash::weak_sha256(value)
     }
 
-    /// Creates an ETag from a validator strength and opaque value.
-    pub fn new(strength: ETagStrength, value: impl Into<String>) -> Result<Self, ScimError> {
+    fn new(strength: ETagStrength, value: impl Into<String>) -> Result<Self, ScimError> {
         let value = value.into();
         validate_opaque_tag(&value)?;
         Ok(Self { strength, value })
@@ -76,6 +71,14 @@ impl ETag {
     pub fn to_header_value(&self) -> Result<http::HeaderValue, ScimError> {
         http::HeaderValue::from_bytes(self.to_string().as_bytes())
             .map_err(|source| ETagError::HeaderEmission { source }.into())
+    }
+}
+
+impl std::str::FromStr for ETag {
+    type Err = ScimError;
+
+    fn from_str(input: &str) -> Result<Self, Self::Err> {
+        Self::parse(input)
     }
 }
 

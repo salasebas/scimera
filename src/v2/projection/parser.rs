@@ -4,26 +4,10 @@ use serde::Deserialize;
 
 use crate::v2::{
     error::{PathBoundary, ProjectionError, ProjectionSelector},
-    Projection, ScimError, ScimLimits, ScimPath,
+    ScimError, ScimLimits, ScimPath,
 };
 
-/// Parses `attributes` and `excludedAttributes` query strings.
-pub fn parse_projection(
-    attributes: Option<&str>,
-    excluded_attributes: Option<&str>,
-    limits: ScimLimits,
-) -> Result<Projection, ScimError> {
-    let attributes = parse_list(attributes, ProjectionSelector::Attributes, limits)?;
-    let excluded_attributes = parse_list(
-        excluded_attributes,
-        ProjectionSelector::ExcludedAttributes,
-        limits,
-    )?;
-    reject_conflicting_selectors(&attributes, &excluded_attributes)?;
-    Ok(Projection::new(attributes, excluded_attributes))
-}
-
-pub(crate) fn reject_conflicting_selectors(
+pub(crate) fn validate_strict_projection_lists(
     attributes: &[String],
     excluded_attributes: &[String],
 ) -> Result<(), ScimError> {
@@ -68,14 +52,11 @@ pub(crate) fn validate_projection_list(
     Ok(())
 }
 
-fn parse_list(
-    value: Option<&str>,
+pub(crate) fn parse_list(
+    value: &str,
     selector: ProjectionSelector,
     limits: ScimLimits,
 ) -> Result<Vec<String>, ScimError> {
-    let Some(value) = value else {
-        return Ok(Vec::new());
-    };
     let mut paths = Vec::new();
     for item in value.split(',') {
         let item = item.trim();

@@ -28,17 +28,9 @@ fn operation_owned_error(operation: ResourceOperation, source: ScimError) -> Sci
     }
 }
 
-/// Validation mode.
-#[derive(Debug, Clone, Eq, PartialEq)]
-pub enum ValidationMode {
-    /// Accept common real-world payloads.
-    Lax,
-    /// Enforce standard required fields and registered schemas.
-    Strict,
-}
-
 /// Boundary-specific resource validation context.
 #[derive(Debug, Clone, Copy, Eq, PartialEq)]
+#[non_exhaustive]
 pub enum ResourceOperation {
     /// Client resource body submitted to create a resource.
     CreateRequest,
@@ -50,34 +42,30 @@ pub enum ResourceOperation {
     Response,
 }
 
-/// Validator bound to a [`SchemaRegistry`].
 #[derive(Debug, Clone)]
 pub struct Validator<'a> {
     registry: &'a SchemaRegistry,
-    mode: ValidationMode,
+    strict: bool,
 }
 
 impl<'a> Validator<'a> {
-    /// Creates a validator.
-    #[must_use]
-    pub fn new(registry: &'a SchemaRegistry) -> Self {
+    pub(crate) const fn strict(registry: &'a SchemaRegistry) -> Self {
         Self {
             registry,
-            mode: ValidationMode::Lax,
+            strict: true,
         }
     }
 
-    /// Sets validation mode.
-    #[must_use]
-    pub fn mode(mut self, mode: ValidationMode) -> Self {
-        self.mode = mode;
-        self
+    pub(crate) const fn tolerant(registry: &'a SchemaRegistry) -> Self {
+        Self {
+            registry,
+            strict: false,
+        }
     }
 
-    /// Validates a user resource.
-    pub fn validate_user(&self, value: &User) -> Result<(), ScimError> {
+    pub(crate) fn validate_user(&self, value: &User) -> Result<(), ScimError> {
         self.validate_schemas(&value.schemas)?;
-        if matches!(self.mode, ValidationMode::Strict)
+        if self.strict
             && !value
                 .schemas
                 .iter()
@@ -87,8 +75,8 @@ impl<'a> Validator<'a> {
                 expected: crate::v2::CORE_USER_SCHEMA.to_owned(),
             }));
         }
-        user::validation::validate_user(value, matches!(self.mode, ValidationMode::Strict))?;
-        if matches!(self.mode, ValidationMode::Strict) {
+        user::validation::validate_user(value, self.strict)?;
+        if self.strict {
             if let Some(enterprise_user) = value.enterprise_user() {
                 enterprise_user::validation::validate_enterprise_user(enterprise_user)?;
             }
@@ -120,12 +108,7 @@ impl<'a> Validator<'a> {
         self.validate_resource(&value)
     }
 
-    /// Validates a user resource for a specific request/response boundary.
-    ///
-    /// Both modes require a registered top-level resource schema in `schemas`.
-    /// PATCH-result and response checks match protected attribute names in any
-    /// letter case.
-    pub fn validate_user_for_operation(
+    pub(crate) fn validate_user_for_operation(
         &self,
         value: &User,
         operation: ResourceOperation,
@@ -142,10 +125,9 @@ impl<'a> Validator<'a> {
         self.validate_operation_constraints(&value, operation)
     }
 
-    /// Validates a group resource.
-    pub fn validate_group(&self, value: &Group) -> Result<(), ScimError> {
+    pub(crate) fn validate_group(&self, value: &Group) -> Result<(), ScimError> {
         self.validate_schemas(&value.schemas)?;
-        if matches!(self.mode, ValidationMode::Strict)
+        if self.strict
             && !value
                 .schemas
                 .iter()
@@ -155,7 +137,7 @@ impl<'a> Validator<'a> {
                 expected: crate::v2::CORE_GROUP_SCHEMA.to_owned(),
             }));
         }
-        group::validation::validate_group(value, matches!(self.mode, ValidationMode::Strict))?;
+        group::validation::validate_group(value, self.strict)?;
         let value = serde_json::to_value(value).map_err(|source| {
             ScimError::from(SchemaError::Serialization {
                 target: "Group".to_owned(),
@@ -165,12 +147,7 @@ impl<'a> Validator<'a> {
         self.validate_resource(&value)
     }
 
-    /// Validates a group resource for a specific request/response boundary.
-    ///
-    /// Both modes require a registered top-level resource schema in `schemas`.
-    /// PATCH-result and response checks match protected attribute names in any
-    /// letter case.
-    pub fn validate_group_for_operation(
+    pub(crate) fn validate_group_for_operation(
         &self,
         value: &Group,
         operation: ResourceOperation,
@@ -186,8 +163,7 @@ impl<'a> Validator<'a> {
         self.validate_operation_constraints(&value, operation)
     }
 
-    /// Validates a generic JSON resource by inspecting its schemas array.
-    pub fn validate_resource(&self, value: &serde_json::Value) -> Result<(), ScimError> {
+    pub(crate) fn validate_resource(&self, value: &serde_json::Value) -> Result<(), ScimError> {
         let resource = value.as_object().ok_or_else(|| {
             schema_error(SchemaError::ResourceShape {
                 expected: JsonValueKind::Object,
@@ -217,7 +193,7 @@ impl<'a> Validator<'a> {
             }
             schema_ids.push(schema);
         }
-        if matches!(self.mode, ValidationMode::Strict) {
+        if self.strict {
             validate_schema_set(self.registry, &schema_ids)?;
             validate_declared_extensions(self.registry, &schema_ids, resource)?;
         }
@@ -243,13 +219,7 @@ impl<'a> Validator<'a> {
                 })
             })?;
             if self.registry.is_top_level_resource_schema(schema_id) {
-                validate_schema_object(
-                    schema,
-                    value,
-                    schema_id,
-                    matches!(self.mode, ValidationMode::Strict),
-                    false,
-                )?;
+                validate_schema_object(schema, value, schema_id, self.strict, false)?;
                 validate_meta_version(value, schema_id)?;
                 allowed_top_level.extend(
                     schema
@@ -262,14 +232,14 @@ impl<'a> Validator<'a> {
                     schema,
                     extension_value,
                     schema_id,
-                    matches!(self.mode, ValidationMode::Strict),
-                    matches!(self.mode, ValidationMode::Strict),
+                    self.strict,
+                    self.strict,
                 )?;
                 allowed_top_level.insert((*schema_id).to_owned());
             }
         }
 
-        if matches!(self.mode, ValidationMode::Strict) {
+        if self.strict {
             let accepts_discovery_common_attributes =
                 schema_ids.iter().copied().any(is_discovery_schema);
             for key in resource.keys() {
@@ -295,12 +265,7 @@ impl<'a> Validator<'a> {
         Ok(())
     }
 
-    /// Validates a generic JSON resource for a specific request/response boundary.
-    ///
-    /// Both modes require a registered top-level resource schema in `schemas`.
-    /// PATCH-result and response checks match protected attribute names in any
-    /// letter case.
-    pub fn validate_resource_for_operation(
+    pub(crate) fn validate_resource_for_operation(
         &self,
         value: &serde_json::Value,
         operation: ResourceOperation,
@@ -311,7 +276,7 @@ impl<'a> Validator<'a> {
     }
 
     fn validate_schemas(&self, schemas: &[String]) -> Result<(), ScimError> {
-        if matches!(self.mode, ValidationMode::Strict) && schemas.is_empty() {
+        if self.strict && schemas.is_empty() {
             return Err(schema_error(SchemaSetError::Missing));
         }
         let mut seen = std::collections::BTreeSet::new();
@@ -321,7 +286,7 @@ impl<'a> Validator<'a> {
                     schema: schema.clone(),
                 }));
             }
-            if matches!(self.mode, ValidationMode::Strict) && !seen.insert(schema.as_str()) {
+            if self.strict && !seen.insert(schema.as_str()) {
                 return Err(schema_error(SchemaSetError::Duplicate {
                     schema: schema.clone(),
                 }));

@@ -4,7 +4,7 @@ use super::validate_opaque_tag;
 use crate::v2::{error::ETagError, ETag, ETagStrength, ScimError};
 
 /// Parses a strong or weak ETag value.
-pub fn parse_etag(input: &str) -> Result<ETag, ScimError> {
+pub(super) fn parse_etag(input: &str) -> Result<ETag, ScimError> {
     let trimmed = trim_ows(input);
     if let Some(value) = trimmed.strip_prefix("W/") {
         parse_quoted(value).and_then(|value| ETag::new(ETagStrength::Weak, value))

@@ -10,21 +10,41 @@ use crate::v2::{
 
 /// Parsed PATCH path.
 ///
-/// `Debug` redacts the literals in `filter`. `Display` writes the SCIM text
+/// Parse program-written paths with [`str::parse`], which uses the default
+/// limits. [`Scim::patch`](crate::v2::Scim::patch) parses request paths with
+/// the configured limits.
+///
+/// `Debug` redacts the literals in the filter. `Display` writes the SCIM text
 /// with its literals, so do not log it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct PatchPath {
-    /// Base path.
-    pub base: ScimPath,
-    /// Optional value filter.
-    pub filter: Option<Filter>,
-    /// Optional sub-attribute after a value filter.
-    pub sub_attr: Option<String>,
+    pub(super) base: ScimPath,
+    pub(super) filter: Option<Filter>,
+    pub(super) sub_attribute: Option<String>,
 }
 
 impl PatchPath {
-    /// Parses a PATCH path.
-    pub fn parse(input: &str) -> Result<Self, ScimError> {
+    /// Returns the attribute path before any value filter.
+    #[must_use]
+    pub const fn base(&self) -> &ScimPath {
+        &self.base
+    }
+
+    /// Returns the value filter between brackets.
+    #[must_use]
+    pub const fn filter(&self) -> Option<&Filter> {
+        self.filter.as_ref()
+    }
+
+    /// Returns the sub-attribute after the value filter.
+    ///
+    /// A path without a filter keeps its sub-attribute in [`Self::base`].
+    #[must_use]
+    pub fn sub_attribute(&self) -> Option<&str> {
+        self.sub_attribute.as_deref()
+    }
+
+    pub(super) fn parse(input: &str, limits: ScimLimits) -> Result<Self, ScimError> {
         let input = input.trim();
         if input.is_empty() {
             return Err(PathError::Empty.into());
@@ -48,21 +68,21 @@ impl PatchPath {
             };
             Ok(Self {
                 base: ScimPath::parse(base)?,
-                filter: Some(parse_patch_value_filter(filter_text)?),
-                sub_attr: suffix,
+                filter: Some(parse_patch_value_filter(filter_text, limits)?),
+                sub_attribute: suffix,
             })
         } else {
             Ok(Self {
                 base: ScimPath::parse(input)?,
                 filter: None,
-                sub_attr: None,
+                sub_attribute: None,
             })
         }
     }
 }
 
-fn parse_patch_value_filter(input: &str) -> Result<Filter, ScimError> {
-    let filter = parse_value_filter(input, ScimLimits::default())?;
+fn parse_patch_value_filter(input: &str, limits: ScimLimits) -> Result<Filter, ScimError> {
+    let filter = parse_value_filter(input, limits)?;
     ensure_patch_value_filter_paths_are_relative(&filter)?;
     Ok(filter)
 }
@@ -132,7 +152,7 @@ impl FromStr for PatchPath {
     type Err = ScimError;
 
     fn from_str(input: &str) -> Result<Self, Self::Err> {
-        Self::parse(input)
+        Self::parse(input, ScimLimits::default())
     }
 }
 
@@ -142,8 +162,8 @@ impl std::fmt::Display for PatchPath {
         if let Some(filter) = &self.filter {
             write!(formatter, "[{filter}]")?;
         }
-        if let Some(sub_attr) = &self.sub_attr {
-            write!(formatter, ".{sub_attr}")?;
+        if let Some(name) = &self.sub_attribute {
+            write!(formatter, ".{name}")?;
         }
         Ok(())
     }
@@ -155,19 +175,5 @@ impl serde::Serialize for PatchPath {
         S: serde::Serializer,
     {
         serializer.serialize_str(&self.to_string())
-    }
-}
-
-impl<'de> serde::Deserialize<'de> for PatchPath {
-    /// Deserializes through serde's text-only error channel.
-    ///
-    /// Use [`PatchPath::parse`] or the canonical `PatchRequest::from_json_*`
-    /// helpers when callers need the structured [`ScimError`] source.
-    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let value = <String as serde::Deserialize>::deserialize(deserializer)?;
-        Self::parse(&value).map_err(serde::de::Error::custom)
     }
 }

@@ -1,16 +1,19 @@
 //! Common SCIM resource types.
 
-pub mod any;
-pub mod common;
-pub mod external_id;
-pub mod id;
+mod any;
+mod common;
+mod document;
+mod external_id;
+mod id;
 pub(crate) mod json;
-pub mod meta;
-pub mod schemas;
+mod meta;
+pub(crate) mod schemas;
+mod typed;
 
 pub use any::AnyResource;
-pub use common::{ResourceKind, ResourceTypeName, ScimDateTime};
+pub use common::{ResourceKind, ScimDateTime};
+pub use document::{decode_unvalidated, Document};
 pub use external_id::ExternalId;
 pub use id::ScimId;
 pub use meta::Meta;
-pub use schemas::SchemaUrn;
+pub use typed::Resource;

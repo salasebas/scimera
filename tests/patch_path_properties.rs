@@ -67,7 +67,7 @@ fn patch_path() -> BoxedStrategy<String> {
 }
 
 fn parse_patch_path(input: &str) -> Result<PatchPath, TestCaseError> {
-    PatchPath::parse(input).map_err(|error| {
+    input.parse::<PatchPath>().map_err(|error| {
         TestCaseError::fail(format!(
             "failed to parse generated PATCH path {input:?}: {error}"
         ))
@@ -99,14 +99,15 @@ proptest! {
         let display = path.to_string();
         let reparsed = parse_patch_path(&display)?;
 
-        prop_assert!(reparsed.filter.is_some());
+        prop_assert!(reparsed.filter().is_some());
         prop_assert_eq!(reparsed.to_string(), display);
     }
 }
 
 #[test]
 fn rejects_unterminated_value_filters() -> Result<(), Box<dyn std::error::Error>> {
-    let error = PatchPath::parse(r#"emails[type eq "work""#)
+    let error = r#"emails[type eq "work""#
+        .parse::<PatchPath>()
         .err()
         .ok_or_else(|| std::io::Error::other("expected unterminated filter to fail"))?;
 
@@ -116,7 +117,8 @@ fn rejects_unterminated_value_filters() -> Result<(), Box<dyn std::error::Error>
 
 #[test]
 fn rejects_nested_value_paths_inside_value_filters() -> Result<(), Box<dyn std::error::Error>> {
-    let error = PatchPath::parse(r#"emails[value[type eq "work"]].value"#)
+    let error = r#"emails[value[type eq "work"]].value"#
+        .parse::<PatchPath>()
         .err()
         .ok_or_else(|| std::io::Error::other("expected nested value path to fail"))?;
 
@@ -130,7 +132,8 @@ fn rejects_multiple_sub_attributes_after_value_filters() -> Result<(), Box<dyn s
         r#"emails[type eq "work"].value.type"#,
         r#"addresses[type eq "work"].streetAddress.formatted"#,
     ] {
-        let error = PatchPath::parse(input)
+        let error = input
+            .parse::<PatchPath>()
             .err()
             .ok_or_else(|| std::io::Error::other(format!("expected {input:?} to fail")))?;
         assert_eq!(error.scim_type(), Some(ScimType::InvalidPath));

@@ -6,8 +6,12 @@ use crate::v2::{
     BulkMethod, BulkOperation, ETag, ScimError, ScimLimits, BULK_REQUEST_SCHEMA,
 };
 
-/// Standard SCIM BulkRequest body.
-#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+/// Bulk request message for clients to send.
+///
+/// A server parses request bodies with [`Scim::bulk`](crate::v2::Scim::bulk).
+/// This type does not implement `Deserialize`, so a framework extractor cannot
+/// skip those checks.
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct BulkRequest {
     /// BulkRequest schema URN.
@@ -21,13 +25,36 @@ pub struct BulkRequest {
 }
 
 impl BulkRequest {
-    /// Validates protocol-level BulkRequest invariants with default limits.
-    pub fn validate(&self) -> Result<(), ScimError> {
-        self.validate_with_limits(ScimLimits::default())
+    pub(super) fn from_slice(input: &[u8], limits: ScimLimits) -> Result<Self, ScimError> {
+        check_payload_size(input, limits)?;
+        let raw: RawBulkRequest = serde_json::from_slice(input).map_err(decode_error)?;
+        Self::from_raw(raw, limits)
     }
 
-    /// Validates protocol-level BulkRequest invariants with explicit limits.
-    pub fn validate_with_limits(&self, limits: ScimLimits) -> Result<(), ScimError> {
+    pub(super) fn from_slice_tolerant(input: &[u8], limits: ScimLimits) -> Result<Self, ScimError> {
+        check_payload_size(input, limits)?;
+        let mut document: serde_json::Value =
+            serde_json::from_slice(input).map_err(decode_error)?;
+        if let Some(object) = document.as_object_mut() {
+            object
+                .entry("schemas")
+                .or_insert_with(|| serde_json::json!([BULK_REQUEST_SCHEMA]));
+        }
+        let raw: RawBulkRequest = serde_json::from_value(document).map_err(decode_error)?;
+        Self::from_raw(raw, limits)
+    }
+
+    fn from_raw(raw: RawBulkRequest, limits: ScimLimits) -> Result<Self, ScimError> {
+        let request = Self {
+            schemas: raw.schemas,
+            fail_on_errors: raw.fail_on_errors,
+            operations: raw.operations,
+        };
+        request.validate(limits)?;
+        Ok(request)
+    }
+
+    fn validate(&self, limits: ScimLimits) -> Result<(), ScimError> {
         validate_message_schema(&self.schemas, BULK_REQUEST_SCHEMA, "BulkRequest")?;
         if self.operations.is_empty() {
             return Err(SchemaError::InvalidValue {
@@ -62,21 +89,6 @@ impl BulkRequest {
         Ok(())
     }
 
-    /// Parses a BulkRequest from a JSON string using [`ScimLimits::default`].
-    pub fn from_json_str(input: &str) -> Result<Self, ScimError> {
-        Self::from_json_str_with_limits(input, ScimLimits::default())
-    }
-
-    /// Parses a BulkRequest from JSON bytes using [`ScimLimits::default`].
-    pub fn from_json_slice(input: &[u8]) -> Result<Self, ScimError> {
-        Self::from_json_slice_with_limits(input, ScimLimits::default())
-    }
-
-    /// Parses a BulkRequest from a JSON value.
-    pub fn from_json_value(value: serde_json::Value) -> Result<Self, ScimError> {
-        decode_value(value)
-    }
-
     /// Serializes this BulkRequest to a JSON string.
     pub fn to_json_string(&self) -> Result<String, ScimError> {
         serde_json::to_string(self).map_err(|source| {
@@ -98,81 +110,26 @@ impl BulkRequest {
             .into()
         })
     }
-
-    /// Parses a BulkRequest JSON byte slice after enforcing the configured payload size limit.
-    ///
-    /// This helper is framework-neutral: callers can pass the raw request body bytes
-    /// before handing the parsed request to [`crate::v2::BulkPlanner`].
-    pub fn from_json_slice_with_limits(
-        input: &[u8],
-        limits: ScimLimits,
-    ) -> Result<Self, ScimError> {
-        if input.len() > limits.max_bulk_payload_size {
-            return Err(BulkError::PayloadLimit {
-                actual: input.len(),
-                maximum: limits.max_bulk_payload_size,
-            }
-            .into());
-        }
-        serde_json::from_slice(input).map_err(decode_error)
-    }
-
-    /// Parses a BulkRequest JSON string after enforcing the configured payload size limit.
-    pub fn from_json_str_with_limits(input: &str, limits: ScimLimits) -> Result<Self, ScimError> {
-        Self::from_json_slice_with_limits(input.as_bytes(), limits)
-    }
-
-    /// Parses a BulkRequest from a JSON value, filling an absent `schemas` field.
-    pub fn from_json_value_tolerant(mut value: serde_json::Value) -> Result<Self, ScimError> {
-        fill_missing_bulk_request_schemas(&mut value);
-        decode_value(value)
-    }
-
-    /// Parses a BulkRequest with default limits, filling an absent `schemas` field.
-    pub fn from_json_str_tolerant(input: &str) -> Result<Self, ScimError> {
-        Self::from_json_str_tolerant_with_limits(input, ScimLimits::default())
-    }
-
-    /// Parses BulkRequest bytes with default limits, filling an absent `schemas` field.
-    pub fn from_json_slice_tolerant(input: &[u8]) -> Result<Self, ScimError> {
-        Self::from_json_slice_tolerant_with_limits(input, ScimLimits::default())
-    }
-
-    /// Parses a tolerant BulkRequest JSON string after enforcing the payload size limit.
-    pub fn from_json_str_tolerant_with_limits(
-        input: &str,
-        limits: ScimLimits,
-    ) -> Result<Self, ScimError> {
-        Self::from_json_slice_tolerant_with_limits(input.as_bytes(), limits)
-    }
-
-    /// Parses tolerant BulkRequest JSON bytes after enforcing the payload size limit.
-    pub fn from_json_slice_tolerant_with_limits(
-        input: &[u8],
-        limits: ScimLimits,
-    ) -> Result<Self, ScimError> {
-        if input.len() > limits.max_bulk_payload_size {
-            return Err(BulkError::PayloadLimit {
-                actual: input.len(),
-                maximum: limits.max_bulk_payload_size,
-            }
-            .into());
-        }
-        let value = serde_json::from_slice(input).map_err(decode_error)?;
-        Self::from_json_value_tolerant(value)
-    }
 }
 
-fn default_bulk_request_schemas() -> Vec<String> {
-    vec![BULK_REQUEST_SCHEMA.to_owned()]
+#[derive(serde::Deserialize)]
+#[serde(rename = "BulkRequest", rename_all = "camelCase")]
+struct RawBulkRequest {
+    schemas: Vec<String>,
+    fail_on_errors: Option<usize>,
+    #[serde(rename = "Operations")]
+    operations: Vec<BulkOperation>,
 }
 
-fn fill_missing_bulk_request_schemas(value: &mut serde_json::Value) {
-    if let Some(object) = value.as_object_mut() {
-        object
-            .entry("schemas")
-            .or_insert_with(|| serde_json::json!(default_bulk_request_schemas()));
+fn check_payload_size(input: &[u8], limits: ScimLimits) -> Result<(), ScimError> {
+    if input.len() > limits.max_bulk_payload_size {
+        return Err(BulkError::PayloadLimit {
+            actual: input.len(),
+            maximum: limits.max_bulk_payload_size,
+        }
+        .into());
     }
+    Ok(())
 }
 
 fn validate_operation(index: usize, operation: &BulkOperation) -> Result<(), ScimError> {
@@ -278,10 +235,6 @@ fn validate_version(operation: &BulkOperation) -> Result<(), ScimError> {
             Ok(())
         }
     }
-}
-
-fn decode_value(value: serde_json::Value) -> Result<BulkRequest, ScimError> {
-    serde_json::from_value(value).map_err(decode_error)
 }
 
 fn decode_error(source: serde_json::Error) -> ScimError {

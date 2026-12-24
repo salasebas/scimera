@@ -1,8 +1,6 @@
 //! SCIM pagination helpers.
 
-use std::fmt;
-
-use crate::v2::{error::SearchError, redaction::Redacted, ScimError, ScimLimits};
+use crate::v2::{error::SearchError, ScimError};
 
 /// SCIM pagination method advertised by ServiceProviderConfig.
 #[derive(Debug, Clone, Copy, Eq, PartialEq, serde::Deserialize, serde::Serialize)]
@@ -14,23 +12,34 @@ pub enum PaginationMethod {
     Cursor,
 }
 
-/// Validated SCIM pagination.
+/// The page that a client asked for.
+#[derive(Debug, Clone, Copy, Eq, PartialEq)]
+#[non_exhaustive]
+pub enum Paging<'q> {
+    /// The request has no `startIndex`, `count`, or `cursor`. The service
+    /// chooses how much to return.
+    Unspecified,
+    /// RFC 7644 index pagination.
+    Index(Pagination),
+    /// RFC 9865 cursor pagination.
+    Cursor {
+        /// Opaque token from an earlier response. The first request sends an
+        /// empty token.
+        cursor: &'q str,
+        /// Requested item count.
+        count: usize,
+    },
+}
+
+/// A checked index page.
 #[derive(Debug, Clone, Copy, Eq, PartialEq)]
 pub struct Pagination {
-    /// One-based SCIM start index.
-    pub start_index: usize,
-    /// Requested item count.
-    pub count: usize,
+    start_index: usize,
+    count: usize,
 }
 
 impl Pagination {
-    /// Creates validated pagination with the default SCIM result limit.
-    pub fn new(start_index: usize, count: usize) -> Result<Self, ScimError> {
-        Self::with_max_count(start_index, count, ScimLimits::default().max_search_results)
-    }
-
-    /// Creates validated pagination with an explicit maximum result count.
-    pub fn with_max_count(
+    pub(crate) fn with_max_count(
         start_index: usize,
         count: usize,
         max_count: usize,
@@ -46,6 +55,25 @@ impl Pagination {
             .into());
         }
         Ok(Self { start_index, count })
+    }
+
+    /// Returns the one-based index of the first result.
+    #[must_use]
+    pub const fn start_index(self) -> usize {
+        self.start_index
+    }
+
+    /// Returns the requested item count.
+    #[must_use]
+    pub const fn count(self) -> usize {
+        self.count
+    }
+
+    /// Returns the page of `matches`, or an empty slice past the end.
+    #[must_use]
+    pub fn slice<T>(self, matches: &[T]) -> &[T] {
+        let rest = matches.get(self.offset()..).unwrap_or_default();
+        &rest[..self.count.min(rest.len())]
     }
 
     pub(crate) fn normalize_start_index(value: i128) -> Result<usize, ScimError> {
@@ -69,7 +97,7 @@ impl Pagination {
         })
     }
 
-    /// Returns the zero-based offset.
+    /// Returns the zero-based offset of the first result.
     #[must_use]
     pub const fn offset(self) -> usize {
         self.start_index - 1
@@ -171,6 +199,29 @@ pub(crate) fn validate_optional_cursor(value: Option<&str>) -> Result<(), ScimEr
     if let Some(value) = value {
         validate_cursor(value)?;
     }
+    Ok(())
+}
+
+pub(crate) fn validate_page_request(
+    start_index: Option<usize>,
+    count: Option<usize>,
+    cursor: Option<&str>,
+    max_count: usize,
+) -> Result<(), ScimError> {
+    validate_optional_cursor(cursor)?;
+    if cursor.is_some() && start_index.is_some() {
+        return Err(SearchError::InvalidCursor.into());
+    }
+    if cursor.is_some() && start_index.is_none() {
+        if let Some(count) = count {
+            Pagination::with_max_count(1, count, max_count)?;
+        }
+        return Ok(());
+    }
+    if start_index.is_none() && count.is_none() {
+        return Ok(());
+    }
+    Pagination::with_max_count(start_index.unwrap_or(1), count.unwrap_or(0), max_count)?;
     Ok(())
 }
 

@@ -33,21 +33,6 @@ impl EnterpriseUser {
         EnterpriseUserBuilder::default()
     }
 
-    /// Parses an EnterpriseUser extension from a JSON string without running validation.
-    pub fn from_json_str(input: &str) -> Result<Self, crate::v2::ScimError> {
-        crate::v2::resource::json::from_json_str(input)
-    }
-
-    /// Parses an EnterpriseUser extension from JSON bytes without running validation.
-    pub fn from_json_slice(input: &[u8]) -> Result<Self, crate::v2::ScimError> {
-        crate::v2::resource::json::from_json_slice(input)
-    }
-
-    /// Parses an EnterpriseUser extension from a JSON value without running validation.
-    pub fn from_json_value(value: serde_json::Value) -> Result<Self, crate::v2::ScimError> {
-        crate::v2::resource::json::from_json_value(value)
-    }
-
     /// Serializes this EnterpriseUser extension to a JSON string.
     pub fn to_json_string(&self) -> Result<String, crate::v2::ScimError> {
         crate::v2::resource::json::to_json_string(self)

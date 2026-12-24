@@ -30,31 +30,65 @@ impl ConditionalRequestDecision {
     }
 }
 
-/// Evaluates `If-Match` and `If-None-Match` values against the current ETag.
+/// Conditional request headers, as the client sent them.
 ///
-/// Adapters pass header values as strings. This helper does not read HTTP
-/// requests directly and does not execute updates or deletes.
-pub fn evaluate_conditional_headers(
-    method: ScimHttpMethod,
-    if_match: Option<&str>,
-    if_none_match: Option<&str>,
-    current: Option<&ETag>,
-) -> Result<ConditionalRequestDecision, ScimError> {
-    if let Some(value) = if_match {
-        let tags = parse_conditional_tags(HttpHeader::IfMatch, value)?;
-        if !tags.iter().any(|tag| tag.matches_if_match(current)) {
-            return Ok(ConditionalRequestDecision::PreconditionFailed);
-        }
-    }
+/// ```
+/// use scimera::v2::{
+///     http::{ConditionalHeaders, ConditionalRequestDecision, ScimHttpMethod},
+///     ETag,
+/// };
+///
+/// # fn main() -> Result<(), scimera::v2::ScimError> {
+/// let current = ETag::strong("r2")?;
+/// let headers = ConditionalHeaders {
+///     if_match: Some(r#""r1""#),
+///     ..ConditionalHeaders::default()
+/// };
+/// assert_eq!(
+///     headers.evaluate(ScimHttpMethod::Put, Some(&current))?,
+///     ConditionalRequestDecision::PreconditionFailed,
+/// );
+/// # Ok(())
+/// # }
+/// ```
+#[derive(Debug, Clone, Copy, Default, Eq, PartialEq)]
+pub struct ConditionalHeaders<'a> {
+    /// `If-Match` value.
+    pub if_match: Option<&'a str>,
+    /// `If-None-Match` value.
+    pub if_none_match: Option<&'a str>,
+}
 
-    if let Some(value) = if_none_match {
-        let tags = parse_conditional_tags(HttpHeader::IfNoneMatch, value)?;
-        if tags.iter().any(|tag| tag.matches_if_none_match(current)) {
-            return Ok(if_none_match_decision(method));
+impl ConditionalHeaders<'_> {
+    /// Compares the headers with the version that the store holds.
+    ///
+    /// Pass `None` for `current` when the resource does not exist. This does
+    /// not read or change the resource.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when a header has no valid entity tag.
+    pub fn evaluate(
+        &self,
+        method: ScimHttpMethod,
+        current: Option<&ETag>,
+    ) -> Result<ConditionalRequestDecision, ScimError> {
+        if let Some(value) = self.if_match {
+            let tags = parse_conditional_tags(HttpHeader::IfMatch, value)?;
+            if !tags.iter().any(|tag| tag.matches_if_match(current)) {
+                return Ok(ConditionalRequestDecision::PreconditionFailed);
+            }
         }
-    }
 
-    Ok(ConditionalRequestDecision::Proceed)
+        if let Some(value) = self.if_none_match {
+            let tags = parse_conditional_tags(HttpHeader::IfNoneMatch, value)?;
+            if tags.iter().any(|tag| tag.matches_if_none_match(current)) {
+                return Ok(if_none_match_decision(method));
+            }
+        }
+
+        Ok(ConditionalRequestDecision::Proceed)
+    }
 }
 
 const fn if_none_match_decision(method: ScimHttpMethod) -> ConditionalRequestDecision {

@@ -1,10 +1,10 @@
 //! SCIM error types and ErrorResponse serialization.
 
-pub mod error_response;
-pub mod reasons;
-pub mod scim_error;
-pub mod scim_type;
-pub mod status;
+pub(crate) mod error_response;
+pub(crate) mod reasons;
+pub(crate) mod scim_error;
+pub(crate) mod scim_type;
+pub(crate) mod status;
 
 pub use error_response::ErrorResponse;
 pub use reasons::{

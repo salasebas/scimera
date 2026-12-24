@@ -1,26 +1,35 @@
 use scimera::v2::{
     error::{JsonValueKind, PathBoundary, PathError, SearchError},
-    ListQuery, SchemaRegistry, ScimError, ScimStatus, ScimType, SearchRequest, SortOrder, SortSpec,
+    schema_free, Scim, ScimError, ScimStatus, ScimType, SearchRequest, SortOrder, SortSpec,
     CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA,
 };
 use serde_json::{json, Value};
 
+fn sort(sort_by: &str, resources: Vec<Value>) -> Result<Vec<Value>, ScimError> {
+    Scim::default()
+        .query([("sortBy", sort_by), ("sortOrder", "ascending")])?
+        .select(resources)
+}
+
 #[test]
 fn list_and_search_requests_build_sort_specs() -> Result<(), Box<dyn std::error::Error>> {
-    let query = ListQuery::from_pairs([("sortBy", "userName")])?;
+    let scim = Scim::default();
+    let query = scim.query([("sortBy", "userName")])?;
     let query_sort = query
-        .sort_spec()?
+        .sort()
         .ok_or_else(|| std::io::Error::other("expected query sort spec"))?;
     assert_eq!(query_sort.path().as_str(), "userName");
     assert_eq!(query_sort.order(), SortOrder::Ascending);
 
-    let request = SearchRequest {
+    let body = SearchRequest {
         sort_by: Some("meta.lastModified".to_owned()),
         sort_order: Some(SortOrder::Descending),
         ..SearchRequest::default()
-    };
+    }
+    .to_json_string()?;
+    let request = scim.search(body)?;
     let request_sort = request
-        .sort_spec()?
+        .sort()
         .ok_or_else(|| std::io::Error::other("expected request sort spec"))?;
     assert_eq!(request_sort.path().as_str(), "meta.lastModified");
     assert_eq!(request_sort.order(), SortOrder::Descending);
@@ -35,7 +44,10 @@ fn sorts_json_values_case_insensitively_by_default() -> Result<(), Box<dyn std::
         json!({"id": "2", "userName": "bob"}),
     ];
 
-    SortSpec::new("userName", SortOrder::Ascending)?.sort_json_values(&mut resources)?;
+    schema_free::sort(
+        &mut resources,
+        &SortSpec::new("userName", SortOrder::Ascending)?,
+    )?;
 
     assert_eq!(
         string_values(&resources, "userName")?,
@@ -46,15 +58,13 @@ fn sorts_json_values_case_insensitively_by_default() -> Result<(), Box<dyn std::
 
 #[test]
 fn registry_sorting_honors_case_exact_attributes() -> Result<(), Box<dyn std::error::Error>> {
-    let registry = SchemaRegistry::scim_v2();
-    let mut resources = vec![
+    let resources = vec![
         json!({"schemas": [CORE_USER_SCHEMA], "id": "a"}),
         json!({"schemas": [CORE_USER_SCHEMA], "id": "B"}),
         json!({"schemas": [CORE_USER_SCHEMA], "id": "c"}),
     ];
 
-    SortSpec::new("id", SortOrder::Ascending)?
-        .sort_json_values_with_registry(&mut resources, &registry)?;
+    let resources = sort("id", resources)?;
 
     assert_eq!(string_values(&resources, "id")?, ["B", "a", "c"]);
     Ok(())
@@ -62,15 +72,13 @@ fn registry_sorting_honors_case_exact_attributes() -> Result<(), Box<dyn std::er
 
 #[test]
 fn registry_sorting_rejects_unknown_sort_by_attribute() -> Result<(), Box<dyn std::error::Error>> {
-    let registry = SchemaRegistry::scim_v2();
-    let mut registry_resources = vec![json!({
+    let registry_resources = vec![json!({
         "schemas": [CORE_USER_SCHEMA],
         "id": "1",
         "userName": "ada"
     })];
 
-    let error = SortSpec::new("localOnly", SortOrder::Ascending)?
-        .sort_json_values_with_registry(&mut registry_resources, &registry)
+    let error = sort("localOnly", registry_resources)
         .err()
         .ok_or_else(|| std::io::Error::other("expected unknown sortBy error"))?;
 
@@ -85,26 +93,26 @@ fn registry_sorting_rejects_unknown_sort_by_attribute() -> Result<(), Box<dyn st
         json!({"id": "2", "localOnly": "beta"}),
         json!({"id": "1", "localOnly": "alpha"}),
     ];
-    SortSpec::new("localOnly", SortOrder::Ascending)?
-        .sort_json_values(&mut schema_free_resources)?;
+    schema_free::sort(
+        &mut schema_free_resources,
+        &SortSpec::new("localOnly", SortOrder::Ascending)?,
+    )?;
     assert_eq!(string_values(&schema_free_resources, "id")?, ["1", "2"]);
     Ok(())
 }
 
 #[test]
 fn registry_sorting_rejects_unknown_extension_sort_by() -> Result<(), Box<dyn std::error::Error>> {
-    let registry = SchemaRegistry::scim_v2();
-    let mut resources = vec![json!({
+    let resources = vec![json!({
         "schemas": [CORE_USER_SCHEMA],
         "id": "1",
         "userName": "ada"
     })];
 
-    let error = SortSpec::new(
+    let error = sort(
         "urn:example:params:scim:schemas:extension:missing:2.0:User:code",
-        SortOrder::Ascending,
-    )?
-    .sort_json_values_with_registry(&mut resources, &registry)
+        resources,
+    )
     .err()
     .ok_or_else(|| std::io::Error::other("expected unknown extension sortBy error"))?;
 
@@ -119,14 +127,12 @@ fn registry_sorting_rejects_unknown_extension_sort_by() -> Result<(), Box<dyn st
 
 #[test]
 fn registry_sorting_requires_resource_schemas() -> Result<(), Box<dyn std::error::Error>> {
-    let registry = SchemaRegistry::scim_v2();
-    let mut resources = vec![json!({
+    let resources = vec![json!({
         "id": "1",
         "userName": "ada"
     })];
 
-    let error = SortSpec::new("userName", SortOrder::Ascending)?
-        .sort_json_values_with_registry(&mut resources, &registry)
+    let error = sort("userName", resources)
         .err()
         .ok_or_else(|| std::io::Error::other("expected missing schemas sortBy error"))?;
 
@@ -142,16 +148,14 @@ fn registry_sorting_requires_resource_schemas() -> Result<(), Box<dyn std::error
 #[test]
 fn registry_sorting_rejects_unknown_resource_schema_entries(
 ) -> Result<(), Box<dyn std::error::Error>> {
-    let registry = SchemaRegistry::scim_v2();
     let missing = "urn:example:params:scim:schemas:extension:missing:2.0:User";
-    let mut resources = vec![json!({
+    let resources = vec![json!({
         "schemas": [CORE_USER_SCHEMA, missing],
         "id": "1",
         "userName": "ada"
     })];
 
-    let error = SortSpec::new("userName", SortOrder::Ascending)?
-        .sort_json_values_with_registry(&mut resources, &registry)
+    let error = sort("userName", resources)
         .err()
         .ok_or_else(|| std::io::Error::other("expected unknown schema sortBy error"))?;
 
@@ -175,13 +179,13 @@ fn sorts_missing_values_last_for_ascending_and_first_for_descending(
         json!({"id": "alice", "userName": "alice"}),
     ];
 
-    ascending.sort_json_values(&mut resources)?;
+    schema_free::sort(&mut resources, &ascending)?;
     assert_eq!(
         string_values(&resources, "id")?,
         ["alice", "bob", "missing"]
     );
 
-    descending.sort_json_values(&mut resources)?;
+    schema_free::sort(&mut resources, &descending)?;
     assert_eq!(
         string_values(&resources, "id")?,
         ["missing", "bob", "alice"]
@@ -192,8 +196,7 @@ fn sorts_missing_values_last_for_ascending_and_first_for_descending(
 #[test]
 fn sorts_multi_valued_complex_attributes_by_primary_value() -> Result<(), Box<dyn std::error::Error>>
 {
-    let registry = SchemaRegistry::scim_v2();
-    let mut resources = vec![
+    let resources = vec![
         json!({
             "schemas": [CORE_USER_SCHEMA],
             "id": "uses-primary",
@@ -219,8 +222,7 @@ fn sorts_multi_valued_complex_attributes_by_primary_value() -> Result<(), Box<dy
         }),
     ];
 
-    SortSpec::new("emails.value", SortOrder::Ascending)?
-        .sort_json_values_with_registry(&mut resources, &registry)?;
+    let resources = sort("emails.value", resources)?;
 
     assert_eq!(
         string_values(&resources, "id")?,
@@ -231,8 +233,7 @@ fn sorts_multi_valued_complex_attributes_by_primary_value() -> Result<(), Box<dy
 
 #[test]
 fn registry_sorting_compares_datetime_instants() -> Result<(), Box<dyn std::error::Error>> {
-    let registry = SchemaRegistry::scim_v2();
-    let mut resources = vec![
+    let resources = vec![
         json!({
             "schemas": [CORE_USER_SCHEMA],
             "id": "later",
@@ -245,8 +246,7 @@ fn registry_sorting_compares_datetime_instants() -> Result<(), Box<dyn std::erro
         }),
     ];
 
-    SortSpec::new("meta.lastModified", SortOrder::Ascending)?
-        .sort_json_values_with_registry(&mut resources, &registry)?;
+    let resources = sort("meta.lastModified", resources)?;
 
     assert_eq!(string_values(&resources, "id")?, ["earlier", "later"]);
     Ok(())
@@ -255,8 +255,7 @@ fn registry_sorting_compares_datetime_instants() -> Result<(), Box<dyn std::erro
 #[test]
 fn registry_sorting_sorts_registered_extension_attributes() -> Result<(), Box<dyn std::error::Error>>
 {
-    let registry = SchemaRegistry::scim_v2();
-    let mut resources = vec![
+    let resources = vec![
         json!({
             "schemas": [CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA],
             "id": "support",
@@ -274,11 +273,7 @@ fn registry_sorting_sorts_registered_extension_attributes() -> Result<(), Box<dy
         }),
     ];
 
-    SortSpec::new(
-        format!("{ENTERPRISE_USER_SCHEMA}:department"),
-        SortOrder::Ascending,
-    )?
-    .sort_json_values_with_registry(&mut resources, &registry)?;
+    let resources = sort(&format!("{ENTERPRISE_USER_SCHEMA}:department"), resources)?;
 
     assert_eq!(
         string_values(&resources, "id")?,
@@ -290,15 +285,13 @@ fn registry_sorting_sorts_registered_extension_attributes() -> Result<(), Box<dy
 #[test]
 fn registry_sorting_rejects_complex_attribute_without_sub_attribute(
 ) -> Result<(), Box<dyn std::error::Error>> {
-    let registry = SchemaRegistry::scim_v2();
-    let mut resources = vec![json!({
+    let resources = vec![json!({
         "schemas": [CORE_USER_SCHEMA],
         "id": "1",
         "name": {"givenName": "Ada"}
     })];
 
-    let error = SortSpec::new("name", SortOrder::Ascending)?
-        .sort_json_values_with_registry(&mut resources, &registry)
+    let error = sort("name", resources)
         .err()
         .ok_or_else(|| std::io::Error::other("expected complex sort error"))?;
 
@@ -340,10 +333,12 @@ fn sorting_distinguishes_bad_request_path_from_bad_resource_value(
 
     let sentinel = "sort-resource-secret-123";
     let mut resources = vec![json!({"userName": {sentinel: true}})];
-    let resource_error = SortSpec::new("userName", SortOrder::Ascending)?
-        .sort_json_values(&mut resources)
-        .err()
-        .ok_or_else(|| std::io::Error::other("expected sort value type error"))?;
+    let resource_error = schema_free::sort(
+        &mut resources,
+        &SortSpec::new("userName", SortOrder::Ascending)?,
+    )
+    .err()
+    .ok_or_else(|| std::io::Error::other("expected sort value type error"))?;
     let response = resource_error.to_error_response();
     assert_eq!(resource_error.status(), ScimStatus::INTERNAL_SERVER_ERROR);
     assert!(matches!(
@@ -363,13 +358,11 @@ fn sorting_distinguishes_bad_request_path_from_bad_resource_value(
 
 #[test]
 fn datetime_sort_preserves_resource_parse_source() -> Result<(), Box<dyn std::error::Error>> {
-    let registry = SchemaRegistry::scim_v2();
-    let mut resources = vec![json!({
+    let resources = vec![json!({
         "schemas": [CORE_USER_SCHEMA],
         "meta": {"lastModified": "not-a-date"}
     })];
-    let error = SortSpec::new("meta.lastModified", SortOrder::Ascending)?
-        .sort_json_values_with_registry(&mut resources, &registry)
+    let error = sort("meta.lastModified", resources)
         .err()
         .ok_or_else(|| std::io::Error::other("expected resource dateTime error"))?;
 

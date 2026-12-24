@@ -1,10 +1,10 @@
-use scimera::v2::{schema::SchemaAttribute, AttributeType, Schema, SchemaRegistry};
+use scimera::v2::{AttributeType, Schema, SchemaAttribute, SchemaRegistry};
 
 pub(crate) fn registry_with_license_extension(
     urn: &str,
 ) -> Result<SchemaRegistry, Box<dyn std::error::Error>> {
     let mut registry = SchemaRegistry::scim_v2();
-    registry.register_extension(
+    registry.register_schema(
         Schema::builder(urn)
             .schema_attribute(SchemaAttribute::builder("status", AttributeType::String).build())
             .schema_attribute(

@@ -4,7 +4,7 @@ use indexmap::IndexMap;
 
 use crate::v2::{
     error::SchemaError,
-    schema::{ResourceType, ResourceTypeExtension, SchemaAttribute, Validator},
+    schema::{ResourceType, ResourceTypeExtension, SchemaAttribute},
     Schema, ScimError, ScimPath,
 };
 
@@ -21,9 +21,11 @@ pub struct SchemaRegistry {
 }
 
 impl SchemaRegistry {
-    /// Creates an empty registry.
+    /// Creates a registry without schemas or resource types.
+    ///
+    /// [`Self::scim_v2`] and [`Self::default`] include the standard schemas.
     #[must_use]
-    pub fn new() -> Self {
+    pub fn empty() -> Self {
         Self {
             schemas: IndexMap::new(),
             resource_types: IndexMap::new(),
@@ -33,7 +35,7 @@ impl SchemaRegistry {
     /// Creates a registry populated with standard SCIM v2 schemas.
     #[must_use]
     pub fn scim_v2() -> Self {
-        let mut registry = Self::new();
+        let mut registry = Self::empty();
         registry.register_builtin(schema_schema());
         registry.register_builtin(resource_type_schema());
         registry.register_builtin(service_provider_config_schema());
@@ -45,38 +47,35 @@ impl SchemaRegistry {
         registry
     }
 
-    /// Starts a validator using this registry.
-    #[must_use]
-    pub fn validator(&self) -> Validator<'_> {
-        Validator::new(self)
-    }
-
-    /// Validates a typed User with the default validation mode.
-    pub fn validate_user(&self, user: &crate::v2::User) -> Result<(), ScimError> {
-        self.validator().validate_user(user)
-    }
-
-    /// Validates a typed Group with the default validation mode.
-    pub fn validate_group(&self, group: &crate::v2::Group) -> Result<(), ScimError> {
-        self.validator().validate_group(group)
-    }
-
-    /// Validates a generic JSON resource with the default validation mode.
-    pub fn validate_resource(&self, resource: &serde_json::Value) -> Result<(), ScimError> {
-        self.validator().validate_resource(resource)
-    }
-
-    /// Registers a custom extension schema.
-    pub fn register_extension(&mut self, schema: Schema) -> Result<(), ScimError> {
-        self.register_schema(schema)
-    }
-
-    /// Registers an extension schema and attaches it to a resource type.
+    /// Registers an extension that a resource of `core_schema` may carry.
     ///
-    /// The `core_schema` must already have a registered [`ResourceType`]. This
-    /// keeps strict validation from accepting extension schemas that cannot be
-    /// applied to any resource type.
-    pub fn register_extension_for_resource(
+    /// # Errors
+    ///
+    /// Returns an error when `core_schema` has no registered [`ResourceType`]
+    /// or the schema has no id.
+    pub fn register_optional_extension(
+        &mut self,
+        core_schema: &str,
+        schema: Schema,
+    ) -> Result<(), ScimError> {
+        self.attach_extension(core_schema, schema, false)
+    }
+
+    /// Registers an extension that every resource of `core_schema` must carry.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when `core_schema` has no registered [`ResourceType`]
+    /// or the schema has no id.
+    pub fn register_required_extension(
+        &mut self,
+        core_schema: &str,
+        schema: Schema,
+    ) -> Result<(), ScimError> {
+        self.attach_extension(core_schema, schema, true)
+    }
+
+    fn attach_extension(
         &mut self,
         core_schema: &str,
         schema: Schema,
@@ -113,7 +112,11 @@ impl SchemaRegistry {
         Ok(())
     }
 
-    /// Registers a custom schema.
+    /// Registers a schema without attaching it to a resource type.
+    ///
+    /// Strict validation rejects extension data whose schema is not attached. Use
+    /// [`Self::register_optional_extension`] or
+    /// [`Self::register_required_extension`] for extensions.
     pub fn register_schema(&mut self, schema: Schema) -> Result<(), ScimError> {
         if schema.id.is_empty() {
             return Err(SchemaError::Definition {
@@ -240,12 +243,6 @@ impl SchemaRegistry {
         self.resource_types.values()
     }
 
-    /// Builds the standard `/Schemas` discovery ListResponse for this registry.
-    #[must_use]
-    pub fn schemas_list_response(&self) -> crate::v2::search::ListResponse<Schema> {
-        crate::v2::search::ListResponse::new(self.schemas().cloned().collect())
-    }
-
     /// Builds a JSON Schema document for a registered SCIM schema.
     #[cfg(feature = "json-schema")]
     #[must_use]
@@ -260,9 +257,7 @@ impl SchemaRegistry {
         crate::v2::schema::json_schema::json_schema_bundle(self.schemas())
     }
 
-    /// Finds the schema attribute addressed by a SCIM path on a resource with `resource_schemas`.
-    #[must_use]
-    pub fn attribute_for_path<'a>(
+    pub(crate) fn attribute_for_path<'a>(
         &'a self,
         resource_schemas: &[String],
         path: &ScimPath,

@@ -1,9 +1,10 @@
 #![cfg(feature = "testkit")]
 
+use scimera::v2::testkit::{ConformanceCase, ConformanceCaseKind};
 use scimera::v2::{
-    BulkOperationResponse, BulkPlanner, BulkRequest, CompatibilityProfile, ConformanceCase,
-    ConformanceCaseKind, Filter, MaybeFilter, PatchApplier, PatchPath, PatchRequest, Projection,
-    SchemaRegistry, ScimConfig, ScimError, ScimType, TolerantListQuery, ValidationMode,
+    schema_free, BulkFailure, BulkOperationResponse, BulkSuccess, CompatibilityProfile,
+    ErrorResponse, Filter, PatchPath, Projection, ResourceOperation, Scim, ScimError, ScimStatus,
+    ScimType,
 };
 use serde::Deserialize;
 use serde_json::Value;
@@ -95,18 +96,15 @@ fn run_schema_validate(input: &Value, expect: &Value) -> Result<(), Box<dyn std:
     }
 
     let input: Input = serde_json::from_value(input.clone())?;
-    let registry = match input.registry.as_str() {
-        "scim-v2" => SchemaRegistry::scim_v2(),
+    let scim = match input.registry.as_str() {
+        "scim-v2" => Scim::default(),
         value => {
             return Err(
                 std::io::Error::other(format!("unsupported registry fixture {value:?}")).into(),
             );
         }
     };
-    let result = registry
-        .validator()
-        .mode(ValidationMode::Strict)
-        .validate_resource(&input.resource);
+    let result = scim.validate(&input.resource, ResourceOperation::CreateRequest);
     if expected_scim_type(expect)?.is_some() {
         return assert_scim_result(result, expect);
     }
@@ -126,7 +124,7 @@ fn run_filter_parse(input: &Value, expect: &Value) -> Result<(), Box<dyn std::er
     }
 
     let input: Input = serde_json::from_value(input.clone())?;
-    let result = Filter::parse(&input.filter);
+    let result = input.filter.parse::<Filter>();
     if expected_scim_type(expect)?.is_some() {
         return assert_scim_result(result.map(|_| ()), expect);
     }
@@ -151,11 +149,18 @@ fn run_projection_strict(input: &Value, expect: &Value) -> Result<(), Box<dyn st
     }
 
     let input: Input = serde_json::from_value(input.clone())?;
-    let result = Projection::from_query(
-        input.attributes.as_deref(),
-        input.excluded_attributes.as_deref(),
-    )
-    .map(|_| ());
+    let attributes = input
+        .attributes
+        .as_deref()
+        .map(|selected| ("attributes", selected));
+    let excluded = input
+        .excluded_attributes
+        .as_deref()
+        .map(|selected| ("excludedAttributes", selected));
+    let result = Scim::default()
+        .projection(attributes.into_iter().chain(excluded))
+        .and_then(Projection::deny_conflicting_selectors)
+        .map(|_| ());
     assert_scim_result(result, expect)
 }
 
@@ -168,12 +173,10 @@ fn run_filter_evaluate(input: &Value, expect: &Value) -> Result<(), Box<dyn std:
     }
 
     let input: Input = serde_json::from_value(input.clone())?;
-    let filter = Filter::parse(&input.filter)?;
+    let filter: Filter = input.filter.parse()?;
     let result = match input.registry.as_deref() {
-        Some("scim-v2") => {
-            filter.evaluate_json_with_registry(&input.resource, &SchemaRegistry::scim_v2())?
-        }
-        None => filter.evaluate_json(&input.resource)?,
+        Some("scim-v2") => Scim::default().matches(&filter, &input.resource)?,
+        None => schema_free::matches(&filter, &input.resource)?,
         Some(value) => {
             return Err(
                 std::io::Error::other(format!("unsupported registry fixture {value:?}")).into(),
@@ -192,10 +195,26 @@ fn run_bulk_response(input: &Value, expect: &Value) -> Result<(), Box<dyn std::e
     }
 
     let input: Input = serde_json::from_value(input.clone())?;
-    let request = BulkRequest::from_json_value_tolerant(input.request)?;
-    let plan = BulkPlanner::new(request).resolve_dependencies()?;
-    let result = plan.try_build_response(input.responses).map(|_| ());
+    let mut bulk = Scim::default().bulk_tolerant(input.request.to_string())?;
+    let mut responses = input.responses.into_iter();
+    while let Some(step) = bulk.next_step() {
+        let response = responses.next().ok_or("missing response fixture")?;
+        step.record(bulk_outcome(response));
+    }
+    assert!(responses.next().is_none(), "unused response fixtures");
+    let result = bulk.finish().map(|_| ());
     assert_scim_result(result, expect)
+}
+
+fn bulk_outcome(response: BulkOperationResponse) -> Result<BulkSuccess, BulkFailure> {
+    match response.status.parse::<u16>() {
+        Ok(status) if status < 400 => Ok(BulkSuccess::new(status)),
+        _ => {
+            let mut error = ErrorResponse::new(ScimStatus::BAD_REQUEST, None, "failed");
+            error.status = response.status;
+            Err(error.into())
+        }
+    }
 }
 
 fn run_vendor_normalize(input: &Value, expect: &Value) -> Result<(), Box<dyn std::error::Error>> {
@@ -209,9 +228,7 @@ fn run_vendor_normalize(input: &Value, expect: &Value) -> Result<(), Box<dyn std
 
     let mut input: Input = serde_json::from_value(input.clone())?;
     let profile = compatibility_profile(&input.profile, input.custom_profile)?;
-    ScimConfig::new()
-        .profile(profile)
-        .normalize_resource(&mut input.resource);
+    profile.normalize(&mut input.resource);
     assert_json_pointer(&input.resource, expect)
 }
 
@@ -219,7 +236,7 @@ fn run_patch_apply(input: &Value, expect: &Value) -> Result<(), Box<dyn std::err
     #[derive(Deserialize)]
     struct Input {
         target: Value,
-        patch: Option<PatchRequest>,
+        patch: Option<Value>,
         #[serde(rename = "patchFixture")]
         patch_fixture: Option<String>,
     }
@@ -227,10 +244,10 @@ fn run_patch_apply(input: &Value, expect: &Value) -> Result<(), Box<dyn std::err
     let input: Input = serde_json::from_value(input.clone())?;
     let mut target = input.target;
     let original = target.clone();
-    let patch = patch_request(input.patch, input.patch_fixture.as_deref())?;
-    let result = PatchApplier::schema_free()
-        .apply_json(&mut target, patch)
-        .map(|_| ());
+    let patch = patch_body(input.patch, input.patch_fixture.as_deref())?;
+    let result = Scim::default()
+        .patch(patch)
+        .and_then(|patch| schema_free::apply_patch(&patch, &mut target));
     if expected_scim_type(expect)?.is_some() {
         assert_scim_result(result, expect)?;
         if expect_bool_default(expect, "targetUnchanged", false)? {
@@ -249,7 +266,7 @@ fn run_patch_path_parse(input: &Value, expect: &Value) -> Result<(), Box<dyn std
     }
 
     let input: Input = serde_json::from_value(input.clone())?;
-    let result = PatchPath::parse(&input.path);
+    let result = input.path.parse::<PatchPath>();
     if expected_scim_type(expect)?.is_some() {
         return assert_scim_result(result.map(|_| ()), expect);
     }
@@ -259,16 +276,15 @@ fn run_patch_path_parse(input: &Value, expect: &Value) -> Result<(), Box<dyn std
         "valid PATCH path case must be true"
     );
     let path = result?;
-    assert_eq!(path.base.to_string(), expect_str(expect, "base")?);
+    assert_eq!(path.base().to_string(), expect_str(expect, "base")?);
     if let Some(filter_display) = optional_str(expect, "filterDisplay")? {
         let filter = path
-            .filter
-            .as_ref()
+            .filter()
             .ok_or_else(|| std::io::Error::other("expected PATCH path filter"))?;
         assert_eq!(filter.to_string(), filter_display);
     }
     if let Some(sub_attr) = optional_str(expect, "subAttr")? {
-        assert_eq!(path.sub_attr.as_deref(), Some(sub_attr));
+        assert_eq!(path.sub_attribute(), Some(sub_attr));
     }
     assert_eq!(path.to_string(), expect_str(expect, "display")?);
     Ok(())
@@ -281,21 +297,21 @@ fn run_tolerant_query(input: &Value, expect: &Value) -> Result<(), Box<dyn std::
     }
 
     let input: Input = serde_json::from_value(input.clone())?;
-    let query = TolerantListQuery::from_pairs(
+    let query = Scim::default().query_tolerant(
         input
             .pairs
             .iter()
             .map(|pair| (pair[0].as_str(), pair[1].as_str())),
     )?;
-    let invalid = matches!(query.filter.as_ref(), Some(MaybeFilter::Invalid(_)));
+    let invalid = query.invalid_filter().is_some();
     assert_eq!(invalid, expect_bool(expect, "invalidFilter")?);
 
     if let Some(expected) = expected_scim_type(expect)? {
-        let error = query
+        let invalid = query
             .into_strict()
             .err()
-            .ok_or_else(|| std::io::Error::other("expected invalid tolerant query"))?
-            .into_scim_error();
+            .ok_or_else(|| std::io::Error::other("expected invalid tolerant query"))?;
+        let error = ScimError::from(invalid);
         assert_eq!(error.scim_type(), Some(expected));
     }
     Ok(())
@@ -341,15 +357,15 @@ fn assert_json_pointer(resource: &Value, expect: &Value) -> Result<(), Box<dyn s
     Ok(())
 }
 
-fn patch_request(
-    patch: Option<PatchRequest>,
+fn patch_body(
+    patch: Option<Value>,
     patch_fixture: Option<&str>,
-) -> Result<PatchRequest, Box<dyn std::error::Error>> {
+) -> Result<String, Box<dyn std::error::Error>> {
     match (patch, patch_fixture) {
-        (Some(patch), None) => Ok(patch),
-        (None, Some("fixtures/vendors/okta_group_patch_members.json")) => Ok(serde_json::from_str(
-            include_str!("../fixtures/vendors/okta_group_patch_members.json"),
-        )?),
+        (Some(patch), None) => Ok(patch.to_string()),
+        (None, Some("fixtures/vendors/okta_group_patch_members.json")) => {
+            Ok(include_str!("../fixtures/vendors/okta_group_patch_members.json").to_owned())
+        }
         (None, Some(value)) => {
             Err(std::io::Error::other(format!("unsupported patch fixture {value:?}")).into())
         }
@@ -390,9 +406,10 @@ fn expected_scim_type(expect: &Value) -> Result<Option<ScimType>, Box<dyn std::e
     let value = value
         .as_str()
         .ok_or_else(|| std::io::Error::other("scimType must be a string"))?;
-    ScimType::parse(value)
+    value
+        .parse::<ScimType>()
         .map(Some)
-        .ok_or_else(|| std::io::Error::other(format!("unknown scimType {value:?}")).into())
+        .map_err(|_| std::io::Error::other(format!("unknown scimType {value:?}")).into())
 }
 
 fn expect_bool(expect: &Value, key: &str) -> Result<bool, Box<dyn std::error::Error>> {

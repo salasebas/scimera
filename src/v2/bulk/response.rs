@@ -11,6 +11,8 @@ use crate::v2::{
 };
 
 /// Standard SCIM BulkResponse body.
+///
+/// A server gets one from [`Bulk::finish`](crate::v2::Bulk::finish).
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct BulkResponse {
     /// BulkResponse schema URN.
@@ -28,6 +30,16 @@ impl BulkResponse {
             schemas: vec![BULK_RESPONSE_SCHEMA.to_owned()],
             operations,
         }
+    }
+
+    /// Serializes this BulkResponse to a JSON string.
+    pub fn to_json_string(&self) -> Result<String, ScimError> {
+        crate::v2::resource::json::to_json_string(self)
+    }
+
+    /// Serializes this BulkResponse to a JSON value.
+    pub fn to_json_value(&self) -> Result<serde_json::Value, ScimError> {
+        crate::v2::resource::json::to_json_value(self)
     }
 
     /// Validates protocol-level BulkResponse shape.

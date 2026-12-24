@@ -9,8 +9,8 @@ mod schema_lookup;
 use serde_json::Value;
 
 use crate::v2::{
-    error::{OperationContext, OperationPhase, PatchError},
-    PatchOp, PatchPath, PatchRequest, SchemaRegistry, ScimError, ScimLimits, ScimPath,
+    error::{OperationContext, OperationPhase},
+    PatchOp, PatchOperation, PatchPath, SchemaRegistry, ScimError, ScimPath,
 };
 
 use super::error::{
@@ -29,44 +29,12 @@ use self::{
     schema_lookup::{attribute_for_patch_path, json_components_for_patch_path},
 };
 
-/// Applies a PATCH request to JSON atomically.
-///
-/// When a schema registry is supplied, the patched resource is validated before
-/// it is committed back to the target.
-pub fn apply_json(
+pub(super) fn apply_operations(
     target: &mut Value,
-    patch: PatchRequest,
-    limits: ScimLimits,
+    operations: &[PatchOperation],
     registry: Option<&SchemaRegistry>,
 ) -> Result<(), ScimError> {
-    let mut patched = target.clone();
-    apply_json_operations(&mut patched, patch, limits, registry)?;
-    if let Some(registry) = registry {
-        registry
-            .validate_resource(&patched)
-            .map_err(|source| PatchError::ResultValidation {
-                source: Box::new(source),
-            })?;
-    }
-    *target = patched;
-    Ok(())
-}
-
-fn apply_json_operations(
-    target: &mut Value,
-    patch: PatchRequest,
-    limits: ScimLimits,
-    registry: Option<&SchemaRegistry>,
-) -> Result<(), ScimError> {
-    if patch.operations.len() > limits.max_patch_operations {
-        return Err(PatchError::LimitExceeded {
-            actual: patch.operations.len(),
-            maximum: limits.max_patch_operations,
-        }
-        .into());
-    }
-
-    for (index, operation) in patch.operations.into_iter().enumerate() {
+    for (index, operation) in operations.iter().enumerate() {
         let context = operation_context(
             index,
             operation.op,
@@ -85,14 +53,14 @@ fn apply_json_operations(
                 PatchOp::Add => add(
                     target,
                     operation.path.as_ref(),
-                    operation.value,
+                    operation.value.clone(),
                     registry,
                     &context,
                 ),
                 PatchOp::Replace => replace(
                     target,
                     operation.path.as_ref(),
-                    operation.value,
+                    operation.value.clone(),
                     registry,
                     &context,
                 ),
@@ -187,7 +155,7 @@ fn apply_pathless_object_entry(
         let path = PatchPath {
             base: ScimPath::parse(key)?,
             filter: None,
-            sub_attr: None,
+            sub_attribute: None,
         };
         let mode = if matches!(op, PatchOp::Add) {
             SetMode::Add
@@ -236,7 +204,7 @@ fn set_pathless_extension_attributes(
         let path = PatchPath {
             base: ScimPath::parse(&format!("{urn}:{attribute_name}"))?,
             filter: None,
-            sub_attr: None,
+            sub_attribute: None,
         };
         set_path(
             target,

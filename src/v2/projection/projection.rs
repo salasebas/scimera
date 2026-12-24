@@ -1,8 +1,14 @@
 //! Projection API.
 
-use crate::v2::{error::ProjectionError, ScimError, ScimLimits};
+use serde_json::Value;
 
-/// Parsed SCIM projection request.
+use crate::v2::{
+    error::{ProjectionError, ProjectionSelector},
+    projection::{apply, parser},
+    Resource, Scim, ScimError,
+};
+
+/// Checked `attributes` and `excludedAttributes` selectors.
 #[derive(Debug, Clone, Default, Eq, PartialEq)]
 pub struct Projection {
     attributes: Vec<String>,
@@ -10,37 +16,11 @@ pub struct Projection {
 }
 
 impl Projection {
-    /// Parses projection query values with default protocol limits.
-    ///
-    /// # Errors
-    ///
-    /// Returns `invalidValue` for a malformed path or when both lists contain
-    /// values, which RFC 7644 calls mutually exclusive, and `tooMany` for more
-    /// paths than [`ScimLimits::max_projection_paths`].
-    pub fn from_query(
-        attributes: Option<&str>,
-        excluded_attributes: Option<&str>,
-    ) -> Result<Self, ScimError> {
-        Self::from_query_with_limits(
+    pub(crate) const fn new(attributes: Vec<String>, excluded_attributes: Vec<String>) -> Self {
+        Self {
             attributes,
             excluded_attributes,
-            crate::v2::ScimLimits::default(),
-        )
-    }
-
-    /// Parses projection query values with explicit protocol limits.
-    ///
-    /// # Errors
-    ///
-    /// Returns `invalidValue` for a malformed path or when both lists contain
-    /// values, which RFC 7644 calls mutually exclusive, and `tooMany` for more
-    /// paths than [`ScimLimits::max_projection_paths`].
-    pub fn from_query_with_limits(
-        attributes: Option<&str>,
-        excluded_attributes: Option<&str>,
-        limits: ScimLimits,
-    ) -> Result<Self, ScimError> {
-        crate::v2::projection::parser::parse_projection(attributes, excluded_attributes, limits)
+        }
     }
 
     /// Returns requested attributes.
@@ -55,73 +35,78 @@ impl Projection {
         &self.excluded_attributes
     }
 
-    /// Applies projection to JSON.
-    pub fn apply_json(&self, value: &serde_json::Value) -> Result<serde_json::Value, ScimError> {
-        crate::v2::projection::apply::apply_json(self, value)
-    }
-
-    /// Applies projection to JSON with a schema registry.
+    /// Rejects a request that uses both selectors.
     ///
-    /// The result omits `writeOnly` and `returned: never` attributes that the
-    /// registry resolves, in any letter case, even when `returned` is `always`.
-    pub fn apply_json_with_registry(
-        &self,
-        value: &serde_json::Value,
-        registry: &crate::v2::SchemaRegistry,
-    ) -> Result<serde_json::Value, ScimError> {
-        crate::v2::projection::apply::apply_json_with_registry(self, value, registry)
-    }
-
-    /// Applies projection to a User and returns JSON using the standard SCIM registry.
+    /// Without this check, exclusions win over requested attributes.
     ///
-    /// Use [`Projection::apply_to_user_with_registry`] when projecting custom
-    /// extension schemas so `returned` metadata can be enforced.
-    pub fn apply_to_user(&self, user: &crate::v2::User) -> Result<serde_json::Value, ScimError> {
-        let registry = crate::v2::SchemaRegistry::scim_v2();
-        self.apply_to_user_with_registry(user, &registry)
-    }
-
-    /// Applies projection to a User with a schema registry.
-    pub fn apply_to_user_with_registry(
-        &self,
-        user: &crate::v2::User,
-        registry: &crate::v2::SchemaRegistry,
-    ) -> Result<serde_json::Value, ScimError> {
-        let value = serde_json::to_value(user).map_err(|source| {
-            ScimError::from(ProjectionError::Output {
-                source: source.into(),
-            })
-        })?;
-        self.apply_json_with_registry(&value, registry)
-    }
-
-    /// Applies projection to a Group and returns JSON using the standard SCIM registry.
+    /// # Errors
     ///
-    /// Use [`Projection::apply_to_group_with_registry`] when projecting custom
-    /// extension schemas so `returned` metadata can be enforced.
-    pub fn apply_to_group(&self, group: &crate::v2::Group) -> Result<serde_json::Value, ScimError> {
-        let registry = crate::v2::SchemaRegistry::scim_v2();
-        self.apply_to_group_with_registry(group, &registry)
+    /// Returns an error when both selectors have values.
+    pub fn deny_conflicting_selectors(self) -> Result<Self, ScimError> {
+        parser::validate_strict_projection_lists(&self.attributes, &self.excluded_attributes)?;
+        Ok(self)
     }
+}
 
-    /// Applies projection to a Group with a schema registry.
-    pub fn apply_to_group_with_registry(
+impl Scim {
+    /// Parses `attributes` and `excludedAttributes` from decoded query pairs.
+    ///
+    /// Other keys are ignored. Use this for a request that returns one
+    /// resource. [`Self::query`] parses these keys for a list request.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when a selector has an invalid path or too many paths.
+    pub fn projection<K, V>(
         &self,
-        group: &crate::v2::Group,
-        registry: &crate::v2::SchemaRegistry,
-    ) -> Result<serde_json::Value, ScimError> {
-        let value = serde_json::to_value(group).map_err(|source| {
-            ScimError::from(ProjectionError::Output {
-                source: source.into(),
-            })
-        })?;
-        self.apply_json_with_registry(&value, registry)
-    }
-
-    pub(crate) fn new(attributes: Vec<String>, excluded_attributes: Vec<String>) -> Self {
-        Self {
-            attributes,
-            excluded_attributes,
+        pairs: impl IntoIterator<Item = (K, V)>,
+    ) -> Result<Projection, ScimError>
+    where
+        K: AsRef<str>,
+        V: AsRef<str>,
+    {
+        let mut projection = Projection::default();
+        for (key, value) in pairs {
+            match key.as_ref() {
+                "attributes" => {
+                    projection.attributes = parser::parse_list(
+                        value.as_ref(),
+                        ProjectionSelector::Attributes,
+                        self.limits(),
+                    )?;
+                }
+                "excludedAttributes" => {
+                    projection.excluded_attributes = parser::parse_list(
+                        value.as_ref(),
+                        ProjectionSelector::ExcludedAttributes,
+                        self.limits(),
+                    )?;
+                }
+                _ => {}
+            }
         }
+        Ok(projection)
+    }
+
+    /// Builds the JSON that a client may see.
+    ///
+    /// The result omits every `writeOnly` and `returned: never` attribute that
+    /// the registry resolves, in any letter case, even when it is requested.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when a selector names an unknown attribute or the
+    /// resource does not match its schemas.
+    pub fn project<T: Resource>(
+        &self,
+        resource: &T,
+        projection: &Projection,
+    ) -> Result<Value, ScimError> {
+        let document = resource
+            .document()
+            .map_err(|source| ProjectionError::Output {
+                source: source.into(),
+            })?;
+        apply::apply_json_with_registry(projection, &document, self.registry())
     }
 }

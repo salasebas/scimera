@@ -1,30 +1,30 @@
-use scimera::v2::{ListQuery, ListResponse, ScimLimits, User};
+use scimera::v2::{Paging, Scim, User};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let query = ListQuery::from_pairs([
+    let users = ["grace", "ada", "edsger"].map(|name| {
+        User::builder()
+            .id(name)
+            .user_name(format!("{name}@example.com"))
+            .active(true)
+            .build()
+    });
+
+    let query = Scim::default().query([
         ("filter", "active eq true"),
-        ("attributes", "userName,displayName"),
+        ("attributes", "userName"),
         ("sortBy", "userName"),
-        ("sortOrder", "ascending"),
-        ("startIndex", "1"),
-        ("count", "25"),
+        ("startIndex", "2"),
+        ("count", "1"),
     ])?;
+    let matches = query.select(users)?;
+    let page = match query.paging(25)? {
+        Paging::Index(page) => page.slice(&matches),
+        _ => &matches,
+    };
+    let response = query.page(page, matches.len())?;
 
-    let page = query.index_page(25, ScimLimits::default());
-    let projection = query.projection()?;
-    let sort = query.sort_spec()?;
-    assert_eq!((page.offset(), page.count), (0, 25));
-    assert!(sort.is_some());
-    assert_eq!(projection.attributes().len(), 2);
-
-    let user = User::builder()
-        .id("2819c223")
-        .user_name("ada@example.com")
-        .display_name("Ada Lovelace")
-        .active(true)
-        .build();
-    let response = ListResponse::page(vec![user], 1, 1)?;
-    response.validate()?;
-
+    assert_eq!(response.total_results, Some(3));
+    assert_eq!(response.resources.len(), 1);
+    assert_eq!(response.resources[0]["userName"], "edsger@example.com");
     Ok(())
 }
