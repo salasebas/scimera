@@ -47,19 +47,20 @@ pub(crate) fn protected_values<'a>(
 
         let mut definitions = definitions_named(&resource_schemas, key);
         if definitions.is_empty() {
+            if is_password(key) {
+                found.push(ProtectedValue {
+                    parent_pointer: String::new(),
+                    key,
+                    value,
+                    path: format!("{CORE_USER_SCHEMA}.password"),
+                    rule: SensitiveRule::WriteOnly,
+                });
+                continue;
+            }
             definitions = definitions_named(&extensions, key);
         }
-        for (schema, attribute) in &definitions {
+        for (schema, attribute) in definitions {
             collect_attribute(key, value, attribute, &schema.id, "", &mut found);
-        }
-        if definitions.is_empty() && is_password(key) {
-            found.push(ProtectedValue {
-                parent_pointer: String::new(),
-                key,
-                value,
-                path: format!("{CORE_USER_SCHEMA}.password"),
-                rule: SensitiveRule::WriteOnly,
-            });
         }
     }
     found

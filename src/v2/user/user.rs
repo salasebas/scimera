@@ -32,7 +32,7 @@ pub struct GroupMembership {
 
 /// SCIM 2.0 User resource.
 ///
-/// `Debug` redacts `password` and every extension value.
+/// `Debug` redacts `password` and every value in `extensions`.
 #[derive(Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct User {

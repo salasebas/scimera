@@ -129,6 +129,34 @@ fn default_output_validation_rejects_every_password_spelling() -> TestResult {
 }
 
 #[test]
+fn extension_password_does_not_allow_a_top_level_password() -> TestResult {
+    let urn = "urn:example:params:scim:schemas:extension:wifi:2.0:Group";
+    let mut registry = SchemaRegistry::scim_v2();
+    registry.register_extension(
+        Schema::builder(urn)
+            .attribute("password", AttributeType::String)
+            .build()?,
+    )?;
+    let mut value = json!({
+        "schemas": [CORE_GROUP_SCHEMA, urn],
+        "displayName": "Guests",
+        urn: {"password": "shared"},
+    });
+    let validator = registry.validator();
+    validator.validate_resource_for_operation(&value, ResourceOperation::Response)?;
+
+    value["PASSWORD"] = json!(SECRET);
+    for operation in [ResourceOperation::PatchResult, ResourceOperation::Response] {
+        assert_policy(
+            validator.validate_resource_for_operation(&value, operation),
+            &format!("{CORE_USER_SCHEMA}.password"),
+            SensitiveRule::WriteOnly,
+        );
+    }
+    Ok(())
+}
+
+#[test]
 fn custom_resource_may_return_its_own_password_attribute() -> TestResult {
     let urn = "urn:example:params:scim:schemas:core:2.0:Door";
     let mut registry = SchemaRegistry::scim_v2();

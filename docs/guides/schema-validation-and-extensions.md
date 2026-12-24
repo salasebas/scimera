@@ -44,7 +44,7 @@ attributes such as `id`, `meta`, and `groups`. The RFC says to ignore them
 validation rejects `writeOnly` or `returned: never` attributes such as
 `password` before output, in any letter case. Every `*_for_operation` method also
 requires a registered top-level resource schema in `schemas`, in both modes. An
-empty or extension-only `schemas` array fails with `MissingTopLevel`. Structural validation also parses top-level
+empty or extension-only `schemas` array is rejected. Structural validation also parses top-level
 `meta.version` as a SCIM ETag when present.
 
 `writeOnly` is an output-disclosure rule, not a ban on authorized SCIM input.
@@ -52,7 +52,7 @@ An adapter may accept `User.password` in an authorized create, replace, or
 PATCH operation, subject to its policy and the operation-aware validator.
 Passwords and other writeOnly values must never be logged, echoed, serialized
 into responses, or placed in unsafe diagnostics. `Debug` output redacts the
-password and extension values of `User`, `PatchOperation::value`,
+values of `User::password` and `User::extensions`, `PatchOperation::value`,
 `BulkOperation::data`, and `BulkOperationResponse::response`. Caller authentication
 credentials and bearer/transport tokens are a separate boundary and must not
 be represented as SCIM resource attributes.
