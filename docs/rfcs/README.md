@@ -376,8 +376,8 @@ on `main`.
 5. Open a second pull request that changes only the metadata of the record and
    its dashboard row. Set `Normative inventory` and `Independent review` to
    `complete`. Set the overall coverage, the signature, the count, and the
-   percentage. The checker prints the expected coverage, count, and percentage.
-   The reviewer approves that pull request from their own account.
+   percentage. If the coverage, the count, or the percentage is wrong, the
+   checker prints the right value. The reviewer approves that pull request from their own account.
 
 To reopen a closed record, revert the second pull request. Do this in the same
 pull request as the change that invalidates the signature. Then repeat the

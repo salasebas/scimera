@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import contextlib
 import io
+import json
 import os
 import subprocess
 import unittest
@@ -268,6 +269,21 @@ class ClosureTests(unittest.TestCase):
                 self.path.write_text(text, encoding="utf-8")
                 self.assert_error_contains(expected)
 
+    def test_only_an_own_section_can_exclude_keywords(self):
+        exclusion = "- Excluded keywords: L14: example text\n"
+        reference = support.source_entry(
+            f"source-rfc{RFC}-007",
+            kind="informative-reference",
+            locator="https://www.rfc-editor.org/rfc/rfc7644.html#section-1",
+            upstream_status="cited-informative",
+            local_treatment="boundary",
+            assessment="reviewed",
+            disposition="reference",
+        ).replace("- Notes:", exclusion + "- Notes:")
+        text = ready_record().replace(exclusion, "").replace(ERRATUM, ERRATUM + reference)
+        self.path.write_text(text, encoding="utf-8")
+        self.assert_error_contains("only a cataloged section or appendix can exclude keywords")
+
     def test_candidate_exclusions_name_an_uncarded_candidate_and_a_reason(self):
         for value, expected in (
             ("rfc7642-2-001", "each Excluded candidates line must use"),
@@ -367,6 +383,14 @@ class ClosureTests(unittest.TestCase):
                 self.assert_error_contains(f": {changed}")
         self.path.write_text(original, encoding="utf-8")
         self.assertEqual(self.repo.errors(), [])
+
+        candidates = CHECKER.candidates_path(self.root)
+        committed = candidates.read_text(encoding="utf-8")
+        audit = json.loads(committed)
+        audit[str(RFC)]["report"] = "https://example.invalid/other-report"
+        candidates.write_text(json.dumps(audit), encoding="utf-8")
+        self.assert_error_contains(": candidates; reopen the record")
+        candidates.write_text(committed, encoding="utf-8")
 
         self.repo.write_catalog(RFC, **CATALOG, text_sha256="1" * 64)
         self.assert_error_contains(": catalog; reopen the record")

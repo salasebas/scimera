@@ -896,6 +896,13 @@ class RfcTraceabilityTests(unittest.TestCase):
             "Public API none value must use 'none [reason-code]: concrete prose'"
         )
 
+    def test_evidence_none_reason_cannot_link_a_file(self):
+        fixtures = "none [no-wire-format]: see [example](../../fixtures/example.json)"
+        self.repo.write_record(
+            7642, candidate_record(7642) + card(7642, "rfc7642-1-001", fixtures=fixtures)
+        )
+        self.assert_error_contains("Fixtures none value must not link evidence")
+
     def test_code_span_and_escaped_link_text_do_not_count_as_active_evidence(self):
         cases = {
             "code span": "`[code](../../src/lib.rs)`",

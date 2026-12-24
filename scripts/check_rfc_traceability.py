@@ -680,8 +680,8 @@ def audit_content(root: Path, rfc: int, read: Callable[[str], bytes]) -> dict:
     path = root / "docs" / "rfcs" / f"rfc{rfc}.md"
     text = read(path.relative_to(root).as_posix()).decode("utf-8")
     catalog = json.loads(read(catalog_path(root, rfc).relative_to(root).as_posix()))
-    candidates = candidate_sources(read(candidates_path(root).relative_to(root).as_posix()), rfc)
-    record, _ = parse_record(rfc, path, text, catalog, candidates)
+    candidates = read(candidates_path(root).relative_to(root).as_posix())
+    record, _ = parse_record(rfc, path, text, catalog, candidate_sources(candidates, rfc))
     evidence = {
         link.path.relative_to(root).as_posix()
         for card in record.cards
@@ -692,7 +692,7 @@ def audit_content(root: Path, rfc: int, read: Callable[[str], bytes]) -> dict:
     return {
         "metadata": {field: record.metadata.get(field) for field in SIGNED_METADATA},
         "catalog": catalog,
-        "candidates": candidates,
+        "candidates": json.loads(candidates).get(str(rfc)),
         "cards": {card.identifier: card.fields for card in record.cards},
         "manifest": {entry.identifier: entry.fields for entry in record.manifest},
         "evidence": {
@@ -1146,6 +1146,8 @@ def validate_evidence_value(
     value = card.fields[field]
     label = f"{card.source_file}: {card.identifier}"
     if is_structured_none(value):
+        if local_links(card.source_file, value):
+            return [], [f"{label}: {field} none value must not link evidence"]
         return [], []
     if strip_code(value).strip().lower().startswith("none"):
         return [], [
@@ -1702,7 +1704,7 @@ def validate_sources(record: Record, catalogs: dict[int, dict]) -> list[str]:
             errors.append(f"{label}: each Excluded keywords line must use 'L10-L12: reason'")
             continue
         part = parts.get(locator.partition("#")[2])
-        if part is None:
+        if part is None or kind not in {"section", "appendix"}:
             errors.append(f"{label}: only a cataloged section or appendix can exclude keywords")
             continue
         keyword_lines = {line for line, _ in part["keywords"]}
