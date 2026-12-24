@@ -2,10 +2,10 @@ use std::hint::black_box;
 use std::time::{Duration, Instant};
 
 use scimera::v2::{Email, Group, Member, ResourceOperation, Scim, ScimError, User};
+use workloads::{COMPOUND_FILTER, USERNAME_LOOKUP};
 
-const USERNAME_LOOKUP: &str = r#"userName eq "ada@example.com""#;
-const COMPOUND_FILTER: &str =
-    r#"active eq true and emails[type eq "work" and value ew "@example.com"]"#;
+mod workloads;
+
 const MEMBER_COUNT: usize = 256;
 const BATCH_SIZE: u32 = 32;
 const BATCH_COUNT: u32 = 512;
