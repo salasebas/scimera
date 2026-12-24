@@ -100,7 +100,7 @@ cargo run --example project_resource
 5. Serialize only the checked response.
 
 Strict validation rejects a legal partial response, because required
-attributes are absent ([#97](https://github.com/salasebas/scimera/issues/97)). Until that changes, run Strict
+attributes are absent. Run Strict
 validation before you apply a client selector. This does not replace step 4.
 Check the final output yourself: confirm that it holds only attributes that the
 caller may read. Follow the

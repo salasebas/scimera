@@ -53,7 +53,9 @@ RFC in [RFC support](docs/support-matrix.md):
 - Start from the features in the RFC, so a missing one still has a row.
 - Say what the caller sees in one or two short sentences. Put longer
   explanations in a guide.
-- Link the issue that tracks a gap. When you close it, check the status again.
+- Describe what the code does today. Do not link issues or PRs, or write down
+  pending work, in docs or comments. Put that in the issue tracker, and update
+  the page when a change closes a gap.
 - For a new RFC, copy the layout of the [RFC 9865 page](docs/support/rfc9865.md).
 
 ## Dependencies and releases
