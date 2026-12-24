@@ -158,8 +158,8 @@ impl ListQuery {
     /// `default_method` applies when the request has neither `startIndex` nor
     /// `cursor`. A missing `count` becomes `default_count`, and the result never
     /// exceeds [`ScimLimits::max_search_results`]. To check that `count` stays
-    /// the same between cursor pages, compare the `count` field, which keeps the
-    /// value that the client sent.
+    /// the same between cursor pages, compare the `count` field. It holds the
+    /// requested value before this reduction, with a negative value read as `0`.
     ///
     /// # Errors
     ///
@@ -366,8 +366,8 @@ impl TolerantListQuery {
     /// `default_method` applies when the request has neither `startIndex` nor
     /// `cursor`. A missing `count` becomes `default_count`, and the result never
     /// exceeds [`ScimLimits::max_search_results`]. To check that `count` stays
-    /// the same between cursor pages, compare the `count` field, which keeps the
-    /// value that the client sent.
+    /// the same between cursor pages, compare the `count` field. It holds the
+    /// requested value before this reduction, with a negative value read as `0`.
     ///
     /// # Errors
     ///
