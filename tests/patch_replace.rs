@@ -714,6 +714,71 @@ fn repeating_an_immutable_object_follows_the_rules_of_its_members() -> TestResul
 }
 
 #[test]
+fn repeating_a_record_keeps_its_nested_lists() -> TestResult {
+    let entries = |name: &str, mutability| {
+        SchemaAttribute::builder(name, AttributeType::Complex)
+            .multi_valued(true)
+            .mutability(mutability)
+            .sub_attribute(SchemaAttribute::builder("value", AttributeType::String).build())
+            .sub_attribute(
+                SchemaAttribute::builder("labels", AttributeType::String)
+                    .multi_valued(true)
+                    .required(true)
+                    .build(),
+            )
+            .build()
+    };
+    let scim = Scim::new(badge_registry([
+        entries("entries", Mutability::ReadWrite),
+        entries("fixedEntries", Mutability::Immutable),
+    ])?);
+    let records = json!([{"value": "x", "labels": ["Blue", "blue"]}]);
+    for name in ["entries", "fixedEntries"] {
+        let stored = badge_user(&json!({name: records}));
+        for op in ["add", "replace"] {
+            let operations =
+                json!([{"op": op, "path": format!("{BADGE_SCHEMA}:{name}"), "value": records}]);
+            for user in [&stored, &badge_user(&json!({}))] {
+                assert_eq!(patched(&scim, user, &operations)?, stored, "{operations}");
+            }
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn a_stored_empty_list_without_a_definition_stays_a_list() -> TestResult {
+    let scim = Scim::new(badge_registry([SchemaAttribute::builder(
+        "open",
+        AttributeType::Complex,
+    )
+    .build()])?);
+    for op in ["add", "replace"] {
+        let operations = json!([
+            {"op": op, "path": format!("{BADGE_SCHEMA}:open"), "value": {"tags": "blue"}}
+        ]);
+        assert_eq!(
+            patched(
+                &scim,
+                &badge_user(&json!({"open": {"tags": []}})),
+                &operations
+            )?,
+            badge_user(&json!({"open": {"tags": ["blue"]}})),
+            "{op}"
+        );
+        assert_eq!(
+            patched_schema_free(
+                &json!({"tags": []}),
+                &json!([{"op": op, "path": "tags", "value": "blue"}])
+            )?,
+            json!({"tags": ["blue"]}),
+            "{op}"
+        );
+    }
+    Ok(())
+}
+
+#[test]
 fn a_member_display_is_set_once() -> TestResult {
     let mut group = stored_group();
     group["members"] = json!([{"value": "old-1", "type": "User"}]);

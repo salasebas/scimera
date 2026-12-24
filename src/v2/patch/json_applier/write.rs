@@ -21,12 +21,16 @@ use super::{
     },
 };
 
-/// The only difference between add and replace. RFC 7644 section 3.5.2.3 makes
-/// a replace of an unassigned target an add.
+/// How a list write treats the stored items. RFC 7644 section 3.5.2.3 makes a
+/// replace of an unassigned target an add.
 #[derive(Debug, Clone, Copy)]
 pub(super) enum StoredItems {
+    /// Add.
     Keep,
+    /// Replace.
     Discard,
+    /// The lists inside a new list item have no stored items.
+    Absent,
 }
 
 pub(super) struct Writer<'a> {
@@ -227,8 +231,9 @@ impl Writer<'_> {
         value: Value,
     ) -> Result<(), ScimError> {
         let attribute = identity.attribute();
-        let appends = slot.is_array() && matches!(self.stored_items, StoredItems::Keep);
-        let is_list = attribute.map_or(appends || value.is_array(), |attribute| {
+        let extends_list = slot.is_array()
+            && (matches!(self.stored_items, StoredItems::Keep) || !is_assigned(slot));
+        let is_list = attribute.map_or(extends_list || value.is_array(), |attribute| {
             attribute.multi_valued
         });
         let is_complex =
@@ -293,13 +298,22 @@ impl Writer<'_> {
     ) -> Result<(), ScimError> {
         let attribute = identity.attribute();
         let mut incoming = into_values(value);
+        let new_item = Writer {
+            stored_items: StoredItems::Absent,
+            ..*self
+        };
         for item in &mut incoming {
             if let Value::Object(members) = item {
                 let members = std::mem::take(members);
-                self.write_members(item, attribute, label, members)?;
+                new_item.write_members(item, attribute, label, members)?;
             }
         }
-        if matches!(self.stored_items, StoredItems::Discard) && is_assigned(slot) {
+        let stores_as_sent = match self.stored_items {
+            StoredItems::Keep => false,
+            StoredItems::Discard => is_assigned(slot),
+            StoredItems::Absent => true,
+        };
+        if stores_as_sent {
             if incoming.iter().filter(|item| is_primary(item)).count() > 1 {
                 return Err(resource_value_failure("Operations.value"));
             }
