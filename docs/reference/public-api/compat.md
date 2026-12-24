@@ -10,154 +10,23 @@ Domain key: `compat`. See the [global index](README.md) for scope and regenerati
 | Kind | Count |
 |---|---|
 | enum | 1 |
-| function | 1 |
-| module | 7 |
-| re-export | 3 |
-| struct | 1 |
+| re-export | 0 |
 
 | Public path | Kind | Feature | Summary |
 |---|---|---|---|
-| scimera::v2::compat | module | core | Vendor compatibility profile configuration. |
-| scimera::v2::compat::entra | module | core | Microsoft Entra compatibility hooks. |
-| scimera::v2::compat::google | module | core | Google Workspace compatibility hooks. |
-| scimera::v2::compat::normalization | module | core | Compatibility normalization for real-world SCIM payloads. |
-| scimera::v2::compat::normalization::normalize_resource_for_profile | function | core | Normalizes a resource JSON value for a compatibility profile. |
-| scimera::v2::compat::okta | module | core | Okta compatibility hooks. |
-| scimera::v2::compat::onelogin | module | core | OneLogin compatibility hooks. |
-| scimera::v2::compat::profile | module | core | Compatibility profile types. |
 | scimera::v2::compat::profile::CompatibilityProfile | enum | core | Compatibility profile for provider-specific tolerance. |
-| scimera::v2::compat::profile::ScimConfig | struct | core | SCIM engine configuration. |
 
 ## Public definitions and types
-
-<details>
-<summary><code>scimera::v2::compat</code> — module</summary>
-
-- Summary: Vendor compatibility profile configuration.
-- Source: `src/v2/compat/mod.rs:1`
-- Feature: `core`
-
-```rust
-pub mod compat
-```
-
-</details>
-
-<details>
-<summary><code>scimera::v2::compat::entra</code> — module</summary>
-
-- Summary: Microsoft Entra compatibility hooks.
-- Source: `src/v2/compat/entra.rs:1`
-- Feature: `core`
-
-```rust
-pub mod entra
-```
-
-</details>
-
-<details>
-<summary><code>scimera::v2::compat::google</code> — module</summary>
-
-- Summary: Google Workspace compatibility hooks.
-- Source: `src/v2/compat/google.rs:1`
-- Feature: `core`
-
-```rust
-pub mod google
-```
-
-</details>
-
-<details>
-<summary><code>scimera::v2::compat::normalization</code> — module</summary>
-
-- Summary: Compatibility normalization for real-world SCIM payloads.
-- Source: `src/v2/compat/normalization.rs:1`
-- Feature: `core`
-
-```rust
-pub mod normalization
-```
-
-</details>
-
-<details>
-<summary><code>scimera::v2::compat::normalization::normalize_resource_for_profile</code> — function</summary>
-
-- Summary: Normalizes a resource JSON value for a compatibility profile.
-- Source: `src/v2/compat/normalization.rs:32`
-- Feature: `core`
-
-```rust
-pub fn normalize_resource_for_profile(value: &mut serde_json::Value, profile: &crate::v2::CompatibilityProfile)
-```
-
-</details>
-
-<details>
-<summary><code>scimera::v2::compat::okta</code> — module</summary>
-
-- Summary: Okta compatibility hooks.
-- Source: `src/v2/compat/okta.rs:1`
-- Feature: `core`
-
-```rust
-pub mod okta
-```
-
-</details>
-
-<details>
-<summary><code>scimera::v2::compat::onelogin</code> — module</summary>
-
-- Summary: OneLogin compatibility hooks.
-- Source: `src/v2/compat/onelogin.rs:1`
-- Feature: `core`
-
-```rust
-pub mod onelogin
-```
-
-</details>
-
-<details>
-<summary><code>scimera::v2::compat::profile</code> — module</summary>
-
-- Summary: Compatibility profile types.
-- Source: `src/v2/compat/profile.rs:1`
-- Feature: `core`
-
-```rust
-pub mod profile
-```
-
-</details>
 
 <details>
 <summary><code>scimera::v2::compat::profile::CompatibilityProfile</code> — enum</summary>
 
 - Summary: Compatibility profile for provider-specific tolerance.
-- Source: `src/v2/compat/profile.rs:5`
+- Source: `src/v2/compat/profile.rs:9`
 - Feature: `core`
 
 ```rust
 pub enum CompatibilityProfile
-```
-
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `Default`, `Eq`, `Equivalent<K>`, `From<T>`, `Into<U>`, `PartialEq`, `Same`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
-
-</details>
-
-<details>
-<summary><code>scimera::v2::compat::profile::ScimConfig</code> — struct</summary>
-
-- Summary: SCIM engine configuration.
-- Source: `src/v2/compat/profile.rs:23`
-- Feature: `core`
-
-```rust
-pub struct ScimConfig
 ```
 
 Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `Default`, `Eq`, `Equivalent<K>`, `From<T>`, `Into<U>`, `PartialEq`, `Same`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
@@ -177,30 +46,18 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 
 ## Constructors and associated functions
 
-| Owner | Kind | Name | Parameters | Returns | Role |
-|---|---|---|---|---|---|
-| scimera::v2::compat::normalization | free function | normalize_resource_for_profile | value: &mut serde_json::Value, profile: &crate::v2::CompatibilityProfile | () | Normalizes a resource JSON value for a compatibility profile. |
-| scimera::v2::compat::profile::ScimConfig | constructor | new | — | Self | Creates a config with strict defaults. |
+_None._
 
 ## Chainable builder methods
 
-| Owner | Kind | Name | Parameters | Returns | Role |
-|---|---|---|---|---|---|
-| scimera::v2::compat::profile::ScimConfig | chainable builder method | limits | self: Self, limits: crate::v2::ScimLimits | Self | Sets protocol limits. |
-| scimera::v2::compat::profile::ScimConfig | chainable builder method | profile | self: Self, profile: CompatibilityProfile | Self | Sets the compatibility profile. |
+_None._
 
 ## Methods, trait members, and re-exports
 
 | Owner | Kind | Name | Parameters | Returns | Role |
 |---|---|---|---|---|---|
-| scimera::v2::compat::profile::ScimConfig | method | compatibility_profile | self: &Self | &CompatibilityProfile | Returns the compatibility profile. |
-| scimera::v2::compat::profile::ScimConfig | method | normalize_resource | self: &Self, value: &mut serde_json::Value | () | Normalizes a resource JSON value according to the configured profile. |
-| scimera::v2::compat::profile::ScimConfig | method | scim_limits | self: &Self | crate::v2::ScimLimits | Returns protocol limits. |
+| scimera::v2::compat::profile::CompatibilityProfile | method | normalize | self: &Self, resource: &mut Value | () | Rewrites known deviations of this provider in a resource. |
 
 ### Re-exports
 
-| Public path | Source item | Feature | Declared at |
-|---|---|---|---|
-| scimera::v2::compat::CompatibilityProfile | profile::CompatibilityProfile | core | src/v2/compat/mod.rs:11 |
-| scimera::v2::compat::ScimConfig | profile::ScimConfig | core | src/v2/compat/mod.rs:11 |
-| scimera::v2::compat::normalize_resource_for_profile | normalization::normalize_resource_for_profile | core | src/v2/compat/mod.rs:10 |
+_None._

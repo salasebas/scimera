@@ -36,8 +36,7 @@ impl Patch {
     /// can be applied again to a newer revision after a write conflict.
     ///
     /// A [`User`](crate::v2::User) never serializes its password, so a
-    /// successful call clears `user.password`. Read a password change from
-    /// [`Self::operations`] or patch a [`serde_json::Value`].
+    /// successful call clears `user.password` unless an operation sets it.
     ///
     /// ```
     /// use scimera::v2::{Scim, User};

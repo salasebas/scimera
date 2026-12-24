@@ -9,106 +9,20 @@ Domain key: `projection`. See the [global index](README.md) for scope and regene
 
 | Kind | Count |
 |---|---|
-| function | 2 |
-| module | 4 |
-| re-export | 2 |
+| re-export | 0 |
 | struct | 1 |
 
 | Public path | Kind | Feature | Summary |
 |---|---|---|---|
-| scimera::v2::projection | module | core | SCIM `attributes` and `excludedAttributes` projection. |
-| scimera::v2::projection::apply | module | core | Projection application. |
-| scimera::v2::projection::apply::apply_json | function | core | Applies projection to JSON. |
-| scimera::v2::projection::apply::apply_json_with_registry | function | core | Applies projection to JSON using schema `returned` and `mutability` metadata. |
-| scimera::v2::projection::error | module | core | Projection error helpers. |
-| scimera::v2::projection::projection | module | core | Projection API. |
-| scimera::v2::projection::projection::Projection | struct | core | Parsed SCIM projection request. |
+| scimera::v2::projection::projection::Projection | struct | core | Checked `attributes` and `excludedAttributes` selectors. |
 
 ## Public definitions and types
 
 <details>
-<summary><code>scimera::v2::projection</code> — module</summary>
-
-- Summary: SCIM `attributes` and `excludedAttributes` projection.
-- Source: `src/v2/projection/mod.rs:1`
-- Feature: `core`
-
-```rust
-pub mod projection
-```
-
-</details>
-
-<details>
-<summary><code>scimera::v2::projection::apply</code> — module</summary>
-
-- Summary: Projection application.
-- Source: `src/v2/projection/apply.rs:1`
-- Feature: `core`
-
-```rust
-pub mod apply
-```
-
-</details>
-
-<details>
-<summary><code>scimera::v2::projection::apply::apply_json</code> — function</summary>
-
-- Summary: Applies projection to JSON.
-- Source: `src/v2/projection/apply.rs:15`
-- Feature: `core`
-
-```rust
-pub fn apply_json(projection: &crate::v2::Projection, value: &serde_json::Value) -> Result<serde_json::Value, crate::v2::ScimError>
-```
-
-</details>
-
-<details>
-<summary><code>scimera::v2::projection::apply::apply_json_with_registry</code> — function</summary>
-
-- Summary: Applies projection to JSON using schema `returned` and `mutability` metadata.
-- Source: `src/v2/projection/apply.rs:33`
-- Feature: `core`
-
-```rust
-pub fn apply_json_with_registry(projection: &crate::v2::Projection, value: &serde_json::Value, registry: &crate::v2::SchemaRegistry) -> Result<serde_json::Value, crate::v2::ScimError>
-```
-
-</details>
-
-<details>
-<summary><code>scimera::v2::projection::error</code> — module</summary>
-
-- Summary: Projection error helpers.
-- Source: `src/v2/projection/error.rs:1`
-- Feature: `core`
-
-```rust
-pub mod error
-```
-
-</details>
-
-<details>
-<summary><code>scimera::v2::projection::projection</code> — module</summary>
-
-- Summary: Projection API.
-- Source: `src/v2/projection/projection.rs:1`
-- Feature: `core`
-
-```rust
-pub mod projection
-```
-
-</details>
-
-<details>
 <summary><code>scimera::v2::projection::projection::Projection</code> — struct</summary>
 
-- Summary: Parsed SCIM projection request.
-- Source: `src/v2/projection/projection.rs:7`
+- Summary: Checked `attributes` and `excludedAttributes` selectors.
+- Source: `src/v2/projection/projection.rs:13`
 - Feature: `core`
 
 ```rust
@@ -125,12 +39,7 @@ _None._
 
 ## Constructors and associated functions
 
-| Owner | Kind | Name | Parameters | Returns | Role |
-|---|---|---|---|---|---|
-| scimera::v2::projection::apply | free function | apply_json | projection: &crate::v2::Projection, value: &serde_json::Value | Result<serde_json::Value, crate::v2::ScimError> | Applies projection to JSON. |
-| scimera::v2::projection::apply | free function | apply_json_with_registry | projection: &crate::v2::Projection, value: &serde_json::Value, registry: &crate::v2::SchemaRegistry | Result<serde_json::Value, crate::v2::ScimError> | Applies projection to JSON using schema `returned` and `mutability` metadata. |
-| scimera::v2::projection::projection::Projection | associated function | from_query | attributes: Option<&str>, excluded_attributes: Option<&str> | Result<Self, ScimError> | Parses projection query values with default protocol limits. |
-| scimera::v2::projection::projection::Projection | associated function | from_query_with_limits | attributes: Option<&str>, excluded_attributes: Option<&str>, limits: ScimLimits | Result<Self, ScimError> | Parses projection query values with explicit protocol limits. |
+_None._
 
 ## Chainable builder methods
 
@@ -140,18 +49,10 @@ _None._
 
 | Owner | Kind | Name | Parameters | Returns | Role |
 |---|---|---|---|---|---|
-| scimera::v2::projection::projection::Projection | method | apply_json | self: &Self, value: &serde_json::Value | Result<serde_json::Value, ScimError> | Applies projection to JSON. |
-| scimera::v2::projection::projection::Projection | method | apply_json_with_registry | self: &Self, value: &serde_json::Value, registry: &crate::v2::SchemaRegistry | Result<serde_json::Value, ScimError> | Applies projection to JSON with a schema registry. |
-| scimera::v2::projection::projection::Projection | method | apply_to_group | self: &Self, group: &crate::v2::Group | Result<serde_json::Value, ScimError> | Applies projection to a Group and returns JSON using the standard SCIM registry. |
-| scimera::v2::projection::projection::Projection | method | apply_to_group_with_registry | self: &Self, group: &crate::v2::Group, registry: &crate::v2::SchemaRegistry | Result<serde_json::Value, ScimError> | Applies projection to a Group with a schema registry. |
-| scimera::v2::projection::projection::Projection | method | apply_to_user | self: &Self, user: &crate::v2::User | Result<serde_json::Value, ScimError> | Applies projection to a User and returns JSON using the standard SCIM registry. |
-| scimera::v2::projection::projection::Projection | method | apply_to_user_with_registry | self: &Self, user: &crate::v2::User, registry: &crate::v2::SchemaRegistry | Result<serde_json::Value, ScimError> | Applies projection to a User with a schema registry. |
 | scimera::v2::projection::projection::Projection | method | attributes | self: &Self | &[String] | Returns requested attributes. |
+| scimera::v2::projection::projection::Projection | method | deny_conflicting_selectors | self: Self | Result<Self, ScimError> | Rejects a request that uses both selectors. |
 | scimera::v2::projection::projection::Projection | method | excluded_attributes | self: &Self | &[String] | Returns excluded attributes. |
 
 ### Re-exports
 
-| Public path | Source item | Feature | Declared at |
-|---|---|---|---|
-| scimera::v2::projection::Projection | projection::Projection | core | src/v2/projection/mod.rs:11 |
-| scimera::v2::projection::error::ScimError | crate::v2::ScimError | core | src/v2/projection/error.rs:3 |
+_None._

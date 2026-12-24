@@ -9,50 +9,16 @@ Domain key: `group`. See the [global index](README.md) for scope and regeneratio
 
 | Kind | Count |
 |---|---|
-| function | 1 |
-| module | 5 |
-| re-export | 3 |
+| re-export | 0 |
 | struct | 3 |
 
 | Public path | Kind | Feature | Summary |
 |---|---|---|---|
-| scimera::v2::group | module | core | SCIM Group resource. |
-| scimera::v2::group::builder | module | core | Group builder. |
 | scimera::v2::group::builder::GroupBuilder | struct | core | Builder for [`Group`]. |
-| scimera::v2::group::group | module | core | SCIM Group resource. |
 | scimera::v2::group::group::Group | struct | core | SCIM 2.0 Group resource. |
-| scimera::v2::group::member | module | core | SCIM Group member complex attribute. |
 | scimera::v2::group::member::Member | struct | core | Member reference in a Group resource. |
-| scimera::v2::group::validation | module | core | Group validation helpers. |
-| scimera::v2::group::validation::validate_group | function | core | Performs lightweight Group validation. |
 
 ## Public definitions and types
-
-<details>
-<summary><code>scimera::v2::group</code> — module</summary>
-
-- Summary: SCIM Group resource.
-- Source: `src/v2/group/mod.rs:1`
-- Feature: `core`
-
-```rust
-pub mod group
-```
-
-</details>
-
-<details>
-<summary><code>scimera::v2::group::builder</code> — module</summary>
-
-- Summary: Group builder.
-- Source: `src/v2/group/builder.rs:1`
-- Feature: `core`
-
-```rust
-pub mod builder
-```
-
-</details>
 
 <details>
 <summary><code>scimera::v2::group::builder::GroupBuilder</code> — struct</summary>
@@ -70,19 +36,6 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Default`, `
 </details>
 
 <details>
-<summary><code>scimera::v2::group::group</code> — module</summary>
-
-- Summary: SCIM Group resource.
-- Source: `src/v2/group/group.rs:1`
-- Feature: `core`
-
-```rust
-pub mod group
-```
-
-</details>
-
-<details>
 <summary><code>scimera::v2::group::group::Group</code> — struct</summary>
 
 - Summary: SCIM 2.0 Group resource.
@@ -93,20 +46,7 @@ pub mod group
 pub struct Group
 ```
 
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `Default`, `Deserialize<'de>`, `DeserializeOwned`, `From<T>`, `Into<U>`, `PartialEq`, `Same`, `Serialize`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
-
-</details>
-
-<details>
-<summary><code>scimera::v2::group::member</code> — module</summary>
-
-- Summary: SCIM Group member complex attribute.
-- Source: `src/v2/group/member.rs:1`
-- Feature: `core`
-
-```rust
-pub mod member
-```
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `Default`, `Deserialize<'de>`, `DeserializeOwned`, `Document`, `From<T>`, `Into<U>`, `PartialEq`, `Resource`, `Same`, `Serialize`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
 
 </details>
 
@@ -122,32 +62,6 @@ pub struct Member
 ```
 
 Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `Default`, `Deserialize<'de>`, `DeserializeOwned`, `Eq`, `Equivalent<K>`, `From<T>`, `Into<U>`, `PartialEq`, `Same`, `Serialize`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
-
-</details>
-
-<details>
-<summary><code>scimera::v2::group::validation</code> — module</summary>
-
-- Summary: Group validation helpers.
-- Source: `src/v2/group/validation.rs:1`
-- Feature: `core`
-
-```rust
-pub mod validation
-```
-
-</details>
-
-<details>
-<summary><code>scimera::v2::group::validation::validate_group</code> — function</summary>
-
-- Summary: Performs lightweight Group validation.
-- Source: `src/v2/group/validation.rs:6`
-- Feature: `core`
-
-```rust
-pub fn validate_group(group: &crate::v2::Group, require_display_name: bool) -> Result<(), crate::v2::ScimError>
-```
 
 </details>
 
@@ -172,10 +86,6 @@ pub fn validate_group(group: &crate::v2::Group, require_display_name: bool) -> R
 | Owner | Kind | Name | Parameters | Returns | Role |
 |---|---|---|---|---|---|
 | scimera::v2::group::group::Group | associated function | builder | — | GroupBuilder | Starts a Group builder. |
-| scimera::v2::group::group::Group | associated function | from_json_slice | input: &[u8] | Result<Self, crate::v2::ScimError> | Parses a Group from JSON bytes without running schema validation. |
-| scimera::v2::group::group::Group | associated function | from_json_str | input: &str | Result<Self, crate::v2::ScimError> | Parses a Group from a JSON string without running schema validation. |
-| scimera::v2::group::group::Group | associated function | from_json_value | value: serde_json::Value | Result<Self, crate::v2::ScimError> | Parses a Group from a JSON value without running schema validation. |
-| scimera::v2::group::validation | free function | validate_group | group: &crate::v2::Group, require_display_name: bool | Result<(), crate::v2::ScimError> | Performs lightweight Group validation. |
 
 ## Chainable builder methods
 
@@ -184,8 +94,8 @@ pub fn validate_group(group: &crate::v2::Group, require_display_name: bool) -> R
 | scimera::v2::group::builder::GroupBuilder | chainable builder method | display_name | self: Self, display_name: impl Into<String> | Self | Sets displayName. |
 | scimera::v2::group::builder::GroupBuilder | chainable builder method | external_id | self: Self, external_id: impl Into<ExternalId> | Self | Sets the external id. |
 | scimera::v2::group::builder::GroupBuilder | chainable builder method | id | self: Self, id: impl Into<ScimId> | Self | Sets the id. |
-| scimera::v2::group::builder::GroupBuilder | chainable builder method | member | self: Self, value: impl Into<ScimId> | Self | Adds a member by value. |
-| scimera::v2::group::builder::GroupBuilder | chainable builder method | member_attr | self: Self, member: Member | Self | Adds a member object. |
+| scimera::v2::group::builder::GroupBuilder | chainable builder method | member | self: Self, member: Member | Self | Adds a member. |
+| scimera::v2::group::builder::GroupBuilder | chainable builder method | user_member | self: Self, value: impl Into<ScimId> | Self | Adds a member of type `User` by resource id. |
 
 ## Methods, trait members, and re-exports
 
@@ -204,8 +114,4 @@ pub fn validate_group(group: &crate::v2::Group, require_display_name: bool) -> R
 
 ### Re-exports
 
-| Public path | Source item | Feature | Declared at |
-|---|---|---|---|
-| scimera::v2::group::Group | group::Group | core | src/v2/group/mod.rs:10 |
-| scimera::v2::group::GroupBuilder | builder::GroupBuilder | core | src/v2/group/mod.rs:9 |
-| scimera::v2::group::Member | member::Member | core | src/v2/group/mod.rs:11 |
+_None._

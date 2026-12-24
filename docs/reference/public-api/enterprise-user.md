@@ -9,49 +9,16 @@ Domain key: `enterprise_user`. See the [global index](README.md) for scope and r
 
 | Kind | Count |
 |---|---|
-| function | 1 |
-| module | 4 |
-| re-export | 3 |
+| re-export | 0 |
 | struct | 3 |
 
 | Public path | Kind | Feature | Summary |
 |---|---|---|---|
-| scimera::v2::enterprise_user | module | core | Standard EnterpriseUser extension. |
-| scimera::v2::enterprise_user::enterprise_user | module | core | EnterpriseUser extension body. |
 | scimera::v2::enterprise_user::enterprise_user::EnterpriseUser | struct | core | Standard EnterpriseUser extension. |
 | scimera::v2::enterprise_user::enterprise_user::EnterpriseUserBuilder | struct | core | Builder for [`EnterpriseUser`]. |
-| scimera::v2::enterprise_user::manager | module | core | EnterpriseUser manager complex attribute. |
 | scimera::v2::enterprise_user::manager::Manager | struct | core | EnterpriseUser manager reference. |
-| scimera::v2::enterprise_user::validation | module | core | EnterpriseUser validation helpers. |
-| scimera::v2::enterprise_user::validation::validate_enterprise_user | function | core | Validates EnterpriseUser extension data. |
 
 ## Public definitions and types
-
-<details>
-<summary><code>scimera::v2::enterprise_user</code> — module</summary>
-
-- Summary: Standard EnterpriseUser extension.
-- Source: `src/v2/enterprise_user/mod.rs:1`
-- Feature: `core`
-
-```rust
-pub mod enterprise_user
-```
-
-</details>
-
-<details>
-<summary><code>scimera::v2::enterprise_user::enterprise_user</code> — module</summary>
-
-- Summary: EnterpriseUser extension body.
-- Source: `src/v2/enterprise_user/enterprise_user.rs:1`
-- Feature: `core`
-
-```rust
-pub mod enterprise_user
-```
-
-</details>
 
 <details>
 <summary><code>scimera::v2::enterprise_user::enterprise_user::EnterpriseUser</code> — struct</summary>
@@ -64,7 +31,7 @@ pub mod enterprise_user
 pub struct EnterpriseUser
 ```
 
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `Default`, `Deserialize<'de>`, `DeserializeOwned`, `Eq`, `Equivalent<K>`, `From<T>`, `Into<U>`, `PartialEq`, `Same`, `Serialize`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `Default`, `Deserialize<'de>`, `DeserializeOwned`, `Document`, `Eq`, `Equivalent<K>`, `From<T>`, `Into<U>`, `PartialEq`, `Same`, `Serialize`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
 
 </details>
 
@@ -72,7 +39,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::enterprise_user::enterprise_user::EnterpriseUserBuilder</code> — struct</summary>
 
 - Summary: Builder for [`EnterpriseUser`].
-- Source: `src/v2/enterprise_user/enterprise_user.rs:64`
+- Source: `src/v2/enterprise_user/enterprise_user.rs:49`
 - Feature: `core`
 
 ```rust
@@ -80,19 +47,6 @@ pub struct EnterpriseUserBuilder
 ```
 
 Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Default`, `From<T>`, `Into<U>`, `Same`, `TryFrom<U>`, `TryInto<U>`
-
-</details>
-
-<details>
-<summary><code>scimera::v2::enterprise_user::manager</code> — module</summary>
-
-- Summary: EnterpriseUser manager complex attribute.
-- Source: `src/v2/enterprise_user/manager.rs:1`
-- Feature: `core`
-
-```rust
-pub mod manager
-```
 
 </details>
 
@@ -108,32 +62,6 @@ pub struct Manager
 ```
 
 Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `Default`, `Deserialize<'de>`, `DeserializeOwned`, `Eq`, `Equivalent<K>`, `From<T>`, `Into<U>`, `PartialEq`, `Same`, `Serialize`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
-
-</details>
-
-<details>
-<summary><code>scimera::v2::enterprise_user::validation</code> — module</summary>
-
-- Summary: EnterpriseUser validation helpers.
-- Source: `src/v2/enterprise_user/validation.rs:1`
-- Feature: `core`
-
-```rust
-pub mod validation
-```
-
-</details>
-
-<details>
-<summary><code>scimera::v2::enterprise_user::validation::validate_enterprise_user</code> — function</summary>
-
-- Summary: Validates EnterpriseUser extension data.
-- Source: `src/v2/enterprise_user/validation.rs:6`
-- Feature: `core`
-
-```rust
-pub fn validate_enterprise_user(value: &crate::v2::EnterpriseUser) -> Result<(), crate::v2::ScimError>
-```
 
 </details>
 
@@ -156,10 +84,6 @@ pub fn validate_enterprise_user(value: &crate::v2::EnterpriseUser) -> Result<(),
 | Owner | Kind | Name | Parameters | Returns | Role |
 |---|---|---|---|---|---|
 | scimera::v2::enterprise_user::enterprise_user::EnterpriseUser | associated function | builder | — | EnterpriseUserBuilder | Starts an EnterpriseUser builder. |
-| scimera::v2::enterprise_user::enterprise_user::EnterpriseUser | associated function | from_json_slice | input: &[u8] | Result<Self, crate::v2::ScimError> | Parses an EnterpriseUser extension from JSON bytes without running validation. |
-| scimera::v2::enterprise_user::enterprise_user::EnterpriseUser | associated function | from_json_str | input: &str | Result<Self, crate::v2::ScimError> | Parses an EnterpriseUser extension from a JSON string without running validation. |
-| scimera::v2::enterprise_user::enterprise_user::EnterpriseUser | associated function | from_json_value | value: serde_json::Value | Result<Self, crate::v2::ScimError> | Parses an EnterpriseUser extension from a JSON value without running validation. |
-| scimera::v2::enterprise_user::validation | free function | validate_enterprise_user | value: &crate::v2::EnterpriseUser | Result<(), crate::v2::ScimError> | Validates EnterpriseUser extension data. |
 
 ## Chainable builder methods
 
@@ -182,8 +106,4 @@ pub fn validate_enterprise_user(value: &crate::v2::EnterpriseUser) -> Result<(),
 
 ### Re-exports
 
-| Public path | Source item | Feature | Declared at |
-|---|---|---|---|
-| scimera::v2::enterprise_user::EnterpriseUser | enterprise_user::EnterpriseUser | core | src/v2/enterprise_user/mod.rs:8 |
-| scimera::v2::enterprise_user::EnterpriseUserBuilder | enterprise_user::EnterpriseUserBuilder | core | src/v2/enterprise_user/mod.rs:8 |
-| scimera::v2::enterprise_user::Manager | manager::Manager | core | src/v2/enterprise_user/mod.rs:9 |
+_None._

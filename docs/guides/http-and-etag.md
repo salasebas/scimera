@@ -22,18 +22,18 @@ feature-gated `scimera::v2::http` namespace:
 
 ```rust
 #[cfg(feature = "http")]
-use scimera::v2::http::{ScimHttpRequest, ScimRequestTarget};
+use scimera::v2::http::{ConditionalHeaders, ScimHttpMethod, ScimRequestTarget};
 ```
 
 ## Primary entry points
 
 - `ETag::parse`, `strong`, `weak`, and `weak_sha256` construct or parse SCIM
   version values. `ETagStrength` records weak versus strong semantics.
-- `ScimHttpRequest::from_parts` parses an HTTP-neutral request with request
-  target validation. Limits-aware construction is available.
-- `validate_request_content_type`, `validate_scim_json_content_type`, and
-  `validate_scim_accept` enforce SCIM media-type rules.
-- `evaluate_conditional_headers` produces a typed
+- `Scim::http_request` classifies a request target and parses the query of a
+  collection GET with your limits.
+- `validate_request_content_type` and `validate_scim_accept` enforce SCIM
+  media-type rules.
+- `ConditionalHeaders::evaluate` produces a typed
   `ConditionalRequestDecision`; `ScimAsyncPreference` and
   `ScimAsyncAcceptedResponse` model optional asynchronous metadata.
 
@@ -46,7 +46,7 @@ authentication, authorization, response serialization, and status selection.
 Accept quality values and request method semantics should be passed through the
 typed HTTP helpers rather than reconstructed by framework glue.
 
-`ScimHttpRequest::from_parts` receives framework-owned method, path, and query
+`Scim::http_request` receives framework-owned method, path, and query
 data and recognizes collection, resource, search, Bulk, discovery, and `/Me`
 targets. Resource identifiers remain raw path segments: URL decoding,
 normalization, tenant scoping, and subject resolution are adapter-owned so the
@@ -55,7 +55,7 @@ protocol layer does not accidentally reinterpret identifier boundaries.
 Pass a path relative to the service root. Strip a prefix such as `/v2` first:
 the helper reads `/v2/Users` as a resource named `Users` under `/v2`. The
 helper does not decode the query. For an encoded query, split the raw string,
-decode each name and value once, and call `ListQuery::from_pairs`. [#105](https://github.com/salasebas/scimera/issues/105)
+decode each name and value once, and call `Scim::query`. [#105](https://github.com/salasebas/scimera/issues/105)
 tracks both limits.
 
 `If-Match` uses strong comparison, as RFC 7232 requires, so a weak tag never
@@ -99,8 +99,8 @@ cargo run --example http_helpers --all-features
 | Type | Role | Main construction or parsing entry point |
 |---|---|---|
 | `ETag` | Strong/weak entity tag | `ETag::parse` |
-| `ConditionalRequestDecision` | Evaluation result | `evaluate_conditional_headers` |
-| `ScimHttpRequest` | Classified request target and query | `ScimHttpRequest::from_parts` |
+| `ConditionalRequestDecision` | Evaluation result | `ConditionalHeaders::evaluate` |
+| `ScimHttpRequest` | Classified request target and query | `Scim::http_request` |
 | `ScimAsyncAcceptedResponse` | HTTP 202 metadata | `ScimAsyncAcceptedResponse::new` |
 
 ## Workflow

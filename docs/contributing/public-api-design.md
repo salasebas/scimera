@@ -2,9 +2,9 @@
 
 > **Normative:** these rules govern new and changed public Rust APIs in `scimera`.
 
-The canonical import surface is `scimera::v2::{...}`. Public domain modules
-remain available when they make a call site clearer, but implementation
-modules are private by default.
+The import surface is `scimera::v2::{...}`. The modules `error`, `http`,
+`security_event`, `schema_free`, and `testkit` are public because they name a
+boundary. All other modules are private.
 
 ## Language
 
@@ -24,44 +24,42 @@ modules are private by default.
 | Failure | Fallible work MUST return `Result<_, ScimError>`; public protocol code MUST NOT panic on untrusted input. |
 | Options | Public parameters SHOULD NOT use ambiguous booleans or unexplained `Option` values. Prefer enums, typed options, or named builder methods. |
 | Exhaustiveness | Extensible public enums SHOULD be `#[non_exhaustive]`; crate-internal matches SHOULD remain exhaustive. |
-| JSON | Structured boundary helpers MUST use explicit `from_json_*` and `to_json_*` names. Deserialization alone MUST NOT imply schema validation. |
-| Limits | Every parser or operation over untrusted, repeatable input MUST apply `ScimLimits` or document why the input is already bounded. |
+| Configuration | An operation that needs schemas or limits MUST be a method on `Scim` or on a value that `Scim` returns. It MUST NOT take them as arguments or use hidden defaults. |
+| Input | A public method that reads untrusted input MUST return a checked value. A name that skips a check MUST say so with `unvalidated`, `tolerant`, or `schema_free`. |
+| One path | Each item MUST have one public path and each operation one spelling. |
+| Limits | Every parser or operation over untrusted, repeatable input MUST apply the limits of its `Scim` or document why the input is already bounded. |
 | Security | Validation MUST fail closed. Missing, malformed, unknown, or unauthorized inputs MUST NOT silently become valid. |
 | Dependencies | New integrations MUST remain optional and feature-gated. |
 
 ## Good and bad shapes
 
-Prefer a typed, fallible boundary:
+Prefer one call that returns a checked value:
 
 ```rust
-use scimera::v2::{PatchRequest, ScimLimits};
+use scimera::v2::{Scim, ScimError, User};
 
-fn parse_patch(body: &str, limits: ScimLimits) -> Result<PatchRequest, scimera::v2::ScimError> {
-    let request = PatchRequest::from_json_str(body)?;
-    request.validate_with_limits(limits)?;
-    Ok(request)
+fn update(scim: &Scim, body: &[u8], user: &mut User) -> Result<(), ScimError> {
+    scim.patch(body)?.apply(user)
 }
 ```
 
-Avoid ambiguous flags, string errors, and validation hidden behind a vague
-constructor:
+Avoid ambiguous flags, string errors, and a value that the caller must remember
+to validate:
 
 ```rust,ignore
 pub fn patch(body: String, strict: bool, limit: Option<usize>) -> Result<PatchRequest, String>;
 ```
 
-Prefer a named builder chain when several optional policy choices exist:
+Return a value that keeps its configuration when an operation has several
+steps. `Bulk` holds the `Scim` that parsed it, so no step can use other limits:
 
-```rust
-use scimera::v2::{BulkPlanner, BulkRequest, ScimLimits};
-
-# fn plan(request: BulkRequest) -> Result<(), scimera::v2::ScimError> {
-let plan = BulkPlanner::new(request)
-    .limits(ScimLimits::default())
-    .resolve_dependencies()?;
-# let _ = plan;
-# Ok(())
-# }
+```rust,ignore
+let mut bulk = scim.bulk(body)?;
+while let Some(step) = bulk.next_step() {
+    let outcome = execute(&step);
+    step.record(outcome);
+}
+let response = bulk.finish()?;
 ```
 
 Do not force every type to expose identical `new`, `parse`, `validate`,
@@ -71,26 +69,23 @@ builder, or JSON methods. The correct shape follows the type category below.
 
 | Category | MUST expose | SHOULD expose | Must not imply |
 |---|---|---|---|
-| Syntax parser | A named strict parser returning `ScimError`; limits-aware entry point when input can grow | `FromStr` when it preserves the same strict semantics | Backend authorization or resource validation |
-| JSON message | Explicit `from_json_str`, `from_json_slice`, and/or `from_json_value`; `validate` when message invariants are separate | `*_with_limits` for raw input limits; `to_json_*` for output DTOs | That serde deserialization performed operation-aware validation |
+| Syntax parser | A `Scim` method when limits apply; otherwise `FromStr` returning `ScimError` | `FromStr` with the default limits for text written in the program | Backend authorization or resource validation |
+| Received message | A `Scim` method that takes `impl AsRef<[u8]>` and returns a checked value | Accessors for what the adapter must authorize | That the caller is authorized |
+| Sent message | Public fields and `Serialize` | `to_json_*` | That the peer accepts it |
 | Builder | A finalizer with a type-appropriate result; chain methods named for the field or policy | `#[must_use]` on consuming chain methods | That required fields were validated unless the finalizer is fallible and documents it |
 | DTO | Public fields when literal wire construction is valuable, otherwise focused accessors | Whole-object equality and serde coverage where useful | Storage, tenancy, uniqueness, or authorization guarantees |
-| Fallible operation | `Result<_, ScimError>`, explicit limits/registry inputs or configured state | A convenience method using documented defaults | Panics, partial commits, or arbitrary string errors |
-| Tolerant boundary | An unmistakable `tolerant` or `raw` name and a conversion back to the strict type | Preservation of malformed data only when adapters need it | That tolerated input is safe to execute or return |
+| Fallible operation | `Result<_, ScimError>`, limits and schemas from `Scim` | A convenience method using documented defaults | Panics, partial commits, or arbitrary string errors |
+| Tolerant boundary | An unmistakable `tolerant` or `unvalidated` name and a conversion back to the strict type | Preservation of malformed data only when adapters need it | That tolerated input is safe to execute or return |
 
 ## Facade and re-export rules
 
-- A broadly useful domain type SHOULD be re-exported from `scimera::v2`.
-- A specialized reason type or implementation detail SHOULD stay under its
-  domain module.
-- A re-export MUST NOT expose a private parser, lexer, raw representation, or
-  applier implementation accidentally.
-- Feature-gated facade exports MUST carry the same feature gate as their
-  defining module.
-- Aliases MUST preserve wire behavior and have a migration purpose. Do not add
-  parallel names merely for taste.
-- Rust examples SHOULD use canonical facade imports when the import list stays
-  readable.
+- A public type MUST be exported from `scimera::v2` or from one of the public
+  modules, never from both.
+- A specialized reason type MUST stay under `scimera::v2::error`.
+- A re-export MUST NOT expose a private parser, lexer, or raw representation.
+- Feature-gated exports MUST carry the same feature gate as their defining
+  module.
+- Do not add aliases or parallel names for taste.
 
 The generated [public API reference](../reference/public-api/README.md) records the
 current reachable surface. Rustdoc remains the canonical rich documentation.
@@ -134,8 +129,9 @@ cargo test --examples --all-features
 - [ ] Ownership is explicit; borrowed inputs and typed identifiers are used
       where practical.
 - [ ] Fallible behavior returns `ScimError` and cannot panic on untrusted input.
-- [ ] Strict and tolerant/raw boundaries are named distinctly.
-- [ ] Limits, schema registries, feature gates, and adapter responsibilities are
+- [ ] Tolerant and unvalidated boundaries say so in their name.
+- [ ] Limits and schemas come from `Scim`.
+- [ ] Feature gates and adapter responsibilities are
       explicit.
 - [ ] New public enums and matching obligations have an exhaustiveness plan.
 - [ ] The `v2` facade re-export decision is deliberate.

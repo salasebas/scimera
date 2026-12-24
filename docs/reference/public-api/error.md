@@ -10,16 +10,14 @@ Domain key: `error`. See the [global index](README.md) for scope and regeneratio
 | Kind | Count |
 |---|---|
 | enum | 39 |
-| module | 6 |
-| re-export | 82 |
+| module | 1 |
+| re-export | 43 |
 | struct | 4 |
 
 | Public path | Kind | Feature | Summary |
 |---|---|---|---|
 | scimera::v2::error | module | core | SCIM error types and ErrorResponse serialization. |
-| scimera::v2::error::error_response | module | core | Standard SCIM ErrorResponse body. |
 | scimera::v2::error::error_response::ErrorResponse | struct | core | Serializable SCIM error response. |
-| scimera::v2::error::reasons | module | core | Structured reasons carried by [`crate::v2::ScimError`]. |
 | scimera::v2::error::reasons::boundaries::ETagError | enum | core | An ETag boundary failed. |
 | scimera::v2::error::reasons::boundaries::HttpError | enum | http | An HTTP request or response boundary failed. |
 | scimera::v2::error::reasons::boundaries::HttpField | enum | http | A stable field involved in SCIM HTTP processing. |
@@ -59,11 +57,8 @@ Domain key: `error`. See the [global index](README.md) for scope and regeneratio
 | scimera::v2::error::reasons::validation::SchemaSetError | enum | core | A resource's `schemas` set is invalid. |
 | scimera::v2::error::reasons::validation::SensitiveError | enum | core | A sensitive-attribute output policy rejected an operation. |
 | scimera::v2::error::reasons::validation::SensitiveRule | enum | core | Sensitive output rule represented in an operation failure. |
-| scimera::v2::error::scim_error | module | core | Semantic SCIM errors and their protocol projection. |
 | scimera::v2::error::scim_error::ScimError | enum | core | A semantic failure produced by SCIM protocol helpers. |
-| scimera::v2::error::scim_type | module | core | Standard SCIM error type identifiers. |
 | scimera::v2::error::scim_type::ScimType | enum | core | Standard SCIM `scimType` values. |
-| scimera::v2::error::status | module | core | HTTP status code wrapper for SCIM errors. |
 | scimera::v2::error::status::ScimStatus | struct | core | HTTP status associated with a SCIM response. |
 
 ## Public definitions and types
@@ -82,19 +77,6 @@ pub mod error
 </details>
 
 <details>
-<summary><code>scimera::v2::error::error_response</code> — module</summary>
-
-- Summary: Standard SCIM ErrorResponse body.
-- Source: `src/v2/error/error_response.rs:1`
-- Feature: `core`
-
-```rust
-pub mod error_response
-```
-
-</details>
-
-<details>
 <summary><code>scimera::v2::error::error_response::ErrorResponse</code> — struct</summary>
 
 - Summary: Serializable SCIM error response.
@@ -105,20 +87,7 @@ pub mod error_response
 pub struct ErrorResponse
 ```
 
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `Deserialize<'de>`, `DeserializeOwned`, `Eq`, `Equivalent<K>`, `From<&ScimError>`, `From<ScimError>`, `From<T>`, `Into<U>`, `PartialEq`, `Same`, `Serialize`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
-
-</details>
-
-<details>
-<summary><code>scimera::v2::error::reasons</code> — module</summary>
-
-- Summary: Structured reasons carried by [`crate::v2::ScimError`].
-- Source: `src/v2/error/reasons/mod.rs:1`
-- Feature: `core`
-
-```rust
-pub mod reasons
-```
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `Deserialize<'de>`, `DeserializeOwned`, `Document`, `Eq`, `Equivalent<K>`, `From<ErrorResponse>`, `From<T>`, `Into<U>`, `PartialEq`, `Same`, `Serialize`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
 
 </details>
 
@@ -708,19 +677,6 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scimera::v2::error::scim_error</code> — module</summary>
-
-- Summary: Semantic SCIM errors and their protocol projection.
-- Source: `src/v2/error/scim_error.rs:1`
-- Feature: `core`
-
-```rust
-pub mod scim_error
-```
-
-</details>
-
-<details>
 <summary><code>scimera::v2::error::scim_error::ScimError</code> — enum</summary>
 
 - Summary: A semantic failure produced by SCIM protocol helpers.
@@ -731,20 +687,7 @@ pub mod scim_error
 pub enum ScimError
 ```
 
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `Error`, `From<&ScimError>`, `From<BulkError>`, `From<ETagError>`, `From<FilterError>`, `From<HttpError>`, `From<InternalError>`, `From<InvalidFilter>`, `From<JsonError>`, `From<PatchError>`, `From<PathError>`, `From<ProjectionError>`, `From<ProtocolError>`, `From<ResourceError>`, `From<SchemaError>`, `From<ScimError>`, `From<SearchError>`, `From<SecurityEventError>`, `From<ServiceError>`, `From<T>`, `Into<U>`, `Same`, `ToString`, `TryFrom<U>`, `TryInto<U>`
-
-</details>
-
-<details>
-<summary><code>scimera::v2::error::scim_type</code> — module</summary>
-
-- Summary: Standard SCIM error type identifiers.
-- Source: `src/v2/error/scim_type.rs:1`
-- Feature: `core`
-
-```rust
-pub mod scim_type
-```
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `Error`, `From<BulkError>`, `From<ETagError>`, `From<FilterError>`, `From<HttpError>`, `From<InternalError>`, `From<InvalidFilter>`, `From<JsonError>`, `From<PatchError>`, `From<PathError>`, `From<ProjectionError>`, `From<ProtocolError>`, `From<ResourceError>`, `From<SchemaError>`, `From<ScimError>`, `From<SearchError>`, `From<SecurityEventError>`, `From<ServiceError>`, `From<T>`, `Into<U>`, `Same`, `ToString`, `TryFrom<U>`, `TryInto<U>`
 
 </details>
 
@@ -760,19 +703,6 @@ pub enum ScimType
 ```
 
 Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Copy`, `Debug`, `Deserialize<'de>`, `DeserializeOwned`, `Display`, `Eq`, `Equivalent<K>`, `From<T>`, `FromStr`, `Hash`, `Into<U>`, `PartialEq`, `Same`, `Serialize`, `StructuralPartialEq`, `ToOwned`, `ToString`, `TryFrom<U>`, `TryInto<U>`
-
-</details>
-
-<details>
-<summary><code>scimera::v2::error::status</code> — module</summary>
-
-- Summary: HTTP status code wrapper for SCIM errors.
-- Source: `src/v2/error/status.rs:1`
-- Feature: `core`
-
-```rust
-pub mod status
-```
 
 </details>
 
@@ -1060,15 +990,11 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 
 | Owner | Kind | Name | Parameters | Returns | Role |
 |---|---|---|---|---|---|
-| scimera::v2::error::error_response::ErrorResponse | associated function | from_json_slice | input: &[u8] | Result<Self, ScimError> | Parses an ErrorResponse from JSON bytes without running protocol validation. |
-| scimera::v2::error::error_response::ErrorResponse | associated function | from_json_str | input: &str | Result<Self, ScimError> | Parses an ErrorResponse from a JSON string without running protocol validation. |
-| scimera::v2::error::error_response::ErrorResponse | associated function | from_json_value | value: serde_json::Value | Result<Self, ScimError> | Parses an ErrorResponse from a JSON value without running protocol validation. |
 | scimera::v2::error::error_response::ErrorResponse | constructor | new | status: ScimStatus, scim_type: Option<ScimType>, detail: impl Into<String> | Self | Creates an adapter-owned raw error response. |
-| scimera::v2::error::error_response::ErrorResponse | constructor | try_new | status: u16, scim_type: Option<ScimType>, detail: impl Into<String> | Result<Self, ScimError> | Creates an error response from a numeric HTTP status code. |
 | scimera::v2::error::reasons::operations::OperationContext | constructor | new | index: usize, operation: impl Into<OperationKind> | Self | Creates request-validation context for a zero-based operation index. |
 | scimera::v2::error::reasons::parser_request::JsonValueKind | constructor | of | value: &serde_json::Value | Self | Classifies a JSON value without retaining or displaying its contents. |
-| scimera::v2::error::scim_type::ScimType | associated function | parse | value: &str | Option<Self> | Parses a standard SCIM error type. |
-| scimera::v2::error::status::ScimStatus | associated function | try_from_u16 | value: u16 | Result<Self, ScimError> | Creates a SCIM error status from a numeric status code. |
+| scimera::v2::error::scim_error::ScimError | constructor | not_found | resource: impl Into<String> | Self | Reports that a resource does not exist. The status is 404. |
+| scimera::v2::error::scim_error::ScimError | constructor | not_unique | attribute: impl Into<String> | Self | Reports that an attribute value is already taken within the service. The status is 409 and the `scimType` is `uniqueness`. |
 
 ## Chainable builder methods
 
@@ -1146,42 +1072,3 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 | scimera::v2::error::SensitiveRule | reasons::SensitiveRule | core | src/v2/error/mod.rs:16 |
 | scimera::v2::error::ServiceError | reasons::ServiceError | core | src/v2/error/mod.rs:16 |
 | scimera::v2::error::UniquenessScope | reasons::UniquenessScope | core | src/v2/error/mod.rs:17 |
-| scimera::v2::error::reasons::AttributeError | validation::AttributeError | core | src/v2/error/reasons/mod.rs:30 |
-| scimera::v2::error::reasons::BulkError | operations::BulkError | core | src/v2/error/reasons/mod.rs:19 |
-| scimera::v2::error::reasons::BulkOperationMethod | operations::BulkOperationMethod | core | src/v2/error/reasons/mod.rs:19 |
-| scimera::v2::error::reasons::ETagError | boundaries::ETagError | core | src/v2/error/reasons/mod.rs:13 |
-| scimera::v2::error::reasons::ExtensionError | validation::ExtensionError | core | src/v2/error/reasons/mod.rs:30 |
-| scimera::v2::error::reasons::FilterError | parser_request::FilterError | core | src/v2/error/reasons/mod.rs:23 |
-| scimera::v2::error::reasons::HttpError | boundaries::HttpError | http | src/v2/error/reasons/mod.rs:16 |
-| scimera::v2::error::reasons::HttpField | boundaries::HttpField | http | src/v2/error/reasons/mod.rs:16 |
-| scimera::v2::error::reasons::HttpHeader | boundaries::HttpHeader | http | src/v2/error/reasons/mod.rs:16 |
-| scimera::v2::error::reasons::HttpOrigin | boundaries::HttpOrigin | http | src/v2/error/reasons/mod.rs:16 |
-| scimera::v2::error::reasons::HttpPhase | boundaries::HttpPhase | http | src/v2/error/reasons/mod.rs:16 |
-| scimera::v2::error::reasons::InternalError | internal::InternalError | core | src/v2/error/reasons/mod.rs:17 |
-| scimera::v2::error::reasons::JsonBoundary | boundaries::JsonBoundary | core | src/v2/error/reasons/mod.rs:13 |
-| scimera::v2::error::reasons::JsonError | boundaries::JsonError | core | src/v2/error/reasons/mod.rs:13 |
-| scimera::v2::error::reasons::JsonOperation | boundaries::JsonOperation | core | src/v2/error/reasons/mod.rs:13 |
-| scimera::v2::error::reasons::JsonValueKind | parser_request::JsonValueKind | core | src/v2/error/reasons/mod.rs:23 |
-| scimera::v2::error::reasons::MutabilityError | validation::MutabilityError | core | src/v2/error/reasons/mod.rs:30 |
-| scimera::v2::error::reasons::MutabilityRule | validation::MutabilityRule | core | src/v2/error/reasons/mod.rs:30 |
-| scimera::v2::error::reasons::OperationContext | operations::OperationContext | core | src/v2/error/reasons/mod.rs:19 |
-| scimera::v2::error::reasons::OperationKind | operations::OperationKind | core | src/v2/error/reasons/mod.rs:19 |
-| scimera::v2::error::reasons::OperationPhase | operations::OperationPhase | core | src/v2/error/reasons/mod.rs:19 |
-| scimera::v2::error::reasons::PatchError | operations::PatchError | core | src/v2/error/reasons/mod.rs:19 |
-| scimera::v2::error::reasons::PatchOperationKind | operations::PatchOperationKind | core | src/v2/error/reasons/mod.rs:20 |
-| scimera::v2::error::reasons::PathBoundary | parser_request::PathBoundary | core | src/v2/error/reasons/mod.rs:23 |
-| scimera::v2::error::reasons::PathError | parser_request::PathError | core | src/v2/error/reasons/mod.rs:23 |
-| scimera::v2::error::reasons::ProjectionError | parser_request::ProjectionError | core | src/v2/error/reasons/mod.rs:23 |
-| scimera::v2::error::reasons::ProjectionSelector | parser_request::ProjectionSelector | core | src/v2/error/reasons/mod.rs:23 |
-| scimera::v2::error::reasons::ProtocolError | protocol::ProtocolError | core | src/v2/error/reasons/mod.rs:26 |
-| scimera::v2::error::reasons::RedactedJsonError | redacted_json::RedactedJsonError | core | src/v2/error/reasons/mod.rs:27 |
-| scimera::v2::error::reasons::ResourceError | validation::ResourceError | core | src/v2/error/reasons/mod.rs:30 |
-| scimera::v2::error::reasons::SchemaError | validation::SchemaError | core | src/v2/error/reasons/mod.rs:30 |
-| scimera::v2::error::reasons::SchemaSetError | validation::SchemaSetError | core | src/v2/error/reasons/mod.rs:31 |
-| scimera::v2::error::reasons::SearchError | parser_request::SearchError | core | src/v2/error/reasons/mod.rs:24 |
-| scimera::v2::error::reasons::SecurityEventError | boundaries::SecurityEventError | core | src/v2/error/reasons/mod.rs:13 |
-| scimera::v2::error::reasons::SecurityEventPayloadKind | boundaries::SecurityEventPayloadKind | core | src/v2/error/reasons/mod.rs:13 |
-| scimera::v2::error::reasons::SensitiveError | validation::SensitiveError | core | src/v2/error/reasons/mod.rs:31 |
-| scimera::v2::error::reasons::SensitiveRule | validation::SensitiveRule | core | src/v2/error/reasons/mod.rs:31 |
-| scimera::v2::error::reasons::ServiceError | service::ServiceError | core | src/v2/error/reasons/mod.rs:28 |
-| scimera::v2::error::reasons::UniquenessScope | service::UniquenessScope | core | src/v2/error/reasons/mod.rs:28 |

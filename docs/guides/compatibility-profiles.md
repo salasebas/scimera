@@ -4,41 +4,27 @@
 
 ## Scope
 
-Compatibility normalization is opt-in through `ScimConfig` and
-`CompatibilityProfile`. JSON helpers are explicit message and resource
-boundaries. This keeps provider shaping separate from strict SCIM validation.
-Exact symbols are documented in rustdoc on
+Compatibility normalization is opt-in through `CompatibilityProfile`. It stays
+separate from SCIM validation. Exact symbols are documented in rustdoc on
 [docs.rs](https://docs.rs/scimera).
 
 ```rust
-use scimera::v2::{CompatibilityProfile, ScimConfig};
+use scimera::v2::{CompatibilityProfile, Scim, User};
 
-let config = ScimConfig::new()
-    .profile(CompatibilityProfile::MicrosoftEntra);
-let mut resource = provider_json;
-config.normalize_resource(&mut resource);
+let mut body: serde_json::Value = serde_json::from_slice(raw_body)?;
+CompatibilityProfile::MicrosoftEntra.normalize(&mut body);
+let user: User = Scim::default().create(body.to_string())?;
 ```
-
-## JSON workflow
-
-1. Deserialize with a domain-specific `from_json_str`, `from_json_slice`, or
-   `from_json_value` helper.
-2. Apply a compatibility profile only when the integration intentionally
-   selects one.
-3. Use the domain's strict `validate`, `validate_with_limits`, or registry
-   validation entry point.
-4. Serialize with `to_json_string` or `to_json_value` at the adapter boundary.
-
-`BulkRequest`, list/search types, and filter helpers distinguish strict and
-explicitly tolerant parsing. A tolerant value does not silently become strict:
-callers choose `into_strict` or the corresponding strict validation path.
 
 ## Semantics and limits
 
-Profiles normalize known compatibility shapes; they do not make a provider
-request trusted, authorize it, or change the schema registry's strict rules.
-Use `ScimConfig::limits` to share caller-selected `ScimLimits` across bounded
-input handling. Preserve raw input only where an adapter needs it for a clear
+Profiles normalize known compatibility shapes. They do not make a provider
+request trusted, authorize it, or change the schema registry's rules. The
+tolerant methods are separate from profiles: `bulk_tolerant`, `query_tolerant`,
+`search_tolerant`, and `validate_tolerant` each accept one named set of
+deviations.
+
+Preserve raw input only where an adapter needs it for a clear
 error response or audit record, and do not retain sensitive input unnecessarily.
 
 ## Profile matrix
@@ -84,17 +70,15 @@ audited provider evidence requires normalization.
 
 | Type | Role | Main construction or parsing entry point |
 |---|---|---|
-| `CompatibilityProfile` | Named provider behavior | explicit enum variant |
-| `ScimConfig` | Opt-in engine/profile configuration | constructor/builder |
-| `normalize_resource_for_profile` | Evidence-backed JSON normalization | function call |
-| Strict message/resource types | Validation after normalization | `from_json_*`, registry validation |
+| `CompatibilityProfile` | Named provider behavior | enum variant, `CompatibilityProfile::normalize` |
+| `Scim` | Validation after normalization | `Scim::create`, `replace`, `patch` |
 
 ## Workflow
 
 1. Identify a provider profile from audited, sanitized evidence.
 2. Parse raw JSON without conflating serde with validation.
 3. Apply only the named normalization rules.
-4. Re-enter the normal strict parser/registry validation path.
+4. Read the result with the normal `Scim` methods.
 5. Keep provider transport, certification, and deployment policy in the adapter.
 
 ## Validation, limits, and errors

@@ -4,42 +4,41 @@
 
 ## Scope
 
-This domain parses SCIM list-query parameters and `SearchRequest` bodies,
-derives projection, filter, pagination, and sorting intent, and validates
-`ListResponse` shapes. It does not query storage or create cursor values. The
-exact API is documented in rustdoc on [docs.rs](https://docs.rs/scimera).
+This domain parses SCIM list queries and `/.search` bodies, exposes their
+filter, projection, pagination, and sorting, and builds `ListResponse` pages.
+It does not query storage or create cursor values. The exact API is documented
+in rustdoc on [docs.rs](https://docs.rs/scimera).
 
 ```rust
-use scimera::v2::{ScimLimits, SearchRequest};
+use scimera::v2::{Paging, Scim};
 
-let request = SearchRequest::from_json_value(serde_json::json!({
-    "schemas": ["urn:ietf:params:scim:api:messages:2.0:SearchRequest"],
-    "filter": "active eq true",
-    "sortBy": "userName",
-    "sortOrder": "ascending",
-    "count": 50
-}))?;
-let page = request.index_page(25, ScimLimits::default());
-let sort = request.sort_spec()?;
+let query = Scim::default().query([
+    ("filter", "active eq true"),
+    ("sortBy", "userName"),
+    ("count", "50"),
+])?;
+let matches = query.select(users)?;
+let page = match query.paging(25)? {
+    Paging::Index(page) => page.slice(&matches),
+    _ => &matches,
+};
+let response = query.page(page, matches.len())?;
 ```
 
 ## Primary entry points
 
-- `ListQuery::from_pairs` parses collection query parameters. `SearchRequest`
-  parses the POST `/.search` message shape.
-- `TolerantListQuery` and `TolerantSearchRequest` preserve a malformed filter
-  for an adapter that needs to report it separately; `into_strict` restores a
-  strict type or returns `InvalidFilter`.
-- `index_page` returns the page for a provider that supports only `startIndex`.
-  `page` returns a `PageRequest` for a provider that supports cursors.
-- `reject_excess_count` refuses a `count` above the maximum.
-- `projection` and `sort_spec` derive the other typed request components.
-- `Pagination` validates index boundaries. `PaginationMethod` distinguishes
-  index and cursor capability descriptions.
-- `SortSpec` validates the SCIM path and can sort JSON values, with registry
-  variants for schema-aware behavior.
-- `ListResponse::new`, `page`, and `validate` create and check the SCIM list
-  response shape.
+- `Scim::query` parses decoded GET pairs. `Scim::search` parses a POST
+  `/.search` body. Both return a `Query`.
+- `Query::filter`, `sort`, `projection`, and `paging` expose what the client
+  asked for, to push it down to your store.
+- `Query::select` filters and sorts resources in memory.
+- `Query::page` projects one page and builds its response.
+  `Query::cursor_page` does the same with continuation tokens.
+- `Query::deny_conflicting_selectors` rejects a GET request that uses both
+  `attributes` and `excludedAttributes`. `Scim::search` always rejects it.
+- `Scim::query_tolerant` and `Scim::search_tolerant` keep a malformed filter as
+  data. `into_strict` returns it as an error, and `discard_invalid_filter`
+  drops it, so the query then matches every resource.
 
 ## Semantics and limits
 
@@ -53,68 +52,29 @@ Sorting and projection operate on supplied values. A backend mapping must be
 allowlisted, and result authorization must occur before serializing a
 `ListResponse`.
 
-### Query policies
+`Scim::query` and `Scim::search` normalize index pagination:
+`startIndex <= 0` becomes `1`, a count without a start index starts at `1`,
+and negative `count` becomes `0`. `paging(default_count)` supplies the adapter's
+page size when the client selects a page without a count. It returns
+`Paging::Unspecified` when the client asks for no page at all. Both explicit and
+default counts are checked against the applicable maximum, with excess values
+classified as `invalidCount`.
 
-The RFCs leave these cases to the provider. GET and POST use the same defaults.
+Cursor pagination preserves an opaque RFC 3986-unreserved token. A request
+cannot combine `cursor` with `startIndex`; count normalization still applies,
+and `paging` then returns `Paging::Cursor`. The adapter owns cursor
+encoding, signing, storage, expiration, authorization continuity, and stable
+query execution. ServiceProviderConfig does not advertise cursor support unless
+the caller opts in.
 
-| Request | Default | Other choice |
-|---|---|---|
-| `count` above the maximum | Reduced to the maximum. The `count` field keeps the requested value | Call `reject_excess_count` first to return `invalidCount` |
-| `cursor` sent to a provider without cursor support | `index_page` ignores it and keeps `count` and `startIndex` | Check the `cursor` field and return an error |
-| `attributes` with `excludedAttributes` | `invalidValue`. An empty list does not conflict | None |
-| POST body without `schemas` | Accepted as a SearchRequest. A wrong, extra, empty, or `null` value is rejected | None |
-| `null` selector list in JSON | Same as `[]` and as an absent list | None |
+Sorting honors `caseExact`, compares date-times as instants, chooses the
+primary item of a multi-valued complex attribute, supports registered extension
+paths, and rejects unknown or structurally invalid paths. `schema_free::sort`
+is best-effort. Missing values sort last ascending and first descending.
 
-Choose rejection for `count` if your clients treat a page shorter than `count`
-as the last page. RFC 7644 lets a provider return fewer results than requested,
-so other clients read `totalResults` or `nextCursor` instead.
-
-### Pages
-
-`startIndex` below `1` becomes `1`, and a negative `count` becomes `0`. A `count`
-that does not fit the platform integer is an `invalidValue` error. A JSON number
-too large to decode at all is `invalidSyntax`. When the request has no `count`, `index_page` and `page` use the default size that you
-pass, reduced to the maximum if needed.
-
-```rust
-use scimera::v2::{ListQuery, PageRequest, PaginationMethod, ScimLimits};
-
-let limits = ScimLimits::default();
-let query = ListQuery::from_pairs([("cursor", "abc"), ("count", "5")])?;
-
-// The provider supports only `startIndex`.
-let page = query.index_page(25, limits);
-assert_eq!((page.offset(), page.count), (0, 5));
-
-// The provider supports both methods and defaults to `startIndex`.
-match query.page(PaginationMethod::Index, 25, limits)? {
-    PageRequest::Index(page) => { /* read page.count rows from page.offset() */ }
-    PageRequest::Cursor { cursor, count } => { /* `None` asks for the first page */ }
-}
-```
-
-`page` returns `invalidCursor` when the cursor has characters outside the RFC 3986
-unreserved set, or when it comes with `startIndex`. Parsing and `validate` do not
-check the cursor, because they do not know which methods the provider supports.
-If the request selects neither method, `page` uses the default that you pass. A
-provider that supports only cursors must also handle `PageRequest::Index`, which
-means that the client sent `startIndex`.
-
-The adapter owns cursor encoding, signing, storage, expiration, authorization
-continuity, and stable query execution. RFC 9865 expects the same `count` on every
-page of a cursor query. Compare the `count` field, not the reduced page size.
-ServiceProviderConfig does not advertise cursor support unless the caller opts in.
-
-Strict request types reject malformed filters during parsing. Tolerant list and
-search types preserve every other request field while carrying
-`InvalidFilter`; `into_strict` later produces the redacted `invalidFilter`
-error.
-
-`SortSpec` validates the SCIM path. Registry-aware sorting honors `caseExact`,
-compares date-times as instants, chooses the primary item of a multi-valued
-complex attribute, supports registered extension paths, and rejects unknown or
-structurally invalid paths. Schema-free sorting remains best-effort. Missing
-values sort last ascending and first descending.
+`Query::page` caps a page at `max_search_results` when the client asked for one,
+and fails when the client asked for a cursor. Projection needs `schemas` on each
+resource.
 
 `ListResponse::validate` requires exactly the ListResponse schema, validates
 `itemsPerPage` against `Resources`, and checks index-page consistency. It rejects
@@ -148,29 +108,27 @@ cargo run --example search_and_pagination
 
 | Type | Role | Main construction or parsing entry point |
 |---|---|---|
-| `ListQuery` | GET collection query | `ListQuery::from_pairs`, `from_json_*` |
-| `SearchRequest` | POST `/.search` message | `SearchRequest::from_json_*` |
-| `Pagination` | Index window | `index_page` |
-| `PageRequest` | Index window or cursor page | `page` |
-| `SortSpec`, `Projection` | Derived query intent | `sort_spec`, `projection` |
-| `ListResponse<T>` | Validated response page | `ListResponse::page`, `validate` |
+| `Query` | Checked list or search request | `Scim::query`, `Scim::search` |
+| `TolerantQuery` | Request with a possibly malformed filter | `Scim::query_tolerant`, `Scim::search_tolerant` |
+| `Paging`, `Pagination` | Requested page | `Query::paging` |
+| `ListResponse<T>` | Response page | `Query::page`, `Query::cursor_page` |
+| `SearchRequest` | Message for a client to send | struct literal, `to_json_*` |
 
 ## Workflow
 
-1. Parse a strict GET query or SearchRequest body.
-2. Derive filter, projection, pagination, and sorting intent.
-3. Map intent to an allowlisted, authorized backend query.
-4. Apply stable ordering and adapter-owned cursor policy.
-5. Construct and validate `ListResponse` before serialization.
+1. Parse the request with `Scim::query` or `Scim::search`.
+2. Map its filter, sort, and paging to an allowlisted, authorized backend query,
+   or call `select` on resources in memory.
+3. Apply stable ordering and adapter-owned cursor policy.
+4. Build the response with `page` or `cursor_page`.
 
 ## Validation, limits, and errors
 
 | Condition | Crate behavior |
 |---|---|
-| Count above `max_search_results` | Reduced to the maximum, or `invalidCount` from `reject_excess_count` |
-| Cursor combined with `startIndex` | `invalidCursor` from `page`; `index_page` ignores the cursor |
-| Both projection selectors | `invalidValue` |
-| Malformed filter at strict boundary | `invalidFilter`; tolerant types preserve it as data |
+| Count above `max_search_results` | `invalidCount` |
+| Cursor combined with `startIndex` | Rejected |
+| Malformed filter | `invalidFilter`; the tolerant methods keep it as data |
 | Invalid response counts/cursors | Safe output-invariant server error |
 | Cursor signing, expiry, or lookup | Adapter-owned |
 

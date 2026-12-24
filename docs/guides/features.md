@@ -16,7 +16,7 @@ scimera = { version = "0.1", features = ["http", "json-schema"] }
 ## `http`
 
 The `http` feature enables framework-neutral request-target, header,
-conditional ETag, asynchronous response, and HTTP response helpers. It uses
+conditional ETag, and asynchronous response helpers. It uses
 the `http` crate's types but does not provide route mounting or a web framework
 adapter. See [HTTP and ETag](http-and-etag.md).
 
@@ -61,7 +61,7 @@ cargo run -p scimera --example http_helpers --all-features
 
 | Feature | Public surface | Main entry point |
 |---|---|---|
-| `http` | HTTP-neutral media, conditional, and async metadata | `scimera::v2::http` and facade re-exports |
+| `http` | HTTP-neutral media, conditional, and async metadata | `scimera::v2::http`, `Scim::http_request` |
 | `json-schema` | Dependency-free JSON Schema export | schema export helpers |
 | `testkit` | Conformance case metadata | `scimera::v2::testkit` |
 

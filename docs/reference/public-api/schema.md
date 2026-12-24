@@ -10,36 +10,25 @@ Domain key: `schema`. See the [global index](README.md) for scope and regenerati
 | Kind | Count |
 |---|---|
 | constant | 1 |
-| enum | 7 |
-| function | 2 |
-| module | 11 |
-| re-export | 23 |
+| enum | 6 |
+| function | 1 |
+| re-export | 0 |
 | struct | 16 |
 
 | Public path | Kind | Feature | Summary |
 |---|---|---|---|
-| scimera::v2::schema | module | core | SCIM schema metadata and validation registry. |
 | scimera::v2::schema::Schema | struct | core | SCIM schema document. |
 | scimera::v2::schema::SchemaBuilder | struct | core | Builder for [`Schema`]. |
-| scimera::v2::schema::attribute | module | core | SCIM schema attribute metadata. |
 | scimera::v2::schema::attribute::AttributeType | enum | core | SCIM schema attribute type. |
 | scimera::v2::schema::attribute::SchemaAttribute | struct | core | SCIM schema attribute definition. |
 | scimera::v2::schema::attribute::SchemaAttributeBuilder | struct | core | Builder for [`SchemaAttribute`]. |
-| scimera::v2::schema::canonical_values | module | core | Canonical value helpers. |
-| scimera::v2::schema::canonical_values::contains | function | core | Returns true when `value` is in `canonical_values`, using exact matching. |
-| scimera::v2::schema::json_schema | module | json-schema | Dependency-free JSON Schema export helpers. |
-| scimera::v2::schema::json_schema::JSON_SCHEMA_DIALECT | constant | json-schema | JSON Schema dialect emitted by the exporter. |
-| scimera::v2::schema::json_schema::json_schema_for_schema | function | json-schema | Builds a JSON Schema document for a SCIM schema resource. |
-| scimera::v2::schema::mutability | module | core | SCIM mutability characteristic. |
+| scimera::v2::schema::json_schema::JSON_SCHEMA_DIALECT | constant | core | JSON Schema dialect emitted by the exporter. |
+| scimera::v2::schema::json_schema::json_schema_for_schema | function | core | Builds a JSON Schema document for a SCIM schema resource. |
 | scimera::v2::schema::mutability::Mutability | enum | core | SCIM mutability metadata. |
-| scimera::v2::schema::registry | module | core | SCIM schema registry. |
 | scimera::v2::schema::registry::SchemaRegistry | struct | core | Registry of SCIM schemas and extensions. |
-| scimera::v2::schema::resource_type | module | core | SCIM ResourceType document. |
 | scimera::v2::schema::resource_type::ResourceType | struct | core | SCIM ResourceType document. |
 | scimera::v2::schema::resource_type::ResourceTypeExtension | struct | core | ResourceType extension descriptor. |
-| scimera::v2::schema::returned | module | core | SCIM returned characteristic. |
 | scimera::v2::schema::returned::Returned | enum | core | SCIM returned metadata. |
-| scimera::v2::schema::service_provider_config | module | core | SCIM ServiceProviderConfig document. |
 | scimera::v2::schema::service_provider_config::AuthenticationScheme | struct | core | Authentication scheme descriptor. |
 | scimera::v2::schema::service_provider_config::BulkConfig | struct | core | Bulk capability config. |
 | scimera::v2::schema::service_provider_config::FilterConfig | struct | core | Filter capability config. |
@@ -49,27 +38,11 @@ Domain key: `schema`. See the [global index](README.md) for scope and regenerati
 | scimera::v2::schema::service_provider_config::ServiceProviderConfig | struct | core | SCIM ServiceProviderConfig document. |
 | scimera::v2::schema::service_provider_config::ServiceProviderConfigBuilder | struct | core | Builder for [`ServiceProviderConfig`]. |
 | scimera::v2::schema::service_provider_config::Supported | struct | core | Boolean support flag. |
-| scimera::v2::schema::uniqueness | module | core | SCIM uniqueness characteristic. |
 | scimera::v2::schema::uniqueness::Uniqueness | enum | core | SCIM uniqueness metadata. |
-| scimera::v2::schema::validation | module | core | Schema-driven validation entrypoints. |
 | scimera::v2::schema::validation::ResourceOperation | enum | core | Boundary-specific resource validation context. |
-| scimera::v2::schema::validation::ValidationMode | enum | core | Validation mode. |
-| scimera::v2::schema::validation::Validator | struct | core | Validator bound to a [`SchemaRegistry`]. |
+| scimera::v2::schema::validation::Validator | struct | core | — |
 
 ## Public definitions and types
-
-<details>
-<summary><code>scimera::v2::schema</code> — module</summary>
-
-- Summary: SCIM schema metadata and validation registry.
-- Source: `src/v2/schema/mod.rs:1`
-- Feature: `core`
-
-```rust
-pub mod schema
-```
-
-</details>
 
 <details>
 <summary><code>scimera::v2::schema::Schema</code> — struct</summary>
@@ -82,7 +55,7 @@ pub mod schema
 pub struct Schema
 ```
 
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `Deserialize<'de>`, `DeserializeOwned`, `From<T>`, `Into<U>`, `PartialEq`, `Same`, `Serialize`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `Deserialize<'de>`, `DeserializeOwned`, `Document`, `From<T>`, `Into<U>`, `PartialEq`, `Same`, `Serialize`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
 
 </details>
 
@@ -90,7 +63,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::schema::SchemaBuilder</code> — struct</summary>
 
 - Summary: Builder for [`Schema`].
-- Source: `src/v2/schema/mod.rs:99`
+- Source: `src/v2/schema/mod.rs:84`
 - Feature: `core`
 
 ```rust
@@ -98,19 +71,6 @@ pub struct SchemaBuilder
 ```
 
 Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `From<T>`, `Into<U>`, `Same`, `TryFrom<U>`, `TryInto<U>`
-
-</details>
-
-<details>
-<summary><code>scimera::v2::schema::attribute</code> — module</summary>
-
-- Summary: SCIM schema attribute metadata.
-- Source: `src/v2/schema/attribute.rs:1`
-- Feature: `core`
-
-```rust
-pub mod attribute
-```
 
 </details>
 
@@ -160,50 +120,11 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `From<T>`, `
 </details>
 
 <details>
-<summary><code>scimera::v2::schema::canonical_values</code> — module</summary>
-
-- Summary: Canonical value helpers.
-- Source: `src/v2/schema/canonical_values.rs:1`
-- Feature: `core`
-
-```rust
-pub mod canonical_values
-```
-
-</details>
-
-<details>
-<summary><code>scimera::v2::schema::canonical_values::contains</code> — function</summary>
-
-- Summary: Returns true when `value` is in `canonical_values`, using exact matching.
-- Source: `src/v2/schema/canonical_values.rs:5`
-- Feature: `core`
-
-```rust
-pub fn contains(canonical_values: &[String], value: &str) -> bool
-```
-
-</details>
-
-<details>
-<summary><code>scimera::v2::schema::json_schema</code> — module</summary>
-
-- Summary: Dependency-free JSON Schema export helpers.
-- Source: `src/v2/schema/json_schema.rs:1`
-- Feature: `json-schema`
-
-```rust
-pub mod json_schema
-```
-
-</details>
-
-<details>
 <summary><code>scimera::v2::schema::json_schema::JSON_SCHEMA_DIALECT</code> — constant</summary>
 
 - Summary: JSON Schema dialect emitted by the exporter.
 - Source: `src/v2/schema/json_schema.rs:11`
-- Feature: `json-schema`
+- Feature: `core`
 
 ```rust
 pub const JSON_SCHEMA_DIALECT: &str
@@ -216,23 +137,10 @@ pub const JSON_SCHEMA_DIALECT: &str
 
 - Summary: Builds a JSON Schema document for a SCIM schema resource.
 - Source: `src/v2/schema/json_schema.rs:15`
-- Feature: `json-schema`
-
-```rust
-pub fn json_schema_for_schema(schema: &crate::v2::Schema) -> serde_json::Value
-```
-
-</details>
-
-<details>
-<summary><code>scimera::v2::schema::mutability</code> — module</summary>
-
-- Summary: SCIM mutability characteristic.
-- Source: `src/v2/schema/mutability.rs:1`
 - Feature: `core`
 
 ```rust
-pub mod mutability
+pub fn json_schema_for_schema(schema: &crate::v2::Schema) -> serde_json::Value
 ```
 
 </details>
@@ -253,19 +161,6 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scimera::v2::schema::registry</code> — module</summary>
-
-- Summary: SCIM schema registry.
-- Source: `src/v2/schema/registry.rs:1`
-- Feature: `core`
-
-```rust
-pub mod registry
-```
-
-</details>
-
-<details>
 <summary><code>scimera::v2::schema::registry::SchemaRegistry</code> — struct</summary>
 
 - Summary: Registry of SCIM schemas and extensions.
@@ -281,19 +176,6 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scimera::v2::schema::resource_type</code> — module</summary>
-
-- Summary: SCIM ResourceType document.
-- Source: `src/v2/schema/resource_type.rs:1`
-- Feature: `core`
-
-```rust
-pub mod resource_type
-```
-
-</details>
-
-<details>
 <summary><code>scimera::v2::schema::resource_type::ResourceType</code> — struct</summary>
 
 - Summary: SCIM ResourceType document.
@@ -304,7 +186,7 @@ pub mod resource_type
 pub struct ResourceType
 ```
 
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `Deserialize<'de>`, `DeserializeOwned`, `Eq`, `Equivalent<K>`, `From<T>`, `Into<U>`, `PartialEq`, `Same`, `Serialize`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `Deserialize<'de>`, `DeserializeOwned`, `Document`, `Eq`, `Equivalent<K>`, `From<T>`, `Into<U>`, `PartialEq`, `Same`, `Serialize`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
 
 </details>
 
@@ -324,19 +206,6 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scimera::v2::schema::returned</code> — module</summary>
-
-- Summary: SCIM returned characteristic.
-- Source: `src/v2/schema/returned.rs:1`
-- Feature: `core`
-
-```rust
-pub mod returned
-```
-
-</details>
-
-<details>
 <summary><code>scimera::v2::schema::returned::Returned</code> — enum</summary>
 
 - Summary: SCIM returned metadata.
@@ -352,23 +221,10 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scimera::v2::schema::service_provider_config</code> — module</summary>
-
-- Summary: SCIM ServiceProviderConfig document.
-- Source: `src/v2/schema/service_provider_config.rs:1`
-- Feature: `core`
-
-```rust
-pub mod service_provider_config
-```
-
-</details>
-
-<details>
 <summary><code>scimera::v2::schema::service_provider_config::AuthenticationScheme</code> — struct</summary>
 
 - Summary: Authentication scheme descriptor.
-- Source: `src/v2/schema/service_provider_config.rs:311`
+- Source: `src/v2/schema/service_provider_config.rs:305`
 - Feature: `core`
 
 ```rust
@@ -398,7 +254,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::schema::service_provider_config::FilterConfig</code> — struct</summary>
 
 - Summary: Filter capability config.
-- Source: `src/v2/schema/service_provider_config.rs:104`
+- Source: `src/v2/schema/service_provider_config.rs:98`
 - Feature: `core`
 
 ```rust
@@ -413,7 +269,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::schema::service_provider_config::PaginationConfig</code> — struct</summary>
 
 - Summary: RFC 9865 pagination capability config.
-- Source: `src/v2/schema/service_provider_config.rs:134`
+- Source: `src/v2/schema/service_provider_config.rs:128`
 - Feature: `core`
 
 ```rust
@@ -428,7 +284,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::schema::service_provider_config::SecurityEventsAsyncRequest</code> — enum</summary>
 
 - Summary: RFC 9967 SCIM security event async request support.
-- Source: `src/v2/schema/service_provider_config.rs:225`
+- Source: `src/v2/schema/service_provider_config.rs:219`
 - Feature: `core`
 
 ```rust
@@ -443,7 +299,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::schema::service_provider_config::SecurityEventsConfig</code> — struct</summary>
 
 - Summary: RFC 9967 SCIM security event capability config.
-- Source: `src/v2/schema/service_provider_config.rs:272`
+- Source: `src/v2/schema/service_provider_config.rs:266`
 - Feature: `core`
 
 ```rust
@@ -465,7 +321,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 pub struct ServiceProviderConfig
 ```
 
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `Default`, `Deserialize<'de>`, `DeserializeOwned`, `Eq`, `Equivalent<K>`, `From<T>`, `Into<U>`, `PartialEq`, `Same`, `Serialize`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `Default`, `Deserialize<'de>`, `DeserializeOwned`, `Document`, `Eq`, `Equivalent<K>`, `From<T>`, `Into<U>`, `PartialEq`, `Same`, `Serialize`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
 
 </details>
 
@@ -473,7 +329,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::schema::service_provider_config::ServiceProviderConfigBuilder</code> — struct</summary>
 
 - Summary: Builder for [`ServiceProviderConfig`].
-- Source: `src/v2/schema/service_provider_config.rs:383`
+- Source: `src/v2/schema/service_provider_config.rs:377`
 - Feature: `core`
 
 ```rust
@@ -500,19 +356,6 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scimera::v2::schema::uniqueness</code> — module</summary>
-
-- Summary: SCIM uniqueness characteristic.
-- Source: `src/v2/schema/uniqueness.rs:1`
-- Feature: `core`
-
-```rust
-pub mod uniqueness
-```
-
-</details>
-
-<details>
 <summary><code>scimera::v2::schema::uniqueness::Uniqueness</code> — enum</summary>
 
 - Summary: SCIM uniqueness metadata.
@@ -528,23 +371,10 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scimera::v2::schema::validation</code> — module</summary>
-
-- Summary: Schema-driven validation entrypoints.
-- Source: `src/v2/schema/validation.rs:1`
-- Feature: `core`
-
-```rust
-pub mod validation
-```
-
-</details>
-
-<details>
 <summary><code>scimera::v2::schema::validation::ResourceOperation</code> — enum</summary>
 
 - Summary: Boundary-specific resource validation context.
-- Source: `src/v2/schema/validation.rs:42`
+- Source: `src/v2/schema/validation.rs:34`
 - Feature: `core`
 
 ```rust
@@ -556,32 +386,15 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scimera::v2::schema::validation::ValidationMode</code> — enum</summary>
-
-- Summary: Validation mode.
-- Source: `src/v2/schema/validation.rs:33`
-- Feature: `core`
-
-```rust
-pub enum ValidationMode
-```
-
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `Eq`, `Equivalent<K>`, `From<T>`, `Into<U>`, `PartialEq`, `Same`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
-
-</details>
-
-<details>
 <summary><code>scimera::v2::schema::validation::Validator</code> — struct</summary>
 
-- Summary: Validator bound to a [`SchemaRegistry`].
-- Source: `src/v2/schema/validation.rs:55`
+- Summary: —
+- Source: `src/v2/schema/validation.rs:46`
 - Feature: `core`
 
 ```rust
 pub struct Validator<'a>
 ```
-
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `From<T>`, `Into<U>`, `Same`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
 
 </details>
 
@@ -675,35 +488,22 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 | scimera::v2::schema::validation::ResourceOperation | variant | ReplaceRequest | — | Client resource body submitted to replace a resource. |
 | scimera::v2::schema::validation::ResourceOperation | variant | PatchResult | — | Resource after applying a PATCH request. |
 | scimera::v2::schema::validation::ResourceOperation | variant | Response | — | Resource being returned to a SCIM client. |
-| scimera::v2::schema::validation::ValidationMode | variant | Lax | — | Accept common real-world payloads. |
-| scimera::v2::schema::validation::ValidationMode | variant | Strict | — | Enforce standard required fields and registered schemas. |
 
 ## Constructors and associated functions
 
 | Owner | Kind | Name | Parameters | Returns | Role |
 |---|---|---|---|---|---|
 | scimera::v2::schema::Schema | associated function | builder | id: impl Into<String> | SchemaBuilder | Starts a schema builder. |
-| scimera::v2::schema::Schema | associated function | from_json_slice | input: &[u8] | Result<Self, crate::v2::ScimError> | Parses a Schema document from JSON bytes without running validation. |
-| scimera::v2::schema::Schema | associated function | from_json_str | input: &str | Result<Self, crate::v2::ScimError> | Parses a Schema document from a JSON string without running validation. |
-| scimera::v2::schema::Schema | associated function | from_json_value | value: serde_json::Value | Result<Self, crate::v2::ScimError> | Parses a Schema document from a JSON value without running validation. |
 | scimera::v2::schema::attribute::SchemaAttribute | associated function | builder | name: impl Into<String>, attribute_type: AttributeType | SchemaAttributeBuilder | Starts an attribute builder. |
-| scimera::v2::schema::canonical_values | free function | contains | canonical_values: &[String], value: &str | bool | Returns true when `value` is in `canonical_values`, using exact matching. |
 | scimera::v2::schema::json_schema | free function | json_schema_for_schema | schema: &crate::v2::Schema | serde_json::Value | Builds a JSON Schema document for a SCIM schema resource. |
-| scimera::v2::schema::registry::SchemaRegistry | constructor | new | — | Self | Creates an empty registry. |
+| scimera::v2::schema::registry::SchemaRegistry | constructor | empty | — | Self | Creates a registry without schemas or resource types. |
 | scimera::v2::schema::registry::SchemaRegistry | constructor | scim_v2 | — | Self | Creates a registry populated with standard SCIM v2 schemas. |
-| scimera::v2::schema::resource_type::ResourceType | associated function | from_json_slice | input: &[u8] | Result<Self, crate::v2::ScimError> | Parses a ResourceType document from JSON bytes without running validation. |
-| scimera::v2::schema::resource_type::ResourceType | associated function | from_json_str | input: &str | Result<Self, crate::v2::ScimError> | Parses a ResourceType document from a JSON string without running validation. |
-| scimera::v2::schema::resource_type::ResourceType | associated function | from_json_value | value: serde_json::Value | Result<Self, crate::v2::ScimError> | Parses a ResourceType document from a JSON value without running validation. |
-| scimera::v2::schema::resource_type::ResourceType | associated function | standard | — | Vec<Self> | Standard SCIM resource types exposed by `/ResourceTypes`. |
-| scimera::v2::schema::resource_type::ResourceType | associated function | standard_list_response | — | crate::v2::search::ListResponse<Self> | Standard `/ResourceTypes` discovery ListResponse. |
 | scimera::v2::schema::resource_type::ResourceType | constructor | group | — | Self | Standard Group resource type. |
 | scimera::v2::schema::resource_type::ResourceType | constructor | user | — | Self | Standard User resource type. |
-| scimera::v2::schema::resource_type::ResourceType | constructor | user_with_required_enterprise_extension | — | Self | Standard User resource type with the EnterpriseUser extension marked required. |
 | scimera::v2::schema::service_provider_config::AuthenticationScheme | constructor | new | type_: impl Into<String>, name: impl Into<String>, description: impl Into<String> | Self | Creates an authentication scheme. |
 | scimera::v2::schema::service_provider_config::AuthenticationScheme | constructor | oauth_bearer | — | Self | Creates the common OAuth bearer token scheme descriptor. |
 | scimera::v2::schema::service_provider_config::BulkConfig | constructor | disabled | — | Self | Creates a disabled bulk capability config. |
 | scimera::v2::schema::service_provider_config::BulkConfig | constructor | enabled | max_operations: usize, max_payload_size: usize | Self | Creates an enabled bulk capability config. |
-| scimera::v2::schema::service_provider_config::BulkConfig | constructor | from_limits | limits: ScimLimits | Self | Creates a bulk config from protocol limits. |
 | scimera::v2::schema::service_provider_config::FilterConfig | constructor | disabled | — | Self | Creates a disabled filter capability config. |
 | scimera::v2::schema::service_provider_config::FilterConfig | constructor | enabled | max_results: usize | Self | Creates an enabled filter capability config. |
 | scimera::v2::schema::service_provider_config::PaginationConfig | constructor | cursor_and_index | — | Self | Creates a config that supports both methods with index as the default. |
@@ -711,13 +511,8 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 | scimera::v2::schema::service_provider_config::PaginationConfig | constructor | index_only | — | Self | Creates an index-only compatibility config. |
 | scimera::v2::schema::service_provider_config::SecurityEventsConfig | constructor | new | async_request: SecurityEventsAsyncRequest | Self | Creates a security events capability config. |
 | scimera::v2::schema::service_provider_config::ServiceProviderConfig | associated function | builder | — | ServiceProviderConfigBuilder | Starts a ServiceProviderConfig builder with default capabilities. |
-| scimera::v2::schema::service_provider_config::ServiceProviderConfig | associated function | from_json_slice | input: &[u8] | Result<Self, crate::v2::ScimError> | Parses a ServiceProviderConfig from JSON bytes without running validation. |
-| scimera::v2::schema::service_provider_config::ServiceProviderConfig | associated function | from_json_str | input: &str | Result<Self, crate::v2::ScimError> | Parses a ServiceProviderConfig from a JSON string without running validation. |
-| scimera::v2::schema::service_provider_config::ServiceProviderConfig | associated function | from_json_value | value: serde_json::Value | Result<Self, crate::v2::ScimError> | Parses a ServiceProviderConfig from a JSON value without running validation. |
-| scimera::v2::schema::service_provider_config::ServiceProviderConfig | constructor | from_limits | limits: ScimLimits | Self | Creates a default config whose Bulk and filter limits come from protocol limits. |
 | scimera::v2::schema::service_provider_config::Supported | constructor | disabled | — | Self | Creates a disabled support flag. |
 | scimera::v2::schema::service_provider_config::Supported | constructor | enabled | — | Self | Creates an enabled support flag. |
-| scimera::v2::schema::validation::Validator | constructor | new | registry: &'a SchemaRegistry | Self | Creates a validator. |
 
 ## Chainable builder methods
 
@@ -748,7 +543,6 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 | scimera::v2::schema::service_provider_config::SecurityEventsConfig | chainable builder method | event_uri | self: Self, value: impl Into<String> | Self | Adds a supported SET Event URI. |
 | scimera::v2::schema::service_provider_config::SecurityEventsConfig | chainable builder method | event_uris | self: Self, values: I | Self | Adds supported SET Event URIs. |
 | scimera::v2::schema::service_provider_config::ServiceProviderConfigBuilder | chainable builder method | authentication_scheme | self: Self, scheme: AuthenticationScheme | Self | Adds an authentication scheme. |
-| scimera::v2::schema::service_provider_config::ServiceProviderConfigBuilder | chainable builder method | bulk_from_limits | self: Self, limits: ScimLimits | Self | Sets Bulk limits from protocol limits. |
 | scimera::v2::schema::service_provider_config::ServiceProviderConfigBuilder | chainable builder method | bulk_supported | self: Self, max_operations: usize, max_payload_size: usize | Self | Sets Bulk support and limits. |
 | scimera::v2::schema::service_provider_config::ServiceProviderConfigBuilder | chainable builder method | bulk_unsupported | self: Self | Self | Sets Bulk as unsupported. |
 | scimera::v2::schema::service_provider_config::ServiceProviderConfigBuilder | chainable builder method | change_password_supported | self: Self | Self | Sets change password support. |
@@ -756,7 +550,6 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 | scimera::v2::schema::service_provider_config::ServiceProviderConfigBuilder | chainable builder method | documentation_uri | self: Self, value: impl Into<String> | Self | Sets documentation URI. |
 | scimera::v2::schema::service_provider_config::ServiceProviderConfigBuilder | chainable builder method | etag_supported | self: Self | Self | Sets ETag support. |
 | scimera::v2::schema::service_provider_config::ServiceProviderConfigBuilder | chainable builder method | etag_unsupported | self: Self | Self | Sets ETag as unsupported. |
-| scimera::v2::schema::service_provider_config::ServiceProviderConfigBuilder | chainable builder method | filter_from_limits | self: Self, limits: ScimLimits | Self | Sets filter maximum result count from protocol limits. |
 | scimera::v2::schema::service_provider_config::ServiceProviderConfigBuilder | chainable builder method | filter_supported | self: Self, max_results: usize | Self | Sets filter support and maximum result count. |
 | scimera::v2::schema::service_provider_config::ServiceProviderConfigBuilder | chainable builder method | filter_unsupported | self: Self | Self | Sets filter as unsupported. |
 | scimera::v2::schema::service_provider_config::ServiceProviderConfigBuilder | chainable builder method | meta | self: Self, meta: Meta | Self | Sets metadata. |
@@ -766,7 +559,6 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 | scimera::v2::schema::service_provider_config::ServiceProviderConfigBuilder | chainable builder method | security_events | self: Self, security_events: SecurityEventsConfig | Self | Sets RFC 9967 SCIM security event capability advertisement. |
 | scimera::v2::schema::service_provider_config::ServiceProviderConfigBuilder | chainable builder method | sort_supported | self: Self | Self | Sets sort support. |
 | scimera::v2::schema::service_provider_config::ServiceProviderConfigBuilder | chainable builder method | sort_unsupported | self: Self | Self | Sets sort as unsupported. |
-| scimera::v2::schema::validation::Validator | chainable builder method | mode | self: Self, mode: ValidationMode | Self | Sets validation mode. |
 
 ## Methods, trait members, and re-exports
 
@@ -776,60 +568,24 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 | scimera::v2::schema::Schema | method | to_json_value | self: &Self | Result<serde_json::Value, crate::v2::ScimError> | Serializes this Schema document to a JSON value. |
 | scimera::v2::schema::SchemaBuilder | method | build | self: Self | Result<Schema, crate::v2::ScimError> | Builds the schema. |
 | scimera::v2::schema::attribute::SchemaAttributeBuilder | method | build | self: Self | SchemaAttribute | Builds the attribute. |
-| scimera::v2::schema::registry::SchemaRegistry | method | attribute_for_path | self: &'a Self, resource_schemas: &[String], path: &ScimPath | Option<&'a SchemaAttribute> | Finds the schema attribute addressed by a SCIM path on a resource with `resource_schemas`. |
 | scimera::v2::schema::registry::SchemaRegistry | method | contains | self: &Self, urn: &str | bool | Returns true if the schema exists. |
 | scimera::v2::schema::registry::SchemaRegistry | method | get | self: &Self, urn: &str | Option<&Schema> | Returns a schema by URN. |
 | scimera::v2::schema::registry::SchemaRegistry | method | json_schema_for | self: &Self, urn: &str | Option<serde_json::Value> | Builds a JSON Schema document for a registered SCIM schema. |
-| scimera::v2::schema::registry::SchemaRegistry | method | register_extension | self: &mut Self, schema: Schema | Result<(), ScimError> | Registers a custom extension schema. |
-| scimera::v2::schema::registry::SchemaRegistry | method | register_extension_for_resource | self: &mut Self, core_schema: &str, schema: Schema, required: bool | Result<(), ScimError> | Registers an extension schema and attaches it to a resource type. |
+| scimera::v2::schema::registry::SchemaRegistry | method | register_optional_extension | self: &mut Self, core_schema: &str, schema: Schema | Result<(), ScimError> | Registers an extension that a resource of `core_schema` may carry. |
+| scimera::v2::schema::registry::SchemaRegistry | method | register_required_extension | self: &mut Self, core_schema: &str, schema: Schema | Result<(), ScimError> | Registers an extension that every resource of `core_schema` must carry. |
 | scimera::v2::schema::registry::SchemaRegistry | method | register_resource_type | self: &mut Self, resource_type: ResourceType | Result<(), ScimError> | Registers a ResourceType document for schema-aware resource validation. |
-| scimera::v2::schema::registry::SchemaRegistry | method | register_schema | self: &mut Self, schema: Schema | Result<(), ScimError> | Registers a custom schema. |
+| scimera::v2::schema::registry::SchemaRegistry | method | register_schema | self: &mut Self, schema: Schema | Result<(), ScimError> | Registers a schema without attaching it to a resource type. |
 | scimera::v2::schema::registry::SchemaRegistry | method | resource_type_for_schema | self: &Self, schema: &str | Option<&ResourceType> | Returns a ResourceType by its core schema URN. |
 | scimera::v2::schema::registry::SchemaRegistry | method | resource_types | self: &Self | impl Iterator<Item = &ResourceType> | Iterates registered ResourceTypes. |
 | scimera::v2::schema::registry::SchemaRegistry | method | schemas | self: &Self | impl Iterator<Item = &Schema> | Iterates registered schemas. |
 | scimera::v2::schema::registry::SchemaRegistry | method | schemas_json_schema_bundle | self: &Self | serde_json::Value | Builds a JSON Schema bundle for all registered SCIM schemas. |
-| scimera::v2::schema::registry::SchemaRegistry | method | schemas_list_response | self: &Self | crate::v2::search::ListResponse<Schema> | Builds the standard `/Schemas` discovery ListResponse for this registry. |
-| scimera::v2::schema::registry::SchemaRegistry | method | validate_group | self: &Self, group: &crate::v2::Group | Result<(), ScimError> | Validates a typed Group with the default validation mode. |
-| scimera::v2::schema::registry::SchemaRegistry | method | validate_resource | self: &Self, resource: &serde_json::Value | Result<(), ScimError> | Validates a generic JSON resource with the default validation mode. |
-| scimera::v2::schema::registry::SchemaRegistry | method | validate_user | self: &Self, user: &crate::v2::User | Result<(), ScimError> | Validates a typed User with the default validation mode. |
-| scimera::v2::schema::registry::SchemaRegistry | method | validator | self: &Self | Validator<'_> | Starts a validator using this registry. |
 | scimera::v2::schema::resource_type::ResourceType | method | to_json_string | self: &Self | Result<String, crate::v2::ScimError> | Serializes this ResourceType document to a JSON string. |
 | scimera::v2::schema::resource_type::ResourceType | method | to_json_value | self: &Self | Result<serde_json::Value, crate::v2::ScimError> | Serializes this ResourceType document to a JSON value. |
 | scimera::v2::schema::service_provider_config::SecurityEventsAsyncRequest | method | as_str | self: Self | &'static str | Returns the RFC 9967 wire string. |
 | scimera::v2::schema::service_provider_config::ServiceProviderConfig | method | to_json_string | self: &Self | Result<String, crate::v2::ScimError> | Serializes this ServiceProviderConfig to a JSON string. |
 | scimera::v2::schema::service_provider_config::ServiceProviderConfig | method | to_json_value | self: &Self | Result<serde_json::Value, crate::v2::ScimError> | Serializes this ServiceProviderConfig to a JSON value. |
 | scimera::v2::schema::service_provider_config::ServiceProviderConfigBuilder | method | build | self: Self | ServiceProviderConfig | Builds the config. |
-| scimera::v2::schema::validation::Validator | method | validate_group | self: &Self, value: &Group | Result<(), ScimError> | Validates a group resource. |
-| scimera::v2::schema::validation::Validator | method | validate_group_for_operation | self: &Self, value: &Group, operation: ResourceOperation | Result<(), ScimError> | Validates a group resource for a specific request/response boundary. |
-| scimera::v2::schema::validation::Validator | method | validate_resource | self: &Self, value: &serde_json::Value | Result<(), ScimError> | Validates a generic JSON resource by inspecting its schemas array. |
-| scimera::v2::schema::validation::Validator | method | validate_resource_for_operation | self: &Self, value: &serde_json::Value, operation: ResourceOperation | Result<(), ScimError> | Validates a generic JSON resource for a specific request/response boundary. |
-| scimera::v2::schema::validation::Validator | method | validate_user | self: &Self, value: &User | Result<(), ScimError> | Validates a user resource. |
-| scimera::v2::schema::validation::Validator | method | validate_user_for_operation | self: &Self, value: &User, operation: ResourceOperation | Result<(), ScimError> | Validates a user resource for a specific request/response boundary. |
 
 ### Re-exports
 
-| Public path | Source item | Feature | Declared at |
-|---|---|---|---|
-| scimera::v2::schema::AttributeType | attribute::AttributeType | core | src/v2/schema/mod.rs:17 |
-| scimera::v2::schema::AuthenticationScheme | service_provider_config::AuthenticationScheme | core | src/v2/schema/mod.rs:25 |
-| scimera::v2::schema::BulkConfig | service_provider_config::BulkConfig | core | src/v2/schema/mod.rs:25 |
-| scimera::v2::schema::FilterConfig | service_provider_config::FilterConfig | core | src/v2/schema/mod.rs:25 |
-| scimera::v2::schema::JSON_SCHEMA_DIALECT | json_schema::JSON_SCHEMA_DIALECT | json-schema | src/v2/schema/mod.rs:19 |
-| scimera::v2::schema::Mutability | mutability::Mutability | core | src/v2/schema/mod.rs:20 |
-| scimera::v2::schema::PaginationConfig | service_provider_config::PaginationConfig | core | src/v2/schema/mod.rs:25 |
-| scimera::v2::schema::ResourceOperation | validation::ResourceOperation | core | src/v2/schema/mod.rs:29 |
-| scimera::v2::schema::ResourceType | resource_type::ResourceType | core | src/v2/schema/mod.rs:22 |
-| scimera::v2::schema::ResourceTypeExtension | resource_type::ResourceTypeExtension | core | src/v2/schema/mod.rs:22 |
-| scimera::v2::schema::Returned | returned::Returned | core | src/v2/schema/mod.rs:23 |
-| scimera::v2::schema::SchemaAttribute | attribute::SchemaAttribute | core | src/v2/schema/mod.rs:17 |
-| scimera::v2::schema::SchemaAttributeBuilder | attribute::SchemaAttributeBuilder | core | src/v2/schema/mod.rs:17 |
-| scimera::v2::schema::SchemaRegistry | registry::SchemaRegistry | core | src/v2/schema/mod.rs:21 |
-| scimera::v2::schema::SecurityEventsAsyncRequest | service_provider_config::SecurityEventsAsyncRequest | core | src/v2/schema/mod.rs:25 |
-| scimera::v2::schema::SecurityEventsConfig | service_provider_config::SecurityEventsConfig | core | src/v2/schema/mod.rs:26 |
-| scimera::v2::schema::ServiceProviderConfig | service_provider_config::ServiceProviderConfig | core | src/v2/schema/mod.rs:26 |
-| scimera::v2::schema::ServiceProviderConfigBuilder | service_provider_config::ServiceProviderConfigBuilder | core | src/v2/schema/mod.rs:26 |
-| scimera::v2::schema::Supported | service_provider_config::Supported | core | src/v2/schema/mod.rs:26 |
-| scimera::v2::schema::Uniqueness | uniqueness::Uniqueness | core | src/v2/schema/mod.rs:28 |
-| scimera::v2::schema::ValidationMode | validation::ValidationMode | core | src/v2/schema/mod.rs:29 |
-| scimera::v2::schema::Validator | validation::Validator | core | src/v2/schema/mod.rs:29 |
-| scimera::v2::schema::json_schema_for_schema | json_schema::json_schema_for_schema | json-schema | src/v2/schema/mod.rs:19 |
+_None._

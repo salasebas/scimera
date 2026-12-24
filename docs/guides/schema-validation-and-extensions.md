@@ -10,40 +10,49 @@ boundaries, registers extensions, and describes server capabilities through
 [docs.rs](https://docs.rs/scimera).
 
 ```rust
-use scimera::v2::{SchemaRegistry, User};
+use scimera::v2::{AttributeType, Schema, SchemaRegistry, Scim, CORE_USER_SCHEMA};
 
-let user = User::builder().user_name("ada@example.com").build();
-let registry = SchemaRegistry::scim_v2();
-registry.validate_user(&user)?;
+let mut schemas = SchemaRegistry::scim_v2();
+schemas.register_optional_extension(
+    CORE_USER_SCHEMA,
+    Schema::builder("urn:example:params:scim:schemas:extension:billing:2.0:User")
+        .attribute("plan", AttributeType::String)
+        .build()?,
+)?;
+let scim = Scim::new(schemas);
 ```
+
+Every method of `scim` now accepts the extension: `create`, `patch`, `filter`,
+`query`, `project`, and `bulk`.
 
 ## Primary entry points
 
-- `SchemaRegistry::scim_v2()` creates the standard SCIM registry.
-- `SchemaRegistry::validator()` creates an operation-aware validator.
-- `validate_user`, `validate_group`, and `validate_resource` provide focused
-  validation entry points.
-- `register_extension_for_resource(core_schema, schema, required)` records an
-  extension's applicable resource and whether it is required in strict mode.
-- `ExtensionRegistry` delegates extension registration while exposing the
-  underlying schema registry.
-- `Schema::builder`, `SchemaAttribute::builder`, `ResourceType`, and
-  `ServiceProviderConfig::builder` construct discovery metadata.
+- `SchemaRegistry::scim_v2` holds the standard schemas.
+  `SchemaRegistry::empty` holds none.
+- `register_optional_extension` and `register_required_extension` add an
+  extension to one resource type.
+- `register_schema` and `register_resource_type` add a custom resource type.
+- `Scim::create` and `Scim::replace` read and validate a request body.
+- `Scim::validate` checks a value for one `ResourceOperation`.
+  `Scim::validate_tolerant` accepts common deviations in vendor payloads.
+- `Scim::schemas_response`, `resource_types_response`, and
+  `service_provider_config` build the discovery responses from the registry and
+  the limits that you enforce.
 
 ## Validation boundary
 
-Strict validation checks registered schemas, unique and known URNs, top-level
+`Scim::validate`, `create`, and `replace` check registered schemas, unique and known URNs, top-level
 resource schema selection, extension applicability, required attributes, and
 schema metadata such as mutability, returned, and writeOnly behavior. The
-`ResourceOperation` passed to validation distinguishes create, replace, patch
+`ResourceOperation` distinguishes create, replace, patch
 result, and response boundaries.
 
 Operation-aware create and replace validation rejects supplied `readOnly`
 attributes such as `id`, `meta`, and `groups`. The RFC says to ignore them
 ([#98](https://github.com/salasebas/scimera/issues/98)). Until that changes, remove them before validation. Response and PATCH-result
 validation rejects `writeOnly` or `returned: never` attributes such as
-`password` before output, in any letter case. Every `*_for_operation` method also
-requires a registered top-level resource schema in `schemas`, in both modes. An
+`password` before output, in any letter case. `validate` and `validate_tolerant`
+both require a registered top-level resource schema in `schemas`. An
 empty or extension-only `schemas` array is rejected. Structural validation also parses top-level
 `meta.version` as a SCIM ETag when present.
 
@@ -54,7 +63,7 @@ Passwords and other writeOnly values must never be logged, echoed, serialized
 into responses, or placed in unsafe diagnostics. `Debug` output redacts
 `User::password`, `PatchOperation::value`, `BulkOperation::data`,
 `BulkOperationResponse::response`, and the raw JSON values in `User`, `Group`,
-`DynamicExtension`, and the security event types. Keys, URNs, and typed fields
+and the security event types. Keys, URNs, and typed fields
 stay visible. Caller authentication
 credentials and bearer/transport tokens are a separate boundary and must not
 be represented as SCIM resource attributes.
@@ -62,7 +71,7 @@ be represented as SCIM resource attributes.
 Registry validation checks primitive types, complex sub-attributes,
 multi-valued arrays, canonical values, RFC 3339 date-times, base64 or base64url
 binary values, reference values, and uniqueness of `primary: true` within a
-multi-valued complex attribute. In strict mode it rejects unknown attributes.
+multi-valued complex attribute. `validate_tolerant` does not reject unknown attributes.
 High-signal standard metadata, including `caseExact`, `mutability`,
 `returned`, `uniqueness`, canonical values, and reference types, is covered by
 RFC fixture and registry tests.
@@ -70,24 +79,23 @@ RFC fixture and registry tests.
 The standard registry contains the User, Group, EnterpriseUser, Schema,
 ResourceType, and ServiceProviderConfig schemas. User, Group, and the discovery
 schemas are top-level resources; EnterpriseUser and custom extension schemas
-are extension containers. A strict `schemas` array must contain unique known
+are extension containers. The `schemas` array must contain unique known
 URNs, exactly one top-level resource schema, and only extensions allowed by the
 matched `ResourceType.schemaExtensions`. A declared extension requires its
 matching top-level object, and extensions marked required must be present.
 Registering schema metadata alone does not allow that extension for every
 resource type.
 
-`ValidationMode::Lax` permits common partial payloads while retaining
-structural and response-protection safeguards. It is the default. Select `ValidationMode::Strict` for
-protocol enforcement. Registry validation is not authorization, global
+`Scim::validate_tolerant` skips required attributes, unknown attributes,
+canonical values, and extension declarations. It keeps the structural and
+response-protection rules. Validation is not authorization, global
 uniqueness, tenancy isolation, persistence, or provider-specific policy.
 Uniqueness metadata is represented, but global uniqueness requires
 caller-provided storage policy.
 
 Email identity validation is deliberately opt-in.
-`canonical_email_identity` and `validate_email_identity` select the primary
-email, then the first email, then `userName`, lowercase the result, and require
-a usable email-shaped identity. Core SCIM validation does not require
+`canonical_email_identity` selects the primary email, then the first email, then
+`userName`, lowercases the result, and requires a usable email-shaped identity. Core SCIM validation does not require
 `userName` to be an email address.
 
 ## Service provider capabilities
@@ -116,18 +124,19 @@ cargo run --example extension_registry
 
 | Type | Role | Main construction or parsing entry point |
 |---|---|---|
+| `Scim` | Registry and limits for every operation | `Scim::default`, `Scim::new` |
 | `SchemaRegistry` | Standard/custom schema registry | `SchemaRegistry::scim_v2`, registration methods |
-| `Schema`, `SchemaAttribute` | Discovery metadata | constructors and JSON helpers |
-| `ResourceType` | Resource/extension applicability | constructors and registry lookup |
-| `ServiceProviderConfig` | Advertised protocol capabilities | builder |
+| `Schema`, `SchemaAttribute` | Discovery metadata | `Schema::builder`, `SchemaAttribute::builder` |
+| `ResourceType` | Resource/extension applicability | `ResourceType::user`, `group`, registry lookup |
+| `ServiceProviderConfig` | Advertised protocol capabilities | `Scim::service_provider_config` |
 | `ResourceOperation` | Operation-aware validation context | enum variant |
 
 ## Workflow
 
 1. Start with the standard registry.
 2. Register custom schemas and applicable resource types explicitly.
-3. Parse a resource or protocol message.
-4. Validate against the registry and intended operation.
+3. Build one `Scim` from it when the service starts.
+4. Read requests with its methods, and validate responses with `Scim::validate`.
 5. Advertise only capabilities the adapter actually implements.
 
 ## Validation, limits, and errors
@@ -136,7 +145,7 @@ cargo run --example extension_registry
 |---|---|
 | Unknown or inapplicable extension URN | Fails closed |
 | Required/canonical/type/primary rule violation | Structured schema error |
-| `*_for_operation` without a top-level schema | Fails closed in both modes |
+| No top-level resource schema | Fails closed, also in `validate_tolerant` |
 | `writeOnly` response or forbidden `readOnly` request value | Operation-aware rejection |
 | Backend uniqueness or reference integrity | Adapter-owned |
 
@@ -150,6 +159,6 @@ cargo run --example extension_registry
 
 ## Related reference
 
-- [Schema API](../reference/public-api/schema.md) and [Extension API](../reference/public-api/extension.md)
+- [Schema API](../reference/public-api/schema.md)
 - [Public API boundaries](../architecture/public-api-boundaries.md)
 - [Standards traceability](../standards-traceability.md)

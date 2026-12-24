@@ -1,39 +1,36 @@
 # Filter
 
-> **Purpose and ownership:** the crate parses, evaluates, and neutrally compiles SCIM filters; adapters own allowlisted backend query execution.
+> **Purpose and ownership:** the crate parses and evaluates SCIM filters and exposes their syntax tree; adapters own allowlisted backend query execution.
 
 ## Scope
 
-The filter domain parses SCIM filter expressions, evaluates them against JSON
-or standard resources, and compiles them to neutral query expressions. It does
-not execute a database query or decide which fields a caller is authorized to
+The filter domain parses SCIM filter expressions and evaluates them against JSON
+or standard resources. Your adapter can walk the parsed tree to build a backend
+query. The crate does not execute a database query or decide which fields a caller is authorized to
 search. Exact APIs are documented in rustdoc on
 [docs.rs](https://docs.rs/scimera).
 
 ```rust
-use scimera::v2::{Filter, ScimLimits};
+use scimera::v2::{Scim, User};
 
-let filter = Filter::parse_with_limits(
-    r#"userName eq "ada@example.com" and active eq true"#,
-    ScimLimits::default(),
-)?;
-let matches = filter.evaluate_json(&serde_json::json!({
-    "userName": "ada@example.com",
-    "active": true,
-}))?;
-assert!(matches);
+let scim = Scim::default();
+let filter = scim.filter(r#"userName eq "ada@example.com" and active eq true"#)?;
+let user = User::builder().user_name("ada@example.com").active(true).build();
+assert!(scim.matches(&filter, &user)?);
 ```
 
 ## Primary entry points
 
-- `Filter::parse` and `Filter::parse_with_limits` parse strict SCIM syntax.
-- `ScimPath::parse` and `FromStr` validate attribute paths independently.
-- `evaluate_json`, `evaluate_user`, and `evaluate_group` evaluate a parsed
-  filter; registry variants apply schema metadata where needed.
-- `compile_to_query_expr` provides a backend-neutral expression. Mapped-query
-  helpers make the backend field mapping explicit.
-- `MaybeFilter` and `InvalidFilter` retain invalid filter input for tolerant
-  request handling; callers must explicitly convert to a strict filter.
+- `Scim::filter` parses a filter with your limits. `str::parse::<Filter>` uses
+  the default limits and suits filters written in the program.
+- `Scim::matches` evaluates a filter against a `User`, a `Group`, or a JSON
+  value with schema metadata.
+- `schema_free::matches` evaluates JSON without schema metadata.
+- `Filter` is a public tree. Match on it to translate a filter for your store.
+  `Filter::compile_mapped_filter` covers the common case of one allowlisted
+  comparison.
+- `Scim::query_tolerant` and `Scim::search_tolerant` keep a malformed filter as
+  an `InvalidFilter`, so the adapter decides what to do with it.
 
 ## Boundary and limits
 
@@ -48,7 +45,7 @@ The number of terms in an `and` or `or` chain does not count as nesting. A
 lookup such as `id eq "1" or id eq "2" or ...` can grow until it reaches the
 length limit. RFC 7644 sets neither limit.
 
-`Filter` and `QueryExpr` keep a chain as one node, `And` or `Or`, whose
+`Filter` keeps a chain as one node, `And` or `Or`, whose
 `LogicalOperands` holds two or more terms. A parenthesized chain stays one term
 of the chain around it, so `(a pr or b pr) or c pr` has two terms, not three.
 Other redundant parentheses are dropped.
@@ -57,7 +54,7 @@ A parsed filter is syntactically valid, not an authorization rule or an approved
 backend query. Map paths to storage fields with an allowlist and apply tenant
 and attribute authorization outside this crate.
 
-`Filter::parse` follows the RFC 7644 grammar with some whitespace tolerance.
+The parser follows the RFC 7644 grammar with some whitespace tolerance.
 Comparison operators, `and`, and `or` need whitespace on both sides. `pr` needs
 it only before, and `not` only after.
 Booleans and null use lowercase JSON forms, numbers are valid JSON numbers, and
@@ -68,14 +65,14 @@ proposes to add it. The parser rejects `not(...)` ([#93](https://github.com/sala
 most one sub-attribute segment; PATCH-style suffixes after a value path belong
 to `PatchPath` and are rejected here.
 
-Registry-aware evaluation uses `SchemaRegistry` metadata for `caseExact`,
+`Scim::matches` uses `SchemaRegistry` metadata for `caseExact`,
 date-time comparison, nested value-path attributes, and literal/operator type
 validation. Unknown attributes, invalid sub-attributes, and incompatible
 literals produce `invalidFilter` when evaluation reaches them. `and` and `or`
 stop early, so an error in the other operand can go unreported. An attribute
 that only another resource type defines also fails, although the RFC treats it
 as having no value ([#92](https://github.com/salasebas/scimera/issues/92)). An unregistered resource schema is a server
-fault: HTTP 500 without a `scimType`. Plain JSON evaluation is best-effort.
+fault: HTTP 500 without a `scimType`. `schema_free::matches` is best-effort.
 
 ### Bare multi-valued attributes
 
@@ -114,9 +111,9 @@ values, including `false` and an empty string, are present. Attribute names
 are case-insensitive. Schema URNs match by exact case, although the RFC makes
 them case-insensitive ([#91](https://github.com/salasebas/scimera/issues/91)).
 
-Strict request models reject malformed filters immediately. Tolerant wrappers
-retain the raw text in `InvalidFilter` for trusted diagnostics and later
-`into_strict` conversion, but public `ErrorResponse` detail is redacted and
+`Scim::query` and `Scim::search` reject malformed filters. `TolerantQuery` keeps
+the raw text in `InvalidFilter` for trusted diagnostics, and `into_strict`
+returns it as an error, but public `ErrorResponse` detail is redacted and
 never echoes the rejected filter.
 
 `Debug` output redacts filter literals, the raw text in `InvalidFilter`, and
@@ -124,7 +121,9 @@ never echoes the rejected filter.
 literal stay visible. `Display` for `Filter`, `ScimValue`, `PatchPath`, and
 `InvalidFilter` includes the literals, so do not log it.
 
-The neutral query compiler does not generate SQL. Conservative pushdown through
+The crate does not generate SQL. See
+[`examples/translate_filter.rs`](../../examples/translate_filter.rs) for a
+translation that fails on anything it does not support. Pushdown through
 `compile_mapped_filter` is limited to a single comparison and succeeds only
 when the caller explicitly allowlists both the SCIM path and operator.
 
@@ -145,17 +144,16 @@ cargo run --example parse_filter
 
 | Type | Role | Main construction or parsing entry point |
 |---|---|---|
-| `Filter` | Strict parsed filter AST | `Filter::parse`, `parse_with_limits` |
-| `MaybeFilter` | Deliberately tolerant boundary | `MaybeFilter::parse`, `into_filter` |
-| `QueryExpr` | Neutral backend intent | `Filter::compile_to_query_expr` |
+| `Filter` | Parsed filter tree | `Scim::filter`, `str::parse` |
+| `InvalidFilter` | Malformed filter kept as data | `TolerantQuery::invalid_filter` |
+| `MappedQueryFilter` | One allowlisted comparison | `Filter::compile_mapped_filter` |
 
 ## Workflow
 
-1. Parse with explicit limits at the request boundary.
-2. Evaluate supplied JSON, with a schema registry where metadata matters.
-3. Or compile neutral query intent.
-4. Map only allowlisted attributes and operators in the adapter.
-5. Apply authorization independently of filter truth.
+1. Parse with `Scim::filter` at the request boundary.
+2. Evaluate resources with `Scim::matches`, or translate the tree for your store.
+3. Map only allowlisted attributes and operators.
+4. Apply authorization independently of filter truth.
 
 ## Validation, limits, and errors
 
@@ -171,7 +169,7 @@ cargo run --example parse_filter
 | Crate-owned | Adapter-owned |
 |---|---|
 | Grammar, AST, bounded parsing, JSON evaluation | SQL/LDAP/search-engine translation |
-| Neutral compilation and schema-aware checks | Attribute allowlists, escaping, indexes, and query cost |
+| Schema-aware evaluation | Attribute allowlists, escaping, indexes, and query cost |
 | Tolerant malformed-filter capture | Authorization and tenant scoping |
 
 ## Related reference

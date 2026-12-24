@@ -76,7 +76,7 @@ side effect, the adapter establishes all applicable preconditions:
   decoded exactly once into the expected protocol inputs. Split the raw query
   into pairs before decoding, so an encoded `&` stays inside its value.
 - A GET filter that carries sensitive data is refused. Read
-  `ListQuery::filter`, return 403 with `ScimType::Sensitive`, and accept the
+  `Query::filter`, return 403 with `ScimType::Sensitive`, and accept the
   same search through POST ([RFC 7644 §7.5.2](https://www.rfc-editor.org/rfc/rfc7644.html#section-7.5.2)).
 - Caller authentication credentials and transport tokens stay outside SCIM
   resource values and diagnostic context. This does not prohibit authorized

@@ -9,73 +9,28 @@ Domain key: `filter`. See the [global index](README.md) for scope and regenerati
 
 | Kind | Count |
 |---|---|
-| enum | 7 |
-| function | 4 |
-| module | 9 |
-| re-export | 14 |
+| enum | 3 |
+| re-export | 0 |
 | struct | 5 |
 
 | Public path | Kind | Feature | Summary |
 |---|---|---|---|
-| scimera::v2::filter | module | core | SCIM filter parsing, evaluation, and neutral query compilation. |
-| scimera::v2::filter::ast | module | core | SCIM filter AST. |
 | scimera::v2::filter::ast::CompareOp | enum | core | SCIM comparison operator. |
 | scimera::v2::filter::ast::Filter | enum | core | SCIM filter expression. |
 | scimera::v2::filter::ast::LogicalOperands | struct | core | Operands of one `and` or `or` chain, in source order. |
-| scimera::v2::filter::compile | module | core | Neutral query expression compiler for SCIM filters. |
-| scimera::v2::filter::compile::QueryExpr | enum | core | Neutral query expression AST. |
-| scimera::v2::filter::compile::compile | function | core | Compiles a filter to query expression. |
-| scimera::v2::filter::error | module | core | Filter error helpers. |
-| scimera::v2::filter::evaluate | module | core | SCIM filter evaluation. |
-| scimera::v2::filter::evaluate::evaluate_json | function | core | Evaluates a filter against JSON. |
-| scimera::v2::filter::evaluate::evaluate_json_with_registry | function | core | Evaluates a filter against JSON using schema metadata when available. |
-| scimera::v2::filter::mapped | module | core | Mapping SCIM filters to caller-owned query fields. |
 | scimera::v2::filter::mapped::MappedQueryFilter | struct | core | A simple mapped filter that callers can translate into their own query layer. |
 | scimera::v2::filter::mapped::QueryFieldMapping | struct | core | A caller-provided mapping from a SCIM path to an application query field. |
-| scimera::v2::filter::mapped::QueryOperator | enum | core | Neutral query operator for a mapped field filter. |
-| scimera::v2::filter::mapped::QueryValueTransform | enum | core | Value transform applied when a mapped filter is produced. |
-| scimera::v2::filter::mapped::compile_mapped_filter | function | core | Attempts to map a SCIM filter to a single caller-supported query field. |
-| scimera::v2::filter::path | module | core | SCIM attribute path representation. |
 | scimera::v2::filter::path::ScimPath | struct | core | Parsed SCIM path. |
-| scimera::v2::filter::tolerant | module | core | Tolerant filter parsing helpers for server request handling. |
-| scimera::v2::filter::tolerant::InvalidFilter | struct | core | Captures an invalid filter without discarding the surrounding request. |
-| scimera::v2::filter::tolerant::MaybeFilter | enum | core | Deserialize-side wrapper that keeps malformed filters as data. |
-| scimera::v2::filter::value | module | core | SCIM filter literal values. |
+| scimera::v2::filter::tolerant::InvalidFilter | struct | core | A malformed filter from a request that is otherwise valid. |
 | scimera::v2::filter::value::ScimValue | enum | core | SCIM filter literal value. |
 
 ## Public definitions and types
 
 <details>
-<summary><code>scimera::v2::filter</code> — module</summary>
-
-- Summary: SCIM filter parsing, evaluation, and neutral query compilation.
-- Source: `src/v2/filter/mod.rs:1`
-- Feature: `core`
-
-```rust
-pub mod filter
-```
-
-</details>
-
-<details>
-<summary><code>scimera::v2::filter::ast</code> — module</summary>
-
-- Summary: SCIM filter AST.
-- Source: `src/v2/filter/ast.rs:1`
-- Feature: `core`
-
-```rust
-pub mod ast
-```
-
-</details>
-
-<details>
 <summary><code>scimera::v2::filter::ast::CompareOp</code> — enum</summary>
 
 - Summary: SCIM comparison operator.
-- Source: `src/v2/filter/ast.rs:13`
+- Source: `src/v2/filter/ast.rs:9`
 - Feature: `core`
 
 ```rust
@@ -90,14 +45,14 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::filter::ast::Filter</code> — enum</summary>
 
 - Summary: SCIM filter expression.
-- Source: `src/v2/filter/ast.rs:156`
+- Source: `src/v2/filter/ast.rs:144`
 - Feature: `core`
 
 ```rust
 pub enum Filter
 ```
 
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `Deserialize<'de>`, `DeserializeOwned`, `Display`, `From<T>`, `FromStr`, `Into<U>`, `PartialEq`, `Same`, `Serialize`, `StructuralPartialEq`, `ToOwned`, `ToString`, `TryFrom<U>`, `TryInto<U>`
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `Display`, `From<T>`, `FromStr`, `Into<U>`, `PartialEq`, `Same`, `Serialize`, `StructuralPartialEq`, `ToOwned`, `ToString`, `TryFrom<U>`, `TryInto<U>`
 
 </details>
 
@@ -105,7 +60,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::filter::ast::LogicalOperands</code> — struct</summary>
 
 - Summary: Operands of one `and` or `or` chain, in source order.
-- Source: `src/v2/filter/ast.rs:99`
+- Source: `src/v2/filter/ast.rs:95`
 - Feature: `core`
 
 ```rust
@@ -117,116 +72,10 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scimera::v2::filter::compile</code> — module</summary>
-
-- Summary: Neutral query expression compiler for SCIM filters.
-- Source: `src/v2/filter/compile.rs:1`
-- Feature: `core`
-
-```rust
-pub mod compile
-```
-
-</details>
-
-<details>
-<summary><code>scimera::v2::filter::compile::QueryExpr</code> — enum</summary>
-
-- Summary: Neutral query expression AST.
-- Source: `src/v2/filter/compile.rs:7`
-- Feature: `core`
-
-```rust
-pub enum QueryExpr
-```
-
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `From<T>`, `Into<U>`, `PartialEq`, `Same`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
-
-</details>
-
-<details>
-<summary><code>scimera::v2::filter::compile::compile</code> — function</summary>
-
-- Summary: Compiles a filter to query expression.
-- Source: `src/v2/filter/compile.rs:46`
-- Feature: `core`
-
-```rust
-pub fn compile(filter: &crate::v2::Filter) -> Result<QueryExpr, crate::v2::ScimError>
-```
-
-</details>
-
-<details>
-<summary><code>scimera::v2::filter::error</code> — module</summary>
-
-- Summary: Filter error helpers.
-- Source: `src/v2/filter/error.rs:1`
-- Feature: `core`
-
-```rust
-pub mod error
-```
-
-</details>
-
-<details>
-<summary><code>scimera::v2::filter::evaluate</code> — module</summary>
-
-- Summary: SCIM filter evaluation.
-- Source: `src/v2/filter/evaluate.rs:1`
-- Feature: `core`
-
-```rust
-pub mod evaluate
-```
-
-</details>
-
-<details>
-<summary><code>scimera::v2::filter::evaluate::evaluate_json</code> — function</summary>
-
-- Summary: Evaluates a filter against JSON.
-- Source: `src/v2/filter/evaluate.rs:13`
-- Feature: `core`
-
-```rust
-pub fn evaluate_json(filter: &crate::v2::Filter, value: &serde_json::Value) -> Result<bool, crate::v2::ScimError>
-```
-
-</details>
-
-<details>
-<summary><code>scimera::v2::filter::evaluate::evaluate_json_with_registry</code> — function</summary>
-
-- Summary: Evaluates a filter against JSON using schema metadata when available.
-- Source: `src/v2/filter/evaluate.rs:24`
-- Feature: `core`
-
-```rust
-pub fn evaluate_json_with_registry(filter: &crate::v2::Filter, value: &serde_json::Value, registry: &crate::v2::SchemaRegistry) -> Result<bool, crate::v2::ScimError>
-```
-
-</details>
-
-<details>
-<summary><code>scimera::v2::filter::mapped</code> — module</summary>
-
-- Summary: Mapping SCIM filters to caller-owned query fields.
-- Source: `src/v2/filter/mapped.rs:1`
-- Feature: `core`
-
-```rust
-pub mod mapped
-```
-
-</details>
-
-<details>
 <summary><code>scimera::v2::filter::mapped::MappedQueryFilter</code> — struct</summary>
 
 - Summary: A simple mapped filter that callers can translate into their own query layer.
-- Source: `src/v2/filter/mapped.rs:119`
+- Source: `src/v2/filter/mapped.rs:69`
 - Feature: `core`
 
 ```rust
@@ -241,7 +90,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::filter::mapped::QueryFieldMapping</code> — struct</summary>
 
 - Summary: A caller-provided mapping from a SCIM path to an application query field.
-- Source: `src/v2/filter/mapped.rs:60`
+- Source: `src/v2/filter/mapped.rs:10`
 - Feature: `core`
 
 ```rust
@@ -253,66 +102,10 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scimera::v2::filter::mapped::QueryOperator</code> — enum</summary>
-
-- Summary: Neutral query operator for a mapped field filter.
-- Source: `src/v2/filter/mapped.rs:10`
-- Feature: `core`
-
-```rust
-pub enum QueryOperator
-```
-
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Copy`, `Debug`, `Eq`, `Equivalent<K>`, `From<T>`, `Hash`, `Into<U>`, `PartialEq`, `Same`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
-
-</details>
-
-<details>
-<summary><code>scimera::v2::filter::mapped::QueryValueTransform</code> — enum</summary>
-
-- Summary: Value transform applied when a mapped filter is produced.
-- Source: `src/v2/filter/mapped.rs:51`
-- Feature: `core`
-
-```rust
-pub enum QueryValueTransform
-```
-
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Copy`, `Debug`, `Eq`, `Equivalent<K>`, `From<T>`, `Hash`, `Into<U>`, `PartialEq`, `Same`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
-
-</details>
-
-<details>
-<summary><code>scimera::v2::filter::mapped::compile_mapped_filter</code> — function</summary>
-
-- Summary: Attempts to map a SCIM filter to a single caller-supported query field.
-- Source: `src/v2/filter/mapped.rs:129`
-- Feature: `core`
-
-```rust
-pub fn compile_mapped_filter(filter: &crate::v2::Filter, mappings: &[QueryFieldMapping]) -> Result<Option<MappedQueryFilter>, crate::v2::ScimError>
-```
-
-</details>
-
-<details>
-<summary><code>scimera::v2::filter::path</code> — module</summary>
-
-- Summary: SCIM attribute path representation.
-- Source: `src/v2/filter/path.rs:1`
-- Feature: `core`
-
-```rust
-pub mod path
-```
-
-</details>
-
-<details>
 <summary><code>scimera::v2::filter::path::ScimPath</code> — struct</summary>
 
 - Summary: Parsed SCIM path.
-- Source: `src/v2/filter/path.rs:11`
+- Source: `src/v2/filter/path.rs:9`
 - Feature: `core`
 
 ```rust
@@ -324,23 +117,10 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scimera::v2::filter::tolerant</code> — module</summary>
-
-- Summary: Tolerant filter parsing helpers for server request handling.
-- Source: `src/v2/filter/tolerant.rs:1`
-- Feature: `core`
-
-```rust
-pub mod tolerant
-```
-
-</details>
-
-<details>
 <summary><code>scimera::v2::filter::tolerant::InvalidFilter</code> — struct</summary>
 
-- Summary: Captures an invalid filter without discarding the surrounding request.
-- Source: `src/v2/filter/tolerant.rs:9`
+- Summary: A malformed filter from a request that is otherwise valid.
+- Source: `src/v2/filter/tolerant.rs:13`
 - Feature: `core`
 
 ```rust
@@ -348,34 +128,6 @@ pub struct InvalidFilter
 ```
 
 Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `Error`, `From<InvalidFilter>`, `From<T>`, `Into<U>`, `Same`, `ToString`, `TryFrom<U>`, `TryInto<U>`
-
-</details>
-
-<details>
-<summary><code>scimera::v2::filter::tolerant::MaybeFilter</code> — enum</summary>
-
-- Summary: Deserialize-side wrapper that keeps malformed filters as data.
-- Source: `src/v2/filter/tolerant.rs:72`
-- Feature: `core`
-
-```rust
-pub enum MaybeFilter
-```
-
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Deserialize<'de>`, `DeserializeOwned`, `From<T>`, `Into<U>`, `Same`, `TryFrom<U>`, `TryInto<U>`
-
-</details>
-
-<details>
-<summary><code>scimera::v2::filter::value</code> — module</summary>
-
-- Summary: SCIM filter literal values.
-- Source: `src/v2/filter/value.rs:1`
-- Feature: `core`
-
-```rust
-pub mod value
-```
 
 </details>
 
@@ -413,38 +165,9 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 | scimera::v2::filter::ast::Filter | variant | Or | (LogicalOperands<Filter>) | Logical OR of every term in one chain. |
 | scimera::v2::filter::ast::Filter | variant | Not | (Box<Filter>) | Logical NOT. |
 | scimera::v2::filter::ast::Filter | variant | ValuePath | { path: crate::v2::ScimPath, filter: Box<Filter>, sub_attr: Option<String> } | Value-path filter for multi-valued complex attributes. |
-| scimera::v2::filter::compile::QueryExpr | variant | Eq | { path: crate::v2::ScimPath, value: crate::v2::ScimValue } | Equality. |
-| scimera::v2::filter::compile::QueryExpr | variant | Ne | { path: crate::v2::ScimPath, value: crate::v2::ScimValue } | Inequality. |
-| scimera::v2::filter::compile::QueryExpr | variant | Contains | { path: crate::v2::ScimPath, value: crate::v2::ScimValue } | Contains. |
-| scimera::v2::filter::compile::QueryExpr | variant | StartsWith | { path: crate::v2::ScimPath, value: crate::v2::ScimValue } | Starts with. |
-| scimera::v2::filter::compile::QueryExpr | variant | EndsWith | { path: crate::v2::ScimPath, value: crate::v2::ScimValue } | Ends with. |
-| scimera::v2::filter::compile::QueryExpr | variant | GreaterThan | { path: crate::v2::ScimPath, value: crate::v2::ScimValue } | Greater than. |
-| scimera::v2::filter::compile::QueryExpr | variant | GreaterOrEqual | { path: crate::v2::ScimPath, value: crate::v2::ScimValue } | Greater than or equal. |
-| scimera::v2::filter::compile::QueryExpr | variant | LessThan | { path: crate::v2::ScimPath, value: crate::v2::ScimValue } | Less than. |
-| scimera::v2::filter::compile::QueryExpr | variant | LessOrEqual | { path: crate::v2::ScimPath, value: crate::v2::ScimValue } | Less than or equal. |
-| scimera::v2::filter::compile::QueryExpr | variant | Present | { path: crate::v2::ScimPath } | Attribute presence. |
-| scimera::v2::filter::compile::QueryExpr | variant | And | (crate::v2::LogicalOperands<QueryExpr>) | Logical AND of every term in one chain. |
-| scimera::v2::filter::compile::QueryExpr | variant | Or | (crate::v2::LogicalOperands<QueryExpr>) | Logical OR of every term in one chain. |
-| scimera::v2::filter::compile::QueryExpr | variant | Not | (Box<QueryExpr>) | Logical NOT. |
-| scimera::v2::filter::compile::QueryExpr | variant | ValuePath | { path: crate::v2::ScimPath, filter: Box<QueryExpr>, sub_attr: Option<String> } | Multi-valued value-path expression. |
 | scimera::v2::filter::mapped::MappedQueryFilter | field | field | String | Caller-owned query field. |
-| scimera::v2::filter::mapped::MappedQueryFilter | field | operator | QueryOperator | Query operator. |
+| scimera::v2::filter::mapped::MappedQueryFilter | field | operator | crate::v2::CompareOp | Query operator. |
 | scimera::v2::filter::mapped::MappedQueryFilter | field | value | crate::v2::ScimValue | Transformed SCIM value. |
-| scimera::v2::filter::mapped::QueryOperator | variant | Eq | — | Equal. |
-| scimera::v2::filter::mapped::QueryOperator | variant | Ne | — | Not equal. |
-| scimera::v2::filter::mapped::QueryOperator | variant | Contains | — | Contains. |
-| scimera::v2::filter::mapped::QueryOperator | variant | StartsWith | — | Starts with. |
-| scimera::v2::filter::mapped::QueryOperator | variant | EndsWith | — | Ends with. |
-| scimera::v2::filter::mapped::QueryOperator | variant | GreaterThan | — | Greater than. |
-| scimera::v2::filter::mapped::QueryOperator | variant | GreaterOrEqual | — | Greater than or equal. |
-| scimera::v2::filter::mapped::QueryOperator | variant | LessThan | — | Less than. |
-| scimera::v2::filter::mapped::QueryOperator | variant | LessOrEqual | — | Less than or equal. |
-| scimera::v2::filter::mapped::QueryValueTransform | variant | None | — | Preserve the SCIM filter value exactly. |
-| scimera::v2::filter::mapped::QueryValueTransform | variant | AsciiLowercase | — | Lowercase string values with ASCII lowercase rules. |
-| scimera::v2::filter::tolerant::InvalidFilter | field | raw | String | Original filter string as received from the wire. |
-| scimera::v2::filter::tolerant::InvalidFilter | field | error | crate::v2::error::FilterError | Parse error produced by the strict filter parser. |
-| scimera::v2::filter::tolerant::MaybeFilter | variant | Valid | (crate::v2::Filter) | The filter string parsed successfully. |
-| scimera::v2::filter::tolerant::MaybeFilter | variant | Invalid | (InvalidFilter) | The filter string did not parse. |
 | scimera::v2::filter::value::ScimValue | variant | String | (String) | String literal. |
 | scimera::v2::filter::value::ScimValue | variant | Bool | (bool) | Boolean literal. |
 | scimera::v2::filter::value::ScimValue | variant | Number | (serde_json::Number) | Numeric literal. |
@@ -455,22 +178,9 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 | Owner | Kind | Name | Parameters | Returns | Role |
 |---|---|---|---|---|---|
 | scimera::v2::filter::ast::CompareOp | associated function | parse | value: &str | Option<Self> | Parses an operator. |
-| scimera::v2::filter::ast::Filter | associated function | from_json_slice | input: &[u8] | Result<Self, ScimError> | Parses JSON bytes containing a SCIM filter and preserves semantic errors. |
-| scimera::v2::filter::ast::Filter | associated function | from_json_str | input: &str | Result<Self, ScimError> | Parses a JSON string containing a SCIM filter and preserves semantic errors. |
-| scimera::v2::filter::ast::Filter | associated function | from_json_value | value: serde_json::Value | Result<Self, ScimError> | Parses a JSON value containing a SCIM filter and preserves semantic errors. |
-| scimera::v2::filter::ast::Filter | associated function | parse | input: &str | Result<Self, ScimError> | Parses a SCIM filter. |
-| scimera::v2::filter::ast::Filter | associated function | parse_with_limits | input: &str, limits: crate::v2::ScimLimits | Result<Self, ScimError> | Parses a SCIM filter with explicit limits. |
 | scimera::v2::filter::ast::LogicalOperands | constructor | new | first: T, second: T, rest: impl IntoIterator<Item = T> | Self | Creates a chain from its first two operands and any further ones. |
-| scimera::v2::filter::compile | free function | compile | filter: &crate::v2::Filter | Result<QueryExpr, crate::v2::ScimError> | Compiles a filter to query expression. |
-| scimera::v2::filter::evaluate | free function | evaluate_json | filter: &crate::v2::Filter, value: &serde_json::Value | Result<bool, crate::v2::ScimError> | Evaluates a filter against JSON. |
-| scimera::v2::filter::evaluate | free function | evaluate_json_with_registry | filter: &crate::v2::Filter, value: &serde_json::Value, registry: &crate::v2::SchemaRegistry | Result<bool, crate::v2::ScimError> | Evaluates a filter against JSON using schema metadata when available. |
-| scimera::v2::filter::mapped | free function | compile_mapped_filter | filter: &crate::v2::Filter, mappings: &[QueryFieldMapping] | Result<Option<MappedQueryFilter>, crate::v2::ScimError> | Attempts to map a SCIM filter to a single caller-supported query field. |
 | scimera::v2::filter::mapped::QueryFieldMapping | constructor | new | scim_path: impl AsRef<str>, field: impl Into<String> | Result<Self, ScimError> | Creates a mapping that supports equality only. |
-| scimera::v2::filter::mapped::QueryOperator | constructor | from_compare_op | operator: CompareOp | Self | Converts a SCIM comparison operator into a mapped query operator. |
 | scimera::v2::filter::path::ScimPath | associated function | parse | input: &str | Result<Self, crate::v2::ScimError> | Parses a SCIM path from its raw representation. |
-| scimera::v2::filter::tolerant::InvalidFilter | constructor | new | raw: impl Into<String>, error: FilterError | Self | Creates a captured invalid filter. |
-| scimera::v2::filter::tolerant::MaybeFilter | constructor | parse | raw: &str | Self | Parses a wire filter string without returning an error for invalid input. |
-| scimera::v2::filter::tolerant::MaybeFilter | constructor | parse_with_limits | raw: &str, limits: crate::v2::ScimLimits | Self | Parses a wire filter string with explicit limits. |
 | scimera::v2::filter::value::ScimValue | associated function | from_json | value: &serde_json::Value | Option<Self> | Converts a JSON scalar value into a filter value. |
 
 ## Chainable builder methods
@@ -486,40 +196,16 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 | Owner | Kind | Name | Parameters | Returns | Role |
 |---|---|---|---|---|---|
 | scimera::v2::filter::ast::CompareOp | method | as_str | self: Self | &'static str | Returns the SCIM wire operator. |
-| scimera::v2::filter::ast::Filter | method | compile_mapped_filter | self: &Self, mappings: &[crate::v2::QueryFieldMapping] | Result<Option<crate::v2::MappedQueryFilter>, ScimError> | Attempts to map this filter to a single caller-supported query field. |
-| scimera::v2::filter::ast::Filter | method | compile_to_query_expr | self: &Self | Result<QueryExpr, ScimError> | Compiles the filter to a neutral query expression AST. |
-| scimera::v2::filter::ast::Filter | method | evaluate_group | self: &Self, group: &crate::v2::Group | Result<bool, ScimError> | Evaluates the filter against a typed Group. |
-| scimera::v2::filter::ast::Filter | method | evaluate_group_with_registry | self: &Self, group: &crate::v2::Group, registry: &crate::v2::SchemaRegistry | Result<bool, ScimError> | Evaluates the filter against a typed Group using schema metadata. |
-| scimera::v2::filter::ast::Filter | method | evaluate_json | self: &Self, value: &serde_json::Value | Result<bool, ScimError> | Evaluates the filter against JSON. |
-| scimera::v2::filter::ast::Filter | method | evaluate_json_with_registry | self: &Self, value: &serde_json::Value, registry: &crate::v2::SchemaRegistry | Result<bool, ScimError> | Evaluates the filter against JSON using schema metadata. |
-| scimera::v2::filter::ast::Filter | method | evaluate_user | self: &Self, user: &crate::v2::User | Result<bool, ScimError> | Evaluates the filter against a typed User. |
-| scimera::v2::filter::ast::Filter | method | evaluate_user_with_registry | self: &Self, user: &crate::v2::User, registry: &crate::v2::SchemaRegistry | Result<bool, ScimError> | Evaluates the filter against a typed User using schema metadata. |
+| scimera::v2::filter::ast::Filter | method | compile_mapped_filter | self: &Self, mappings: &[crate::v2::QueryFieldMapping] | Result<Option<crate::v2::MappedQueryFilter>, ScimError> | Maps this filter to one of the caller's query fields. |
 | scimera::v2::filter::ast::LogicalOperands | method | as_slice | self: &Self | &[T] | Returns the operands as a slice of at least two items. |
 | scimera::v2::filter::ast::LogicalOperands | method | iter | self: &Self | std::slice::Iter<'_, T> | Iterates over the operands in source order. |
 | scimera::v2::filter::mapped::QueryFieldMapping | method | field | self: &Self | &str | Returns the caller-owned target query field. |
 | scimera::v2::filter::mapped::QueryFieldMapping | method | scim_path | self: &Self | &ScimPath | Returns the mapped SCIM path. |
 | scimera::v2::filter::path::ScimPath | method | as_str | self: &Self | &str | Returns the raw path. |
 | scimera::v2::filter::path::ScimPath | method | json_components | self: &Self | Vec<String> | Returns top-level and nested path components for JSON traversal. |
-| scimera::v2::filter::tolerant::InvalidFilter | method | into_scim_error | self: Self | ScimError | Converts the captured parse failure into a SCIM `invalidFilter` error. |
-| scimera::v2::filter::tolerant::MaybeFilter | method | as_filter | self: &Self | Option<&Filter> | Returns the valid filter, when parsing succeeded. |
-| scimera::v2::filter::tolerant::MaybeFilter | method | into_filter | self: Self | Result<Filter, ScimError> | Converts into a strict filter or a SCIM `invalidFilter` error. |
-| scimera::v2::filter::tolerant::MaybeFilter | method | invalid | self: &Self | Option<&InvalidFilter> | Returns the captured invalid filter, when parsing failed. |
+| scimera::v2::filter::tolerant::InvalidFilter | method | error | self: &Self | &FilterError | Returns the reason that the filter is malformed. |
+| scimera::v2::filter::tolerant::InvalidFilter | method | raw | self: &Self | &str | Returns the filter text as the client sent it. |
 
 ### Re-exports
 
-| Public path | Source item | Feature | Declared at |
-|---|---|---|---|
-| scimera::v2::filter::CompareOp | ast::CompareOp | core | src/v2/filter/mod.rs:16 |
-| scimera::v2::filter::Filter | ast::Filter | core | src/v2/filter/mod.rs:16 |
-| scimera::v2::filter::InvalidFilter | tolerant::InvalidFilter | core | src/v2/filter/mod.rs:22 |
-| scimera::v2::filter::LogicalOperands | ast::LogicalOperands | core | src/v2/filter/mod.rs:16 |
-| scimera::v2::filter::MappedQueryFilter | mapped::MappedQueryFilter | core | src/v2/filter/mod.rs:19 |
-| scimera::v2::filter::MaybeFilter | tolerant::MaybeFilter | core | src/v2/filter/mod.rs:22 |
-| scimera::v2::filter::QueryExpr | compile::QueryExpr | core | src/v2/filter/mod.rs:17 |
-| scimera::v2::filter::QueryFieldMapping | mapped::QueryFieldMapping | core | src/v2/filter/mod.rs:19 |
-| scimera::v2::filter::QueryOperator | mapped::QueryOperator | core | src/v2/filter/mod.rs:19 |
-| scimera::v2::filter::QueryValueTransform | mapped::QueryValueTransform | core | src/v2/filter/mod.rs:19 |
-| scimera::v2::filter::ScimPath | path::ScimPath | core | src/v2/filter/mod.rs:21 |
-| scimera::v2::filter::ScimValue | value::ScimValue | core | src/v2/filter/mod.rs:23 |
-| scimera::v2::filter::compile_mapped_filter | mapped::compile_mapped_filter | core | src/v2/filter/mod.rs:19 |
-| scimera::v2::filter::error::ScimError | crate::v2::ScimError | core | src/v2/filter/error.rs:3 |
+_None._

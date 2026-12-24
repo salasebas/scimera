@@ -7,12 +7,10 @@
 ## Quickstart
 
 ```rust
-use scimera::v2::{ErrorResponse, Filter, ScimError};
+use scimera::v2::{ErrorResponse, Scim, User};
 
-fn parse_for_response(input: &str) -> Result<(), ErrorResponse> {
-    Filter::parse(input)
-        .map(|_| ())
-        .map_err(|error: ScimError| ErrorResponse::from(&error))
+fn create_user(scim: &Scim, body: &[u8]) -> Result<User, ErrorResponse> {
+    scim.create(body).map_err(|error| error.to_error_response())
 }
 ```
 
@@ -27,9 +25,9 @@ cargo run --example build_error
 | Type | Role | Main entry point |
 |---|---|---|
 | `ScimError` | Typed semantic library failure | Returned by fallible crate APIs |
-| `ErrorResponse` | RFC 7644 wire DTO | `ErrorResponse::from(&error)` or `ErrorResponse::new` |
-| `ScimStatus` | Validated SCIM status | `ScimStatus::try_from_u16` |
-| `ScimType` | Standard SCIM error type | `ScimType::parse` |
+| `ErrorResponse` | RFC 7644 wire DTO | `ScimError::to_error_response` or `ErrorResponse::new` |
+| `ScimStatus` | Validated SCIM status | `ScimStatus::try_from` |
+| `ScimType` | Standard SCIM error type | `str::parse` |
 | Reason enums | Domain-specific diagnostic context | Import from `scimera::v2::error` |
 
 ## Workflow
@@ -37,8 +35,8 @@ cargo run --example build_error
 1. Call a strict crate API and retain its `ScimError`.
 2. Inspect a typed reason only when adapter policy needs it; downstream matches
    on non-exhaustive enums include a wildcard.
-3. Convert with `ErrorResponse::from(&error)` or
-   `error.to_error_response()`.
+3. Convert with `error.to_error_response()`. Build storage outcomes with
+   `ScimError::not_found("User")` and `ScimError::not_unique("userName")`.
 4. Serialize the wire DTO with its `to_json_*` helper.
 5. Log diagnostics separately under the adapter's sensitive-data policy.
 
@@ -60,9 +58,9 @@ category and, for malformed or truncated JSON, the line and column. It never
 includes the serde message, which can quote the rejected value:
 
 ```rust
-use scimera::v2::{error::JsonError, ScimError, User};
+use scimera::v2::{decode_unvalidated, error::JsonError, ScimError, User};
 
-let result = User::from_json_str(r#"{"active":"rejected"}"#);
+let result = decode_unvalidated::<User>(r#"{"active":"rejected"}"#);
 
 assert!(matches!(
     result,
