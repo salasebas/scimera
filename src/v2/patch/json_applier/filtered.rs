@@ -3,7 +3,8 @@
 use serde_json::Value;
 
 use crate::v2::{
-    error::OperationContext, schema::SchemaAttribute, Filter, PatchPath, SchemaRegistry, ScimError,
+    error::OperationContext, filter::evaluate::evaluate_item, Filter, PatchPath, SchemaRegistry,
+    ScimError,
 };
 
 use super::{
@@ -46,7 +47,7 @@ pub(super) fn set_filtered_path(
 
     let mut matched = Vec::new();
     for (index, item) in items.iter().enumerate() {
-        if filtered_patch_item_matches(filter, item, attribute)? {
+        if evaluate_item(filter, item, attribute)? {
             matched.push(index);
         }
     }
@@ -121,7 +122,7 @@ pub(super) fn remove_filtered_path(
     if let Some(sub_attr) = &path.sub_attr {
         let mut removed = false;
         for item in items {
-            if filtered_patch_item_matches(filter, item, attribute)? {
+            if evaluate_item(filter, item, attribute)? {
                 if let Some(object) = item.as_object_mut() {
                     removed |= object.remove(sub_attr).is_some();
                 }
@@ -133,7 +134,7 @@ pub(super) fn remove_filtered_path(
     } else {
         let mut kept = Vec::with_capacity(items.len());
         for item in std::mem::take(items) {
-            if filtered_patch_item_matches(filter, &item, attribute)? {
+            if evaluate_item(filter, &item, attribute)? {
                 continue;
             }
             kept.push(item);
@@ -144,17 +145,4 @@ pub(super) fn remove_filtered_path(
         }
     }
     Ok(())
-}
-
-fn filtered_patch_item_matches(
-    filter: &Filter,
-    item: &Value,
-    attribute: Option<&SchemaAttribute>,
-) -> Result<bool, ScimError> {
-    if let Some(attribute) = attribute {
-        return crate::v2::filter::evaluate::evaluate_json_with_relative_attribute(
-            filter, item, attribute,
-        );
-    }
-    filter.evaluate_json(item)
 }

@@ -1,4 +1,4 @@
-use scimera::v2::{PatchApplier, PatchRequest};
+use scimera::v2::{PatchApplier, PatchRequest, ScimType};
 use serde_json::json;
 #[test]
 fn applies_rfc_add_member_operation() -> Result<(), Box<dyn std::error::Error>> {
@@ -309,5 +309,24 @@ fn rejects_pathless_patch_of_read_only_groups() -> Result<(), Box<dyn std::error
 
     assert!(result.is_err());
     assert!(user.get("groups").is_none());
+    Ok(())
+}
+
+#[test]
+fn filtered_remove_does_not_read_a_nested_value_as_the_item_attribute(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let mut user = json!({"emails": [{"type": [{"value": "x"}], "value": "a@example.com"}]});
+    let original = user.clone();
+    let patch: PatchRequest = serde_json::from_value(json!({
+        "Operations": [{"op": "remove", "path": "emails[type co \"x\"]"}]
+    }))?;
+
+    let error = PatchApplier::schema_free()
+        .apply_json(&mut user, patch)
+        .err()
+        .ok_or("expected the filter to be rejected")?;
+
+    assert_eq!(error.scim_type(), Some(ScimType::InvalidFilter));
+    assert_eq!(user, original);
     Ok(())
 }

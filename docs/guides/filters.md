@@ -77,6 +77,38 @@ that only another resource type defines also fails, although the RFC treats it
 as having no value ([#92](https://github.com/salasebas/scimera/issues/92)). An unregistered resource schema is a server
 fault: HTTP 500 without a `scimType`. Plain JSON evaluation is best-effort.
 
+### Bare multi-valued attributes
+
+A comparison on a bare multi-valued complex attribute tests its `value`
+sub-attribute: `emails co "example.com"` means `emails.value co "example.com"`.
+This applies to every comparison operator, with the type and `caseExact` rules
+of `value`. RFC 7644 §3.4.2.2 asks for a fully qualified sub-attribute, but its
+own examples use the bare form. Prefer `emails.value` in filters you send.
+
+Any other comparison on a complex attribute, such as `name co "x"` or
+`addresses co "x"`, is `invalidFilter`. `emails pr` still tests the attribute
+itself.
+
+With a registry, the schema decides. If it does not define `value`, the filter
+is invalid whatever the resource stores. If it does, items without a `value` do
+not match. Without a registry, the crate sees only the stored JSON:
+
+| Stored JSON | Result without a registry |
+|---|---|
+| Array of objects, at least one with `value` | Compares each `value` |
+| Array of objects, none with `value` | `invalidFilter` |
+| Single object | `invalidFilter` |
+| Attribute absent or empty array | No match |
+
+Use a registry when a search spans many resources. Without one, a single
+resource whose items all lack `value` fails the filter, and a comparison on an
+absent complex attribute is not detected as invalid.
+
+`compile_to_query_expr` has no schema and keeps the bare path. An adapter must
+treat it as the `value` sub-attribute or reject it. `compile_mapped_filter`
+matches paths as written, so a mapping for `emails.value` does not cover
+`emails`.
+
 Presence checks treat `null`, empty arrays, and empty objects as absent; scalar
 values, including `false` and an empty string, are present. Attribute names
 are case-insensitive. Schema URNs match by exact case, although the RFC makes

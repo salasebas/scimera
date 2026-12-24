@@ -233,6 +233,14 @@ impl Filter {
     }
 
     /// Evaluates the filter against JSON.
+    ///
+    /// A comparison on a bare multi-valued complex attribute tests its `value`
+    /// sub-attribute.
+    ///
+    /// # Errors
+    ///
+    /// Returns `invalidFilter` when a comparison reaches a stored complex value that
+    /// has no `value` sub-attribute to compare. An absent attribute does not match.
     pub fn evaluate_json(&self, value: &serde_json::Value) -> Result<bool, ScimError> {
         crate::v2::filter::evaluate::evaluate_json(self, value)
     }
@@ -295,6 +303,9 @@ impl Filter {
     }
 
     /// Compiles the filter to a neutral query expression AST.
+    ///
+    /// Paths stay as written. A comparison on a bare multi-valued complex attribute,
+    /// such as `emails co "example.com"`, means its `value` sub-attribute.
     pub fn compile_to_query_expr(&self) -> Result<QueryExpr, ScimError> {
         crate::v2::filter::compile::compile(self)
     }
