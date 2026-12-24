@@ -48,10 +48,6 @@ impl ListQuery {
     }
 
     fn from_raw(raw: RawListQuery, limits: ScimLimits) -> Result<Self, ScimError> {
-        crate::v2::projection::parser::reject_conflicting_selectors(
-            &raw.attributes,
-            &raw.excluded_attributes,
-        )?;
         crate::v2::projection::parser::validate_projection_list(
             &raw.attributes,
             ProjectionSelector::Attributes,
@@ -61,6 +57,10 @@ impl ListQuery {
             &raw.excluded_attributes,
             ProjectionSelector::ExcludedAttributes,
             limits,
+        )?;
+        crate::v2::projection::parser::reject_conflicting_selectors(
+            &raw.attributes,
+            &raw.excluded_attributes,
         )?;
         let filter = raw
             .filter
@@ -253,10 +253,6 @@ impl TolerantListQuery {
     }
 
     fn from_raw(raw: RawListQuery, limits: ScimLimits) -> Result<Self, ScimError> {
-        crate::v2::projection::parser::reject_conflicting_selectors(
-            &raw.attributes,
-            &raw.excluded_attributes,
-        )?;
         crate::v2::projection::parser::validate_projection_list(
             &raw.attributes,
             ProjectionSelector::Attributes,
@@ -266,6 +262,10 @@ impl TolerantListQuery {
             &raw.excluded_attributes,
             ProjectionSelector::ExcludedAttributes,
             limits,
+        )?;
+        crate::v2::projection::parser::reject_conflicting_selectors(
+            &raw.attributes,
+            &raw.excluded_attributes,
         )?;
         let sort_order = raw
             .sort_order

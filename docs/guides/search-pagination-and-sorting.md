@@ -72,8 +72,8 @@ so other clients read `totalResults` or `nextCursor` instead.
 ### Pages
 
 `startIndex` below `1` becomes `1`, and a negative `count` becomes `0`. A `count`
-that does not fit the platform integer is an `invalidValue` error. When the
-request has no `count`, `index_page` and `page` use the default size that you
+that does not fit the platform integer is an `invalidValue` error. A JSON number
+too large to decode at all is `invalidSyntax`. When the request has no `count`, `index_page` and `page` use the default size that you
 pass, reduced to the maximum if needed.
 
 ```rust

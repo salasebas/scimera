@@ -333,6 +333,37 @@ fn get_and_post_reject_both_projection_selectors() -> TestResult {
 }
 
 #[test]
+fn get_and_post_report_a_path_limit_before_a_selector_conflict() -> TestResult {
+    let limits = ScimLimits {
+        max_projection_paths: 1,
+        ..ScimLimits::default()
+    };
+    let pairs = [
+        ("attributes", "userName,displayName"),
+        ("excludedAttributes", "emails"),
+    ];
+    let body = json!({
+        "attributes": ["userName", "displayName"],
+        "excludedAttributes": ["emails"]
+    });
+    let errors = [
+        ListQuery::from_pairs_with_limits(pairs, limits).err(),
+        TolerantListQuery::from_pairs_with_limits(pairs, limits).err(),
+        serde_json::from_value::<SearchRequest>(body.clone())?
+            .validate_with_limits(limits)
+            .err(),
+        serde_json::from_value::<TolerantSearchRequest>(body)?
+            .validate_with_limits(limits)
+            .err(),
+    ];
+    for error in errors {
+        let scim_type = error.and_then(|error| error.scim_type());
+        assert_eq!(scim_type, Some(ScimType::TooMany));
+    }
+    Ok(())
+}
+
+#[test]
 fn an_empty_selector_does_not_conflict() -> TestResult {
     let query = ListQuery::from_pairs([("attributes", "userName"), ("excludedAttributes", "")])?;
     assert_eq!(query.projection()?.attributes(), ["userName"]);

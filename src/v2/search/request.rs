@@ -127,10 +127,6 @@ impl SearchRequest {
     /// Validates protocol-level SearchRequest invariants with explicit limits.
     pub fn validate_with_limits(&self, limits: ScimLimits) -> Result<(), ScimError> {
         validate_message_schema(&self.schemas, SEARCH_REQUEST_SCHEMA, "SearchRequest")?;
-        crate::v2::projection::parser::reject_conflicting_selectors(
-            &self.attributes,
-            &self.excluded_attributes,
-        )?;
         crate::v2::projection::parser::validate_projection_list(
             &self.attributes,
             ProjectionSelector::Attributes,
@@ -140,6 +136,10 @@ impl SearchRequest {
             &self.excluded_attributes,
             ProjectionSelector::ExcludedAttributes,
             limits,
+        )?;
+        crate::v2::projection::parser::reject_conflicting_selectors(
+            &self.attributes,
+            &self.excluded_attributes,
         )?;
         self.sort_spec()?;
         Ok(())
@@ -331,10 +331,6 @@ impl TolerantSearchRequest {
     /// without rejecting an invalid filter captured in [`MaybeFilter`].
     pub fn validate_with_limits(&self, limits: ScimLimits) -> Result<(), ScimError> {
         validate_message_schema(&self.schemas, SEARCH_REQUEST_SCHEMA, "SearchRequest")?;
-        crate::v2::projection::parser::reject_conflicting_selectors(
-            &self.attributes,
-            &self.excluded_attributes,
-        )?;
         crate::v2::projection::parser::validate_projection_list(
             &self.attributes,
             ProjectionSelector::Attributes,
@@ -344,6 +340,10 @@ impl TolerantSearchRequest {
             &self.excluded_attributes,
             ProjectionSelector::ExcludedAttributes,
             limits,
+        )?;
+        crate::v2::projection::parser::reject_conflicting_selectors(
+            &self.attributes,
+            &self.excluded_attributes,
         )?;
         self.sort_spec()?;
         Ok(())
