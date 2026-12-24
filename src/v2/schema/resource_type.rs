@@ -38,27 +38,6 @@ pub struct ResourceTypeExtension {
 }
 
 impl ResourceType {
-    /// Standard SCIM resource types exposed by `/ResourceTypes`.
-    #[must_use]
-    pub fn standard() -> Vec<Self> {
-        vec![Self::user(), Self::group()]
-    }
-
-    /// Parses a ResourceType document from a JSON string without running validation.
-    pub fn from_json_str(input: &str) -> Result<Self, crate::v2::ScimError> {
-        crate::v2::resource::json::from_json_str(input)
-    }
-
-    /// Parses a ResourceType document from JSON bytes without running validation.
-    pub fn from_json_slice(input: &[u8]) -> Result<Self, crate::v2::ScimError> {
-        crate::v2::resource::json::from_json_slice(input)
-    }
-
-    /// Parses a ResourceType document from a JSON value without running validation.
-    pub fn from_json_value(value: serde_json::Value) -> Result<Self, crate::v2::ScimError> {
-        crate::v2::resource::json::from_json_value(value)
-    }
-
     /// Serializes this ResourceType document to a JSON string.
     pub fn to_json_string(&self) -> Result<String, crate::v2::ScimError> {
         crate::v2::resource::json::to_json_string(self)
@@ -67,12 +46,6 @@ impl ResourceType {
     /// Serializes this ResourceType document to a JSON value.
     pub fn to_json_value(&self) -> Result<serde_json::Value, crate::v2::ScimError> {
         crate::v2::resource::json::to_json_value(self)
-    }
-
-    /// Standard `/ResourceTypes` discovery ListResponse.
-    #[must_use]
-    pub fn standard_list_response() -> crate::v2::search::ListResponse<Self> {
-        crate::v2::search::ListResponse::new(Self::standard())
     }
 
     /// Standard User resource type.
@@ -106,18 +79,6 @@ impl ResourceType {
             meta: Some(Meta::for_kind(ResourceKind::ResourceType)),
             schema_extensions: Vec::new(),
         }
-    }
-
-    /// Standard User resource type with the EnterpriseUser extension marked required.
-    #[must_use]
-    pub fn user_with_required_enterprise_extension() -> Self {
-        let mut resource_type = Self::user();
-        for extension in &mut resource_type.schema_extensions {
-            if extension.schema == crate::v2::ENTERPRISE_USER_SCHEMA {
-                extension.required = true;
-            }
-        }
-        resource_type
     }
 
     /// Sets resource metadata.

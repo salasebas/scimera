@@ -235,21 +235,6 @@ impl User {
         UserBuilder::default()
     }
 
-    /// Parses a User from a JSON string without running schema validation.
-    pub fn from_json_str(input: &str) -> Result<Self, crate::v2::ScimError> {
-        crate::v2::resource::json::from_json_str(input)
-    }
-
-    /// Parses a User from JSON bytes without running schema validation.
-    pub fn from_json_slice(input: &[u8]) -> Result<Self, crate::v2::ScimError> {
-        crate::v2::resource::json::from_json_slice(input)
-    }
-
-    /// Parses a User from a JSON value without running schema validation.
-    pub fn from_json_value(value: serde_json::Value) -> Result<Self, crate::v2::ScimError> {
-        crate::v2::resource::json::from_json_value(value)
-    }
-
     /// Serializes this User to a JSON string.
     pub fn to_json_string(&self) -> Result<String, crate::v2::ScimError> {
         crate::v2::resource::json::to_json_string(self)

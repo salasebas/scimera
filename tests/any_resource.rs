@@ -1,4 +1,5 @@
 use scimera::v2::{
+    decode_unvalidated,
     error::{JsonBoundary, JsonError, JsonOperation, ResourceError},
     AnyResource, ListResponse, ResourceKind, ScimError, ScimStatus, ScimType, CORE_GROUP_SCHEMA,
     CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA, RESOURCE_TYPE_SCHEMA, SCHEMA_SCHEMA,
@@ -59,7 +60,7 @@ fn user_resource_serialization_omits_write_only_password() -> Result<(), Box<dyn
         "password": "secret"
     }))?;
 
-    let value = resource.into_value()?;
+    let value = resource.to_json_value()?;
     assert_eq!(value["userName"], "alice@example.com");
     assert!(value.get("password").is_none());
     Ok(())
@@ -120,7 +121,7 @@ fn list_response_deserializes_heterogeneous_resources() -> Result<(), Box<dyn st
 #[test]
 fn rejects_ambiguous_or_missing_resource_discriminators() -> Result<(), Box<dyn std::error::Error>>
 {
-    let ambiguous = AnyResource::from_value(json!({
+    let ambiguous = AnyResource::try_from(json!({
         "schemas": [CORE_USER_SCHEMA, CORE_GROUP_SCHEMA],
         "userName": "mallory@example.com",
         "displayName": "Mallory"
@@ -132,7 +133,7 @@ fn rejects_ambiguous_or_missing_resource_discriminators() -> Result<(), Box<dyn 
         ScimError::Resource(ResourceError::Dispatch { .. })
     ));
 
-    let unknown = AnyResource::from_value(json!({
+    let unknown = AnyResource::try_from(json!({
         "schemas": ["urn:evil:fake"],
         "userName": "eve@example.com"
     }))
@@ -143,7 +144,7 @@ fn rejects_ambiguous_or_missing_resource_discriminators() -> Result<(), Box<dyn 
         ScimError::Resource(ResourceError::Dispatch { .. })
     ));
 
-    let missing = AnyResource::from_value(json!({
+    let missing = AnyResource::try_from(json!({
         "id": "x-1",
         "externalId": "ext-1"
     }))
@@ -158,7 +159,7 @@ fn rejects_ambiguous_or_missing_resource_discriminators() -> Result<(), Box<dyn 
 
 #[test]
 fn rejects_enterprise_extension_without_user_schema() -> Result<(), Box<dyn std::error::Error>> {
-    let error = AnyResource::from_value(json!({
+    let error = AnyResource::try_from(json!({
         "schemas": [ENTERPRISE_USER_SCHEMA],
         "userName": "carol@example.com"
     }))
@@ -177,7 +178,7 @@ fn canonical_json_helper_preserves_decode_category_and_redacts_detail(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let input =
         r#"{"schemas":["urn:ietf:params:scim:schemas:core:2.0:User"],"userName":"sentinel-secret"#;
-    let error = AnyResource::from_json_str(input)
+    let error = decode_unvalidated::<AnyResource>(input)
         .err()
         .ok_or_else(|| std::io::Error::other("expected malformed JSON"))?;
 
@@ -206,7 +207,7 @@ fn canonical_json_helper_preserves_decode_category_and_redacts_detail(
 #[test]
 fn canonical_value_helper_preserves_semantic_dispatch_reason(
 ) -> Result<(), Box<dyn std::error::Error>> {
-    let error = AnyResource::from_value(json!({
+    let error = AnyResource::try_from(json!({
         "schemas": ["urn:example:unknown"],
         "userName": "sentinel-secret"
     }))

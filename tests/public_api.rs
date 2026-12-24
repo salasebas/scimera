@@ -1,7 +1,72 @@
 use scimera::v2::{
-    BulkRequest, ErrorResponse, Filter, Group, PatchPath, PatchRequest, Projection, ScimError,
-    ScimLimits, ScimPath, ScimStatus, ScimType, User, ENTERPRISE_USER_SCHEMA, PATCH_OP_SCHEMA,
+    ErrorResponse, Filter, Group, PatchPath, Scim, ScimError, ScimPath, ScimStatus, ScimType, User,
+    ENTERPRISE_USER_SCHEMA, PATCH_OP_SCHEMA,
 };
+
+/// Compile check: every public item at its one path. The crate root exports
+/// only `v2`.
+#[allow(unused_imports)]
+mod public_paths {
+    use scimera::v2::{
+        canonical_email_identity, decode_unvalidated, is_usable_email_address,
+        validate_email_values, Address, AnyResource, AttributeType, AuthenticationScheme, Bulk,
+        BulkConfig, BulkFailure, BulkMethod, BulkOperation, BulkOperationResponse, BulkRequest,
+        BulkResponse, BulkStep, BulkSuccess, CompareOp, CompatibilityProfile, Document, ETag,
+        ETagStrength, Email, EnterpriseUser, EnterpriseUserBuilder, Entitlement, ErrorResponse,
+        ExternalId, Filter, FilterConfig, Group, GroupBuilder, GroupMembership, Im, InvalidFilter,
+        ListResponse, LogicalOperands, Manager, MappedQueryFilter, Member, Meta, Mutability, Name,
+        PageCursors, PageRequest, Pagination, PaginationConfig, PaginationMethod, Patch, PatchOp,
+        PatchOperation, PatchPath, PatchRequest, PhoneNumber, Photo, Projection, Query,
+        QueryFieldMapping, Resource, ResourceKind, ResourceOperation, ResourceType,
+        ResourceTypeExtension, Returned, Role, Schema, SchemaAttribute, SchemaAttributeBuilder,
+        SchemaBuilder, SchemaRegistry, Scim, ScimDateTime, ScimError, ScimId, ScimLimits, ScimPath,
+        ScimStatus, ScimType, ScimValue, SearchRequest, SecurityEventsAsyncRequest,
+        SecurityEventsConfig, ServiceProviderConfig, ServiceProviderConfigBuilder, SortOrder,
+        SortSpec, Supported, TolerantQuery, Uniqueness, User, UserBuilder, X509Certificate,
+        BULK_REQUEST_SCHEMA, BULK_RESPONSE_SCHEMA, CORE_GROUP_SCHEMA, CORE_USER_SCHEMA,
+        ENTERPRISE_USER_SCHEMA, ERROR_SCHEMA, LIST_RESPONSE_SCHEMA, PATCH_OP_SCHEMA,
+        RESOURCE_TYPE_SCHEMA, SCHEMA_SCHEMA, SCIM_JSON_CONTENT_TYPE, SEARCH_REQUEST_SCHEMA,
+        SERVICE_PROVIDER_CONFIG_SCHEMA,
+    };
+    #[cfg(feature = "json-schema")]
+    use scimera::v2::{json_schema_for_schema, JSON_SCHEMA_DIALECT};
+
+    use scimera::v2::error::{
+        AttributeError, BulkError, BulkOperationMethod, ETagError, ExtensionError, FilterError,
+        InternalError, JsonBoundary, JsonError, JsonOperation, JsonValueKind, MutabilityError,
+        MutabilityRule, OperationContext, OperationKind, OperationPhase, PatchError,
+        PatchOperationKind, PathBoundary, PathError, ProjectionError, ProjectionSelector,
+        ProtocolError, RedactedJsonError, ResourceError, SchemaError, SchemaSetError, SearchError,
+        SecurityEventError, SecurityEventPayloadKind, SensitiveError, SensitiveRule, ServiceError,
+        UniquenessScope,
+    };
+    #[cfg(feature = "http")]
+    use scimera::v2::error::{HttpError, HttpField, HttpHeader, HttpOrigin, HttpPhase};
+
+    #[cfg(feature = "http")]
+    use scimera::v2::http::{
+        bulk_async_transaction_id, validate_request_content_type, validate_scim_accept,
+        ConditionalHeaders, ConditionalRequestDecision, ScimAsyncAcceptedResponse,
+        ScimAsyncPreference, ScimHttpMethod, ScimHttpRequest, ScimRequestTarget,
+        ScimResourceEndpoint,
+    };
+
+    use scimera::v2::security_event::{
+        EmptyEventPayload, ProvisioningEventPayload, ScimSubjectId, SecurityEventAudience,
+        SecurityEventClaims, SecurityEventMap, SecurityEventPayload, SCIM_EVENT_URI_FEED_ADD,
+        SCIM_EVENT_URI_FEED_REMOVE, SCIM_EVENT_URI_MISC_ASYNC_RESPONSE,
+        SCIM_EVENT_URI_PROVISIONING_ACTIVATE, SCIM_EVENT_URI_PROVISIONING_CREATE_FULL,
+        SCIM_EVENT_URI_PROVISIONING_CREATE_NOTICE, SCIM_EVENT_URI_PROVISIONING_DEACTIVATE,
+        SCIM_EVENT_URI_PROVISIONING_DELETE, SCIM_EVENT_URI_PROVISIONING_PATCH_FULL,
+        SCIM_EVENT_URI_PROVISIONING_PATCH_NOTICE, SCIM_EVENT_URI_PROVISIONING_PUT_FULL,
+        SCIM_EVENT_URI_PROVISIONING_PUT_NOTICE,
+    };
+
+    use scimera::v2::schema_free::{apply_patch, matches, project, sort};
+
+    #[cfg(feature = "testkit")]
+    use scimera::v2::testkit::{ConformanceCase, ConformanceCaseKind};
+}
 
 #[test]
 fn user_builder_build_returns_user() {
@@ -19,7 +84,7 @@ fn group_builder_build_returns_group() {
     let group: Group = Group::builder()
         .id("grp_123")
         .display_name("Admins")
-        .member("usr_123")
+        .user_member("usr_123")
         .build();
 
     assert_eq!(group.display_name(), Some("Admins"));
@@ -88,7 +153,7 @@ fn group_builder_try_extension_adds_valid_extension() -> Result<(), Box<dyn std:
 
 #[test]
 fn parsers_are_available_from_public_facade() -> Result<(), Box<dyn std::error::Error>> {
-    let filter = Filter::parse(r#"userName eq "sebas@example.com""#)?;
+    let filter = r#"userName eq "sebas@example.com""#.parse::<Filter>()?;
     assert!(matches!(filter, Filter::Compare { .. }));
 
     let path = "userName".parse::<ScimPath>()?;
@@ -105,39 +170,37 @@ fn parsers_are_available_from_public_facade() -> Result<(), Box<dyn std::error::
 
 #[test]
 fn projection_limits_and_conflicts_are_public() -> Result<(), Box<dyn std::error::Error>> {
-    let projection = Projection::from_query_with_limits(
-        Some("userName,displayName"),
-        None,
-        ScimLimits::default(),
-    )?;
+    let scim = Scim::default();
+    let projection = scim.projection([("attributes", "userName,displayName")])?;
 
     assert_eq!(projection.attributes().len(), 2);
     assert_eq!(projection.attributes()[0], "userName");
     assert_eq!(projection.attributes()[1], "displayName");
-    assert!(Projection::from_query_with_limits(
-        Some("userName"),
-        Some("displayName"),
-        ScimLimits::default(),
-    )
-    .is_err());
+    assert!(scim
+        .projection([
+            ("attributes", "userName"),
+            ("excludedAttributes", "displayName")
+        ])
+        .is_err());
 
     Ok(())
 }
 
 #[test]
 fn patch_request_json_boundary_validates_patch_schema() -> Result<(), Box<dyn std::error::Error>> {
-    let request = PatchRequest::from_json_value(serde_json::json!({
-        "schemas": [PATCH_OP_SCHEMA],
-        "Operations": [
-            {
-                "op": "replace",
-                "path": "displayName",
-                "value": "Admins"
-            }
-        ]
-    }))?;
-
-    request.validate()?;
+    Scim::default().patch(
+        serde_json::json!({
+            "schemas": [PATCH_OP_SCHEMA],
+            "Operations": [
+                {
+                    "op": "replace",
+                    "path": "displayName",
+                    "value": "Admins"
+                }
+            ]
+        })
+        .to_string(),
+    )?;
     Ok(())
 }
 
@@ -146,7 +209,7 @@ fn error_protocol_helpers_are_available_from_public_facade(
 ) -> Result<(), Box<dyn std::error::Error>> {
     use scimera::v2::error::ProtocolError;
 
-    assert_eq!(ScimStatus::try_from_u16(400)?, ScimStatus::BAD_REQUEST);
+    assert_eq!(ScimStatus::try_from(400_u16)?, ScimStatus::BAD_REQUEST);
 
     ErrorResponse::new(ScimStatus::BAD_REQUEST, Some(ScimType::InvalidValue), "bad").validate()?;
     let error = ScimError::from(ProtocolError::InvalidStatusCode { actual: 200 });
@@ -183,10 +246,10 @@ fn bulk_request_strict_and_tolerant_boundaries_are_distinct(
         ]
     });
 
-    assert!(BulkRequest::from_json_value(request_without_schemas.clone()).is_err());
-
-    let tolerant = BulkRequest::from_json_value_tolerant(request_without_schemas)?;
-    tolerant.validate()?;
+    let scim = Scim::default();
+    let body = request_without_schemas.to_string();
+    assert!(scim.bulk(&body).is_err());
+    scim.bulk_tolerant(&body)?;
 
     Ok(())
 }

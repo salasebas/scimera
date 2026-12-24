@@ -55,9 +55,9 @@ impl UserBuilder {
         self
     }
 
-    /// Adds a work email with `value`.
+    /// Adds an email of type `work`.
     #[must_use]
-    pub fn email(mut self, value: impl Into<String>) -> Self {
+    pub fn work_email(mut self, value: impl Into<String>) -> Self {
         self.user.emails.push(Email {
             value: Some(value.into()),
             type_: Some("work".to_owned()),
@@ -67,9 +67,9 @@ impl UserBuilder {
         self
     }
 
-    /// Adds an email object.
+    /// Adds an email.
     #[must_use]
-    pub fn email_attr(mut self, email: Email) -> Self {
+    pub fn email(mut self, email: Email) -> Self {
         self.user.emails.push(email);
         self
     }

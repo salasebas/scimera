@@ -1,15 +1,16 @@
-use scimera::v2::{SchemaRegistry, User, ValidationMode};
+use scimera::v2::{CompatibilityProfile, ResourceOperation, Scim, User};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let user = User::builder()
-        .user_name("sebas@example.com")
-        .active(true)
-        .build();
+    let scim = Scim::default();
+    let mut document = serde_json::json!({
+        "schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
+        "userName": "ada@example.com",
+        "emails": [{"value": "ada@example.com", "primary": "True"}]
+    });
+    CompatibilityProfile::MicrosoftEntra.normalize(&mut document);
 
-    SchemaRegistry::scim_v2()
-        .validator()
-        .mode(ValidationMode::Strict)
-        .validate_user(&user)?;
-
+    let user: User = serde_json::from_value(document)?;
+    scim.validate(&user, ResourceOperation::CreateRequest)?;
+    assert_eq!(user.emails[0].primary, Some(true));
     Ok(())
 }

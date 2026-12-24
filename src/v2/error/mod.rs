@@ -1,12 +1,11 @@
 //! SCIM error types and ErrorResponse serialization.
 
-pub mod error_response;
-pub mod reasons;
-pub mod scim_error;
-pub mod scim_type;
-pub mod status;
+pub(crate) mod error_response;
+pub(crate) mod reasons;
+pub(crate) mod scim_error;
+pub(crate) mod scim_type;
+pub(crate) mod status;
 
-pub use error_response::ErrorResponse;
 pub use reasons::{
     AttributeError, BulkError, BulkOperationMethod, ETagError, ExtensionError, FilterError,
     InternalError, JsonBoundary, JsonError, JsonOperation, JsonValueKind, MutabilityError,
@@ -18,6 +17,4 @@ pub use reasons::{
 };
 #[cfg(feature = "http")]
 pub use reasons::{HttpError, HttpField, HttpHeader, HttpOrigin, HttpPhase};
-pub use scim_error::ScimError;
-pub use scim_type::ScimType;
-pub use status::ScimStatus;
+pub(crate) use scim_error::ScimError;

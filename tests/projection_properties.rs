@@ -2,7 +2,7 @@ use proptest::prelude::*;
 use proptest::test_runner::TestCaseError;
 use scimera::v2::{
     error::{PathBoundary, PathError, ProjectionError, ProjectionSelector},
-    ListQuery, Projection, ScimError, ScimLimits, ScimPath, ScimType,
+    Scim, ScimError, ScimLimits, ScimPath, ScimType,
 };
 
 fn projection_path() -> impl Strategy<Value = &'static str> {
@@ -44,7 +44,9 @@ proptest! {
     #[test]
     fn projection_ignores_empty_entries_and_trims_whitespace(paths in path_list()) {
         let input = comma_list_with_empty_entries(&paths);
-        let projection = Projection::from_query(Some(&input), None).map_err(to_test_error)?;
+        let projection = Scim::default()
+            .projection([("attributes", &input)])
+            .map_err(to_test_error)?;
 
         prop_assert_eq!(projection.attributes(), expected_paths(&paths));
     }
@@ -52,25 +54,21 @@ proptest! {
     #[test]
     fn list_query_uses_projection_list_parsing_for_attributes(paths in path_list()) {
         let input = comma_list_with_empty_entries(&paths);
-        let query = ListQuery::from_pairs_with_limits(
-            [("attributes", input.as_str())],
-            ScimLimits::default(),
-        )
-        .map_err(to_test_error)?;
+        let query = Scim::default()
+            .query([("attributes", input.as_str())])
+            .map_err(to_test_error)?;
 
-        prop_assert_eq!(query.attributes, expected_paths(&paths));
+        prop_assert_eq!(query.projection().attributes(), expected_paths(&paths));
     }
 
     #[test]
     fn list_query_uses_projection_list_parsing_for_excluded_attributes(paths in path_list()) {
         let input = comma_list_with_empty_entries(&paths);
-        let query = ListQuery::from_pairs_with_limits(
-            [("excludedAttributes", input.as_str())],
-            ScimLimits::default(),
-        )
-        .map_err(to_test_error)?;
+        let query = Scim::default()
+            .query([("excludedAttributes", input.as_str())])
+            .map_err(to_test_error)?;
 
-        prop_assert_eq!(query.excluded_attributes, expected_paths(&paths));
+        prop_assert_eq!(query.projection().excluded_attributes(), expected_paths(&paths));
     }
 }
 
@@ -80,7 +78,8 @@ fn projection_enforces_default_path_limit() -> Result<(), Box<dyn std::error::Er
         .map(|index| format!("attr{index}"))
         .collect::<Vec<_>>()
         .join(",");
-    let error = Projection::from_query(Some(&input), None)
+    let error = Scim::default()
+        .projection([("attributes", &input)])
         .err()
         .ok_or_else(|| std::io::Error::other("expected projection path limit error"))?;
 
@@ -95,7 +94,9 @@ fn projection_with_limits_enforces_configured_path_limit() -> Result<(), Box<dyn
         max_projection_paths: 1,
         ..ScimLimits::default()
     };
-    let error = Projection::from_query_with_limits(Some("userName,emails"), None, limits)
+    let error = Scim::default()
+        .with_limits(limits)
+        .projection([("attributes", "userName,emails")])
         .err()
         .ok_or_else(|| std::io::Error::other("expected configured projection path limit error"))?;
 
@@ -105,7 +106,8 @@ fn projection_with_limits_enforces_configured_path_limit() -> Result<(), Box<dyn
 
 #[test]
 fn projection_rejects_invalid_attribute_path() -> Result<(), Box<dyn std::error::Error>> {
-    let error = Projection::from_query(Some("name.family.given"), None)
+    let error = Scim::default()
+        .projection([("attributes", "name.family.given")])
         .err()
         .ok_or_else(|| std::io::Error::other("expected invalid projection path error"))?;
 
@@ -132,10 +134,11 @@ fn list_query_enforces_configured_projection_path_limit() -> Result<(), Box<dyn 
         max_projection_paths: 2,
         ..ScimLimits::default()
     };
-    let error =
-        ListQuery::from_pairs_with_limits([("attributes", "userName,emails,groups")], limits)
-            .err()
-            .ok_or_else(|| std::io::Error::other("expected list query projection limit error"))?;
+    let error = Scim::default()
+        .with_limits(limits)
+        .query([("attributes", "userName,emails,groups")])
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected list query projection limit error"))?;
 
     assert_eq!(error.scim_type(), Some(ScimType::TooMany));
     Ok(())
@@ -144,7 +147,11 @@ fn list_query_enforces_configured_projection_path_limit() -> Result<(), Box<dyn 
 #[test]
 fn projection_rejects_non_empty_attributes_and_excluded_attributes(
 ) -> Result<(), Box<dyn std::error::Error>> {
-    let error = Projection::from_query(Some(" userName "), Some(" emails.value "))
+    let error = Scim::default()
+        .projection([
+            ("attributes", " userName "),
+            ("excludedAttributes", " emails.value "),
+        ])
         .err()
         .ok_or_else(|| std::io::Error::other("expected strict projection error"))?;
 

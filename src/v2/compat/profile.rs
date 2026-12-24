@@ -1,5 +1,9 @@
 //! Compatibility profile types.
 
+use serde_json::Value;
+
+use super::{entra, google, normalization::normalize_null_multi_valued_attributes, okta, onelogin};
+
 /// Compatibility profile for provider-specific tolerance.
 #[derive(Debug, Clone, Default, Eq, PartialEq)]
 pub enum CompatibilityProfile {
@@ -18,48 +22,20 @@ pub enum CompatibilityProfile {
     Custom(String),
 }
 
-/// SCIM engine configuration.
-#[derive(Debug, Clone, Eq, PartialEq, Default)]
-pub struct ScimConfig {
-    profile: CompatibilityProfile,
-    limits: crate::v2::ScimLimits,
-}
-
-impl ScimConfig {
-    /// Creates a config with strict defaults.
-    #[must_use]
-    pub fn new() -> Self {
-        Self::default()
-    }
-
-    /// Sets the compatibility profile.
-    #[must_use]
-    pub fn profile(mut self, profile: CompatibilityProfile) -> Self {
-        self.profile = profile;
-        self
-    }
-
-    /// Returns the compatibility profile.
-    #[must_use]
-    pub fn compatibility_profile(&self) -> &CompatibilityProfile {
-        &self.profile
-    }
-
-    /// Sets protocol limits.
-    #[must_use]
-    pub fn limits(mut self, limits: crate::v2::ScimLimits) -> Self {
-        self.limits = limits;
-        self
-    }
-
-    /// Returns protocol limits.
-    #[must_use]
-    pub const fn scim_limits(&self) -> crate::v2::ScimLimits {
-        self.limits
-    }
-
-    /// Normalizes a resource JSON value according to the configured profile.
-    pub fn normalize_resource(&self, value: &mut serde_json::Value) {
-        crate::v2::compat::normalize_resource_for_profile(value, &self.profile);
+impl CompatibilityProfile {
+    /// Rewrites known deviations of this provider in a resource.
+    ///
+    /// Call this on the decoded body before
+    /// [`Scim::validate`](crate::v2::Scim::validate).
+    /// [`Self::StrictRfc`] changes nothing.
+    pub fn normalize(&self, resource: &mut Value) {
+        match self {
+            Self::StrictRfc => {}
+            Self::Okta => okta::normalize(resource),
+            Self::MicrosoftEntra => entra::normalize(resource),
+            Self::GoogleWorkspace => google::normalize(resource),
+            Self::OneLogin => onelogin::normalize(resource),
+            Self::Custom(_) => normalize_null_multi_valued_attributes(resource),
+        }
     }
 }

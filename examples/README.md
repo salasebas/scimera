@@ -7,9 +7,9 @@ check results with assertions. A successful run can be silent.
 | Task | Examples |
 | --- | --- |
 | Build and validate a user | [create_user](create_user.rs), [validate_user](validate_user.rs), [extension_registry](extension_registry.rs) |
-| Search | [parse_filter](parse_filter.rs), [evaluate_filter](evaluate_filter.rs), [compile_filter](compile_filter.rs), [search_and_pagination](search_and_pagination.rs) |
+| Search | [parse_filter](parse_filter.rs), [evaluate_filter](evaluate_filter.rs), [translate_filter](translate_filter.rs), [search_and_pagination](search_and_pagination.rs) |
 | Shape a response | [project_resource](project_resource.rs), [build_error](build_error.rs) |
-| Update resources | [apply_patch](apply_patch.rs), [plan_bulk](plan_bulk.rs) |
+| Update resources | [apply_patch](apply_patch.rs), [run_bulk](run_bulk.rs) |
 | Read decoded event data | [security_event](security_event.rs) |
 
 For [HTTP helpers](http_helpers.rs), run

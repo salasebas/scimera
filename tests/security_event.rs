@@ -1,9 +1,9 @@
-use scimera::v2::{
-    error::RedactedJsonError, ProvisioningEventPayload, ScimError, ScimStatus, ScimType,
-    SecurityEventAudience, SecurityEventClaims, SecurityEventMap, SecurityEventPayload,
-    SCIM_EVENT_URI_FEED_ADD, SCIM_EVENT_URI_MISC_ASYNC_RESPONSE,
+use scimera::v2::security_event::{
+    ProvisioningEventPayload, SecurityEventAudience, SecurityEventClaims, SecurityEventMap,
+    SecurityEventPayload, SCIM_EVENT_URI_FEED_ADD, SCIM_EVENT_URI_MISC_ASYNC_RESPONSE,
     SCIM_EVENT_URI_PROVISIONING_CREATE_FULL, SCIM_EVENT_URI_PROVISIONING_PATCH_NOTICE,
 };
+use scimera::v2::{error::RedactedJsonError, ScimError, ScimStatus, ScimType};
 use serde_json::json;
 use std::error::Error as _;
 
@@ -116,7 +116,7 @@ fn security_event_audience_accepts_single_or_multiple_values(
 #[test]
 fn security_event_full_rejects_payload_with_data_and_attributes(
 ) -> Result<(), Box<dyn std::error::Error>> {
-    let claims = SecurityEventClaims::from_json_value_raw(json!({
+    let claims = SecurityEventClaims::from_json_value_unvalidated(json!({
         "jti": "4d3559ec67504aaba65d40b0363faad8",
         "iat": 1458496404,
         "iss": "https://scim.example.com",
@@ -145,7 +145,7 @@ fn security_event_full_rejects_payload_with_data_and_attributes(
 #[test]
 fn security_event_notice_rejects_payload_without_data_or_attributes(
 ) -> Result<(), Box<dyn std::error::Error>> {
-    let claims = SecurityEventClaims::from_json_value_raw(json!({
+    let claims = SecurityEventClaims::from_json_value_unvalidated(json!({
         "jti": "4d3559ec67504aaba65d40b0363faad8",
         "iat": 1458496404,
         "iss": "https://scim.example.com",
@@ -170,7 +170,7 @@ fn security_event_notice_rejects_payload_without_data_or_attributes(
 
 #[test]
 fn security_event_empty_payload_rejects_attributes() -> Result<(), Box<dyn std::error::Error>> {
-    let claims = SecurityEventClaims::from_json_value_raw(json!({
+    let claims = SecurityEventClaims::from_json_value_unvalidated(json!({
         "jti": "6164f3bbf6ff41a88dc94f18cb0620e8",
         "sub_id": {
             "format": "scim",
@@ -197,7 +197,7 @@ fn security_event_empty_payload_rejects_attributes() -> Result<(), Box<dyn std::
 
 #[test]
 fn security_event_claims_reject_sub_claim() -> Result<(), Box<dyn std::error::Error>> {
-    let claims = SecurityEventClaims::from_json_value_raw(json!({
+    let claims = SecurityEventClaims::from_json_value_unvalidated(json!({
         "jti": "6164f3bbf6ff41a88dc94f18cb0620e8",
         "sub": "2819c223-7f76-453a-919d-413861904646",
         "sub_id": {
@@ -223,7 +223,7 @@ fn security_event_claims_reject_sub_claim() -> Result<(), Box<dyn std::error::Er
 
 #[test]
 fn security_event_async_response_requires_txn_claim() -> Result<(), Box<dyn std::error::Error>> {
-    let claims = SecurityEventClaims::from_json_value_raw(json!({
+    let claims = SecurityEventClaims::from_json_value_unvalidated(json!({
         "jti": "6164f3bbf6ff41a88dc94f18cb0620e8",
         "sub_id": {
             "format": "scim",
@@ -292,9 +292,9 @@ fn security_event_checked_helpers_reject_invalid_claims_before_returning() {
 }
 
 #[test]
-fn security_event_raw_helpers_allow_inspecting_invalid_claims(
+fn security_event_unvalidated_helpers_allow_inspecting_invalid_claims(
 ) -> Result<(), Box<dyn std::error::Error>> {
-    let claims = SecurityEventClaims::from_json_str_raw(
+    let claims = SecurityEventClaims::from_json_str_unvalidated(
         r#"{
           "jti": "6164f3bbf6ff41a88dc94f18cb0620e8",
           "sub": "2819c223-7f76-453a-919d-413861904646",
@@ -326,9 +326,9 @@ fn security_event_payload_from_uri_value_validates_before_returning() {
 }
 
 #[test]
-fn security_event_payload_from_uri_value_raw_decodes_without_validation(
+fn security_event_payload_from_uri_value_unvalidated_decodes_without_validation(
 ) -> Result<(), Box<dyn std::error::Error>> {
-    let payload = SecurityEventPayload::from_uri_value_raw(
+    let payload = SecurityEventPayload::from_uri_value_unvalidated(
         SCIM_EVENT_URI_FEED_ADD,
         json!({"attributes": ["userName"]}),
     )?;
@@ -393,7 +393,7 @@ fn security_event_malformed_outer_json_is_invalid_syntax_and_redacted(
 #[test]
 fn security_event_known_payload_decode_preserves_typed_source(
 ) -> Result<(), Box<dyn std::error::Error>> {
-    let error = SecurityEventClaims::from_json_value_raw(json!({
+    let error = SecurityEventClaims::from_json_value_unvalidated(json!({
         "jti": "6164f3bbf6ff41a88dc94f18cb0620e8",
         "iat": 1458505044,
         "iss": "https://scim.example.com",
@@ -431,9 +431,10 @@ fn security_event_payload_error_does_not_expose_uri_or_value(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let sentinel_uri = "urn:example:secret:event";
     let sentinel_value = "secret-payload-sentinel";
-    let error = SecurityEventPayload::from_uri_value_raw(sentinel_uri, json!(sentinel_value))
-        .err()
-        .ok_or_else(|| std::io::Error::other("a scalar extension payload must fail"))?;
+    let error =
+        SecurityEventPayload::from_uri_value_unvalidated(sentinel_uri, json!(sentinel_value))
+            .err()
+            .ok_or_else(|| std::io::Error::other("a scalar extension payload must fail"))?;
     let response = error.to_error_response();
 
     assert_eq!(response.scim_type.as_deref(), Some("invalidValue"));

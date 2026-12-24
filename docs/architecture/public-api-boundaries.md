@@ -4,7 +4,7 @@
 
 `scimera` is a SCIM 2.0 protocol engine. Its v2 public API provides resource
 models, protocol message models, validation, parsing, projection, sorting,
-bulk planning, error shapes, and optional HTTP-neutral helpers. It does not
+Bulk ordering, error shapes, and optional HTTP-neutral helpers. It does not
 mount routes, authenticate callers, authorize resource access, persist data,
 or execute backend queries.
 
@@ -15,12 +15,13 @@ surface is organized and what callers can rely on semantically.
 
 ## Canonical map
 
+- `Scim`: the schema registry and limits, with one method for each request.
 - Resource primitives, `User`, `Group`, and `EnterpriseUser`: resource DTOs,
   builders, JSON boundaries, and extension containers.
-- Schema and extensions: standard metadata, `SchemaRegistry`, `Validator`,
-  `ExtensionRegistry`, and `ServiceProviderConfig` capability descriptions.
+- Schema and extensions: standard metadata, `SchemaRegistry`, and
+  `ServiceProviderConfig` capability descriptions.
 - Request-shaping domains: filters, patch, projection, list/search, sorting,
-  pagination, and bulk request/response planning.
+  pagination, and Bulk execution order.
 - Protocol boundaries: `ScimError`, `ErrorResponse`, `ScimStatus`, ETags,
   security-event claims, and `http` feature helpers.
 - Compatibility and optional integrations: profiles, limits, test corpus
@@ -39,10 +40,10 @@ intent and validated transformations; operations that require uniqueness
 checks, persistence, asynchronous execution, or other service policy stay with
 callers and adapters.
 
-The facade and intentional domain modules are the supported starting points.
-An API named `*_raw` or an explicitly tolerant helper exposes a lower-level
-boundary on purpose; normal paths should use the validating or strict entry
-point named by its domain document.
+Each public item has one path. Most live in `scimera::v2`; `error`, `http`,
+`security_event`, `schema_free`, and `testkit` are the only public modules. A
+name with `unvalidated`, `tolerant`, or `schema_free` skips a check on purpose.
+Any other method on `Scim` returns a checked value.
 
 ## Maintained public contract
 
@@ -55,8 +56,8 @@ current surface; it does not replace rustdoc or encode migration decisions.
 
 The intended migration direction is typed, explicit boundaries: SCIM
 identifiers use `ScimId` and `ExternalId`, the standard Enterprise User
-extension has singular typed storage on `User`, and JSON conversion uses
-explicit `from_json_*` and `to_json_*` helpers. Compatibility aliases are
+extension has singular typed storage on `User`, and request bodies become typed
+values through `Scim`. `decode_unvalidated` covers documents from a peer. Compatibility aliases are
 limited to cases that preserve wire behavior without obscuring the typed API.
 
 ## Related docs

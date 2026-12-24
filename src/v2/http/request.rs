@@ -3,7 +3,7 @@
 use crate::v2::{
     error::{HttpError, HttpField, HttpHeader, HttpOrigin, HttpPhase, PathError},
     redaction::Redacted,
-    ListQuery, ScimError, ScimLimits,
+    Query, Scim, ScimError,
 };
 
 /// HTTP methods relevant to SCIM request classification.
@@ -31,6 +31,7 @@ impl ScimHttpMethod {
 
 /// Known SCIM resource or discovery endpoint.
 #[derive(Debug, Clone, Eq, PartialEq, Hash)]
+#[non_exhaustive]
 pub enum ScimResourceEndpoint {
     /// `/Users`.
     Users,
@@ -64,6 +65,7 @@ impl ScimResourceEndpoint {
 
 /// Parsed SCIM request target.
 #[derive(Debug, Clone, Eq, PartialEq, Hash)]
+#[non_exhaustive]
 pub enum ScimRequestTarget {
     /// Collection endpoint such as `/Users`.
     Collection(ScimResourceEndpoint),
@@ -88,7 +90,7 @@ pub enum ScimRequestTarget {
 /// Normalized SCIM HTTP request data.
 ///
 /// `Debug` redacts `query`, which can hold filter literals.
-#[derive(Clone, PartialEq)]
+#[derive(Clone)]
 pub struct ScimHttpRequest {
     /// Request method.
     pub method: ScimHttpMethod,
@@ -99,7 +101,7 @@ pub struct ScimHttpRequest {
     /// Parsed request target.
     pub target: ScimRequestTarget,
     /// Parsed list query for GET collection requests.
-    pub list_query: Option<ListQuery>,
+    pub list_query: Option<Query>,
 }
 
 impl std::fmt::Debug for ScimHttpRequest {
@@ -122,40 +124,33 @@ impl std::fmt::Debug for ScimHttpRequest {
     }
 }
 
-impl ScimHttpRequest {
-    /// Parses method, path, and optional query string into a normalized request.
-    pub fn from_parts(
+impl Scim {
+    /// Classifies a request and parses the query of a collection `GET`.
+    ///
+    /// The query is split into raw pairs. This does not percent-decode them.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the path has no SCIM shape or the query is
+    /// malformed or exceeds a limit.
+    pub fn http_request(
+        &self,
         method: ScimHttpMethod,
-        path: impl Into<String>,
-        query: Option<String>,
-    ) -> Result<Self, ScimError> {
-        Self::from_parts_with_limits(method, path, query, ScimLimits::default())
-    }
-
-    /// Parses method, path, and optional query string with explicit input limits.
-    pub fn from_parts_with_limits(
-        method: ScimHttpMethod,
-        path: impl Into<String>,
-        query: Option<String>,
-        limits: ScimLimits,
-    ) -> Result<Self, ScimError> {
-        let path = path.into();
-        validate_path_and_query(&path, query.as_deref())?;
-        let target = parse_target(&path)?;
-        let list_query = match (method, &target, query.as_deref()) {
-            (ScimHttpMethod::Get, ScimRequestTarget::Collection(_), Some(query)) => {
-                Some(parse_list_query(query, limits)?)
-            }
-            (ScimHttpMethod::Get, ScimRequestTarget::Collection(_), None) => {
-                Some(ListQuery::default())
+        path: &str,
+        query: Option<&str>,
+    ) -> Result<ScimHttpRequest, ScimError> {
+        validate_path_and_query(path, query)?;
+        let target = parse_target(path)?;
+        let list_query = match (method, &target) {
+            (ScimHttpMethod::Get, ScimRequestTarget::Collection(_)) => {
+                Some(self.query(raw_pairs(query.unwrap_or_default()))?)
             }
             _ => None,
         };
-
-        Ok(Self {
+        Ok(ScimHttpRequest {
             method,
-            path,
-            query,
+            path: path.to_owned(),
+            query: query.map(ToOwned::to_owned),
             target,
             list_query,
         })
@@ -178,8 +173,7 @@ pub fn validate_request_content_type(
     validate_scim_json_content_type(content_type)
 }
 
-/// Validates an `application/scim+json` content type.
-pub fn validate_scim_json_content_type(value: &str) -> Result<(), ScimError> {
+fn validate_scim_json_content_type(value: &str) -> Result<(), ScimError> {
     http::HeaderValue::from_str(value).map_err(|source| HttpError::HeaderValue {
         header: HttpHeader::ContentType,
         phase: HttpPhase::Parse,
@@ -348,10 +342,9 @@ fn parse_target(path: &str) -> Result<ScimRequestTarget, ScimError> {
     }
 }
 
-fn parse_list_query(query: &str, limits: ScimLimits) -> Result<ListQuery, ScimError> {
-    let pairs = query
+fn raw_pairs(query: &str) -> impl Iterator<Item = (&str, &str)> {
+    query
         .split('&')
         .filter(|pair| !pair.is_empty())
-        .map(|pair| pair.split_once('=').unwrap_or((pair, "")));
-    ListQuery::from_pairs_with_limits(pairs, limits)
+        .map(|pair| pair.split_once('=').unwrap_or((pair, "")))
 }

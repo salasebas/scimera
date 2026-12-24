@@ -15,6 +15,7 @@ Use these guides for task-oriented SCIM workflows:
 - [Adapter and deployment contract](adapter-and-deployment-contract.md)
 - [Compatibility profiles](compatibility-profiles.md)
 - [Features](features.md)
+- [Migrating to `Scim`](migration.md)
 
 ## Required template for new guides
 

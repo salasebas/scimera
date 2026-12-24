@@ -59,7 +59,7 @@ pub(super) fn set_filtered_path(
     let path_label = approved_path_metadata(path);
     for index in &matched {
         let item = &items[*index];
-        if let Some(sub_attr) = &path.sub_attr {
+        if let Some(sub_attr) = &path.sub_attribute {
             let existing = item
                 .as_object()
                 .and_then(|object| object.get(sub_attr))
@@ -84,7 +84,7 @@ pub(super) fn set_filtered_path(
 
     for index in matched {
         let item = &mut items[index];
-        if let Some(sub_attr) = &path.sub_attr {
+        if let Some(sub_attr) = &path.sub_attribute {
             let object = item
                 .as_object_mut()
                 .ok_or_else(|| malformed_target("filtered PATCH item must be an object"))?;
@@ -119,7 +119,7 @@ pub(super) fn remove_filtered_path(
         .ok_or_else(|| malformed_target("filtered PATCH path target must be an array"))?;
 
     let before = items.len();
-    if let Some(sub_attr) = &path.sub_attr {
+    if let Some(sub_attr) = &path.sub_attribute {
         let mut removed = false;
         for item in items {
             if evaluate_item(filter, item, attribute)? {

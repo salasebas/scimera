@@ -2,10 +2,14 @@ mod patch_support;
 
 use patch_support::registry_with_license_extension;
 use scimera::v2::{
-    error::PatchError, user::Email, Group, PatchApplier, PatchRequest, SchemaRegistry, ScimError,
-    ScimType, User,
+    error::PatchError, Email, Group, SchemaRegistry, Scim, ScimError, ScimType, User,
+    PATCH_OP_SCHEMA,
 };
-use serde_json::json;
+use serde_json::{json, Value};
+fn patch_body(operations: Value) -> String {
+    json!({"schemas": [PATCH_OP_SCHEMA], "Operations": operations}).to_string()
+}
+
 #[test]
 fn applies_replace_to_typed_user() -> Result<(), Box<dyn std::error::Error>> {
     let mut user = User::builder()
@@ -13,14 +17,15 @@ fn applies_replace_to_typed_user() -> Result<(), Box<dyn std::error::Error>> {
         .user_name("old@example.com")
         .active(true)
         .build();
-    let patch: PatchRequest = serde_json::from_value(json!({
+    let body = json!({
         "schemas": ["urn:ietf:params:scim:api:messages:2.0:PatchOp"],
         "Operations": [
             {"op": "Replace", "path": "userName", "value": "new@example.com"}
         ]
-    }))?;
+    })
+    .to_string();
 
-    PatchApplier::new().apply_to_user(&mut user, patch)?;
+    Scim::default().patch(&body)?.apply(&mut user)?;
     assert_eq!(user.user_name(), Some("new@example.com"));
     Ok(())
 }
@@ -34,15 +39,17 @@ fn apply_validated_to_user_rejects_wrong_message_schema_without_mutating_user(
         .active(true)
         .build();
     let original = user.clone();
-    let patch: PatchRequest = serde_json::from_value(json!({
+    let body = json!({
         "schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
         "Operations": [
             {"op": "replace", "path": "userName", "value": "new@example.com"}
         ]
-    }))?;
+    })
+    .to_string();
 
-    let error = PatchApplier::new()
-        .apply_validated_to_user(&mut user, patch)
+    let error = Scim::default()
+        .patch(&body)
+        .and_then(|patch| patch.apply(&mut user))
         .err()
         .ok_or_else(|| std::io::Error::other("expected invalid schema error"))?;
 
@@ -57,7 +64,7 @@ fn typed_user_patch_rolls_back_when_patched_shape_cannot_deserialize(
     let mut user = User::builder()
         .id("usr_123")
         .user_name("typed@example.com")
-        .email_attr(Email {
+        .email(Email {
             value: Some("typed@example.com".to_owned()),
             display: None,
             type_: Some("work".to_owned()),
@@ -65,14 +72,13 @@ fn typed_user_patch_rolls_back_when_patched_shape_cannot_deserialize(
         })
         .build();
     let original = user.clone();
-    let patch: PatchRequest = serde_json::from_value(json!({
-        "Operations": [
-            {"op": "replace", "path": "emails", "value": "not-an-array"}
-        ]
-    }))?;
+    let body = patch_body(json!([
+        {"op": "replace", "path": "emails", "value": "not-an-array"}
+    ]));
 
-    let error = PatchApplier::new()
-        .apply_to_user(&mut user, patch)
+    let error = Scim::default()
+        .patch(&body)?
+        .apply(&mut user)
         .err()
         .ok_or_else(|| std::io::Error::other("expected typed deserialization error"))?;
 
@@ -91,17 +97,16 @@ fn typed_group_patch_rolls_back_when_patched_shape_cannot_deserialize(
     let mut group = Group::builder()
         .id("grp_123")
         .display_name("Admins")
-        .member("usr_123")
+        .user_member("usr_123")
         .build();
     let original = group.clone();
-    let patch: PatchRequest = serde_json::from_value(json!({
-        "Operations": [
-            {"op": "replace", "path": "displayName", "value": ["not-a-string"]}
-        ]
-    }))?;
+    let body = patch_body(json!([
+        {"op": "replace", "path": "displayName", "value": ["not-a-string"]}
+    ]));
 
-    let error = PatchApplier::new()
-        .apply_to_group(&mut group, patch)
+    let error = Scim::default()
+        .patch(&body)?
+        .apply(&mut group)
         .err()
         .ok_or_else(|| std::io::Error::other("expected typed deserialization error"))?;
 
@@ -120,18 +125,20 @@ fn apply_validated_to_group_rejects_wrong_message_schema_without_mutating_group(
     let mut group = Group::builder()
         .id("grp_123")
         .display_name("Admins")
-        .member("usr_123")
+        .user_member("usr_123")
         .build();
     let original = group.clone();
-    let patch: PatchRequest = serde_json::from_value(json!({
+    let body = json!({
         "schemas": ["urn:ietf:params:scim:schemas:core:2.0:Group"],
         "Operations": [
             {"op": "replace", "path": "displayName", "value": "Operators"}
         ]
-    }))?;
+    })
+    .to_string();
 
-    let error = PatchApplier::new()
-        .apply_validated_to_group(&mut group, patch)
+    let error = Scim::default()
+        .patch(&body)
+        .and_then(|patch| patch.apply(&mut group))
         .err()
         .ok_or_else(|| std::io::Error::other("expected invalid schema error"))?;
 
@@ -157,24 +164,22 @@ fn typed_user_schema_aware_patch_preserves_extension_map() -> Result<(), Box<dyn
             }),
         )?
         .build();
-    let patch: PatchRequest = serde_json::from_value(json!({
-        "Operations": [
-            {
-                "op": "add",
-                "value": {
-                    urn: {
-                        "licenses": [
-                            {"id": "new-license", "serial": "NEW", "primary": true}
-                        ]
-                    }
+    let body = patch_body(json!([
+        {
+            "op": "add",
+            "value": {
+                urn: {
+                    "licenses": [
+                        {"id": "new-license", "serial": "NEW", "primary": true}
+                    ]
                 }
             }
-        ]
-    }))?;
+        }
+    ]));
 
-    PatchApplier::new()
-        .schema_registry(registry_with_license_extension(urn)?)
-        .apply_to_user(&mut user, patch)?;
+    Scim::new(registry_with_license_extension(urn)?)
+        .patch(&body)?
+        .apply(&mut user)?;
 
     let extension = user
         .extensions
@@ -193,30 +198,28 @@ fn typed_user_schema_aware_pathless_add_appends_and_normalizes_primary(
     let mut user = User::builder()
         .id("usr_123")
         .user_name("typed@example.com")
-        .email_attr(Email {
+        .email(Email {
             value: Some("old@example.com".to_owned()),
             display: None,
             type_: Some("home".to_owned()),
             primary: Some(true),
         })
         .build();
-    let patch: PatchRequest = serde_json::from_value(json!({
-        "Operations": [
-            {
-                "op": "add",
-                "value": {
-                    "emails": [
-                        {"value": "new@example.com", "type": "work", "primary": true}
-                    ],
-                    "nickName": "Babs"
-                }
+    let body = patch_body(json!([
+        {
+            "op": "add",
+            "value": {
+                "emails": [
+                    {"value": "new@example.com", "type": "work", "primary": true}
+                ],
+                "nickName": "Babs"
             }
-        ]
-    }))?;
+        }
+    ]));
 
-    PatchApplier::new()
-        .schema_registry(SchemaRegistry::scim_v2())
-        .apply_to_user(&mut user, patch)?;
+    Scim::new(SchemaRegistry::scim_v2())
+        .patch(&body)?
+        .apply(&mut user)?;
 
     assert_eq!(user.emails.len(), 2);
     assert_eq!(user.emails[0].primary, Some(false));
@@ -231,17 +234,16 @@ fn typed_group_default_rejects_immutable_member_value_and_rolls_back(
     let mut group = Group::builder()
         .id("grp_123")
         .display_name("Admins")
-        .member("usr_123")
+        .user_member("usr_123")
         .build();
     let original = group.clone();
-    let patch: PatchRequest = serde_json::from_value(json!({
-        "Operations": [
-            {"op": "replace", "path": "members.value", "value": "usr_456"}
-        ]
-    }))?;
+    let body = patch_body(json!([
+        {"op": "replace", "path": "members.value", "value": "usr_456"}
+    ]));
 
-    let error = PatchApplier::new()
-        .apply_to_group(&mut group, patch)
+    let error = Scim::default()
+        .patch(&body)?
+        .apply(&mut group)
         .err()
         .ok_or_else(|| std::io::Error::other("expected typed mutability error"))?;
 

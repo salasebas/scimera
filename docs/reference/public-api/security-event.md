@@ -11,7 +11,7 @@ Domain key: `security_event`. See the [global index](README.md) for scope and re
 |---|---|
 | enum | 2 |
 | module | 1 |
-| re-export | 0 |
+| re-export | 12 |
 | struct | 5 |
 
 | Public path | Kind | Feature | Summary |
@@ -44,7 +44,7 @@ pub mod security_event
 <summary><code>scimera::v2::security_event::EmptyEventPayload</code> — struct</summary>
 
 - Summary: Payload for RFC 9967 events with no payload attributes.
-- Source: `src/v2/security_event/mod.rs:591`
+- Source: `src/v2/security_event/mod.rs:597`
 - Feature: `core`
 
 ```rust
@@ -59,7 +59,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::security_event::ProvisioningEventPayload</code> — struct</summary>
 
 - Summary: Payload for RFC 9967 provisioning events.
-- Source: `src/v2/security_event/mod.rs:622`
+- Source: `src/v2/security_event/mod.rs:628`
 - Feature: `core`
 
 ```rust
@@ -74,7 +74,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::security_event::ScimSubjectId</code> — struct</summary>
 
 - Summary: RFC 9967 `sub_id` claim for a SCIM subject.
-- Source: `src/v2/security_event/mod.rs:240`
+- Source: `src/v2/security_event/mod.rs:246`
 - Feature: `core`
 
 ```rust
@@ -89,7 +89,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::security_event::SecurityEventAudience</code> — enum</summary>
 
 - Summary: RFC 9967 event audience claim.
-- Source: `src/v2/security_event/mod.rs:211`
+- Source: `src/v2/security_event/mod.rs:217`
 - Feature: `core`
 
 ```rust
@@ -104,7 +104,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::security_event::SecurityEventClaims</code> — struct</summary>
 
 - Summary: Decoded RFC 9967 Security Event Token claims.
-- Source: `src/v2/security_event/mod.rs:30`
+- Source: `src/v2/security_event/mod.rs:34`
 - Feature: `core`
 
 ```rust
@@ -119,7 +119,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::security_event::SecurityEventMap</code> — struct</summary>
 
 - Summary: Security event payload map keyed by event URI.
-- Source: `src/v2/security_event/mod.rs:295`
+- Source: `src/v2/security_event/mod.rs:301`
 - Feature: `core`
 
 ```rust
@@ -134,7 +134,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::security_event::SecurityEventPayload</code> — enum</summary>
 
 - Summary: Decoded RFC 9967 event payload.
-- Source: `src/v2/security_event/mod.rs:390`
+- Source: `src/v2/security_event/mod.rs:396`
 - Feature: `core`
 
 ```rust
@@ -188,14 +188,14 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 | Owner | Kind | Name | Parameters | Returns | Role |
 |---|---|---|---|---|---|
 | scimera::v2::security_event::SecurityEventClaims | associated function | from_json_slice | input: &[u8] | Result<Self, ScimError> | Parses JSON bytes and validates all claim and event invariants. |
-| scimera::v2::security_event::SecurityEventClaims | associated function | from_json_slice_raw | input: &[u8] | Result<Self, ScimError> | Parses claims and typed payload DTOs without semantic validation. |
+| scimera::v2::security_event::SecurityEventClaims | associated function | from_json_slice_unvalidated | input: &[u8] | Result<Self, ScimError> | Parses claims and typed payload DTOs without semantic validation. |
 | scimera::v2::security_event::SecurityEventClaims | associated function | from_json_str | input: &str | Result<Self, ScimError> | Parses a JSON string and validates all claim and event invariants. |
-| scimera::v2::security_event::SecurityEventClaims | associated function | from_json_str_raw | input: &str | Result<Self, ScimError> | Parses claims and typed payload DTOs without semantic validation. |
+| scimera::v2::security_event::SecurityEventClaims | associated function | from_json_str_unvalidated | input: &str | Result<Self, ScimError> | Parses claims and typed payload DTOs without semantic validation. |
 | scimera::v2::security_event::SecurityEventClaims | associated function | from_json_value | value: Value | Result<Self, ScimError> | Parses a JSON value and validates all claim and event invariants. |
-| scimera::v2::security_event::SecurityEventClaims | associated function | from_json_value_raw | value: Value | Result<Self, ScimError> | Parses claims and typed payload DTOs without semantic validation. |
+| scimera::v2::security_event::SecurityEventClaims | associated function | from_json_value_unvalidated | value: Value | Result<Self, ScimError> | Parses claims and typed payload DTOs without semantic validation. |
 | scimera::v2::security_event::SecurityEventMap | constructor | new | — | Self | Creates an empty event map. |
 | scimera::v2::security_event::SecurityEventPayload | associated function | from_uri_value | uri: &str, value: Value | Result<Self, ScimError> | Decodes and validates an event payload from an event URI and JSON payload. |
-| scimera::v2::security_event::SecurityEventPayload | associated function | from_uri_value_raw | uri: &str, value: Value | Result<Self, ScimError> | Decodes an event payload from an event URI and JSON payload without validation. |
+| scimera::v2::security_event::SecurityEventPayload | associated function | from_uri_value_unvalidated | uri: &str, value: Value | Result<Self, ScimError> | Decodes an event payload from an event URI and JSON payload without validation. |
 
 ## Chainable builder methods
 
@@ -225,4 +225,17 @@ _None._
 
 ### Re-exports
 
-_None._
+| Public path | Source item | Feature | Declared at |
+|---|---|---|---|
+| scimera::v2::security_event::SCIM_EVENT_URI_FEED_ADD | crate::v2::constants::SCIM_EVENT_URI_FEED_ADD | core | src/v2/security_event/mod.rs:18 |
+| scimera::v2::security_event::SCIM_EVENT_URI_FEED_REMOVE | crate::v2::constants::SCIM_EVENT_URI_FEED_REMOVE | core | src/v2/security_event/mod.rs:18 |
+| scimera::v2::security_event::SCIM_EVENT_URI_MISC_ASYNC_RESPONSE | crate::v2::constants::SCIM_EVENT_URI_MISC_ASYNC_RESPONSE | core | src/v2/security_event/mod.rs:18 |
+| scimera::v2::security_event::SCIM_EVENT_URI_PROVISIONING_ACTIVATE | crate::v2::constants::SCIM_EVENT_URI_PROVISIONING_ACTIVATE | core | src/v2/security_event/mod.rs:19 |
+| scimera::v2::security_event::SCIM_EVENT_URI_PROVISIONING_CREATE_FULL | crate::v2::constants::SCIM_EVENT_URI_PROVISIONING_CREATE_FULL | core | src/v2/security_event/mod.rs:19 |
+| scimera::v2::security_event::SCIM_EVENT_URI_PROVISIONING_CREATE_NOTICE | crate::v2::constants::SCIM_EVENT_URI_PROVISIONING_CREATE_NOTICE | core | src/v2/security_event/mod.rs:20 |
+| scimera::v2::security_event::SCIM_EVENT_URI_PROVISIONING_DEACTIVATE | crate::v2::constants::SCIM_EVENT_URI_PROVISIONING_DEACTIVATE | core | src/v2/security_event/mod.rs:20 |
+| scimera::v2::security_event::SCIM_EVENT_URI_PROVISIONING_DELETE | crate::v2::constants::SCIM_EVENT_URI_PROVISIONING_DELETE | core | src/v2/security_event/mod.rs:21 |
+| scimera::v2::security_event::SCIM_EVENT_URI_PROVISIONING_PATCH_FULL | crate::v2::constants::SCIM_EVENT_URI_PROVISIONING_PATCH_FULL | core | src/v2/security_event/mod.rs:21 |
+| scimera::v2::security_event::SCIM_EVENT_URI_PROVISIONING_PATCH_NOTICE | crate::v2::constants::SCIM_EVENT_URI_PROVISIONING_PATCH_NOTICE | core | src/v2/security_event/mod.rs:22 |
+| scimera::v2::security_event::SCIM_EVENT_URI_PROVISIONING_PUT_FULL | crate::v2::constants::SCIM_EVENT_URI_PROVISIONING_PUT_FULL | core | src/v2/security_event/mod.rs:22 |
+| scimera::v2::security_event::SCIM_EVENT_URI_PROVISIONING_PUT_NOTICE | crate::v2::constants::SCIM_EVENT_URI_PROVISIONING_PUT_NOTICE | core | src/v2/security_event/mod.rs:23 |

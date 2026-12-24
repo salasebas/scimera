@@ -29,11 +29,9 @@ fn scim_type_wire_strings_roundtrip() -> Result<(), Box<dyn std::error::Error>> 
     ];
 
     for (wire_value, expected) in cases {
-        let actual = ScimType::parse(wire_value)
-            .ok_or_else(|| std::io::Error::other(format!("missing scimType {wire_value}")))?;
+        let actual = wire_value.parse::<ScimType>()?;
         assert_eq!(actual, expected);
         assert_eq!(actual.as_str(), wire_value);
-        assert_eq!(wire_value.parse::<ScimType>()?, expected);
     }
     Ok(())
 }
@@ -207,7 +205,7 @@ fn core_semantic_errors_follow_the_protocol_matrix() -> Result<(), Box<dyn std::
     for (name, error, expected_status, expected_type) in cases {
         assert_eq!(error.status().as_u16(), expected_status, "{name}");
         assert_eq!(error.scim_type(), expected_type, "{name}");
-        let response = ErrorResponse::from(&error);
+        let response = error.to_error_response();
         assert_eq!(response.status, expected_status.to_string(), "{name}");
         assert_eq!(
             response.scim_type.as_deref(),
@@ -282,19 +280,19 @@ fn json_source_keeps_category_and_position_but_not_the_serde_error(
                 && source.column() == Some(column)
     ));
     assert_eq!(error.public_detail(), "The request document is malformed.");
-    let wire = serde_json::to_string(&ErrorResponse::from(&error))?;
+    let wire = serde_json::to_string(&error.to_error_response())?;
     assert!(!wire.contains("Resource"));
     Ok(())
 }
 
 #[test]
-fn try_new_keeps_raw_adapter_escape_hatch_but_rejects_success_status(
+fn raw_status_keeps_adapter_escape_hatch_but_rejects_success_status(
 ) -> Result<(), Box<dyn std::error::Error>> {
-    let response = ErrorResponse::try_new(401, None, "authenticate")?;
+    let response = ErrorResponse::new(ScimStatus::try_from(401)?, None, "authenticate");
 
     assert_eq!(response.status, "401");
     assert!(matches!(
-        ErrorResponse::try_new(200, None, "not an error"),
+        ScimStatus::try_from(200),
         Err(ScimError::Protocol(ProtocolError::InvalidStatusCode {
             actual: 200
         }))
@@ -463,10 +461,11 @@ fn contradictory_standard_type_has_typed_protocol_reason() -> Result<(), Box<dyn
 
 #[test]
 fn error_response_wire_shape_is_unchanged() -> Result<(), Box<dyn std::error::Error>> {
-    let response = ErrorResponse::from(&ScimError::from(FilterError::Malformed {
+    let response = ScimError::from(FilterError::Malformed {
         position: 1,
         diagnostic: "sentinel".to_owned(),
-    }));
+    })
+    .to_error_response();
     let value = serde_json::to_value(response)?;
 
     assert_eq!(

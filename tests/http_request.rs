@@ -7,42 +7,54 @@ use scimera::v2::{
     },
     http::{
         bulk_async_transaction_id, validate_request_content_type, validate_scim_accept,
-        validate_scim_json_content_type, ScimAsyncAcceptedResponse, ScimAsyncPreference,
-        ScimHttpMethod, ScimHttpRequest, ScimRequestTarget, ScimResourceEndpoint,
-        PREFERENCE_APPLIED_HEADER, RESPOND_ASYNC_PREFERENCE, SET_TXN_HEADER,
+        ScimAsyncAcceptedResponse, ScimAsyncPreference, ScimHttpMethod, ScimHttpRequest,
+        ScimRequestTarget, ScimResourceEndpoint,
     },
-    ErrorResponse, ScimError, ScimLimits, ScimType,
+    Scim, ScimError, ScimLimits, ScimType,
 };
+
+fn request(
+    method: ScimHttpMethod,
+    path: &str,
+    query: Option<&str>,
+) -> Result<ScimHttpRequest, ScimError> {
+    Scim::default().http_request(method, path, query)
+}
+
+fn validate_content_type(value: &str) -> Result<(), ScimError> {
+    validate_request_content_type(ScimHttpMethod::Post, Some(value))
+}
 
 #[test]
 fn parses_collection_get_with_list_query() -> Result<(), Box<dyn std::error::Error>> {
-    let request = ScimHttpRequest::from_parts(
+    let parsed = request(
         ScimHttpMethod::Get,
         "/Users",
-        Some("attributes=userName,emails&startIndex=2&count=10".to_owned()),
+        Some("attributes=userName,emails&startIndex=2&count=10"),
     )?;
 
     assert_eq!(
-        request.target,
+        parsed.target,
         ScimRequestTarget::Collection(ScimResourceEndpoint::Users)
     );
-    let list_query = request.list_query.ok_or("missing list query")?;
-    assert_eq!(list_query.attributes, ["userName", "emails"]);
-    assert_eq!(list_query.start_index, Some(2));
-    assert_eq!(list_query.count, Some(10));
+    let list_query = parsed.list_query.ok_or("missing list query")?;
+    assert_eq!(list_query.projection().attributes(), ["userName", "emails"]);
+    let page = list_query.index_page(100);
+    assert_eq!(page.start_index(), 2);
+    assert_eq!(page.count(), 10);
     Ok(())
 }
 
 #[test]
 fn debug_output_redacts_the_raw_query() -> Result<(), Box<dyn std::error::Error>> {
     let secret = "s3cret-sentinel";
-    let request = ScimHttpRequest::from_parts(
+    let parsed = request(
         ScimHttpMethod::Get,
         "/Users",
-        Some(format!(r#"filter=password eq "{secret}""#)),
+        Some(&format!(r#"filter=password eq "{secret}""#)),
     )?;
 
-    for output in [format!("{request:?}"), format!("{request:#?}")] {
+    for output in [format!("{parsed:?}"), format!("{parsed:#?}")] {
         assert!(!output.contains(secret), "{output}");
         assert!(output.contains("[REDACTED]"), "{output}");
         assert!(output.contains("/Users"), "{output}");
@@ -60,7 +72,7 @@ fn rejects_too_many_projection_paths_during_collection_get_parse(
         .join(",");
     let query = format!("attributes={attributes}");
 
-    let error = ScimHttpRequest::from_parts(ScimHttpMethod::Get, "/Users", Some(query))
+    let error = request(ScimHttpMethod::Get, "/Users", Some(&query))
         .err()
         .ok_or_else(|| std::io::Error::other("expected projection path limit error"))?;
 
@@ -70,10 +82,10 @@ fn rejects_too_many_projection_paths_during_collection_get_parse(
 
 #[test]
 fn rejects_invalid_collection_get_sort_by() -> Result<(), Box<dyn std::error::Error>> {
-    let error = ScimHttpRequest::from_parts(
+    let error = request(
         ScimHttpMethod::Get,
         "/Users",
-        Some("sortBy=name.family.given".to_owned()),
+        Some("sortBy=name.family.given"),
     )
     .err()
     .ok_or_else(|| std::io::Error::other("expected invalid sortBy error"))?;
@@ -94,45 +106,45 @@ fn rejects_invalid_collection_get_sort_by() -> Result<(), Box<dyn std::error::Er
 
 #[test]
 fn parses_resource_id_without_percent_decoding() -> Result<(), Box<dyn std::error::Error>> {
-    let request = ScimHttpRequest::from_parts(ScimHttpMethod::Get, "/Users/abc%2Fdef", None)?;
+    let parsed = request(ScimHttpMethod::Get, "/Users/abc%2Fdef", None)?;
 
     assert_eq!(
-        request.target,
+        parsed.target,
         ScimRequestTarget::Resource {
             kind: ScimResourceEndpoint::Users,
             id: "abc%2Fdef".to_owned(),
         }
     );
-    assert_eq!(request.list_query, None);
+    assert!(parsed.list_query.is_none());
     Ok(())
 }
 
 #[test]
 fn parses_search_bulk_and_discovery_targets() -> Result<(), Box<dyn std::error::Error>> {
     assert_eq!(
-        ScimHttpRequest::from_parts(ScimHttpMethod::Post, "/.search", None)?.target,
+        request(ScimHttpMethod::Post, "/.search", None)?.target,
         ScimRequestTarget::Search { kind: None }
     );
     assert_eq!(
-        ScimHttpRequest::from_parts(ScimHttpMethod::Post, "/Users/.search", None)?.target,
+        request(ScimHttpMethod::Post, "/Users/.search", None)?.target,
         ScimRequestTarget::Search {
             kind: Some(ScimResourceEndpoint::Users)
         }
     );
     assert_eq!(
-        ScimHttpRequest::from_parts(ScimHttpMethod::Post, "/Bulk", None)?.target,
+        request(ScimHttpMethod::Post, "/Bulk", None)?.target,
         ScimRequestTarget::Bulk
     );
     assert_eq!(
-        ScimHttpRequest::from_parts(ScimHttpMethod::Get, "/Schemas", None)?.target,
+        request(ScimHttpMethod::Get, "/Schemas", None)?.target,
         ScimRequestTarget::Discovery(ScimResourceEndpoint::Schemas)
     );
     assert_eq!(
-        ScimHttpRequest::from_parts(ScimHttpMethod::Get, "/ResourceTypes", None)?.target,
+        request(ScimHttpMethod::Get, "/ResourceTypes", None)?.target,
         ScimRequestTarget::Discovery(ScimResourceEndpoint::ResourceTypes)
     );
     assert_eq!(
-        ScimHttpRequest::from_parts(ScimHttpMethod::Get, "/ServiceProviderConfig", None)?.target,
+        request(ScimHttpMethod::Get, "/ServiceProviderConfig", None)?.target,
         ScimRequestTarget::Discovery(ScimResourceEndpoint::ServiceProviderConfig)
     );
     Ok(())
@@ -147,10 +159,7 @@ fn rejects_invalid_path_and_query_shapes() {
         ("/Users/", None),
         ("/Users", Some("filter=userName eq \"bjensen\"#fragment")),
     ] {
-        assert!(
-            ScimHttpRequest::from_parts(ScimHttpMethod::Get, path, query.map(str::to_owned))
-                .is_err()
-        );
+        assert!(request(ScimHttpMethod::Get, path, query).is_err());
     }
 }
 
@@ -180,20 +189,20 @@ fn validates_request_content_type_by_method() -> Result<(), Box<dyn std::error::
 
 #[test]
 fn validates_scim_json_content_type_parameters() -> Result<(), Box<dyn std::error::Error>> {
-    assert!(validate_scim_json_content_type("application/scim+json").is_ok());
-    assert!(validate_scim_json_content_type("application/scim+json; charset=utf-8").is_ok());
-    let unsupported = validate_scim_json_content_type("application/scim+json; boundary=x")
+    assert!(validate_content_type("application/scim+json").is_ok());
+    assert!(validate_content_type("application/scim+json; charset=utf-8").is_ok());
+    let unsupported = validate_content_type("application/scim+json; boundary=x")
         .err()
         .ok_or("expected unsupported Content-Type parameter")?;
     assert_eq!(unsupported.status().as_u16(), 415);
 
-    let malformed = validate_scim_json_content_type("application/scim+json; charset")
+    let malformed = validate_content_type("application/scim+json; charset")
         .err()
         .ok_or("expected malformed Content-Type parameter")?;
     assert_eq!(malformed.status().as_u16(), 400);
     assert_eq!(malformed.scim_type(), Some(ScimType::InvalidValue));
 
-    let invalid_header = validate_scim_json_content_type("application/scim+json\r\nX: secret")
+    let invalid_header = validate_content_type("application/scim+json\r\nX: secret")
         .err()
         .ok_or("expected invalid Content-Type header")?;
     assert!(matches!(
@@ -266,10 +275,10 @@ fn classifies_accept_syntax_separately_from_valid_incompatibility(
 #[test]
 fn parses_async_prefer_header_values() -> Result<(), Box<dyn std::error::Error>> {
     let absent = ScimAsyncPreference::parse(None)?;
-    assert!(!absent.is_async_requested());
+    assert!(!absent.respond_async);
 
     let preference = ScimAsyncPreference::parse(Some("respond-async, wait=30, handling=lenient"))?;
-    assert!(preference.is_async_requested());
+    assert!(preference.respond_async);
     assert_eq!(preference.wait, Some(30));
     assert_eq!(preference.extensions, ["handling=lenient"]);
     Ok(())
@@ -289,7 +298,7 @@ fn parses_async_prefer_values_from_header_map() -> Result<(), Box<dyn std::error
 
     let preference = ScimAsyncPreference::from_headers(&headers)?;
 
-    assert!(preference.is_async_requested());
+    assert!(preference.respond_async);
     assert_eq!(preference.wait, Some(5));
     Ok(())
 }
@@ -305,7 +314,9 @@ fn rejects_invalid_async_prefer_headers() {
 fn preserves_prefer_header_sources_and_redacts_wire_detail(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let binary = http::HeaderValue::from_bytes(b"\xff")?;
-    let error = ScimAsyncPreference::from_header_value(&binary)
+    let mut headers = http::HeaderMap::new();
+    headers.append(http::HeaderName::from_static("prefer"), binary);
+    let error = ScimAsyncPreference::from_headers(&headers)
         .err()
         .ok_or("expected non-text Prefer header error")?;
     assert!(matches!(
@@ -322,7 +333,7 @@ fn preserves_prefer_header_sources_and_redacts_wire_detail(
     let error = ScimAsyncPreference::parse(Some(sentinel))
         .err()
         .ok_or("expected malformed Prefer header error")?;
-    let wire = serde_json::to_string(&ErrorResponse::from(&error))?;
+    let wire = serde_json::to_string(&error.to_error_response())?;
     assert_eq!(error.status().as_u16(), 400);
     assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
     assert!(!wire.contains("X-Sentinel"));
@@ -341,16 +352,14 @@ fn builds_async_accepted_response_metadata() -> Result<(), Box<dyn std::error::E
     assert_eq!(response.status, http::StatusCode::ACCEPTED);
     assert_eq!(response.body(), b"");
     assert_eq!(
-        headers
-            .get(SET_TXN_HEADER)
-            .and_then(|value| value.to_str().ok()),
+        headers.get("set-txn").and_then(|value| value.to_str().ok()),
         Some("734f0614e3274f288f93ac74119dcf78")
     );
     assert_eq!(
         headers
-            .get(PREFERENCE_APPLIED_HEADER)
+            .get("preference-applied")
             .and_then(|value| value.to_str().ok()),
-        Some(RESPOND_ASYNC_PREFERENCE)
+        Some("respond-async")
     );
     assert_eq!(
         headers

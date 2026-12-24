@@ -20,7 +20,7 @@ pub(super) fn attribute_for_patch_path<'a>(
         ensure_filterable_patch_attribute(attribute, &path.base)?;
         ensure_patch_filter_known_attributes(attribute, filter)?;
     }
-    if let Some(sub_attr) = &path.sub_attr {
+    if let Some(sub_attr) = &path.sub_attribute {
         return sub_attribute_for_path(attribute, sub_attr).ok_or_else(|| {
             path_failure(format!(
                 "unknown PATCH sub-attribute {}.{}",

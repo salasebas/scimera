@@ -38,18 +38,6 @@ pub const RESOURCE_TYPE_SCHEMA: &str = "urn:ietf:params:scim:schemas:core:2.0:Re
 pub const SERVICE_PROVIDER_CONFIG_SCHEMA: &str =
     "urn:ietf:params:scim:schemas:core:2.0:ServiceProviderConfig";
 
-/// RFC 9967 SCIM security event URI prefix.
-pub const SCIM_EVENT_URI_PREFIX: &str = "urn:ietf:params:scim:event";
-
-/// RFC 9967 SCIM feed event URI prefix.
-pub const SCIM_EVENT_URI_FEED_PREFIX: &str = "urn:ietf:params:scim:event:feed";
-
-/// RFC 9967 SCIM provisioning event URI prefix.
-pub const SCIM_EVENT_URI_PROVISIONING_PREFIX: &str = "urn:ietf:params:scim:event:prov";
-
-/// RFC 9967 SCIM miscellaneous event URI prefix.
-pub const SCIM_EVENT_URI_MISC_PREFIX: &str = "urn:ietf:params:scim:event:misc";
-
 /// RFC 9967 feed-add event URI.
 pub const SCIM_EVENT_URI_FEED_ADD: &str = "urn:ietf:params:scim:event:feed:add";
 

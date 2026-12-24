@@ -1,0 +1,181 @@
+# Migrating to `Scim`
+
+> **Purpose and ownership:** this guide maps every removed or renamed public
+> call to its replacement. It covers the change that introduced `Scim`. Default
+> limits stay the same. "Changes in behavior" lists what differs at run time.
+
+The old API took schemas and limits in each call, so an adapter could parse a
+request with one configuration and apply it with another. `Scim` holds the
+schemas and the limits. Build it once and parse every request with it.
+
+```rust
+// Before
+let request = PatchRequest::from_json_str(body)?;
+PatchApplier::new()
+    .limits(limits)
+    .schema_registry(registry)
+    .apply_validated_to_user(&mut user, request)?;
+
+// After
+let scim = Scim::new(registry).with_limits(limits);
+scim.patch(body)?.apply(&mut user)?;
+```
+
+## Changes in behavior
+
+Check these before you replace names.
+
+| Change | What to do |
+|---|---|
+| Custom `ScimLimits` now also bound filters inside PATCH paths, `/.search` bodies, and response pages. The old API used the defaults there. | Check that your custom limits suit those paths |
+| The short methods `registry.validate_user` and `registry.validator()` were tolerant. `Scim::create`, `replace`, and `validate` are strict. | Use `validate_tolerant` for the old rules plus the operation check |
+| Every validation names a `ResourceOperation`, so it checks read-only and write-only attributes. | Pass the operation that matches the message. Remove `id` and other read-only values from a request before you validate it. [#98](https://github.com/salasebas/scimera/issues/98) tracks a change to ignore them |
+| `Patch::apply` always runs on a checked message. `apply_json`, `apply_to_user`, and `apply_to_group` accepted a message without `schemas` or with empty `Operations`. They returned `invalidValue` for `remove` without `path`. `scim.patch` returns `invalidPath`. | Send a valid PatchOp message |
+| `schema_free::apply_patch` takes only JSON. | For a typed resource, convert it with `to_json_value` first |
+| `Query::index_response` projects every resource, so each one needs `schemas`. `ListResponse::page` did not read them. | Keep `schemas` on stored resources |
+| `query_tolerant` and `search_tolerant` accept only a malformed filter. Every other error is a structured `ScimError`. | Remove separate validation calls |
+| `index_response` and `cursor_response` fail with 500 when the page has more resources than the client's `count`. | Load at most the count that `index_page` or `page` returns |
+| `cursor_response` omits `startIndex`, because a cursor page has no index position. `ListResponse::new` set it to 1 even with cursors. | Check clients that read `startIndex` from cursor pages |
+| `Bulk::finish` fails with 500 when a step has no recorded outcome, or got a success with an error status. No other step starts after such an outcome. | Record every step, and record failures as `BulkFailure` |
+| `Filter`, `PatchPath`, `PatchOp`, `PatchOperation`, `PatchRequest`, `BulkRequest`, and `SearchRequest` no longer implement `Deserialize`. | Parse the message with `Scim`, or a `Filter` or `PatchPath` with `str::parse` |
+
+## Imports
+
+Import from `scimera::v2`. The crate root no longer reexports `ResourceKind` and
+the schema URNs, and paths such as `v2::filter::ast::Filter` or
+`v2::user::Email` are private. The public modules are `error`, `http`,
+`security_event`, `schema_free`, and `testkit`.
+
+## Resources and schemas
+
+| Before | After |
+|---|---|
+| `User::from_json_slice(body)?`, then `validate_user_for_operation(&user, CreateRequest)?` in strict mode | `scim.create::<User>(body)?` |
+| The same with `ReplaceRequest` | `scim.replace::<User>(body)?` |
+| `validator().mode(Strict).validate_*_for_operation(&value, operation)` | `scim.validate(&value, operation)` |
+| `validator().validate_*`, `registry.validate_*`, `validate_user(&user, false)`, `validate_group(&group, false)` | `scim.validate_tolerant(&value, operation)` |
+| `validate_user(&user, true)`, `validate_group(&group, true)`, `validate_enterprise_user(&enterprise)` | `scim.validate(&value, operation)` on the User or Group |
+| `from_json_str` or `from_json_slice` on a resource or response | `decode_unvalidated::<T>(body)` |
+| `from_json_value(value)` on a resource or response | `serde_json::from_value::<T>(value)`. Its error can contain rejected values, so do not log it |
+| `AnyResource::from_value`, `into_value` | `AnyResource::try_from`, `to_json_value` |
+| `SchemaRegistry::new()` | `SchemaRegistry::empty()` |
+| `register_extension` | `register_schema` |
+| `register_extension_for_resource(core, schema, false)` or `true` | `register_optional_extension(core, schema)` or `register_required_extension(core, schema)` |
+| `ExtensionRegistry` | `SchemaRegistry` |
+| `registry.schemas_list_response()` | `scim.schemas_response()` |
+| `ResourceType::standard_list_response()` | `scim.resource_types_response()` |
+| `ResourceType::standard()` | `ResourceType::user()`, `ResourceType::group()` |
+| `ServiceProviderConfig::from_limits(limits)`, `BulkConfig::from_limits`, builder `bulk_from_limits` and `filter_from_limits` | `scim.service_provider_config().build()` |
+| `UserBuilder::email("a@b.c")`, `email_attr(email)` | `work_email("a@b.c")`, `email(email)` |
+| `GroupBuilder::member("id")`, `member_attr(member)` | `user_member("id")`, `member(member)` |
+| `validate_email_identity(&user)` | `canonical_email_identity(&user)` |
+
+## Filters, search, and projection
+
+| Before | After |
+|---|---|
+| `Filter::parse_with_limits(text, limits)?` | `scim.filter(text)?` |
+| `Filter::parse(text)?` | `text.parse::<Filter>()?` |
+| `Filter::from_json_*` | Decode the JSON string, then `scim.filter(&text)?` |
+| `invalid_filter.raw`, `invalid_filter.error` | `invalid_filter.raw()`, `invalid_filter.error()` |
+| `filter.evaluate_user_with_registry(&user, &registry)?` | `scim.matches(&filter, &user)?` |
+| `filter.evaluate_json_with_registry(&value, &registry)?` | `scim.matches(&filter, &value)?` |
+| `filter.evaluate_json(&value)?` | `schema_free::matches(&filter, &value)?` |
+| `filter.compile_to_query_expr()`, `QueryExpr` | Match on `Filter`. One `Filter::Compare { path, op, value }` replaces the variant for each comparison |
+| `QueryOperator` | `CompareOp` |
+| Free `compile_mapped_filter(&filter, mappings)` | `filter.compile_mapped_filter(mappings)` |
+| `ListQuery::from_pairs(pairs)?` | `scim.query(pairs)?` |
+| `ListQuery::from_json_*` | `scim.search(body)?`, which also checks the SearchRequest schema when `schemas` is present |
+| `SearchRequest::from_json_slice(body)?` | `scim.search(body)?` |
+| `TolerantListQuery`, `TolerantSearchRequest`, `MaybeFilter` | `scim.query_tolerant(pairs)?`, `scim.search_tolerant(body)?` |
+| `query.index_page(25, limits)` | `query.index_page(25)` |
+| `query.page(method, 25, limits)?` | `query.page(method, 25)?` |
+| `query.reject_excess_count(limits)?` | `query.reject_excess_count()?` |
+| `query.count`, `query.cursor` | `query.count()`, `query.cursor()` |
+| `page.start_index`, `page.count` | `page.start_index()`, `page.count()` |
+| `query.sort_spec()?`, `query.projection()?` | `query.sort()`, `query.projection()` |
+| `sort.sort_json_values_with_registry(&mut values, &registry)?` | `let values = query.select(values)?`, which also applies the filter |
+| `sort_json_values(&mut values, &sort)?` | `schema_free::sort(&mut values, &sort)?` |
+| `ListResponse::page(items, total, start)?` | `query.index_response(&items, total)?` |
+| `ListResponse::new(items)` with cursor setters | `query.cursor_response(&items, PageCursors { .. })?` |
+| `Pagination::new`, `Pagination::with_max_count` | `query.index_page(default)`. It raises `startIndex` to 1 and reduces `count`, where the constructors failed. To refuse a large `count`, call `query.reject_excess_count()?` first. To refuse a zero index, check it before you call `scim.query` |
+| `SortSpec::from_options` | `query.sort()`, from the `sortBy` and `sortOrder` that the client sent |
+| `Projection::from_query(attributes, excluded)?` | `scim.projection(pairs)?` |
+| `projection.apply_to_user_with_registry(&user, &registry)?` | `scim.project(&user, &projection)?` |
+| `projection.apply_json_with_registry(&value, &registry)?` | `scim.project(&value, &projection)?` |
+| `projection.apply_json(&value)?` | `schema_free::project(&value, &projection)?`. It cannot see the `returned` rules of your extensions |
+
+## PATCH and Bulk
+
+| Before | After |
+|---|---|
+| `PatchRequest::from_json_str(body)?` | `scim.patch(body)?` |
+| `PatchApplier::apply_validated_to_user(&mut user, request)?` | `patch.apply(&mut user)?` |
+| `PatchApplier::schema_free().apply_json(&mut value, request)?` | `schema_free::apply_patch(&patch, &mut value)?` |
+| `path.base`, `path.filter`, `path.sub_attr` | `path.base()`, `path.filter()`, `path.sub_attribute()` |
+| `BulkRequest::from_json_slice_with_limits(body, limits)?`, then `BulkPlanner` | `scim.bulk(body)?` |
+| `BulkRequest::from_json_str_tolerant(body)?` | `scim.bulk_tolerant(body)?` |
+| `BulkPlanner` setters `max_operations` and `max_payload_size` | `ScimLimits::max_bulk_operations` and `max_bulk_payload_size` |
+| `BulkPlanner::payload_size_bytes(size)` | `scim.bulk(body)` measures the original request bytes |
+| `plan.operations()`, `plan.dependencies()` | `bulk.next_step()`, `step.operation()`, `step.references()` |
+| `BulkOperationResponse { .. }` for a success | `BulkSuccess::created(url)`, `ok(url)`, or `no_content(url)` |
+| `BulkOperationResponse { .. }` for a failure | `BulkFailure::from(error)`, or `?` in a function that returns it |
+| `plan.should_stop_after_errors(..)` | `next_step` returns `None` |
+| `plan.try_build_response(responses)?` | `bulk.finish()?` |
+
+`PatchRequest`, `BulkRequest`, and `SearchRequest` stay as messages that a
+client builds and sends. `SearchRequest::validate` stays. To check one of the
+others before you send it, replace `message.validate()?` with
+`scim.patch(message.to_json_string()?)?` or `scim.bulk(..)`.
+
+## Errors, HTTP, and events
+
+| Before | After |
+|---|---|
+| `ErrorResponse::from(&error)` | `error.to_error_response()` |
+| `ErrorResponse::try_new(status, ..)` | `ErrorResponse::new(ScimStatus::try_from(status)?, ..)` |
+| `ScimStatus::try_from_u16(status)`, `ScimType::parse(text)` | `ScimStatus::try_from(status)`, `text.parse::<ScimType>()` |
+| `ScimError::from(ServiceError::NotFound { .. })` | `ScimError::not_found("User")` |
+| `ETag::new(..)` | `ETag::strong(..)` or `ETag::weak(..)` |
+| Free `parse_etag(text)?`, `weak_sha256(&value)?` | `ETag::parse(text)?`, `ETag::weak_sha256(&value)?` |
+| `invalid_filter.into_scim_error()` | `ScimError::from(invalid_filter)` |
+| `ScimHttpRequest::from_parts(method, path, query)?` | `scim.http_request(method, path, query.as_deref())?`, where `query` is the old `Option<String>` |
+| `evaluate_conditional_headers(method, if_match, if_none_match, current)?` | `ConditionalHeaders { if_match, if_none_match }.evaluate(method, current)?` |
+| `validate_scim_json_content_type(value)?` | `validate_request_content_type(ScimHttpMethod::Post, Some(value))?` |
+| `ScimHttpResponse`, `scim_json_content_type()`, header-name constants | Build the response with your framework and `SCIM_JSON_CONTENT_TYPE` |
+| `preference.is_async_requested()` | `preference.respond_async` |
+| `ScimAsyncPreference::from_header_value(value)?` | `ScimAsyncPreference::from_headers(headers)?`, or `parse` with the header text |
+| `normalize_resource_for_profile(&mut value, &profile)`, `ScimConfig` | `profile.normalize(&mut value)` |
+| `v2::SecurityEventClaims`, `v2::SCIM_EVENT_URI_*` | `v2::security_event::SecurityEventClaims`, `v2::security_event::SCIM_EVENT_URI_*` |
+| `from_json_*_raw`, `from_uri_value_raw` | `from_json_*_unvalidated`, `from_uri_value_unvalidated` |
+
+## Other removals
+
+`Scim` holds the limits and the registry and accepts every resource type. A
+`_with_limits`, `_with_registry`, `_to_user`, or `_to_group` variant of a call
+in the tables therefore moves to the `Scim` replacement. Never move a
+`_with_registry` call to `schema_free`. That module does not know which
+extension attributes must stay out of a response.
+
+| Removed | Reason or replacement |
+|---|---|
+| `ResourceTypeName`, `SchemaUrn`, `DynamicExtension`, `ExtensionContainer`, `canonical_values::contains`, `validate_extension_urns` | No API accepted them, or they only called another public item |
+| `ResourceType::user_with_required_enterprise_extension` | Call `register_required_extension` on the registry |
+| `SchemaRegistry::attribute_for_path` | Internal path resolution. `registry.get(urn)` still returns the schema |
+| `QueryValueTransform` | No API accepted it |
+| `InvalidFilter::new` | `scim.query_tolerant` and `scim.search_tolerant` create it |
+| `validate_primary_count` | Schema validation checks it, and so does `validate_email_values` for emails |
+| `SCIM_EVENT_URI_PREFIX` and its `FEED`, `PROVISIONING`, and `MISC` variants | No API used them. The URI of each event stays |
+| `v2::ConformanceCase`, `v2::ConformanceCaseKind` | Import them from `v2::testkit` |
+
+## What stays the same
+
+The DTO fields, `ScimLimits`, `ScimError` and its reason types, `ETag`,
+`CompatibilityProfile`, `ServiceProviderConfig`, and the schema builders keep
+their names. The `scim-rs` package still forwards every feature.
+
+## Related reference
+
+- [Public API reference](../reference/public-api/README.md)
+- [Runnable examples](../../examples/README.md)
+- [Public API design rules](../contributing/public-api-design.md)

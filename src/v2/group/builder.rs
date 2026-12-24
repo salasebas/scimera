@@ -30,9 +30,9 @@ impl GroupBuilder {
         self
     }
 
-    /// Adds a member by value.
+    /// Adds a member of type `User` by resource id.
     #[must_use]
-    pub fn member(mut self, value: impl Into<ScimId>) -> Self {
+    pub fn user_member(mut self, value: impl Into<ScimId>) -> Self {
         self.group.members.push(Member {
             value: Some(value.into()),
             ref_: None,
@@ -42,9 +42,9 @@ impl GroupBuilder {
         self
     }
 
-    /// Adds a member object.
+    /// Adds a member.
     #[must_use]
-    pub fn member_attr(mut self, member: Member) -> Self {
+    pub fn member(mut self, member: Member) -> Self {
         self.group.members.push(member);
         self
     }

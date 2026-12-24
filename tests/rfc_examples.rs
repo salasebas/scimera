@@ -1,42 +1,52 @@
 use scimera::v2::error::ProtocolError;
-use scimera::v2::{
-    AttributeType, AuthenticationScheme, BulkConfig, BulkRequest, ErrorResponse, FilterConfig,
-    Group, ListResponse, Meta, PaginationConfig, PaginationMethod, PatchRequest, ResourceType,
-    Schema, SchemaRegistry, ScimError, ScimLimits, SearchRequest, SecurityEventsAsyncRequest,
-    SecurityEventsConfig, ServiceProviderConfig, Supported, User, ValidationMode,
-    CORE_GROUP_SCHEMA, CORE_USER_SCHEMA, RESOURCE_TYPE_SCHEMA, SCHEMA_SCHEMA,
+use scimera::v2::security_event::{
     SCIM_EVENT_URI_MISC_ASYNC_RESPONSE, SCIM_EVENT_URI_PROVISIONING_CREATE_FULL,
-    SCIM_EVENT_URI_PROVISIONING_PATCH_NOTICE, SERVICE_PROVIDER_CONFIG_SCHEMA,
+    SCIM_EVENT_URI_PROVISIONING_PATCH_NOTICE,
+};
+use scimera::v2::{
+    decode_unvalidated, AttributeType, AuthenticationScheme, BulkConfig, ErrorResponse,
+    FilterConfig, Group, ListResponse, Meta, PaginationConfig, PaginationMethod, ResourceKind,
+    ResourceOperation, ResourceType, Schema, SchemaRegistry, Scim, ScimError, ScimLimits,
+    SecurityEventsAsyncRequest, SecurityEventsConfig, ServiceProviderConfig, Supported, User,
+    CORE_GROUP_SCHEMA, CORE_USER_SCHEMA, LIST_RESPONSE_SCHEMA, RESOURCE_TYPE_SCHEMA, SCHEMA_SCHEMA,
+    SERVICE_PROVIDER_CONFIG_SCHEMA,
 };
 use serde_json::json;
 
 #[test]
 fn patch_request_matches_scim_shape() -> Result<(), Box<dyn std::error::Error>> {
-    let patch: PatchRequest = serde_json::from_value(json!({
-        "schemas": ["urn:ietf:params:scim:api:messages:2.0:PatchOp"],
-        "Operations": [
-            {"op": "replace", "path": "name.givenName", "value": "Sebastian"}
-        ]
-    }))?;
+    let patch = Scim::default().patch(
+        json!({
+            "schemas": ["urn:ietf:params:scim:api:messages:2.0:PatchOp"],
+            "Operations": [
+                {"op": "replace", "path": "name.givenName", "value": "Sebastian"}
+            ]
+        })
+        .to_string(),
+    )?;
 
-    assert_eq!(patch.operations.len(), 1);
+    assert_eq!(patch.operations().len(), 1);
     Ok(())
 }
 
 #[test]
-fn search_request_deserializes() -> Result<(), Box<dyn std::error::Error>> {
-    let search: SearchRequest = serde_json::from_value(json!({
-        "schemas": ["urn:ietf:params:scim:api:messages:2.0:SearchRequest"],
-        "attributes": ["userName"],
-        "filter": "active eq true",
-        "startIndex": 1,
-        "count": 10
-    }))?;
+fn search_request_parses() -> Result<(), Box<dyn std::error::Error>> {
+    let search = Scim::default().search(
+        json!({
+            "schemas": ["urn:ietf:params:scim:api:messages:2.0:SearchRequest"],
+            "attributes": ["userName"],
+            "filter": "active eq true",
+            "startIndex": 1,
+            "count": 10
+        })
+        .to_string(),
+    )?;
 
-    assert_eq!(search.attributes, vec!["userName"]);
-    assert_eq!(search.start_index, Some(1));
+    assert_eq!(search.projection().attributes(), ["userName"]);
+    let page = search.index_page(25);
+    assert_eq!((page.start_index(), page.count()), (1, 10));
     assert_eq!(
-        search.filter.as_ref().map(ToString::to_string),
+        search.filter().map(ToString::to_string),
         Some("active eq true".to_owned())
     );
     Ok(())
@@ -70,10 +80,15 @@ fn error_response_shape_matches_scim() -> Result<(), Box<dyn std::error::Error>>
 
 #[test]
 fn list_response_shape_matches_scim() -> Result<(), Box<dyn std::error::Error>> {
-    let response = ListResponse::new(Vec::<serde_json::Value>::new())
-        .total_results(0)
-        .start_index(1)
-        .items_per_page(0);
+    let response = ListResponse {
+        schemas: vec![LIST_RESPONSE_SCHEMA.to_owned()],
+        total_results: Some(0),
+        start_index: Some(1),
+        items_per_page: 0,
+        resources: Vec::<serde_json::Value>::new(),
+        next_cursor: None,
+        previous_cursor: None,
+    };
     let value = serde_json::to_value(response)?;
 
     assert_eq!(value["Resources"], json!([]));
@@ -103,9 +118,10 @@ fn service_provider_config_builder_sets_capabilities() -> Result<(), Box<dyn std
         max_bulk_payload_size: 512 * 1024,
         ..ScimLimits::default()
     };
-    let config = ServiceProviderConfig::builder()
+    let config = Scim::default()
+        .with_limits(limits)
+        .service_provider_config()
         .documentation_uri("https://example.com/scim/docs")
-        .bulk_from_limits(limits)
         .filter_supported(100)
         .change_password_unsupported()
         .sort_unsupported()
@@ -115,9 +131,7 @@ fn service_provider_config_builder_sets_capabilities() -> Result<(), Box<dyn std
                 .documentation_uri("https://example.com/scim/auth")
                 .primary(true),
         )
-        .meta(Meta::for_kind(
-            scimera::v2::ResourceKind::ServiceProviderConfig,
-        ))
+        .meta(Meta::for_kind(ResourceKind::ServiceProviderConfig))
         .build();
 
     let value = serde_json::to_value(config)?;
@@ -233,10 +247,8 @@ fn service_provider_config_builder_enables_security_events(
         SecurityEventsAsyncRequest::Request
     );
 
-    SchemaRegistry::scim_v2()
-        .validator()
-        .mode(ValidationMode::Strict)
-        .validate_resource(&value)?;
+    let scim = Scim::default();
+    scim.validate(&value, ResourceOperation::Response)?;
 
     let raw_mixed_case = json!({
         "schemas": [SERVICE_PROVIDER_CONFIG_SCHEMA],
@@ -252,10 +264,7 @@ fn service_provider_config_builder_enables_security_events(
         },
         "authenticationSchemes": []
     });
-    SchemaRegistry::scim_v2()
-        .validator()
-        .mode(ValidationMode::Strict)
-        .validate_resource(&raw_mixed_case)?;
+    scim.validate(&raw_mixed_case, ResourceOperation::Response)?;
     Ok(())
 }
 
@@ -305,13 +314,18 @@ fn service_provider_config_schema_includes_pagination_and_security_events_metada
 }
 
 #[test]
-fn service_provider_config_from_limits_sets_search_limit() -> Result<(), Box<dyn std::error::Error>>
-{
+fn service_provider_config_from_scim_limits_sets_search_limit(
+) -> Result<(), Box<dyn std::error::Error>> {
     let limits = ScimLimits {
         max_search_results: 75,
         ..ScimLimits::default()
     };
-    let value = serde_json::to_value(ServiceProviderConfig::from_limits(limits))?;
+    let value = serde_json::to_value(
+        Scim::default()
+            .with_limits(limits)
+            .service_provider_config()
+            .build(),
+    )?;
 
     assert_eq!(value["filter"]["maxResults"], 75);
     Ok(())
@@ -386,7 +400,8 @@ fn discovery_resource_meta_roundtrips() -> Result<(), Box<dyn std::error::Error>
 
 #[test]
 fn discovery_list_helpers_return_valid_list_responses() -> Result<(), Box<dyn std::error::Error>> {
-    let schema_list = scimera::v2::SchemaRegistry::scim_v2().schemas_list_response();
+    let scim = Scim::default();
+    let schema_list = scim.schemas_response();
     schema_list.validate()?;
     assert!(schema_list
         .resources
@@ -402,7 +417,7 @@ fn discovery_list_helpers_return_valid_list_responses() -> Result<(), Box<dyn st
         .and_then(|meta| meta.resource_type.as_deref())
         == Some("Schema")));
 
-    let resource_types = ResourceType::standard_list_response();
+    let resource_types = scim.resource_types_response();
     resource_types.validate()?;
     assert_eq!(resource_types.total_results, Some(2));
     assert_eq!(resource_types.resources[0].id, "User");
@@ -420,55 +435,50 @@ fn discovery_list_helpers_return_valid_list_responses() -> Result<(), Box<dyn st
 
 #[test]
 fn rfc7643_resource_fixtures_validate_strictly() -> Result<(), Box<dyn std::error::Error>> {
-    let registry = SchemaRegistry::scim_v2();
-    let strict = registry.validator().mode(ValidationMode::Strict);
+    let scim = Scim::default();
+    let response = ResourceOperation::Response;
 
     let user: User = serde_json::from_str(include_str!("../fixtures/rfc7643/user.json"))?;
-    strict.validate_user(&user)?;
+    scim.validate(&user, response)?;
 
     let enterprise_user: User =
         serde_json::from_str(include_str!("../fixtures/rfc7643/enterprise_user.json"))?;
-    strict.validate_user(&enterprise_user)?;
+    scim.validate(&enterprise_user, response)?;
 
     let group: Group = serde_json::from_str(include_str!("../fixtures/rfc7643/group.json"))?;
-    strict.validate_group(&group)?;
+    scim.validate(&group, response)?;
 
     let schema: Schema = serde_json::from_str(include_str!("../fixtures/rfc7643/schemas.json"))?;
-    strict.validate_resource(&serde_json::to_value(schema)?)?;
+    scim.validate(&serde_json::to_value(schema)?, response)?;
 
     let resource_type: ResourceType =
         serde_json::from_str(include_str!("../fixtures/rfc7643/resource_types.json"))?;
-    strict.validate_resource(&serde_json::to_value(resource_type)?)?;
+    scim.validate(&serde_json::to_value(resource_type)?, response)?;
 
     let service_provider_config: ServiceProviderConfig = serde_json::from_str(include_str!(
         "../fixtures/rfc7643/service_provider_config.json"
     ))?;
-    strict.validate_resource(&serde_json::to_value(service_provider_config)?)?;
+    scim.validate(&serde_json::to_value(service_provider_config)?, response)?;
 
     Ok(())
 }
 
 #[test]
 fn rfc7644_message_fixtures_validate() -> Result<(), Box<dyn std::error::Error>> {
-    let bulk: BulkRequest =
-        serde_json::from_str(include_str!("../fixtures/rfc7644/bulk_request.json"))?;
-    bulk.validate()?;
+    let scim = Scim::default();
+    scim.bulk(include_str!("../fixtures/rfc7644/bulk_request.json"))?;
 
     let error: ErrorResponse =
-        serde_json::from_str(include_str!("../fixtures/rfc7644/error_response.json"))?;
+        decode_unvalidated(include_str!("../fixtures/rfc7644/error_response.json"))?;
     error.validate()?;
 
     let list: ListResponse<serde_json::Value> =
-        serde_json::from_str(include_str!("../fixtures/rfc7644/list_response.json"))?;
+        decode_unvalidated(include_str!("../fixtures/rfc7644/list_response.json"))?;
     list.validate()?;
 
-    let patch: PatchRequest =
-        serde_json::from_str(include_str!("../fixtures/rfc7644/patch_request.json"))?;
-    patch.validate()?;
+    scim.patch(include_str!("../fixtures/rfc7644/patch_request.json"))?;
 
-    let search: SearchRequest =
-        serde_json::from_str(include_str!("../fixtures/rfc7644/search_request.json"))?;
-    search.validate()?;
+    scim.search(include_str!("../fixtures/rfc7644/search_request.json"))?;
 
     Ok(())
 }

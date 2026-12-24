@@ -3,7 +3,7 @@
 use crate::v2::{error::AttributeError, ScimError};
 
 /// Validates EnterpriseUser extension data.
-pub fn validate_enterprise_user(value: &crate::v2::EnterpriseUser) -> Result<(), ScimError> {
+pub(crate) fn validate_enterprise_user(value: &crate::v2::EnterpriseUser) -> Result<(), ScimError> {
     if value
         .manager
         .as_ref()

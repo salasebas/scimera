@@ -1,6 +1,7 @@
-use scimera::v2::{PatchApplier, PatchRequest, User};
+use scimera::v2::{Scim, User};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let scim = Scim::default();
     let mut user = User::builder()
         .id("usr_123")
         .user_name("ada@example.com")
@@ -8,7 +9,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .active(true)
         .build();
 
-    let patch = PatchRequest::from_json_str(
+    let patch = scim.patch(
         r#"{
             "schemas": ["urn:ietf:params:scim:api:messages:2.0:PatchOp"],
             "Operations": [{
@@ -18,8 +19,19 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             }]
         }"#,
     )?;
-    PatchApplier::new().apply_validated_to_user(&mut user, patch)?;
-
+    patch.apply(&mut user)?;
     assert_eq!(user.display_name.as_deref(), Some("Countess of Lovelace"));
+
+    let rejected = scim.patch(
+        r#"{
+            "schemas": ["urn:ietf:params:scim:api:messages:2.0:PatchOp"],
+            "Operations": [
+                {"op": "replace", "path": "active", "value": false},
+                {"op": "replace", "path": "id", "value": "usr_456"}
+            ]
+        }"#,
+    )?;
+    assert!(rejected.apply(&mut user).is_err());
+    assert_eq!(user.active, Some(true));
     Ok(())
 }

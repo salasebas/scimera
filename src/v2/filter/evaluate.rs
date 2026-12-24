@@ -1,38 +1,66 @@
 //! SCIM filter evaluation.
 
+use std::borrow::Cow;
+
 use time::{format_description::well_known::Rfc3339, OffsetDateTime};
 
 use crate::v2::{
     error::{FilterError, JsonValueKind, PathBoundary},
-    filter::path::VALUE_SUB_ATTRIBUTE,
+    filter::{parser, path::VALUE_SUB_ATTRIBUTE},
     schema::{validation::is_base64_or_base64url, AttributeType, SchemaAttribute},
-    CompareOp, Filter, SchemaRegistry, ScimError, ScimPath, ScimValue,
+    CompareOp, Filter, Resource, SchemaRegistry, Scim, ScimError, ScimPath, ScimValue,
 };
 
-/// Evaluates a filter against JSON.
-pub fn evaluate_json(filter: &Filter, value: &serde_json::Value) -> Result<bool, ScimError> {
+pub(crate) fn evaluate_json(
+    filter: &Filter,
+    value: &serde_json::Value,
+    registry: Option<&SchemaRegistry>,
+) -> Result<bool, ScimError> {
     ensure_resource_object(value)?;
     EvaluationContext {
-        registry: None,
+        registry,
         root: value,
         scope: Scope::Resource,
     }
     .evaluate(filter, value)
 }
 
-/// Evaluates a filter against JSON using schema metadata when available.
-pub fn evaluate_json_with_registry(
-    filter: &Filter,
-    value: &serde_json::Value,
-    registry: &SchemaRegistry,
-) -> Result<bool, ScimError> {
-    ensure_resource_object(value)?;
-    EvaluationContext {
-        registry: Some(registry),
-        root: value,
-        scope: Scope::Resource,
+pub(crate) fn resource_document<T: Resource>(
+    resource: &T,
+) -> Result<Cow<'_, serde_json::Value>, ScimError> {
+    resource.document().map_err(|source| {
+        FilterError::Output {
+            source: source.into(),
+        }
+        .into()
+    })
+}
+
+impl Scim {
+    /// Parses a filter from request text.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the text is not a filter or exceeds a limit.
+    pub fn filter(&self, input: &str) -> Result<Filter, ScimError> {
+        parser::parse(input, self.limits())
     }
-    .evaluate(filter, value)
+
+    /// Tests whether `resource` matches `filter`.
+    ///
+    /// Attribute types and `caseExact` come from the schema registry. A
+    /// comparison on a bare multi-valued complex attribute, such as
+    /// `emails co "example.com"`, tests its `value` sub-attribute.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the filter names an unknown attribute, compares it
+    /// with a value of another type, or compares a complex attribute that does
+    /// not define `value`.
+    pub fn matches<T: Resource>(&self, filter: &Filter, resource: &T) -> Result<bool, ScimError> {
+        let document = resource_document(resource)?;
+        evaluate_json(filter, &document, Some(self.registry()))
+    }
 }
 
 fn ensure_resource_object(value: &serde_json::Value) -> Result<(), ScimError> {

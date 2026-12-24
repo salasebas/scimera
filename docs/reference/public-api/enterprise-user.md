@@ -9,52 +9,19 @@ Domain key: `enterprise_user`. See the [global index](README.md) for scope and r
 
 | Kind | Count |
 |---|---|
-| function | 1 |
-| module | 4 |
-| re-export | 3 |
+| re-export | 0 |
 | struct | 3 |
 
 | Public path | Kind | Feature | Summary |
 |---|---|---|---|
-| scimera::v2::enterprise_user | module | core | Standard EnterpriseUser extension. |
-| scimera::v2::enterprise_user::enterprise_user | module | core | EnterpriseUser extension body. |
-| scimera::v2::enterprise_user::enterprise_user::EnterpriseUser | struct | core | Standard EnterpriseUser extension. |
-| scimera::v2::enterprise_user::enterprise_user::EnterpriseUserBuilder | struct | core | Builder for [`EnterpriseUser`]. |
-| scimera::v2::enterprise_user::manager | module | core | EnterpriseUser manager complex attribute. |
-| scimera::v2::enterprise_user::manager::Manager | struct | core | EnterpriseUser manager reference. |
-| scimera::v2::enterprise_user::validation | module | core | EnterpriseUser validation helpers. |
-| scimera::v2::enterprise_user::validation::validate_enterprise_user | function | core | Validates EnterpriseUser extension data. |
+| scimera::v2::EnterpriseUser | struct | core | Standard EnterpriseUser extension. |
+| scimera::v2::EnterpriseUserBuilder | struct | core | Builder for [`EnterpriseUser`]. |
+| scimera::v2::Manager | struct | core | EnterpriseUser manager reference. |
 
 ## Public definitions and types
 
 <details>
-<summary><code>scimera::v2::enterprise_user</code> — module</summary>
-
-- Summary: Standard EnterpriseUser extension.
-- Source: `src/v2/enterprise_user/mod.rs:1`
-- Feature: `core`
-
-```rust
-pub mod enterprise_user
-```
-
-</details>
-
-<details>
-<summary><code>scimera::v2::enterprise_user::enterprise_user</code> — module</summary>
-
-- Summary: EnterpriseUser extension body.
-- Source: `src/v2/enterprise_user/enterprise_user.rs:1`
-- Feature: `core`
-
-```rust
-pub mod enterprise_user
-```
-
-</details>
-
-<details>
-<summary><code>scimera::v2::enterprise_user::enterprise_user::EnterpriseUser</code> — struct</summary>
+<summary><code>scimera::v2::EnterpriseUser</code> — struct</summary>
 
 - Summary: Standard EnterpriseUser extension.
 - Source: `src/v2/enterprise_user/enterprise_user.rs:8`
@@ -64,15 +31,15 @@ pub mod enterprise_user
 pub struct EnterpriseUser
 ```
 
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `Default`, `Deserialize<'de>`, `DeserializeOwned`, `Eq`, `Equivalent<K>`, `From<T>`, `Into<U>`, `PartialEq`, `Same`, `Serialize`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `Default`, `Deserialize<'de>`, `DeserializeOwned`, `Document`, `Eq`, `Equivalent<K>`, `From<T>`, `Into<U>`, `PartialEq`, `Same`, `Serialize`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
 
 </details>
 
 <details>
-<summary><code>scimera::v2::enterprise_user::enterprise_user::EnterpriseUserBuilder</code> — struct</summary>
+<summary><code>scimera::v2::EnterpriseUserBuilder</code> — struct</summary>
 
 - Summary: Builder for [`EnterpriseUser`].
-- Source: `src/v2/enterprise_user/enterprise_user.rs:64`
+- Source: `src/v2/enterprise_user/enterprise_user.rs:49`
 - Feature: `core`
 
 ```rust
@@ -84,20 +51,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Default`, `
 </details>
 
 <details>
-<summary><code>scimera::v2::enterprise_user::manager</code> — module</summary>
-
-- Summary: EnterpriseUser manager complex attribute.
-- Source: `src/v2/enterprise_user/manager.rs:1`
-- Feature: `core`
-
-```rust
-pub mod manager
-```
-
-</details>
-
-<details>
-<summary><code>scimera::v2::enterprise_user::manager::Manager</code> — struct</summary>
+<summary><code>scimera::v2::Manager</code> — struct</summary>
 
 - Summary: EnterpriseUser manager reference.
 - Source: `src/v2/enterprise_user/manager.rs:6`
@@ -111,79 +65,45 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 
 </details>
 
-<details>
-<summary><code>scimera::v2::enterprise_user::validation</code> — module</summary>
-
-- Summary: EnterpriseUser validation helpers.
-- Source: `src/v2/enterprise_user/validation.rs:1`
-- Feature: `core`
-
-```rust
-pub mod validation
-```
-
-</details>
-
-<details>
-<summary><code>scimera::v2::enterprise_user::validation::validate_enterprise_user</code> — function</summary>
-
-- Summary: Validates EnterpriseUser extension data.
-- Source: `src/v2/enterprise_user/validation.rs:6`
-- Feature: `core`
-
-```rust
-pub fn validate_enterprise_user(value: &crate::v2::EnterpriseUser) -> Result<(), crate::v2::ScimError>
-```
-
-</details>
-
 ## Fields and variants
 
 | Owner | Kind | Name | Type or payload | Role |
 |---|---|---|---|---|
-| scimera::v2::enterprise_user::enterprise_user::EnterpriseUser | field | employee_number | Option<String> | Employee number. |
-| scimera::v2::enterprise_user::enterprise_user::EnterpriseUser | field | cost_center | Option<String> | Cost center. |
-| scimera::v2::enterprise_user::enterprise_user::EnterpriseUser | field | organization | Option<String> | Organization. |
-| scimera::v2::enterprise_user::enterprise_user::EnterpriseUser | field | division | Option<String> | Division. |
-| scimera::v2::enterprise_user::enterprise_user::EnterpriseUser | field | department | Option<String> | Department. |
-| scimera::v2::enterprise_user::enterprise_user::EnterpriseUser | field | manager | Option<crate::v2::enterprise_user::Manager> | Manager reference. |
-| scimera::v2::enterprise_user::manager::Manager | field | value | Option<String> | Manager resource id. |
-| scimera::v2::enterprise_user::manager::Manager | field | ref_ | Option<String> | Reference URI. |
-| scimera::v2::enterprise_user::manager::Manager | field | display_name | Option<String> | Display value. |
+| scimera::v2::EnterpriseUser | field | employee_number | Option<String> | Employee number. |
+| scimera::v2::EnterpriseUser | field | cost_center | Option<String> | Cost center. |
+| scimera::v2::EnterpriseUser | field | organization | Option<String> | Organization. |
+| scimera::v2::EnterpriseUser | field | division | Option<String> | Division. |
+| scimera::v2::EnterpriseUser | field | department | Option<String> | Department. |
+| scimera::v2::EnterpriseUser | field | manager | Option<crate::v2::enterprise_user::Manager> | Manager reference. |
+| scimera::v2::Manager | field | value | Option<String> | Manager resource id. |
+| scimera::v2::Manager | field | ref_ | Option<String> | Reference URI. |
+| scimera::v2::Manager | field | display_name | Option<String> | Display value. |
 
 ## Constructors and associated functions
 
 | Owner | Kind | Name | Parameters | Returns | Role |
 |---|---|---|---|---|---|
-| scimera::v2::enterprise_user::enterprise_user::EnterpriseUser | associated function | builder | — | EnterpriseUserBuilder | Starts an EnterpriseUser builder. |
-| scimera::v2::enterprise_user::enterprise_user::EnterpriseUser | associated function | from_json_slice | input: &[u8] | Result<Self, crate::v2::ScimError> | Parses an EnterpriseUser extension from JSON bytes without running validation. |
-| scimera::v2::enterprise_user::enterprise_user::EnterpriseUser | associated function | from_json_str | input: &str | Result<Self, crate::v2::ScimError> | Parses an EnterpriseUser extension from a JSON string without running validation. |
-| scimera::v2::enterprise_user::enterprise_user::EnterpriseUser | associated function | from_json_value | value: serde_json::Value | Result<Self, crate::v2::ScimError> | Parses an EnterpriseUser extension from a JSON value without running validation. |
-| scimera::v2::enterprise_user::validation | free function | validate_enterprise_user | value: &crate::v2::EnterpriseUser | Result<(), crate::v2::ScimError> | Validates EnterpriseUser extension data. |
+| scimera::v2::EnterpriseUser | associated function | builder | — | EnterpriseUserBuilder | Starts an EnterpriseUser builder. |
 
 ## Chainable builder methods
 
 | Owner | Kind | Name | Parameters | Returns | Role |
 |---|---|---|---|---|---|
-| scimera::v2::enterprise_user::enterprise_user::EnterpriseUserBuilder | chainable builder method | cost_center | self: Self, value: impl Into<String> | Self | Sets costCenter. |
-| scimera::v2::enterprise_user::enterprise_user::EnterpriseUserBuilder | chainable builder method | department | self: Self, value: impl Into<String> | Self | Sets department. |
-| scimera::v2::enterprise_user::enterprise_user::EnterpriseUserBuilder | chainable builder method | division | self: Self, value: impl Into<String> | Self | Sets division. |
-| scimera::v2::enterprise_user::enterprise_user::EnterpriseUserBuilder | chainable builder method | employee_number | self: Self, value: impl Into<String> | Self | Sets employeeNumber. |
-| scimera::v2::enterprise_user::enterprise_user::EnterpriseUserBuilder | chainable builder method | manager | self: Self, manager: Manager | Self | Sets manager. |
-| scimera::v2::enterprise_user::enterprise_user::EnterpriseUserBuilder | chainable builder method | organization | self: Self, value: impl Into<String> | Self | Sets organization. |
+| scimera::v2::EnterpriseUserBuilder | chainable builder method | cost_center | self: Self, value: impl Into<String> | Self | Sets costCenter. |
+| scimera::v2::EnterpriseUserBuilder | chainable builder method | department | self: Self, value: impl Into<String> | Self | Sets department. |
+| scimera::v2::EnterpriseUserBuilder | chainable builder method | division | self: Self, value: impl Into<String> | Self | Sets division. |
+| scimera::v2::EnterpriseUserBuilder | chainable builder method | employee_number | self: Self, value: impl Into<String> | Self | Sets employeeNumber. |
+| scimera::v2::EnterpriseUserBuilder | chainable builder method | manager | self: Self, manager: Manager | Self | Sets manager. |
+| scimera::v2::EnterpriseUserBuilder | chainable builder method | organization | self: Self, value: impl Into<String> | Self | Sets organization. |
 
 ## Methods, trait members, and re-exports
 
 | Owner | Kind | Name | Parameters | Returns | Role |
 |---|---|---|---|---|---|
-| scimera::v2::enterprise_user::enterprise_user::EnterpriseUser | method | to_json_string | self: &Self | Result<String, crate::v2::ScimError> | Serializes this EnterpriseUser extension to a JSON string. |
-| scimera::v2::enterprise_user::enterprise_user::EnterpriseUser | method | to_json_value | self: &Self | Result<serde_json::Value, crate::v2::ScimError> | Serializes this EnterpriseUser extension to a JSON value. |
-| scimera::v2::enterprise_user::enterprise_user::EnterpriseUserBuilder | method | build | self: Self | EnterpriseUser | Builds the extension. |
+| scimera::v2::EnterpriseUser | method | to_json_string | self: &Self | Result<String, crate::v2::ScimError> | Serializes this EnterpriseUser extension to a JSON string. |
+| scimera::v2::EnterpriseUser | method | to_json_value | self: &Self | Result<serde_json::Value, crate::v2::ScimError> | Serializes this EnterpriseUser extension to a JSON value. |
+| scimera::v2::EnterpriseUserBuilder | method | build | self: Self | EnterpriseUser | Builds the extension. |
 
 ### Re-exports
 
-| Public path | Source item | Feature | Declared at |
-|---|---|---|---|
-| scimera::v2::enterprise_user::EnterpriseUser | enterprise_user::EnterpriseUser | core | src/v2/enterprise_user/mod.rs:8 |
-| scimera::v2::enterprise_user::EnterpriseUserBuilder | enterprise_user::EnterpriseUserBuilder | core | src/v2/enterprise_user/mod.rs:8 |
-| scimera::v2::enterprise_user::Manager | manager::Manager | core | src/v2/enterprise_user/mod.rs:9 |
+_None._

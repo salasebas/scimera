@@ -60,16 +60,15 @@ The semantic methods are `status()`, `scim_type()`, `public_detail()`, and
 have been removed. Diagnostic formatting belongs to `Display`; public protocol
 prose belongs only to `public_detail()`.
 
-`From<&ScimError> for ErrorResponse` is the canonical semantic-to-wire
-conversion, and `ScimError::to_error_response()` delegates to it. The raw
+`ScimError::to_error_response()` is the only semantic-to-wire conversion. The raw
 `ErrorResponse` DTO and its serde field types and names remain unchanged:
 `schemas: Vec<String>`, string `status`, optional string `scimType`, and
 optional `detail`. `ErrorResponse::new` remains an explicit adapter escape
 hatch for authentication, authorization, extension statuses, and other
 adapter-owned outcomes that are not produced by library semantics.
 
-The crate-root facade continues to re-export only `ScimError`,
-`ErrorResponse`, `ScimStatus`, and `ScimType` from the error domain. Callers
+`scimera::v2` re-exports only `ScimError`, `ErrorResponse`, `ScimStatus`, and
+`ScimType` from the error domain. Callers
 that need reason types import them from `scimera::v2::error`.
 
 ```rust,ignore
@@ -88,7 +87,7 @@ fn inspect_and_convert(error: &ScimError) -> ErrorResponse {
         }
     }
 
-    ErrorResponse::from(error)
+    error.to_error_response()
 }
 ```
 

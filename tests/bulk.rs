@@ -1,41 +1,50 @@
 use scimera::v2::error::{BulkError, OperationPhase};
 use scimera::v2::{
-    BulkOperationResponse, BulkPlanner, BulkRequest, BulkResponse, ScimLimits, ScimStatus,
-    ScimType, BULK_REQUEST_SCHEMA, BULK_RESPONSE_SCHEMA,
+    Bulk, BulkFailure, BulkMethod, BulkOperation, BulkOperationResponse, BulkRequest, BulkResponse,
+    BulkSuccess, ErrorResponse, Scim, ScimLimits, ScimStatus, ScimType, BULK_REQUEST_SCHEMA,
+    BULK_RESPONSE_SCHEMA,
 };
-use serde_json::json;
+use serde_json::{json, Value};
 
 #[test]
 fn plans_bulk_dependencies() -> Result<(), Box<dyn std::error::Error>> {
-    let request = BulkRequest::from_json_value(json!({
-        "schemas": ["urn:ietf:params:scim:api:messages:2.0:BulkRequest"],
-        "Operations": [
-            {
-                "method": "POST",
-                "bulkId": "user1",
-                "path": "/Users",
-                "data": {"userName": "sebas@example.com"}
-            },
-            {
-                "method": "POST",
-                "bulkId": "group1",
-                "path": "/Groups",
-                "data": {"members": [{"value": "bulkId:user1"}]}
-            }
-        ]
-    }))?;
+    let mut bulk = Scim::default().bulk(
+        json!({
+            "schemas": ["urn:ietf:params:scim:api:messages:2.0:BulkRequest"],
+            "Operations": [
+                {
+                    "method": "POST",
+                    "bulkId": "user1",
+                    "path": "/Users",
+                    "data": {"userName": "sebas@example.com"}
+                },
+                {
+                    "method": "POST",
+                    "bulkId": "group1",
+                    "path": "/Groups",
+                    "data": {"members": [{"value": "bulkId:user1"}]}
+                }
+            ]
+        })
+        .to_string(),
+    )?;
 
-    let plan = BulkPlanner::new(request).resolve_dependencies()?;
-    let operations = plan.operations();
-    assert_eq!(operations[0].bulk_id.as_deref(), Some("user1"));
-    assert_eq!(operations[1].bulk_id.as_deref(), Some("group1"));
-    assert_eq!(plan.dependencies().len(), 1);
+    let mut ids = Vec::new();
+    let mut references = 0;
+    while let Some(step) = bulk.next_step() {
+        ids.push(step.operation().bulk_id.clone());
+        references += step.references().len();
+        step.record(Ok(BulkSuccess::new(201)));
+    }
+    assert_eq!(ids, [Some("user1".to_owned()), Some("group1".to_owned())]);
+    assert_eq!(references, 1);
     Ok(())
 }
 
 #[test]
 fn bulk_request_validation_accepts_valid_message() -> Result<(), Box<dyn std::error::Error>> {
-    let request = BulkRequest::from_json_value(json!({
+    Scim::default().bulk(
+        json!({
         "schemas": ["urn:ietf:params:scim:api:messages:2.0:BulkRequest"],
         "Operations": [
             {"method": "POST", "bulkId": "user1", "path": "/Users", "data": {"userName": "sebas@example.com"}},
@@ -43,31 +52,30 @@ fn bulk_request_validation_accepts_valid_message() -> Result<(), Box<dyn std::er
             {"method": "PATCH", "path": "/Users/1", "data": {"Operations": [{"op": "replace", "path": "active", "value": true}]}},
             {"method": "DELETE", "path": "/Users/2", "version": "W/\"def\""}
         ]
-    }))?;
-
-    request.validate()?;
+    })
+        .to_string(),
+    )?;
     Ok(())
 }
 
 #[test]
 fn bulk_request_validation_accepts_standard_resource_targets(
 ) -> Result<(), Box<dyn std::error::Error>> {
-    let request = BulkRequest::from_json_value_tolerant(json!({
+    Scim::default().bulk_tolerant(
+        json!({
         "Operations": [
             {"method": "POST", "bulkId": "schema1", "path": "/Schemas", "data": {"id": "urn:example:schemas:Custom"}},
             {"method": "PUT", "path": "/ResourceTypes/Custom", "data": {"name": "Custom"}}
         ]
-    }))?;
-
-    request.validate()?;
+    })
+        .to_string(),
+    )?;
     Ok(())
 }
 
 #[test]
 fn bulk_request_strict_helpers_reject_missing_schemas() {
-    let result = BulkRequest::from_json_value(json!({
-        "Operations": []
-    }));
+    let result = Scim::default().bulk(json!({"Operations": []}).to_string());
 
     assert!(result.is_err());
 }
@@ -75,23 +83,31 @@ fn bulk_request_strict_helpers_reject_missing_schemas() {
 #[test]
 fn bulk_request_tolerant_helpers_fill_only_absent_schemas() -> Result<(), Box<dyn std::error::Error>>
 {
-    let request = BulkRequest::from_json_str_tolerant(
-        r#"{"Operations":[{"method":"POST","bulkId":"user1","path":"/Users","data":{"userName":"a@example.com"}}]}"#,
-    )?;
+    let body = r#"{"Operations":[{"method":"POST","bulkId":"user1","path":"/Users","data":{"userName":"a@example.com"}}]}"#;
 
-    assert_eq!(request.schemas, vec![BULK_REQUEST_SCHEMA.to_owned()]);
+    assert!(Scim::default().bulk(body).is_err());
+    Scim::default().bulk_tolerant(body)?;
     Ok(())
 }
 
 #[test]
 fn bulk_request_json_helpers_roundtrip() -> Result<(), Box<dyn std::error::Error>> {
-    let request = BulkRequest::from_json_slice(
-        br#"{"schemas":["urn:ietf:params:scim:api:messages:2.0:BulkRequest"],"Operations":[{"method":"POST","bulkId":"user1","path":"/Users","data":{"userName":"a@example.com"}}]}"#,
-    )?;
+    let request = BulkRequest {
+        schemas: vec![BULK_REQUEST_SCHEMA.to_owned()],
+        fail_on_errors: None,
+        operations: vec![BulkOperation {
+            method: BulkMethod::Post,
+            bulk_id: Some("user1".to_owned()),
+            version: None,
+            path: "/Users".to_owned(),
+            data: Some(json!({"userName": "a@example.com"})),
+        }],
+    };
     let value = request.to_json_value()?;
 
     assert_eq!(value["schemas"][0], BULK_REQUEST_SCHEMA);
     assert!(request.to_json_string()?.contains(BULK_REQUEST_SCHEMA));
+    Scim::default().bulk(request.to_json_string()?)?;
     Ok(())
 }
 
@@ -103,9 +119,11 @@ fn bulk_request_tolerant_with_limits_rejects_payload_size_before_deserialize(
         ..ScimLimits::default()
     };
 
-    let error = BulkRequest::from_json_slice_tolerant_with_limits(br#"{"Operations":[]}"#, limits)
+    let error = Scim::default()
+        .with_limits(limits)
+        .bulk_tolerant(br#"{"Operations":[]}"#)
         .err()
-        .ok_or_else(|| std::io::Error::other("expected size limit error"))?;
+        .ok_or("expected size limit error")?;
 
     assert_bulk_payload_limit(&error, br#"{"Operations":[]}"#.len(), 8);
     Ok(())
@@ -114,16 +132,16 @@ fn bulk_request_tolerant_with_limits_rejects_payload_size_before_deserialize(
 #[test]
 fn bulk_request_tolerant_helpers_do_not_hide_wrong_schemas(
 ) -> Result<(), Box<dyn std::error::Error>> {
-    let request = BulkRequest::from_json_value_tolerant(json!({
+    let body = json!({
         "schemas": ["urn:ietf:params:scim:api:messages:2.0:PatchOp"],
         "Operations": [
             {"method": "POST", "bulkId": "user1", "path": "/Users", "data": {"userName": "a@example.com"}}
         ]
-    }))?;
-    let error = request
-        .validate()
+    });
+    let error = Scim::default()
+        .bulk_tolerant(body.to_string())
         .err()
-        .ok_or_else(|| std::io::Error::other("expected wrong schema error"))?;
+        .ok_or("expected wrong schema error")?;
 
     assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
     Ok(())
@@ -193,11 +211,10 @@ fn rejects_non_exact_bulk_operation_paths() -> Result<(), Box<dyn std::error::Er
             ]
         }),
     ] {
-        let request = BulkRequest::from_json_value_tolerant(body)?;
-        let error = request
-            .validate()
+        let error = Scim::default()
+            .bulk_tolerant(body.to_string())
             .err()
-            .ok_or_else(|| std::io::Error::other("expected invalid BulkRequest path error"))?;
+            .ok_or("expected invalid BulkRequest path error")?;
 
         assert_eq!(error.scim_type(), Some(ScimType::InvalidPath));
     }
@@ -223,11 +240,10 @@ fn bulk_request_validation_rejects_invalid_versions() -> Result<(), Box<dyn std:
             ]
         }),
     ] {
-        let request = BulkRequest::from_json_value_tolerant(body)?;
-        let error = request
-            .validate()
+        let error = Scim::default()
+            .bulk_tolerant(body.to_string())
             .err()
-            .ok_or_else(|| std::io::Error::other("expected invalid BulkRequest version error"))?;
+            .ok_or("expected invalid BulkRequest version error")?;
 
         assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
     }
@@ -237,73 +253,73 @@ fn bulk_request_validation_rejects_invalid_versions() -> Result<(), Box<dyn std:
 #[test]
 fn bulk_request_validation_rejects_wrong_schema_empty_operations_and_empty_path(
 ) -> Result<(), Box<dyn std::error::Error>> {
-    let wrong_schema = BulkRequest::from_json_value(json!({
+    let wrong_schema = json!({
         "schemas": ["urn:ietf:params:scim:api:messages:2.0:PatchOp"],
         "Operations": [
             {"method": "POST", "bulkId": "user1", "path": "/Users", "data": {"userName": "sebas@example.com"}}
         ]
-    }))?;
+    });
     assert_eq!(
-        wrong_schema
-            .validate()
+        Scim::default()
+            .bulk(wrong_schema.to_string())
             .err()
-            .ok_or_else(|| std::io::Error::other("expected invalid schema error"))?
+            .ok_or("expected invalid schema error")?
             .scim_type(),
         Some(ScimType::InvalidValue)
     );
 
-    let extra_schema = BulkRequest::from_json_value(json!({
+    let extra_schema = json!({
         "schemas": [BULK_REQUEST_SCHEMA, "urn:example:extra"],
         "Operations": [
             {"method": "POST", "bulkId": "user1", "path": "/Users", "data": {"userName": "sebas@example.com"}}
         ]
-    }))?;
+    });
     assert_eq!(
-        extra_schema
-            .validate()
+        Scim::default()
+            .bulk(extra_schema.to_string())
             .err()
-            .ok_or_else(|| std::io::Error::other("expected extra schema error"))?
+            .ok_or("expected extra schema error")?
             .scim_type(),
         Some(ScimType::InvalidValue)
     );
 
-    let duplicate_schema = BulkRequest::from_json_value(json!({
+    let duplicate_schema = json!({
         "schemas": [BULK_REQUEST_SCHEMA, BULK_REQUEST_SCHEMA],
         "Operations": [
             {"method": "POST", "bulkId": "user1", "path": "/Users", "data": {"userName": "sebas@example.com"}}
         ]
-    }))?;
+    });
     assert_eq!(
-        duplicate_schema
-            .validate()
+        Scim::default()
+            .bulk(duplicate_schema.to_string())
             .err()
-            .ok_or_else(|| std::io::Error::other("expected duplicate schema error"))?
+            .ok_or("expected duplicate schema error")?
             .scim_type(),
         Some(ScimType::InvalidValue)
     );
 
-    let empty = BulkRequest::from_json_value_tolerant(json!({
+    let empty = json!({
         "Operations": []
-    }))?;
+    });
     assert_eq!(
-        empty
-            .validate()
+        Scim::default()
+            .bulk_tolerant(empty.to_string())
             .err()
-            .ok_or_else(|| std::io::Error::other("expected empty operations error"))?
+            .ok_or("expected empty operations error")?
             .scim_type(),
         Some(ScimType::InvalidValue)
     );
 
-    let empty_path = BulkRequest::from_json_value_tolerant(json!({
+    let empty_path = json!({
         "Operations": [
             {"method": "POST", "path": "", "data": {"userName": "sebas@example.com"}}
         ]
-    }))?;
+    });
     assert_eq!(
-        empty_path
-            .validate()
+        Scim::default()
+            .bulk_tolerant(empty_path.to_string())
             .err()
-            .ok_or_else(|| std::io::Error::other("expected invalid path error"))?
+            .ok_or("expected invalid path error")?
             .scim_type(),
         Some(ScimType::InvalidPath)
     );
@@ -371,11 +387,10 @@ fn bulk_request_validation_rejects_invalid_operation_shapes(
             ]
         }),
     ] {
-        let request = BulkRequest::from_json_value_tolerant(body)?;
-        let error = request
-            .validate()
+        let error = Scim::default()
+            .bulk_tolerant(body.to_string())
             .err()
-            .ok_or_else(|| std::io::Error::other("expected invalid BulkRequest error"))?;
+            .ok_or("expected invalid BulkRequest error")?;
         assert!(
             matches!(
                 error.scim_type(),
@@ -427,12 +442,11 @@ fn bulk_request_validation_rejects_non_standard_operation_paths(
             ]
         }),
     ] {
-        let request = BulkRequest::from_json_value_tolerant(body)?;
         assert_eq!(
-            request
-                .validate()
+            Scim::default()
+                .bulk_tolerant(body.to_string())
                 .err()
-                .ok_or_else(|| std::io::Error::other("expected invalid BulkRequest path"))?
+                .ok_or("expected invalid BulkRequest path")?
                 .scim_type(),
             Some(ScimType::InvalidPath)
         );
@@ -442,21 +456,22 @@ fn bulk_request_validation_rejects_non_standard_operation_paths(
 
 #[test]
 fn bulk_request_validation_enforces_operation_limit() -> Result<(), Box<dyn std::error::Error>> {
-    let request = BulkRequest::from_json_value_tolerant(json!({
+    let body = json!({
         "Operations": [
             {"method": "POST", "bulkId": "user1", "path": "/Users", "data": {"userName": "a@example.com"}},
             {"method": "POST", "bulkId": "user2", "path": "/Users", "data": {"userName": "b@example.com"}}
         ]
-    }))?;
+    });
     let limits = ScimLimits {
         max_bulk_operations: 1,
         ..ScimLimits::default()
     };
 
-    let error = request
-        .validate_with_limits(limits)
+    let error = Scim::default()
+        .with_limits(limits)
+        .bulk_tolerant(body.to_string())
         .err()
-        .ok_or_else(|| std::io::Error::other("expected tooMany error"))?;
+        .ok_or("expected tooMany error")?;
 
     assert_eq!(error.status(), ScimStatus::PAYLOAD_TOO_LARGE);
     assert_eq!(error.scim_type(), None);
@@ -472,17 +487,17 @@ fn bulk_request_validation_enforces_operation_limit() -> Result<(), Box<dyn std:
 
 #[test]
 fn rejects_bulk_cycles() -> Result<(), Box<dyn std::error::Error>> {
-    let request = BulkRequest::from_json_value_tolerant(json!({
+    let body = json!({
         "Operations": [
             {"method": "POST", "bulkId": "a", "path": "/Users", "data": {"ref": "bulkId:b"}},
             {"method": "POST", "bulkId": "b", "path": "/Users", "data": {"ref": "bulkId:a"}}
         ]
-    }))?;
+    });
 
-    let error = BulkPlanner::new(request)
-        .resolve_dependencies()
+    let error = Scim::default()
+        .bulk_tolerant(body.to_string())
         .err()
-        .ok_or_else(|| std::io::Error::other("expected dependency cycle"))?;
+        .ok_or("expected dependency cycle")?;
     assert!(matches!(
         error,
         scimera::v2::ScimError::Bulk(BulkError::DependencyCycle { ref indices })
@@ -494,18 +509,18 @@ fn rejects_bulk_cycles() -> Result<(), Box<dyn std::error::Error>> {
 #[test]
 fn bulk_cycle_error_excludes_operations_leading_into_the_cycle(
 ) -> Result<(), Box<dyn std::error::Error>> {
-    let request = BulkRequest::from_json_value_tolerant(json!({
+    let body = json!({
         "Operations": [
             {"method": "POST", "bulkId": "a", "path": "/Users", "data": {"ref": "bulkId:b"}},
             {"method": "POST", "bulkId": "b", "path": "/Users", "data": {"ref": "bulkId:c"}},
             {"method": "POST", "bulkId": "c", "path": "/Users", "data": {"ref": "bulkId:b"}}
         ]
-    }))?;
+    });
 
-    let error = BulkPlanner::new(request)
-        .resolve_dependencies()
+    let error = Scim::default()
+        .bulk_tolerant(body.to_string())
         .err()
-        .ok_or_else(|| std::io::Error::other("expected dependency cycle"))?;
+        .ok_or("expected dependency cycle")?;
     assert!(matches!(
         error,
         scimera::v2::ScimError::Bulk(BulkError::DependencyCycle { ref indices })
@@ -529,23 +544,31 @@ fn plans_long_dependency_chain_on_a_small_stack() -> Result<(), Box<dyn std::err
             json!({"method": "POST", "bulkId": format!("u{index}"), "path": "/Users", "data": data})
         })
         .collect::<Vec<_>>();
-    let request = BulkRequest::from_json_value_tolerant(json!({"Operations": operations}))?;
+    let body = json!({"Operations": operations}).to_string();
+    let limits = ScimLimits {
+        max_bulk_operations: OPERATIONS,
+        max_bulk_payload_size: body.len(),
+        ..ScimLimits::default()
+    };
 
-    let plan = std::thread::Builder::new()
+    let planned = std::thread::Builder::new()
         .stack_size(STACK_BYTES)
         .spawn(move || {
-            BulkPlanner::new(request)
-                .max_operations(OPERATIONS)
-                .resolve_dependencies()
+            let mut bulk = Scim::default().with_limits(limits).bulk_tolerant(body)?;
+            let mut planned = Vec::new();
+            while let Some(step) = bulk.next_step() {
+                planned.push(step.operation().bulk_id.clone());
+                step.record(Ok(BulkSuccess::new(201)));
+            }
+            Ok::<_, scimera::v2::ScimError>(planned)
         })?
         .join()
         .map_err(|_| std::io::Error::other("planning thread panicked"))??;
 
-    let planned = plan.operations();
     assert_eq!(planned.len(), OPERATIONS);
-    for (position, operation) in planned.iter().enumerate() {
+    for (position, bulk_id) in planned.iter().enumerate() {
         let expected = format!("u{}", OPERATIONS - 1 - position);
-        assert_eq!(operation.bulk_id.as_deref(), Some(expected.as_str()));
+        assert_eq!(bulk_id.as_deref(), Some(expected.as_str()));
     }
     Ok(())
 }
@@ -553,23 +576,27 @@ fn plans_long_dependency_chain_on_a_small_stack() -> Result<(), Box<dyn std::err
 #[test]
 fn planner_accepts_bulk_id_reference_in_standard_resource_path(
 ) -> Result<(), Box<dyn std::error::Error>> {
-    let request = BulkRequest::from_json_value_tolerant(json!({
+    let body = json!({
         "Operations": [
             {"method": "POST", "bulkId": "user1", "path": "/Users", "data": {"userName": "sebas@example.com"}},
             {"method": "PATCH", "path": "/Users/bulkId:user1", "data": {"Operations": [{"op": "replace", "path": "active", "value": true}]}}
         ]
-    }))?;
+    });
 
-    let plan = BulkPlanner::new(request).resolve_dependencies()?;
+    let mut bulk = Scim::default().bulk_tolerant(body.to_string())?;
+    let mut references = Vec::new();
+    while let Some(step) = bulk.next_step() {
+        references.extend_from_slice(step.references());
+        step.record(Ok(BulkSuccess::new(200)));
+    }
 
-    assert_eq!(plan.dependencies().len(), 1);
-    assert_eq!(plan.dependencies()[0].bulk_id, "user1");
+    assert_eq!(references, ["user1"]);
     Ok(())
 }
 
 #[test]
 fn planner_rejects_unknown_bulk_id_references() -> Result<(), Box<dyn std::error::Error>> {
-    let request = BulkRequest::from_json_value_tolerant(json!({
+    let body = json!({
         "Operations": [
             {
                 "method": "POST",
@@ -581,12 +608,12 @@ fn planner_rejects_unknown_bulk_id_references() -> Result<(), Box<dyn std::error
                 }
             }
         ]
-    }))?;
+    });
 
-    let error = BulkPlanner::new(request)
-        .resolve_dependencies()
+    let error = Scim::default()
+        .bulk_tolerant(body.to_string())
         .err()
-        .ok_or_else(|| std::io::Error::other("expected unknown bulkId reference error"))?;
+        .ok_or("expected unknown bulkId reference error")?;
 
     assert!(matches!(
         error,
@@ -609,57 +636,30 @@ fn rejects_bulk_payload_size_before_deserialize() -> Result<(), Box<dyn std::err
         ..ScimLimits::default()
     };
 
-    let error = BulkRequest::from_json_slice_with_limits(br#"{"Operations":[]}"#, limits)
+    let error = Scim::default()
+        .with_limits(limits)
+        .bulk(br#"{"Operations":[]}"#)
         .err()
-        .ok_or_else(|| std::io::Error::other("expected size limit error"))?;
+        .ok_or("expected size limit error")?;
 
     assert_bulk_payload_limit(&error, br#"{"Operations":[]}"#.len(), 8);
     Ok(())
 }
 
 #[test]
-fn planner_rejects_externally_reported_payload_size() -> Result<(), Box<dyn std::error::Error>> {
-    let limits = ScimLimits {
-        max_bulk_payload_size: 16,
-        ..ScimLimits::default()
-    };
-    let request = BulkRequest::from_json_value_tolerant(json!({
-        "Operations": [
-            {"method": "POST", "bulkId": "user1", "path": "/Users", "data": {"userName": "a@example.com"}}
-        ]
-    }))?;
-
-    let error = BulkPlanner::new(request)
-        .limits(limits)
-        .payload_size_bytes(17)
-        .resolve_dependencies()
-        .err()
-        .ok_or_else(|| std::io::Error::other("expected size limit error"))?;
-
-    assert_bulk_payload_limit(&error, 17, 16);
-    Ok(())
-}
-
-#[test]
 fn build_response_honors_fail_on_errors_limit() -> Result<(), Box<dyn std::error::Error>> {
-    let request = BulkRequest::from_json_value_tolerant(json!({
-        "failOnErrors": 1,
-        "Operations": [
-            {"method": "POST", "bulkId": "user1", "path": "/Users", "data": {"userName": "a@example.com"}},
-            {"method": "POST", "bulkId": "user2", "path": "/Users", "data": {"userName": "b@example.com"}},
-            {"method": "POST", "bulkId": "user3", "path": "/Users", "data": {"userName": "c@example.com"}}
-        ]
-    }))?;
-    let plan = BulkPlanner::new(request).resolve_dependencies()?;
-    let responses = vec![
-        response("POST", "201"),
-        response("POST", "400"),
-        response("POST", "201"),
-    ];
-
-    assert_eq!(plan.fail_on_errors(), Some(1));
-    assert!(plan.should_stop_after_errors(&responses[..2]));
-    let bulk_response = plan.build_response(responses);
+    let mut bulk = users(Some(1), 3)?;
+    let mut outcomes = [
+        Ok(BulkSuccess::new(201)),
+        Err(failure("400")),
+        Ok(BulkSuccess::new(201)),
+    ]
+    .into_iter();
+    while let Some(step) = bulk.next_step() {
+        step.record(outcomes.next().ok_or("expected another outcome")?);
+    }
+    assert_eq!(outcomes.len(), 1);
+    let bulk_response = bulk.finish()?;
 
     assert_eq!(bulk_response.operations.len(), 2);
     assert_eq!(bulk_response.operations[1].status, "400");
@@ -669,64 +669,36 @@ fn build_response_honors_fail_on_errors_limit() -> Result<(), Box<dyn std::error
 #[test]
 fn build_response_without_fail_on_errors_keeps_all_responses(
 ) -> Result<(), Box<dyn std::error::Error>> {
-    let request = BulkRequest::from_json_value_tolerant(json!({
-        "Operations": [
-            {"method": "POST", "bulkId": "user1", "path": "/Users", "data": {"userName": "a@example.com"}},
-            {"method": "POST", "bulkId": "user2", "path": "/Users", "data": {"userName": "b@example.com"}}
-        ]
-    }))?;
-    let plan = BulkPlanner::new(request).resolve_dependencies()?;
-    let bulk_response = plan.build_response(vec![response("POST", "400"), response("POST", "201")]);
+    let mut bulk = users(None, 2)?;
+    record(&mut bulk, Err(failure("400")))?;
+    record(&mut bulk, Ok(BulkSuccess::new(201)))?;
+    let bulk_response = bulk.finish()?;
 
     assert_eq!(bulk_response.operations.len(), 2);
     Ok(())
 }
 
 #[test]
-fn fallible_fail_on_errors_rejects_malformed_status() -> Result<(), Box<dyn std::error::Error>> {
-    let plan = plan_with_fail_on_errors(1)?;
-    let responses = vec![response("POST", "not-a-status")];
-    let error = plan
-        .try_should_stop_after_errors(&responses)
+fn finish_rejects_malformed_status() -> Result<(), Box<dyn std::error::Error>> {
+    let mut bulk = users(Some(1), 2)?;
+    record(&mut bulk, Err(failure("not-a-status")))?;
+    assert!(bulk.next_step().is_none());
+    let error = bulk
+        .finish()
         .err()
-        .ok_or_else(|| std::io::Error::other("expected malformed status error"))?;
+        .ok_or("expected malformed status error")?;
 
     assert_internal_response_error(&error, 0);
-    Ok(())
-}
-
-#[test]
-fn fallible_build_response_rejects_malformed_status() -> Result<(), Box<dyn std::error::Error>> {
-    let plan = plan_with_fail_on_errors(1)?;
-    let error = plan
-        .try_build_response(vec![response("POST", "not-a-status")])
-        .err()
-        .ok_or_else(|| std::io::Error::other("expected malformed status error"))?;
-
-    assert_internal_response_error(&error, 0);
-    Ok(())
-}
-
-#[test]
-fn infallible_fail_on_errors_counts_malformed_status_as_failure(
-) -> Result<(), Box<dyn std::error::Error>> {
-    let plan = plan_with_fail_on_errors(1)?;
-    let responses = vec![response("POST", "not-a-status"), response("POST", "201")];
-
-    assert!(plan.should_stop_after_errors(&responses[..1]));
-    let bulk_response = plan.build_response(responses);
-    assert_eq!(bulk_response.operations.len(), 1);
-    assert_eq!(bulk_response.operations[0].status, "not-a-status");
     Ok(())
 }
 
 #[test]
 fn fail_on_errors_counts_standard_failure_statuses() -> Result<(), Box<dyn std::error::Error>> {
-    let plan = plan_with_fail_on_errors(1)?;
     for status in ["400", "409", "500"] {
-        let responses = vec![response("POST", status)];
+        let mut bulk = users(Some(1), 2)?;
+        record(&mut bulk, Err(failure(status)))?;
         assert!(
-            plan.try_should_stop_after_errors(&responses)?,
+            bulk.next_step().is_none(),
             "{status} should count as failure"
         );
     }
@@ -735,11 +707,11 @@ fn fail_on_errors_counts_standard_failure_statuses() -> Result<(), Box<dyn std::
 
 #[test]
 fn fail_on_errors_ignores_standard_success_statuses() -> Result<(), Box<dyn std::error::Error>> {
-    let plan = plan_with_fail_on_errors(1)?;
-    for status in ["200", "201", "204", "304"] {
-        let responses = vec![response("POST", status)];
+    for status in [200, 201, 204, 304] {
+        let mut bulk = users(Some(1), 2)?;
+        record(&mut bulk, Ok(BulkSuccess::new(status)))?;
         assert!(
-            !plan.try_should_stop_after_errors(&responses)?,
+            bulk.next_step().is_some(),
             "{status} should not count as failure"
         );
     }
@@ -763,7 +735,7 @@ fn bulk_response_validation_rejects_bad_shape() -> Result<(), Box<dyn std::error
         extra_schema
             .validate()
             .err()
-            .ok_or_else(|| std::io::Error::other("expected extra schema error"))?
+            .ok_or("expected extra schema error")?
             .status(),
         ScimStatus::INTERNAL_SERVER_ERROR
     );
@@ -773,7 +745,7 @@ fn bulk_response_validation_rejects_bad_shape() -> Result<(), Box<dyn std::error
         empty_method
             .validate()
             .err()
-            .ok_or_else(|| std::io::Error::other("expected empty method error"))?
+            .ok_or("expected empty method error")?
             .status(),
         ScimStatus::INTERNAL_SERVER_ERROR
     );
@@ -783,7 +755,7 @@ fn bulk_response_validation_rejects_bad_shape() -> Result<(), Box<dyn std::error
         bad_status
             .validate()
             .err()
-            .ok_or_else(|| std::io::Error::other("expected bad status error"))?
+            .ok_or("expected bad status error")?
             .status(),
         ScimStatus::INTERNAL_SERVER_ERROR
     );
@@ -795,7 +767,7 @@ fn bulk_response_validation_rejects_bad_shape() -> Result<(), Box<dyn std::error
         bad_version
             .validate()
             .err()
-            .ok_or_else(|| std::io::Error::other("expected bad version error"))?
+            .ok_or("expected bad version error")?
             .status(),
         ScimStatus::INTERNAL_SERVER_ERROR
     );
@@ -807,12 +779,10 @@ fn bulk_raw_parsers_apply_default_payload_limits() -> Result<(), Box<dyn std::er
     let body = oversized_bulk_body(ScimLimits::default().max_bulk_payload_size);
 
     for error in [
-        BulkRequest::from_json_str(&body).err(),
-        BulkRequest::from_json_slice(body.as_bytes()).err(),
-        BulkRequest::from_json_str_tolerant(&body).err(),
-        BulkRequest::from_json_slice_tolerant(body.as_bytes()).err(),
+        Scim::default().bulk(&body).err(),
+        Scim::default().bulk_tolerant(&body).err(),
     ] {
-        let error = error.ok_or_else(|| std::io::Error::other("expected default payload limit"))?;
+        let error = error.ok_or("expected default payload limit")?;
         assert_bulk_payload_limit(
             &error,
             body.len(),
@@ -830,14 +800,10 @@ fn bulk_raw_parsers_apply_explicit_payload_limits() -> Result<(), Box<dyn std::e
         ..ScimLimits::default()
     };
 
-    for error in [
-        BulkRequest::from_json_str_with_limits(body, limits).err(),
-        BulkRequest::from_json_slice_with_limits(body.as_bytes(), limits).err(),
-        BulkRequest::from_json_str_tolerant_with_limits(body, limits).err(),
-        BulkRequest::from_json_slice_tolerant_with_limits(body.as_bytes(), limits).err(),
-    ] {
-        let error =
-            error.ok_or_else(|| std::io::Error::other("expected explicit payload limit"))?;
+    let scim = Scim::default().with_limits(limits);
+
+    for error in [scim.bulk(body).err(), scim.bulk_tolerant(body).err()] {
+        let error = error.ok_or("expected explicit payload limit")?;
         assert_bulk_payload_limit(&error, body.len(), body.len() - 1);
     }
     Ok(())
@@ -846,18 +812,18 @@ fn bulk_raw_parsers_apply_explicit_payload_limits() -> Result<(), Box<dyn std::e
 #[test]
 fn duplicate_bulk_ids_preserve_origin_and_current_indices() -> Result<(), Box<dyn std::error::Error>>
 {
-    let request = BulkRequest::from_json_value_tolerant(json!({
+    let body = json!({
         "Operations": [
             {"method": "POST", "bulkId": "secret-id", "path": "/Users", "data": {"userName": "a@example.com"}},
             {"method": "POST", "bulkId": "other", "path": "/Users", "data": {"userName": "b@example.com"}},
             {"method": "POST", "bulkId": "secret-id", "path": "/Users", "data": {"userName": "c@example.com"}}
         ]
-    }))?;
+    });
 
-    let error = request
-        .validate()
+    let error = Scim::default()
+        .bulk_tolerant(body.to_string())
         .err()
-        .ok_or_else(|| std::io::Error::other("expected duplicate bulkId"))?;
+        .ok_or("expected duplicate bulkId")?;
     assert!(matches!(
         error,
         scimera::v2::ScimError::Bulk(BulkError::DuplicateBulkId {
@@ -877,17 +843,17 @@ fn duplicate_bulk_ids_preserve_origin_and_current_indices() -> Result<(), Box<dy
 #[test]
 fn operation_validation_preserves_zero_based_index_and_source(
 ) -> Result<(), Box<dyn std::error::Error>> {
-    let request = BulkRequest::from_json_value_tolerant(json!({
+    let body = json!({
         "Operations": [
             {"method": "POST", "bulkId": "user1", "path": "/Users", "data": {"userName": "a@example.com"}},
             {"method": "DELETE", "path": "/Users/1", "data": {"unexpected": true}}
         ]
-    }))?;
+    });
 
-    let error = request
-        .validate()
+    let error = Scim::default()
+        .bulk_tolerant(body.to_string())
         .err()
-        .ok_or_else(|| std::io::Error::other("expected operation validation error"))?;
+        .ok_or("expected operation validation error")?;
     assert!(matches!(
         error,
         scimera::v2::ScimError::Bulk(BulkError::DataRule {
@@ -915,7 +881,7 @@ fn malformed_response_fields_preserve_index_and_map_to_internal(
         let error = BulkResponse::new(vec![response("POST", "201"), malformed])
             .validate()
             .err()
-            .ok_or_else(|| std::io::Error::other("expected malformed response field"))?;
+            .ok_or("expected malformed response field")?;
         assert_internal_response_error(&error, 1);
         let wire = serde_json::to_string(&error.to_error_response())?;
         assert!(!wire.contains("secret"));
@@ -924,58 +890,35 @@ fn malformed_response_fields_preserve_index_and_map_to_internal(
 }
 
 #[test]
-fn fallible_response_build_rejects_method_order_and_count_as_internal(
-) -> Result<(), Box<dyn std::error::Error>> {
-    let request = BulkRequest::from_json_value_tolerant(json!({
-        "Operations": [
-            {"method": "POST", "bulkId": "user1", "path": "/Users", "data": {"userName": "a@example.com"}},
-            {"method": "DELETE", "path": "/Users/1"}
-        ]
-    }))?;
-    let plan = BulkPlanner::new(request).resolve_dependencies()?;
+fn finish_rejects_missing_outcome_as_internal() -> Result<(), Box<dyn std::error::Error>> {
+    let mut bulk = user_and_delete()?;
+    record(&mut bulk, Ok(BulkSuccess::new(201)))?;
+    assert!(bulk.next_step().is_some());
+    assert!(bulk.next_step().is_none());
 
-    let order_error = plan
-        .try_build_response(vec![response("DELETE", "204"), response("POST", "201")])
-        .err()
-        .ok_or_else(|| std::io::Error::other("expected response order error"))?;
-    assert_internal_response_error(&order_error, 0);
-
-    let count_error = plan
-        .try_build_response(vec![response("POST", "201")])
-        .err()
-        .ok_or_else(|| std::io::Error::other("expected response count error"))?;
-    assert_internal_response_error(&count_error, 1);
+    let error = bulk.finish().err().ok_or("expected response count error")?;
+    assert_internal_response_error(&error, 1);
     Ok(())
 }
 
 #[test]
-fn fallible_response_build_preserves_successful_order() -> Result<(), Box<dyn std::error::Error>> {
-    let request = BulkRequest::from_json_value_tolerant(json!({
-        "Operations": [
-            {"method": "POST", "bulkId": "user1", "path": "/Users", "data": {"userName": "a@example.com"}},
-            {"method": "DELETE", "path": "/Users/1"}
-        ]
-    }))?;
-    let plan = BulkPlanner::new(request).resolve_dependencies()?;
-    let response =
-        plan.try_build_response(vec![response("POST", "201"), response("DELETE", "204")])?;
+fn finish_preserves_successful_order() -> Result<(), Box<dyn std::error::Error>> {
+    let mut bulk = user_and_delete()?;
+    record(&mut bulk, Ok(BulkSuccess::new(201)))?;
+    record(&mut bulk, Ok(BulkSuccess::new(204)))?;
+    let response = bulk.finish()?;
 
     assert_eq!(response.operations.len(), 2);
+    assert_eq!(response.operations[0].method, "POST");
+    assert_eq!(response.operations[1].method, "DELETE");
     Ok(())
 }
 
 #[test]
-fn fallible_response_build_accepts_fail_on_errors_truncation(
-) -> Result<(), Box<dyn std::error::Error>> {
-    let request = BulkRequest::from_json_value_tolerant(json!({
-        "failOnErrors": 1,
-        "Operations": [
-            {"method": "POST", "bulkId": "user1", "path": "/Users", "data": {"userName": "a@example.com"}},
-            {"method": "POST", "bulkId": "user2", "path": "/Users", "data": {"userName": "b@example.com"}}
-        ]
-    }))?;
-    let plan = BulkPlanner::new(request).resolve_dependencies()?;
-    let response = plan.try_build_response(vec![response("POST", "400")])?;
+fn finish_accepts_fail_on_errors_truncation() -> Result<(), Box<dyn std::error::Error>> {
+    let mut bulk = users(Some(1), 2)?;
+    record(&mut bulk, Err(failure("400")))?;
+    let response = bulk.finish()?;
 
     assert_eq!(response.operations.len(), 1);
     Ok(())
@@ -1014,16 +957,44 @@ fn oversized_bulk_body(maximum: usize) -> String {
     )
 }
 
-fn plan_with_fail_on_errors(
-    fail_on_errors: usize,
-) -> Result<scimera::v2::BulkPlan, Box<dyn std::error::Error>> {
-    let request = BulkRequest::from_json_value_tolerant(json!({
-        "failOnErrors": fail_on_errors,
-        "Operations": [
-            {"method": "POST", "bulkId": "user1", "path": "/Users", "data": {"userName": "a@example.com"}}
-        ]
-    }))?;
-    Ok(BulkPlanner::new(request).resolve_dependencies()?)
+fn users(fail_on_errors: Option<usize>, count: usize) -> Result<Bulk, scimera::v2::ScimError> {
+    let operations: Vec<Value> = (1..=count)
+        .map(|n| {
+            json!({"method": "POST", "bulkId": format!("user{n}"), "path": "/Users",
+                "data": {"userName": format!("user{n}@example.com")}})
+        })
+        .collect();
+    let mut body = json!({"Operations": operations});
+    if let Some(limit) = fail_on_errors {
+        body["failOnErrors"] = limit.into();
+    }
+    Scim::default().bulk_tolerant(body.to_string())
+}
+
+fn user_and_delete() -> Result<Bulk, scimera::v2::ScimError> {
+    Scim::default().bulk_tolerant(
+        json!({
+            "Operations": [
+                {"method": "POST", "bulkId": "user1", "path": "/Users", "data": {"userName": "a@example.com"}},
+                {"method": "DELETE", "path": "/Users/1"}
+            ]
+        })
+        .to_string(),
+    )
+}
+
+fn record(
+    bulk: &mut Bulk,
+    outcome: Result<BulkSuccess, BulkFailure>,
+) -> Result<(), Box<dyn std::error::Error>> {
+    bulk.next_step().ok_or("expected a step")?.record(outcome);
+    Ok(())
+}
+
+fn failure(status: &str) -> BulkFailure {
+    let mut error = ErrorResponse::new(ScimStatus::BAD_REQUEST, None, "failed");
+    status.clone_into(&mut error.status);
+    error.into()
 }
 
 fn response(method: &str, status: &str) -> BulkOperationResponse {

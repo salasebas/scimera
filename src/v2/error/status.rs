@@ -26,24 +26,6 @@ impl ScimStatus {
     /// 500 Internal Server Error.
     pub const INTERNAL_SERVER_ERROR: Self = Self(500);
 
-    pub(crate) const fn new_unchecked(value: u16) -> Self {
-        Self(value)
-    }
-
-    /// Creates a SCIM error status from a numeric status code.
-    ///
-    /// # Errors
-    ///
-    /// Returns an error when `value` is not in the HTTP error status range
-    /// `400..=599`.
-    pub fn try_from_u16(value: u16) -> Result<Self, ScimError> {
-        if (400..=599).contains(&value) {
-            Ok(Self::new_unchecked(value))
-        } else {
-            Err(ProtocolError::InvalidStatusCode { actual: value }.into())
-        }
-    }
-
     /// Returns the numeric status code.
     #[must_use]
     pub const fn as_u16(self) -> u16 {
@@ -54,8 +36,13 @@ impl ScimStatus {
 impl TryFrom<u16> for ScimStatus {
     type Error = ScimError;
 
+    /// Accepts the HTTP error statuses, 400 to 599.
     fn try_from(value: u16) -> Result<Self, Self::Error> {
-        Self::try_from_u16(value)
+        if (400..=599).contains(&value) {
+            Ok(Self(value))
+        } else {
+            Err(ProtocolError::InvalidStatusCode { actual: value }.into())
+        }
     }
 }
 

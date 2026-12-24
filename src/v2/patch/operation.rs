@@ -41,23 +41,6 @@ impl std::fmt::Display for PatchOp {
     }
 }
 
-impl<'de> serde::Deserialize<'de> for PatchOp {
-    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let value = <String as serde::Deserialize>::deserialize(deserializer)?;
-        match value.to_ascii_lowercase().as_str() {
-            "add" => Ok(Self::Add),
-            "replace" => Ok(Self::Replace),
-            "remove" => Ok(Self::Remove),
-            _ => Err(serde::de::Error::custom(format!(
-                "unsupported PATCH operation: {value}"
-            ))),
-        }
-    }
-}
-
 impl serde::Serialize for PatchOp {
     fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
     where
@@ -70,7 +53,7 @@ impl serde::Serialize for PatchOp {
 /// SCIM PATCH operation.
 ///
 /// `Debug` redacts `value`, which can hold a password.
-#[derive(Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[derive(Clone, PartialEq, serde::Serialize)]
 pub struct PatchOperation {
     /// Operation kind.
     pub op: PatchOp,

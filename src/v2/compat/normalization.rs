@@ -2,8 +2,6 @@
 
 use serde_json::Value;
 
-use crate::v2::CompatibilityProfile;
-
 const MULTI_VALUED_ATTRIBUTES: &[&str] = &[
     "emails",
     "phoneNumbers",
@@ -27,18 +25,6 @@ const PRIMARY_ATTRIBUTES: &[&str] = &[
     "roles",
     "x509Certificates",
 ];
-
-/// Normalizes a resource JSON value for a compatibility profile.
-pub fn normalize_resource_for_profile(value: &mut Value, profile: &CompatibilityProfile) {
-    match profile {
-        CompatibilityProfile::StrictRfc => {}
-        CompatibilityProfile::Okta => crate::v2::compat::okta::normalize(value),
-        CompatibilityProfile::MicrosoftEntra => crate::v2::compat::entra::normalize(value),
-        CompatibilityProfile::GoogleWorkspace => crate::v2::compat::google::normalize(value),
-        CompatibilityProfile::OneLogin => crate::v2::compat::onelogin::normalize(value),
-        CompatibilityProfile::Custom(_) => normalize_null_multi_valued_attributes(value),
-    }
-}
 
 pub(super) fn normalize_null_multi_valued_attributes(value: &mut Value) {
     let Some(object) = value.as_object_mut() else {

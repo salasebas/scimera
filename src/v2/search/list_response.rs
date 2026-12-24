@@ -2,10 +2,15 @@
 
 use crate::v2::{
     error::SearchError, resource::schemas::validate_message_schema,
-    search::pagination::validate_optional_cursor, Pagination, ScimError,
+    search::pagination::validate_optional_cursor, PageCursors, Pagination, ScimError, ScimLimits,
 };
 
 /// Standard SCIM ListResponse.
+///
+/// A server gets one from [`Query::index_response`](crate::v2::Query::index_response) or
+/// [`Query::cursor_response`](crate::v2::Query::cursor_response). A client decodes one
+/// with [`decode_unvalidated`](crate::v2::decode_unvalidated) and then calls
+/// [`Self::validate`].
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct ListResponse<T> {
     /// ListResponse schema URN.
@@ -31,43 +36,55 @@ pub struct ListResponse<T> {
 }
 
 impl<T> ListResponse<T> {
-    /// Creates a response for the provided resources.
-    #[must_use]
-    pub fn new(resources: Vec<T>) -> Self {
-        let items_per_page = resources.len();
+    /// Creates a response that holds every result.
+    pub(crate) fn complete(resources: Vec<T>) -> Self {
+        Self {
+            total_results: Some(resources.len()),
+            start_index: Some(1),
+            ..Self::untotaled(resources)
+        }
+    }
+
+    pub(super) fn index_page(
+        resources: Vec<T>,
+        total_results: usize,
+        start_index: usize,
+    ) -> Result<Self, ScimError> {
+        validate_total_consistency(resources.len(), Some(total_results))?;
+        Ok(Self {
+            total_results: Some(total_results),
+            start_index: Some(start_index),
+            ..Self::untotaled(resources)
+        })
+    }
+
+    pub(super) fn cursor_page(resources: Vec<T>, cursors: PageCursors) -> Result<Self, ScimError> {
+        validate_total_consistency(resources.len(), cursors.total_results)?;
+        validate_response_cursors(cursors.next.as_deref(), cursors.previous.as_deref())?;
+        Ok(Self {
+            total_results: cursors.total_results,
+            next_cursor: cursors.next,
+            previous_cursor: cursors.previous,
+            ..Self::untotaled(resources)
+        })
+    }
+
+    fn untotaled(resources: Vec<T>) -> Self {
         Self {
             schemas: vec![crate::v2::LIST_RESPONSE_SCHEMA.to_owned()],
-            total_results: Some(items_per_page),
-            start_index: Some(1),
-            items_per_page,
+            total_results: None,
+            start_index: None,
+            items_per_page: resources.len(),
             resources,
             next_cursor: None,
             previous_cursor: None,
         }
     }
 
-    /// Creates a validated ListResponse page.
-    pub fn page(
-        resources: Vec<T>,
-        total_results: usize,
-        start_index: usize,
-    ) -> Result<Self, ScimError> {
-        let items_per_page = resources.len();
-        Pagination::new(start_index, items_per_page)
-            .map_err(|_| list_invariant("invalid output pagination"))?;
-        validate_total_consistency(items_per_page, Some(total_results))?;
-        Ok(Self {
-            schemas: vec![crate::v2::LIST_RESPONSE_SCHEMA.to_owned()],
-            total_results: Some(total_results),
-            start_index: Some(start_index),
-            items_per_page,
-            resources,
-            next_cursor: None,
-            previous_cursor: None,
-        })
-    }
-
-    /// Validates protocol-level ListResponse pagination shape.
+    /// Checks the pagination shape of a received response.
+    ///
+    /// More than 200 resources are rejected, the default
+    /// [`ScimLimits::max_search_results`].
     pub fn validate(&self) -> Result<(), ScimError> {
         validate_message_schema(
             &self.schemas,
@@ -76,14 +93,14 @@ impl<T> ListResponse<T> {
         )
         .map_err(|_| list_invariant("invalid ListResponse schema"))?;
         if let Some(start_index) = self.start_index {
-            Pagination::new(start_index, self.items_per_page)
+            default_page(start_index, self.items_per_page)
                 .map_err(|_| list_invariant("invalid output pagination"))?;
         } else if !self.is_cursor_shaped() {
             return Err(list_invariant(
                 "startIndex is required for index ListResponse",
             ));
         } else {
-            Pagination::new(1, self.items_per_page)
+            default_page(1, self.items_per_page)
                 .map_err(|_| list_invariant("invalid output pagination"))?;
         }
         if self.items_per_page != self.resources.len() {
@@ -91,10 +108,7 @@ impl<T> ListResponse<T> {
                 "itemsPerPage does not match Resources length",
             ));
         }
-        validate_optional_cursor(self.next_cursor.as_deref())
-            .map_err(|_| list_invariant("invalid next cursor output"))?;
-        validate_optional_cursor(self.previous_cursor.as_deref())
-            .map_err(|_| list_invariant("invalid previous cursor output"))?;
+        validate_response_cursors(self.next_cursor.as_deref(), self.previous_cursor.as_deref())?;
         if self.previous_cursor.is_some() && self.start_index == Some(1) {
             return Err(list_invariant("previousCursor appears on the first page"));
         }
@@ -102,70 +116,8 @@ impl<T> ListResponse<T> {
         Ok(())
     }
 
-    /// Sets total result count.
-    #[must_use]
-    pub fn total_results(mut self, total_results: usize) -> Self {
-        self.total_results = Some(total_results);
-        self
-    }
-
-    /// Omits total result count for cursor providers that cannot estimate it.
-    #[must_use]
-    pub const fn total_results_unknown(mut self) -> Self {
-        self.total_results = None;
-        self
-    }
-
-    /// Sets one-based start index.
-    #[must_use]
-    pub fn start_index(mut self, start_index: usize) -> Self {
-        self.start_index = Some(start_index);
-        self
-    }
-
-    /// Sets items per page.
-    #[must_use]
-    pub fn items_per_page(mut self, items_per_page: usize) -> Self {
-        self.items_per_page = items_per_page;
-        self
-    }
-
-    /// Sets the cursor for the next page.
-    #[must_use]
-    pub fn next_cursor(mut self, value: impl Into<String>) -> Self {
-        self.next_cursor = Some(value.into());
-        self
-    }
-
-    /// Sets the cursor for the previous page.
-    #[must_use]
-    pub fn previous_cursor(mut self, value: impl Into<String>) -> Self {
-        self.previous_cursor = Some(value.into());
-        self
-    }
-
     fn is_cursor_shaped(&self) -> bool {
         self.next_cursor.is_some() || self.previous_cursor.is_some() || self.total_results.is_none()
-    }
-}
-
-impl<T> ListResponse<T>
-where
-    T: serde::de::DeserializeOwned,
-{
-    /// Parses a ListResponse from a JSON string without running protocol validation.
-    pub fn from_json_str(input: &str) -> Result<Self, ScimError> {
-        crate::v2::resource::json::from_json_str(input)
-    }
-
-    /// Parses a ListResponse from JSON bytes without running protocol validation.
-    pub fn from_json_slice(input: &[u8]) -> Result<Self, ScimError> {
-        crate::v2::resource::json::from_json_slice(input)
-    }
-
-    /// Parses a ListResponse from a JSON value without running protocol validation.
-    pub fn from_json_value(value: serde_json::Value) -> Result<Self, ScimError> {
-        crate::v2::resource::json::from_json_value(value)
     }
 }
 
@@ -182,6 +134,19 @@ where
     pub fn to_json_value(&self) -> Result<serde_json::Value, ScimError> {
         crate::v2::resource::json::to_json_value(self)
     }
+}
+
+fn default_page(start_index: usize, items_per_page: usize) -> Result<Pagination, ScimError> {
+    Pagination::with_max_count(
+        start_index,
+        items_per_page,
+        ScimLimits::default().max_search_results,
+    )
+}
+
+fn validate_response_cursors(next: Option<&str>, previous: Option<&str>) -> Result<(), ScimError> {
+    validate_optional_cursor(next).map_err(|_| list_invariant("invalid next cursor output"))?;
+    validate_optional_cursor(previous).map_err(|_| list_invariant("invalid previous cursor output"))
 }
 
 fn validate_total_consistency(

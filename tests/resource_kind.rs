@@ -1,4 +1,4 @@
-use scimera::{
+use scimera::v2::{
     ResourceKind, CORE_GROUP_SCHEMA, CORE_USER_SCHEMA, RESOURCE_TYPE_SCHEMA, SCHEMA_SCHEMA,
     SERVICE_PROVIDER_CONFIG_SCHEMA,
 };

@@ -1,11 +1,10 @@
-//! Vendor compatibility profile configuration.
+//! Vendor compatibility profiles.
 
-pub mod entra;
-pub mod google;
-pub mod normalization;
-pub mod okta;
-pub mod onelogin;
-pub mod profile;
+mod entra;
+mod google;
+mod normalization;
+mod okta;
+mod onelogin;
+mod profile;
 
-pub use normalization::normalize_resource_for_profile;
-pub use profile::{CompatibilityProfile, ScimConfig};
+pub use profile::CompatibilityProfile;

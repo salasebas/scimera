@@ -36,9 +36,7 @@ pub enum ScimType {
 }
 
 impl ScimType {
-    /// Parses a standard SCIM error type.
-    #[must_use]
-    pub fn parse(value: &str) -> Option<Self> {
+    fn parse(value: &str) -> Option<Self> {
         match value {
             "invalidFilter" => Some(Self::InvalidFilter),
             "invalidPath" => Some(Self::InvalidPath),

@@ -10,99 +10,55 @@ Domain key: `bulk`. See the [global index](README.md) for scope and regeneration
 | Kind | Count |
 |---|---|
 | enum | 1 |
-| module | 7 |
-| re-export | 9 |
-| struct | 7 |
+| re-export | 0 |
+| struct | 8 |
 
 | Public path | Kind | Feature | Summary |
 |---|---|---|---|
-| scimera::v2::bulk | module | core | SCIM Bulk request/response types and dependency planner. |
-| scimera::v2::bulk::dependency | module | core | Bulk dependency model. |
-| scimera::v2::bulk::dependency::BulkDependency | struct | core | A dependency from one operation to another `bulkId`. |
-| scimera::v2::bulk::error | module | core | Bulk error helpers. |
-| scimera::v2::bulk::operation | module | core | SCIM Bulk operation. |
-| scimera::v2::bulk::operation::BulkMethod | enum | core | Bulk operation method. |
-| scimera::v2::bulk::operation::BulkOperation | struct | core | SCIM Bulk operation. |
-| scimera::v2::bulk::planner | module | core | Bulk request dependency planner. |
-| scimera::v2::bulk::planner::BulkPlan | struct | core | Resolved bulk execution plan. |
-| scimera::v2::bulk::planner::BulkPlanner | struct | core | Bulk planner. |
-| scimera::v2::bulk::request | module | core | SCIM BulkRequest. |
-| scimera::v2::bulk::request::BulkRequest | struct | core | Standard SCIM BulkRequest body. |
-| scimera::v2::bulk::response | module | core | SCIM BulkResponse. |
-| scimera::v2::bulk::response::BulkOperationResponse | struct | core | SCIM Bulk operation response. |
-| scimera::v2::bulk::response::BulkResponse | struct | core | Standard SCIM BulkResponse body. |
+| scimera::v2::Bulk | struct | core | A checked Bulk request, bound to the [`Scim`] that parsed it. |
+| scimera::v2::BulkFailure | struct | core | A failed Bulk operation. |
+| scimera::v2::BulkMethod | enum | core | Bulk operation method. |
+| scimera::v2::BulkOperation | struct | core | SCIM Bulk operation. |
+| scimera::v2::BulkOperationResponse | struct | core | SCIM Bulk operation response. |
+| scimera::v2::BulkRequest | struct | core | Bulk request message for clients to send. |
+| scimera::v2::BulkResponse | struct | core | Standard SCIM BulkResponse body. |
+| scimera::v2::BulkStep | struct | core | One operation of a [`Bulk`] request. |
+| scimera::v2::BulkSuccess | struct | core | A completed Bulk operation. |
 
 ## Public definitions and types
 
 <details>
-<summary><code>scimera::v2::bulk</code> — module</summary>
+<summary><code>scimera::v2::Bulk</code> — struct</summary>
 
-- Summary: SCIM Bulk request/response types and dependency planner.
-- Source: `src/v2/bulk/mod.rs:1`
+- Summary: A checked Bulk request, bound to the [`Scim`] that parsed it.
+- Source: `src/v2/bulk/session.rs:51`
 - Feature: `core`
 
 ```rust
-pub mod bulk
+pub struct Bulk
 ```
+
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `From<T>`, `Into<U>`, `Same`, `TryFrom<U>`, `TryInto<U>`
 
 </details>
 
 <details>
-<summary><code>scimera::v2::bulk::dependency</code> — module</summary>
+<summary><code>scimera::v2::BulkFailure</code> — struct</summary>
 
-- Summary: Bulk dependency model.
-- Source: `src/v2/bulk/dependency.rs:1`
+- Summary: A failed Bulk operation.
+- Source: `src/v2/bulk/session.rs:329`
 - Feature: `core`
 
 ```rust
-pub mod dependency
+pub struct BulkFailure
 ```
+
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `From<ErrorResponse>`, `From<ScimError>`, `From<T>`, `Into<U>`, `PartialEq`, `Same`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
 
 </details>
 
 <details>
-<summary><code>scimera::v2::bulk::dependency::BulkDependency</code> — struct</summary>
-
-- Summary: A dependency from one operation to another `bulkId`.
-- Source: `src/v2/bulk/dependency.rs:5`
-- Feature: `core`
-
-```rust
-pub struct BulkDependency
-```
-
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `Eq`, `Equivalent<K>`, `From<T>`, `Hash`, `Into<U>`, `PartialEq`, `Same`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
-
-</details>
-
-<details>
-<summary><code>scimera::v2::bulk::error</code> — module</summary>
-
-- Summary: Bulk error helpers.
-- Source: `src/v2/bulk/error.rs:1`
-- Feature: `core`
-
-```rust
-pub mod error
-```
-
-</details>
-
-<details>
-<summary><code>scimera::v2::bulk::operation</code> — module</summary>
-
-- Summary: SCIM Bulk operation.
-- Source: `src/v2/bulk/operation.rs:1`
-- Feature: `core`
-
-```rust
-pub mod operation
-```
-
-</details>
-
-<details>
-<summary><code>scimera::v2::bulk::operation::BulkMethod</code> — enum</summary>
+<summary><code>scimera::v2::BulkMethod</code> — enum</summary>
 
 - Summary: Bulk operation method.
 - Source: `src/v2/bulk/operation.rs:7`
@@ -117,7 +73,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scimera::v2::bulk::operation::BulkOperation</code> — struct</summary>
+<summary><code>scimera::v2::BulkOperation</code> — struct</summary>
 
 - Summary: SCIM Bulk operation.
 - Source: `src/v2/bulk/operation.rs:63`
@@ -132,94 +88,10 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scimera::v2::bulk::planner</code> — module</summary>
-
-- Summary: Bulk request dependency planner.
-- Source: `src/v2/bulk/planner.rs:1`
-- Feature: `core`
-
-```rust
-pub mod planner
-```
-
-</details>
-
-<details>
-<summary><code>scimera::v2::bulk::planner::BulkPlan</code> — struct</summary>
-
-- Summary: Resolved bulk execution plan.
-- Source: `src/v2/bulk/planner.rs:98`
-- Feature: `core`
-
-```rust
-pub struct BulkPlan
-```
-
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `From<T>`, `Into<U>`, `Same`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
-
-</details>
-
-<details>
-<summary><code>scimera::v2::bulk::planner::BulkPlanner</code> — struct</summary>
-
-- Summary: Bulk planner.
-- Source: `src/v2/bulk/planner.rs:12`
-- Feature: `core`
-
-```rust
-pub struct BulkPlanner
-```
-
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `From<T>`, `Into<U>`, `Same`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
-
-</details>
-
-<details>
-<summary><code>scimera::v2::bulk::request</code> — module</summary>
-
-- Summary: SCIM BulkRequest.
-- Source: `src/v2/bulk/request.rs:1`
-- Feature: `core`
-
-```rust
-pub mod request
-```
-
-</details>
-
-<details>
-<summary><code>scimera::v2::bulk::request::BulkRequest</code> — struct</summary>
-
-- Summary: Standard SCIM BulkRequest body.
-- Source: `src/v2/bulk/request.rs:12`
-- Feature: `core`
-
-```rust
-pub struct BulkRequest
-```
-
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `Deserialize<'de>`, `DeserializeOwned`, `From<T>`, `Into<U>`, `PartialEq`, `Same`, `Serialize`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
-
-</details>
-
-<details>
-<summary><code>scimera::v2::bulk::response</code> — module</summary>
-
-- Summary: SCIM BulkResponse.
-- Source: `src/v2/bulk/response.rs:1`
-- Feature: `core`
-
-```rust
-pub mod response
-```
-
-</details>
-
-<details>
-<summary><code>scimera::v2::bulk::response::BulkOperationResponse</code> — struct</summary>
+<summary><code>scimera::v2::BulkOperationResponse</code> — struct</summary>
 
 - Summary: SCIM Bulk operation response.
-- Source: `src/v2/bulk/response.rs:52`
+- Source: `src/v2/bulk/response.rs:64`
 - Feature: `core`
 
 ```rust
@@ -231,17 +103,62 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scimera::v2::bulk::response::BulkResponse</code> — struct</summary>
+<summary><code>scimera::v2::BulkRequest</code> — struct</summary>
+
+- Summary: Bulk request message for clients to send.
+- Source: `src/v2/bulk/request.rs:16`
+- Feature: `core`
+
+```rust
+pub struct BulkRequest
+```
+
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `From<T>`, `Into<U>`, `PartialEq`, `Same`, `Serialize`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
+
+</details>
+
+<details>
+<summary><code>scimera::v2::BulkResponse</code> — struct</summary>
 
 - Summary: Standard SCIM BulkResponse body.
-- Source: `src/v2/bulk/response.rs:15`
+- Source: `src/v2/bulk/response.rs:17`
 - Feature: `core`
 
 ```rust
 pub struct BulkResponse
 ```
 
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `Deserialize<'de>`, `DeserializeOwned`, `From<T>`, `Into<U>`, `PartialEq`, `Same`, `Serialize`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `Deserialize<'de>`, `DeserializeOwned`, `Document`, `From<T>`, `Into<U>`, `PartialEq`, `Same`, `Serialize`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
+
+</details>
+
+<details>
+<summary><code>scimera::v2::BulkStep</code> — struct</summary>
+
+- Summary: One operation of a [`Bulk`] request.
+- Source: `src/v2/bulk/session.rs:125`
+- Feature: `core`
+
+```rust
+pub struct BulkStep<'b>
+```
+
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `From<T>`, `Into<U>`, `Same`, `TryFrom<U>`, `TryInto<U>`
+
+</details>
+
+<details>
+<summary><code>scimera::v2::BulkSuccess</code> — struct</summary>
+
+- Summary: A completed Bulk operation.
+- Source: `src/v2/bulk/session.rs:244`
+- Feature: `core`
+
+```rust
+pub struct BulkSuccess
+```
+
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `From<T>`, `Into<U>`, `PartialEq`, `Same`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
 
 </details>
 
@@ -249,85 +166,70 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 
 | Owner | Kind | Name | Type or payload | Role |
 |---|---|---|---|---|
-| scimera::v2::bulk::dependency::BulkDependency | field | operation_index | usize | Operation index that depends on `bulk_id`. |
-| scimera::v2::bulk::dependency::BulkDependency | field | bulk_id | String | Referenced bulk id. |
-| scimera::v2::bulk::operation::BulkMethod | variant | Post | — | POST. |
-| scimera::v2::bulk::operation::BulkMethod | variant | Put | — | PUT. |
-| scimera::v2::bulk::operation::BulkMethod | variant | Patch | — | PATCH. |
-| scimera::v2::bulk::operation::BulkMethod | variant | Delete | — | DELETE. |
-| scimera::v2::bulk::operation::BulkOperation | field | method | BulkMethod | Operation method. |
-| scimera::v2::bulk::operation::BulkOperation | field | bulk_id | Option<String> | Optional bulk id for dependency references. |
-| scimera::v2::bulk::operation::BulkOperation | field | version | Option<String> | Optional ETag version. |
-| scimera::v2::bulk::operation::BulkOperation | field | path | String | Operation path. |
-| scimera::v2::bulk::operation::BulkOperation | field | data | Option<serde_json::Value> | Operation data. |
-| scimera::v2::bulk::request::BulkRequest | field | schemas | Vec<String> | BulkRequest schema URN. |
-| scimera::v2::bulk::request::BulkRequest | field | fail_on_errors | Option<usize> | Fail after this many errors. |
-| scimera::v2::bulk::request::BulkRequest | field | operations | Vec<crate::v2::BulkOperation> | Bulk operations. |
-| scimera::v2::bulk::response::BulkOperationResponse | field | method | String | Method. |
-| scimera::v2::bulk::response::BulkOperationResponse | field | bulk_id | Option<String> | Optional bulk id. |
-| scimera::v2::bulk::response::BulkOperationResponse | field | version | Option<String> | Optional version. |
-| scimera::v2::bulk::response::BulkOperationResponse | field | location | Option<String> | Optional location. |
-| scimera::v2::bulk::response::BulkOperationResponse | field | status | String | Status string. |
-| scimera::v2::bulk::response::BulkOperationResponse | field | response | Option<serde_json::Value> | Optional response body. |
-| scimera::v2::bulk::response::BulkResponse | field | schemas | Vec<String> | BulkResponse schema URN. |
-| scimera::v2::bulk::response::BulkResponse | field | operations | Vec<BulkOperationResponse> | Operation responses. |
+| scimera::v2::BulkMethod | variant | Post | — | POST. |
+| scimera::v2::BulkMethod | variant | Put | — | PUT. |
+| scimera::v2::BulkMethod | variant | Patch | — | PATCH. |
+| scimera::v2::BulkMethod | variant | Delete | — | DELETE. |
+| scimera::v2::BulkOperation | field | method | BulkMethod | Operation method. |
+| scimera::v2::BulkOperation | field | bulk_id | Option<String> | Optional bulk id for dependency references. |
+| scimera::v2::BulkOperation | field | version | Option<String> | Optional ETag version. |
+| scimera::v2::BulkOperation | field | path | String | Operation path. |
+| scimera::v2::BulkOperation | field | data | Option<serde_json::Value> | Operation data. |
+| scimera::v2::BulkOperationResponse | field | method | String | Method. |
+| scimera::v2::BulkOperationResponse | field | bulk_id | Option<String> | Optional bulk id. |
+| scimera::v2::BulkOperationResponse | field | version | Option<String> | Optional version. |
+| scimera::v2::BulkOperationResponse | field | location | Option<String> | Optional location. |
+| scimera::v2::BulkOperationResponse | field | status | String | Status string. |
+| scimera::v2::BulkOperationResponse | field | response | Option<serde_json::Value> | Optional response body. |
+| scimera::v2::BulkRequest | field | schemas | Vec<String> | BulkRequest schema URN. |
+| scimera::v2::BulkRequest | field | fail_on_errors | Option<usize> | Fail after this many errors. |
+| scimera::v2::BulkRequest | field | operations | Vec<crate::v2::BulkOperation> | Bulk operations. |
+| scimera::v2::BulkResponse | field | schemas | Vec<String> | BulkResponse schema URN. |
+| scimera::v2::BulkResponse | field | operations | Vec<BulkOperationResponse> | Operation responses. |
 
 ## Constructors and associated functions
 
 | Owner | Kind | Name | Parameters | Returns | Role |
 |---|---|---|---|---|---|
-| scimera::v2::bulk::planner::BulkPlanner | constructor | new | request: BulkRequest | Self | Creates a planner. |
-| scimera::v2::bulk::request::BulkRequest | associated function | from_json_slice | input: &[u8] | Result<Self, ScimError> | Parses a BulkRequest from JSON bytes using [`ScimLimits::default`]. |
-| scimera::v2::bulk::request::BulkRequest | associated function | from_json_slice_tolerant | input: &[u8] | Result<Self, ScimError> | Parses BulkRequest bytes with default limits, filling an absent `schemas` field. |
-| scimera::v2::bulk::request::BulkRequest | associated function | from_json_slice_tolerant_with_limits | input: &[u8], limits: ScimLimits | Result<Self, ScimError> | Parses tolerant BulkRequest JSON bytes after enforcing the payload size limit. |
-| scimera::v2::bulk::request::BulkRequest | associated function | from_json_slice_with_limits | input: &[u8], limits: ScimLimits | Result<Self, ScimError> | Parses a BulkRequest JSON byte slice after enforcing the configured payload size limit. |
-| scimera::v2::bulk::request::BulkRequest | associated function | from_json_str | input: &str | Result<Self, ScimError> | Parses a BulkRequest from a JSON string using [`ScimLimits::default`]. |
-| scimera::v2::bulk::request::BulkRequest | associated function | from_json_str_tolerant | input: &str | Result<Self, ScimError> | Parses a BulkRequest with default limits, filling an absent `schemas` field. |
-| scimera::v2::bulk::request::BulkRequest | associated function | from_json_str_tolerant_with_limits | input: &str, limits: ScimLimits | Result<Self, ScimError> | Parses a tolerant BulkRequest JSON string after enforcing the payload size limit. |
-| scimera::v2::bulk::request::BulkRequest | associated function | from_json_str_with_limits | input: &str, limits: ScimLimits | Result<Self, ScimError> | Parses a BulkRequest JSON string after enforcing the configured payload size limit. |
-| scimera::v2::bulk::request::BulkRequest | associated function | from_json_value | value: serde_json::Value | Result<Self, ScimError> | Parses a BulkRequest from a JSON value. |
-| scimera::v2::bulk::request::BulkRequest | associated function | from_json_value_tolerant | value: serde_json::Value | Result<Self, ScimError> | Parses a BulkRequest from a JSON value, filling an absent `schemas` field. |
-| scimera::v2::bulk::response::BulkResponse | constructor | new | operations: Vec<BulkOperationResponse> | Self | Creates a BulkResponse. |
+| scimera::v2::BulkResponse | constructor | new | operations: Vec<BulkOperationResponse> | Self | Creates a BulkResponse. |
+| scimera::v2::BulkSuccess | constructor | created | location: impl Into<String> | Self | Reports 201 for a created resource at `location`. |
+| scimera::v2::BulkSuccess | constructor | new | status: u16 | Self | Reports any status from 100 to 399. |
+| scimera::v2::BulkSuccess | constructor | no_content | location: impl Into<String> | Self | Reports 204 for the changed or deleted resource at `location`. |
+| scimera::v2::BulkSuccess | constructor | ok | location: impl Into<String> | Self | Reports 200 for the changed resource at `location`. |
 
 ## Chainable builder methods
 
 | Owner | Kind | Name | Parameters | Returns | Role |
 |---|---|---|---|---|---|
-| scimera::v2::bulk::planner::BulkPlanner | chainable builder method | limits | self: Self, limits: ScimLimits | Self | Applies bulk-related protocol limits. |
-| scimera::v2::bulk::planner::BulkPlanner | chainable builder method | max_operations | self: Self, value: usize | Self | Sets maximum operations. |
-| scimera::v2::bulk::planner::BulkPlanner | chainable builder method | max_payload_size | self: Self, value: usize | Self | Sets maximum externally measured payload size in bytes. |
-| scimera::v2::bulk::planner::BulkPlanner | chainable builder method | payload_size_bytes | self: Self, value: usize | Self | Supplies the externally measured request payload size in bytes. |
+| scimera::v2::BulkFailure | chainable builder method | location | self: Self, location: impl Into<String> | Self | Sets the location of an existing resource. A failed create has none. |
+| scimera::v2::BulkFailure | chainable builder method | version | self: Self, version: ETag | Self | Sets the current version of an existing resource, for example after a failed precondition. |
+| scimera::v2::BulkSuccess | chainable builder method | location | self: Self, location: impl Into<String> | Self | Sets the resource location. |
+| scimera::v2::BulkSuccess | chainable builder method | response | self: Self, response: Value | Self | Sets the response body. SCIM needs one only for failures. |
+| scimera::v2::BulkSuccess | chainable builder method | version | self: Self, version: ETag | Self | Sets the resource version. |
 
 ## Methods, trait members, and re-exports
 
 | Owner | Kind | Name | Parameters | Returns | Role |
 |---|---|---|---|---|---|
-| scimera::v2::bulk::operation::BulkMethod | method | as_str | self: Self | &'static str | Returns the method string. |
-| scimera::v2::bulk::planner::BulkPlan | method | build_response | self: &Self, responses: Vec<crate::v2::BulkOperationResponse> | BulkResponse | Builds a BulkResponse from operation responses. |
-| scimera::v2::bulk::planner::BulkPlan | method | dependencies | self: &Self | &[BulkDependency] | Dependencies discovered in the request. |
-| scimera::v2::bulk::planner::BulkPlan | method | fail_on_errors | self: &Self | Option<usize> | Returns the request `failOnErrors` limit. |
-| scimera::v2::bulk::planner::BulkPlan | method | operations | self: &Self | Vec<&BulkOperation> | Operations in dependency order. |
-| scimera::v2::bulk::planner::BulkPlan | method | should_stop_after_errors | self: &Self, responses: &[crate::v2::BulkOperationResponse] | bool | Returns true when collected operation responses have reached `failOnErrors`. |
-| scimera::v2::bulk::planner::BulkPlan | method | try_build_response | self: &Self, responses: Vec<crate::v2::BulkOperationResponse> | Result<BulkResponse, ScimError> | Builds a BulkResponse from operation responses, validating status strings first. |
-| scimera::v2::bulk::planner::BulkPlan | method | try_should_stop_after_errors | self: &Self, responses: &[crate::v2::BulkOperationResponse] | Result<bool, ScimError> | Returns true when collected operation responses have reached `failOnErrors`. |
-| scimera::v2::bulk::planner::BulkPlanner | method | resolve_dependencies | self: Self | Result<BulkPlan, ScimError> | Resolves dependencies and returns an execution plan. |
-| scimera::v2::bulk::request::BulkRequest | method | to_json_string | self: &Self | Result<String, ScimError> | Serializes this BulkRequest to a JSON string. |
-| scimera::v2::bulk::request::BulkRequest | method | to_json_value | self: &Self | Result<serde_json::Value, ScimError> | Serializes this BulkRequest to a JSON value. |
-| scimera::v2::bulk::request::BulkRequest | method | validate | self: &Self | Result<(), ScimError> | Validates protocol-level BulkRequest invariants with default limits. |
-| scimera::v2::bulk::request::BulkRequest | method | validate_with_limits | self: &Self, limits: ScimLimits | Result<(), ScimError> | Validates protocol-level BulkRequest invariants with explicit limits. |
-| scimera::v2::bulk::response::BulkOperationResponse | method | validate | self: &Self | Result<(), ScimError> | Validates protocol-level Bulk operation response shape. |
-| scimera::v2::bulk::response::BulkResponse | method | validate | self: &Self | Result<(), ScimError> | Validates protocol-level BulkResponse shape. |
+| scimera::v2::Bulk | method | finish | self: Self | Result<BulkResponse, ScimError> | Builds the response, with one entry for each recorded step. |
+| scimera::v2::Bulk | method | next_step | self: &mut Self | Option<BulkStep<'_>> | Returns the next operation to execute. |
+| scimera::v2::BulkMethod | method | as_str | self: Self | &'static str | Returns the method string. |
+| scimera::v2::BulkOperationResponse | method | validate | self: &Self | Result<(), ScimError> | Validates protocol-level Bulk operation response shape. |
+| scimera::v2::BulkRequest | method | to_json_string | self: &Self | Result<String, ScimError> | Serializes this BulkRequest to a JSON string. |
+| scimera::v2::BulkRequest | method | to_json_value | self: &Self | Result<serde_json::Value, ScimError> | Serializes this BulkRequest to a JSON value. |
+| scimera::v2::BulkResponse | method | to_json_string | self: &Self | Result<String, ScimError> | Serializes this BulkResponse to a JSON string. |
+| scimera::v2::BulkResponse | method | to_json_value | self: &Self | Result<serde_json::Value, ScimError> | Serializes this BulkResponse to a JSON value. |
+| scimera::v2::BulkResponse | method | validate | self: &Self | Result<(), ScimError> | Validates protocol-level BulkResponse shape. |
+| scimera::v2::BulkStep | method | create | self: &Self | Result<T, ScimError> | Reads the data of a POST operation like [`Scim::create`]. |
+| scimera::v2::BulkStep | method | data_mut | self: &mut Self | Option<&mut Value> | Returns the operation data, to replace its references. |
+| scimera::v2::BulkStep | method | index | self: &Self | usize | Returns the zero-based position of the operation in the request. |
+| scimera::v2::BulkStep | method | method | self: &Self | BulkMethod | Returns the operation method. |
+| scimera::v2::BulkStep | method | operation | self: &Self | &BulkOperation | Returns the operation. |
+| scimera::v2::BulkStep | method | patch | self: &Self | Result<Patch, ScimError> | Reads the data of a PATCH operation like [`Scim::patch`]. |
+| scimera::v2::BulkStep | method | record | self: Self, outcome: Result<BulkSuccess, BulkFailure> | () | Records the outcome and ends the step. |
+| scimera::v2::BulkStep | method | references | self: &Self | &[String] | Returns the bulk ids that the path or the data refers to. |
+| scimera::v2::BulkStep | method | replace | self: &Self | Result<T, ScimError> | Reads the data of a PUT operation like [`Scim::replace`]. |
 
 ### Re-exports
 
-| Public path | Source item | Feature | Declared at |
-|---|---|---|---|
-| scimera::v2::bulk::BulkDependency | dependency::BulkDependency | core | src/v2/bulk/mod.rs:12 |
-| scimera::v2::bulk::BulkMethod | operation::BulkMethod | core | src/v2/bulk/mod.rs:13 |
-| scimera::v2::bulk::BulkOperation | operation::BulkOperation | core | src/v2/bulk/mod.rs:13 |
-| scimera::v2::bulk::BulkOperationResponse | response::BulkOperationResponse | core | src/v2/bulk/mod.rs:16 |
-| scimera::v2::bulk::BulkPlan | planner::BulkPlan | core | src/v2/bulk/mod.rs:14 |
-| scimera::v2::bulk::BulkPlanner | planner::BulkPlanner | core | src/v2/bulk/mod.rs:14 |
-| scimera::v2::bulk::BulkRequest | request::BulkRequest | core | src/v2/bulk/mod.rs:15 |
-| scimera::v2::bulk::BulkResponse | response::BulkResponse | core | src/v2/bulk/mod.rs:16 |
-| scimera::v2::bulk::error::ScimError | crate::v2::ScimError | core | src/v2/bulk/error.rs:3 |
+_None._

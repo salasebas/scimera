@@ -1,23 +1,16 @@
-//! SCIM filter parsing, evaluation, and neutral query compilation.
+//! SCIM filter parsing and evaluation.
 
-pub mod ast;
-pub mod compile;
-pub mod error;
-pub mod evaluate;
+mod ast;
+pub(crate) mod evaluate;
 mod lexer;
-pub mod mapped;
+mod mapped;
 pub(crate) mod parser;
-pub mod path;
-#[cfg(test)]
-mod tests;
-pub mod tolerant;
-pub mod value;
+mod path;
+mod tolerant;
+mod value;
 
 pub use ast::{CompareOp, Filter, LogicalOperands};
-pub use compile::QueryExpr;
-pub use mapped::{
-    compile_mapped_filter, MappedQueryFilter, QueryFieldMapping, QueryOperator, QueryValueTransform,
-};
+pub use mapped::{MappedQueryFilter, QueryFieldMapping};
 pub use path::ScimPath;
-pub use tolerant::{InvalidFilter, MaybeFilter};
+pub use tolerant::InvalidFilter;
 pub use value::ScimValue;

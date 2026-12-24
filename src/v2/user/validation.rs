@@ -7,7 +7,7 @@ fn attribute_error(reason: AttributeError) -> ScimError {
 }
 
 /// Validates that at most one item in a multi-valued attribute is primary.
-pub fn validate_primary_count<'a, T>(
+fn validate_primary_count<'a, T>(
     values: impl IntoIterator<Item = &'a T>,
     primary: impl Fn(&T) -> Option<bool>,
     attribute: &str,
@@ -30,7 +30,7 @@ where
 }
 
 /// Performs lightweight User validation.
-pub fn validate_user(user: &User, require_user_name: bool) -> Result<(), ScimError> {
+pub(crate) fn validate_user(user: &User, require_user_name: bool) -> Result<(), ScimError> {
     if require_user_name && user.user_name.as_deref().is_none_or(str::is_empty) {
         return Err(attribute_error(AttributeError::MissingRequired {
             path: "User.userName".to_owned(),
@@ -104,7 +104,16 @@ pub fn is_usable_email_address(value: &str) -> bool {
         && !domain.contains('@')
 }
 
-/// Validates all supplied `emails` values for email-style provisioning.
+/// Checks that every email of a User has a usable address and that at most one
+/// is primary.
+///
+/// Schema validation does not apply this rule. Use it when your product
+/// provisions by email.
+///
+/// # Errors
+///
+/// Returns an error for the first email without a usable address, or when more
+/// than one email is primary.
 pub fn validate_email_values(user: &User) -> Result<(), ScimError> {
     validate_primary_count(&user.emails, |value| value.primary, "emails")?;
     for email in &user.emails {
@@ -156,11 +165,6 @@ pub fn canonical_email_identity(user: &User) -> Result<String, ScimError> {
         }));
     }
     Ok(selected.to_ascii_lowercase())
-}
-
-/// Validates that a User can be provisioned by email identity.
-pub fn validate_email_identity(user: &User) -> Result<(), ScimError> {
-    canonical_email_identity(user).map(|_| ())
 }
 
 fn validate_type_values<'a>(

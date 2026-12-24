@@ -7,17 +7,7 @@ use crate::v2::{
     ScimError,
 };
 
-/// HTTP `Prefer` header name.
-pub const PREFER_HEADER: &str = "Prefer";
-
-/// HTTP `Preference-Applied` header name.
-pub const PREFERENCE_APPLIED_HEADER: &str = "Preference-Applied";
-
-/// HTTP `Set-Txn` header name.
-pub const SET_TXN_HEADER: &str = "Set-Txn";
-
-/// RFC 9967 asynchronous request preference value.
-pub const RESPOND_ASYNC_PREFERENCE: &str = "respond-async";
+const RESPOND_ASYNC_PREFERENCE: &str = "respond-async";
 
 /// Parsed RFC 9967 asynchronous request preferences.
 #[derive(Debug, Clone, Default, Eq, PartialEq)]
@@ -39,8 +29,7 @@ impl ScimAsyncPreference {
         parse_prefer_value(value)
     }
 
-    /// Parses one typed `Prefer` header value.
-    pub fn from_header_value(value: &HeaderValue) -> Result<Self, ScimError> {
+    fn from_header_value(value: &HeaderValue) -> Result<Self, ScimError> {
         let value = value.to_str().map_err(|source| HttpError::HeaderToStr {
             header: HttpHeader::Prefer,
             phase: HttpPhase::Parse,
@@ -57,12 +46,6 @@ impl ScimAsyncPreference {
             preference.merge(Self::from_header_value(value)?);
         }
         Ok(preference)
-    }
-
-    /// Returns true when asynchronous processing was requested.
-    #[must_use]
-    pub const fn is_async_requested(&self) -> bool {
-        self.respond_async
     }
 
     fn merge(&mut self, other: Self) {

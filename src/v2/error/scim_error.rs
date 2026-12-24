@@ -7,7 +7,7 @@ use crate::v2::{ErrorResponse, ScimStatus, ScimType};
 use super::reasons::{
     BulkError, ETagError, FilterError, InternalError, JsonError, PatchError, PathError,
     ProjectionError, ProtocolError, ResourceError, SchemaError, SearchError, SecurityEventError,
-    ServiceError,
+    ServiceError, UniquenessScope,
 };
 #[cfg(feature = "http")]
 use super::reasons::{HttpError, HttpOrigin};
@@ -69,6 +69,32 @@ pub enum ScimError {
 }
 
 impl ScimError {
+    /// Reports that a resource does not exist. The status is 404.
+    ///
+    /// `resource` is a resource type name such as `User`. It appears in logs
+    /// and not in the response.
+    #[must_use]
+    pub fn not_found(resource: impl Into<String>) -> Self {
+        ServiceError::NotFound {
+            resource: resource.into(),
+        }
+        .into()
+    }
+
+    /// Reports that an attribute value is already taken within the service.
+    /// The status is 409 and the `scimType` is `uniqueness`.
+    ///
+    /// `attribute` is an attribute path such as `userName`. It appears in logs
+    /// and not in the response.
+    #[must_use]
+    pub fn not_unique(attribute: impl Into<String>) -> Self {
+        ServiceError::Uniqueness {
+            attribute: attribute.into(),
+            scope: UniquenessScope::Server,
+        }
+        .into()
+    }
+
     /// Returns the centrally classified HTTP status.
     #[must_use]
     pub fn status(&self) -> ScimStatus {
@@ -547,6 +573,6 @@ impl ScimError {
     /// Converts this semantic error to a SCIM ErrorResponse body.
     #[must_use]
     pub fn to_error_response(&self) -> ErrorResponse {
-        ErrorResponse::from(self)
+        ErrorResponse::new(self.status(), self.scim_type(), self.public_detail())
     }
 }

@@ -3,6 +3,8 @@
 
 > Generated from all-features rustdoc JSON. Rustdoc on docs.rs remains the canonical rich API documentation; these files are a compact, searchable inventory.
 
+To read the whole API at once, open [the one-page overview](overview.md).
+
 Regenerate with:
 
 ```bash
@@ -15,32 +17,34 @@ The generator follows reachable public crate paths, re-exports, fields, variants
 
 | Kind | Count |
 |---|---|
-| constant | 34 |
-| enum | 69 |
-| function | 28 |
-| module | 105 |
-| re-export | 337 |
-| struct | 82 |
-| type alias | 2 |
+| constant | 26 |
+| enum | 64 |
+| function | 12 |
+| module | 7 |
+| re-export | 169 |
+| struct | 78 |
+| trait | 2 |
+| type alias | 1 |
 
 ## Domains
 
-- [bulk](bulk.md): 15 public definitions/types
-- [compat](compat.md): 10 public definitions/types
-- [constants](constants.md): 30 public definitions/types
-- [enterprise_user](enterprise-user.md): 8 public definitions/types
-- [error](error.md): 49 public definitions/types
-- [etag](etag.md): 9 public definitions/types
-- [extension](extension.md): 9 public definitions/types
+- [bulk](bulk.md): 9 public definitions/types
+- [compat](compat.md): 1 public definitions/types
+- [constants](constants.md): 25 public definitions/types
+- [enterprise_user](enterprise-user.md): 3 public definitions/types
+- [error](error.md): 44 public definitions/types
+- [etag](etag.md): 2 public definitions/types
 - [facade](facade.md): 3 public definitions/types
-- [filter](filter.md): 25 public definitions/types
-- [group](group.md): 9 public definitions/types
-- [http](http.md): 24 public definitions/types
-- [patch](patch.md): 10 public definitions/types
-- [projection](projection.md): 7 public definitions/types
-- [resource](resource.md): 15 public definitions/types
-- [schema](schema.md): 37 public definitions/types
-- [search](search.md): 18 public definitions/types
+- [filter](filter.md): 8 public definitions/types
+- [group](group.md): 3 public definitions/types
+- [http](http.md): 12 public definitions/types
+- [patch](patch.md): 5 public definitions/types
+- [projection](projection.md): 1 public definitions/types
+- [resource](resource.md): 9 public definitions/types
+- [schema](schema.md): 23 public definitions/types
+- [schema_free](schema-free.md): 5 public definitions/types
+- [scim](scim.md): 1 public definitions/types
+- [search](search.md): 10 public definitions/types
 - [security_event](security-event.md): 8 public definitions/types
 - [testkit](testkit.md): 3 public definitions/types
-- [user](user.md): 31 public definitions/types
+- [user](user.md): 15 public definitions/types

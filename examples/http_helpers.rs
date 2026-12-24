@@ -2,40 +2,35 @@
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     use scimera::v2::{
         http::{
-            bulk_async_transaction_id, evaluate_conditional_headers, validate_request_content_type,
-            validate_scim_accept, ConditionalRequestDecision, ScimAsyncAcceptedResponse,
-            ScimAsyncPreference, ScimHttpMethod, ScimHttpRequest, ScimHttpResponse,
+            bulk_async_transaction_id, validate_request_content_type, validate_scim_accept,
+            ConditionalHeaders, ConditionalRequestDecision, ScimAsyncAcceptedResponse,
+            ScimAsyncPreference, ScimHttpMethod,
         },
-        ETag,
+        ETag, Scim,
     };
 
-    let request = ScimHttpRequest::from_parts(
+    let request = Scim::default().http_request(
         ScimHttpMethod::Get,
         "/Users",
-        Some("attributes=userName&startIndex=1&count=10".to_owned()),
+        Some("attributes=userName&startIndex=1&count=10"),
     )?;
     assert!(request.list_query.is_some());
 
     validate_request_content_type(ScimHttpMethod::Patch, Some("application/scim+json"))?;
     validate_scim_accept("application/scim+json, application/json")?;
 
-    let response = scimera::v2::http::ScimHttpResponse::json(serde_json::json!({"ok": true}))
-        .status(http::StatusCode::OK)
-        .content_type_scim_json();
-
-    assert_eq!(response.content_type, scimera::v2::SCIM_JSON_CONTENT_TYPE);
-
+    let headers = ConditionalHeaders {
+        if_match: Some(r#""v1""#),
+        ..ConditionalHeaders::default()
+    };
     let current = ETag::strong("v1")?;
-    let decision =
-        evaluate_conditional_headers(ScimHttpMethod::Get, Some(r#""v1""#), None, Some(&current))?;
-    assert_eq!(decision, ConditionalRequestDecision::Proceed);
+    assert_eq!(
+        headers.evaluate(ScimHttpMethod::Put, Some(&current))?,
+        ConditionalRequestDecision::Proceed
+    );
 
-    let conflict =
-        ScimHttpResponse::json(serde_json::json!({})).status(http::StatusCode::PRECONDITION_FAILED);
-    assert_eq!(conflict.status, http::StatusCode::PRECONDITION_FAILED);
-
-    let async_preference = ScimAsyncPreference::parse(Some("respond-async, wait=10"))?;
-    assert!(async_preference.is_async_requested());
+    let preference = ScimAsyncPreference::parse(Some("respond-async, wait=10"))?;
+    assert!(preference.respond_async);
 
     let accepted = ScimAsyncAcceptedResponse::new(
         "734f0614e3274f288f93ac74119dcf78",

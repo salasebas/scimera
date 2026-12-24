@@ -14,21 +14,20 @@ authorize tokens. Exact types are documented in rustdoc on
 [docs.rs](https://docs.rs/scimera).
 
 ```rust
-use scimera::v2::SecurityEventClaims;
+use scimera::v2::security_event::SecurityEventClaims;
 
 let claims = SecurityEventClaims::from_json_value(decoded_claims)?;
-claims.validate()?;
 ```
 
 ## Primary entry points
 
 - `SecurityEventClaims::from_json_*` parses and validates decoded claim JSON.
-  The explicitly named `from_json_*_raw` helpers deserialize without that
+  The explicitly named `from_json_*_unvalidated` helpers deserialize without that
   validation.
 - `SecurityEventAudience`, `ScimSubjectId`, `SecurityEventMap`, and
   `SecurityEventPayload` model and validate the claims' nested values.
 - `SecurityEventPayload::from_uri_value` validates payload selection against a
-  SCIM event URI. Its `_raw` counterpart is an explicit lower-level boundary.
+  SCIM event URI. The method with the `_unvalidated` suffix skips that check.
 - `ProvisioningEventPayload` and `EmptyEventPayload` represent supported
   payload forms. `SecurityEventsConfig` advertises accepted event capability
   metadata in Service Provider Configuration.
@@ -71,7 +70,7 @@ cargo run --example security_event
 |---|---|---|
 | `SecurityEventClaims` | Decoded SET claims | `from_json_*`, `validate` |
 | `SecurityEventPayload` | Typed SCIM event payload | constructors/JSON helpers |
-| Event URI constants | Standard event identifiers | `SCIM_*_EVENT_URI` constants |
+| Event URI constants | Standard event identifiers | `SCIM_EVENT_URI_*` constants |
 | Security-event capability DTOs | Discovery metadata | builders/constructors |
 
 ## Publisher workflow

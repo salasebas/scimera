@@ -1,8 +1,8 @@
 use scimera::v2::{
     error::{AttributeError, SchemaError},
-    schema::{Mutability, Returned, Uniqueness},
-    AttributeType, AuthenticationScheme, ResourceType, Schema, SchemaAttribute, SchemaRegistry,
-    ScimError, ScimStatus, ScimType, ServiceProviderConfig, CORE_GROUP_SCHEMA, CORE_USER_SCHEMA,
+    AttributeType, AuthenticationScheme, Mutability, ResourceOperation, ResourceType, Returned,
+    Schema, SchemaAttribute, SchemaRegistry, Scim, ScimError, ScimStatus, ScimType,
+    ServiceProviderConfig, Uniqueness, User, CORE_GROUP_SCHEMA, CORE_USER_SCHEMA,
     ENTERPRISE_USER_SCHEMA, RESOURCE_TYPE_SCHEMA, SCHEMA_SCHEMA, SERVICE_PROVIDER_CONFIG_SCHEMA,
 };
 use serde_json::{json, Value};
@@ -290,37 +290,15 @@ fn standard_registry_marks_common_meta_metadata_read_only() -> Result<(), Box<dy
 }
 
 #[test]
-fn resource_type_helper_can_require_enterprise_user_extension(
-) -> Result<(), Box<dyn std::error::Error>> {
-    let default_user = ResourceType::user();
-    assert!(default_user
-        .schema_extensions
-        .iter()
-        .any(|extension| extension.schema == ENTERPRISE_USER_SCHEMA && !extension.required));
-
-    let required_user = ResourceType::user_with_required_enterprise_extension();
-    assert!(required_user
-        .schema_extensions
-        .iter()
-        .any(|extension| extension.schema == ENTERPRISE_USER_SCHEMA && extension.required));
-
-    let value = serde_json::to_value(required_user)?;
-    assert_eq!(value["schemaExtensions"][0]["required"], true);
-    Ok(())
-}
-
-#[test]
-fn register_extension_for_resource_attaches_resource_type_metadata(
-) -> Result<(), Box<dyn std::error::Error>> {
+fn register_extension_attaches_resource_type_metadata() -> Result<(), Box<dyn std::error::Error>> {
     let mut registry = SchemaRegistry::scim_v2();
     let urn = "urn:example:params:scim:schemas:extension:payroll:2.0:User";
 
-    registry.register_extension_for_resource(
+    registry.register_required_extension(
         CORE_USER_SCHEMA,
         Schema::builder(urn)
             .attribute("employeeClass", AttributeType::String)
             .build()?,
-        true,
     )?;
 
     assert!(registry.contains(urn));
@@ -333,13 +311,14 @@ fn register_extension_for_resource_attaches_resource_type_metadata(
         .find(|extension| extension.schema == urn)
         .ok_or_else(|| std::io::Error::other("missing payroll extension metadata"))?;
     assert!(extension.required);
+    let value = serde_json::to_value(user)?;
+    assert_eq!(value["schemaExtensions"][1]["required"], true);
 
-    registry.register_extension_for_resource(
+    registry.register_optional_extension(
         CORE_USER_SCHEMA,
         Schema::builder(urn)
             .attribute("employeeClass", AttributeType::String)
             .build()?,
-        false,
     )?;
     let user = registry
         .resource_type_for_schema(CORE_USER_SCHEMA)
@@ -359,16 +338,16 @@ fn register_extension_for_resource_attaches_resource_type_metadata(
 }
 
 #[test]
-fn register_extension_for_resource_rejects_missing_resource_type_without_registering_schema(
+fn register_extension_rejects_missing_resource_type_without_registering_schema(
 ) -> Result<(), Box<dyn std::error::Error>> {
-    let mut registry = SchemaRegistry::new();
+    let mut registry = SchemaRegistry::empty();
     let urn = "urn:example:params:scim:schemas:extension:payroll:2.0:User";
     let schema = Schema::builder(urn)
         .attribute("employeeClass", AttributeType::String)
         .build()?;
 
     let error = registry
-        .register_extension_for_resource(CORE_USER_SCHEMA, schema, false)
+        .register_optional_extension(CORE_USER_SCHEMA, schema)
         .err()
         .ok_or_else(|| std::io::Error::other("expected missing ResourceType error"))?;
 
@@ -482,7 +461,7 @@ fn standard_registry_matches_rfc7643_metadata_fixture() -> Result<(), Box<dyn st
     let fixture: Value = serde_json::from_str(include_str!(
         "../fixtures/rfc7643/schema_metadata_parity.json"
     ))?;
-    let response = serde_json::to_value(SchemaRegistry::scim_v2().schemas_list_response())?;
+    let response = serde_json::to_value(Scim::default().schemas_response())?;
     let expected = metadata_by_key(&fixture)?;
     let actual = metadata_by_key(&response["Resources"])?;
 
@@ -533,28 +512,26 @@ fn legacy_datetime_attribute_type_is_accepted_and_rewritten(
 #[test]
 fn strict_validation_accepts_serialized_discovery_resources(
 ) -> Result<(), Box<dyn std::error::Error>> {
-    let registry = SchemaRegistry::scim_v2();
+    let scim = Scim::default();
+    let registry = scim.registry();
 
-    registry
-        .validator()
-        .mode(scimera::v2::ValidationMode::Strict)
-        .validate_resource(&serde_json::to_value(schema(&registry, CORE_USER_SCHEMA)?)?)?;
-    registry
-        .validator()
-        .mode(scimera::v2::ValidationMode::Strict)
-        .validate_resource(&serde_json::to_value(ResourceType::user())?)?;
-    registry
-        .validator()
-        .mode(scimera::v2::ValidationMode::Strict)
-        .validate_resource(&serde_json::to_value(ResourceType::group())?)?;
+    scim.validate(
+        &serde_json::to_value(schema(registry, CORE_USER_SCHEMA)?)?,
+        ResourceOperation::Response,
+    )?;
+    scim.validate(
+        &serde_json::to_value(ResourceType::user())?,
+        ResourceOperation::Response,
+    )?;
+    scim.validate(
+        &serde_json::to_value(ResourceType::group())?,
+        ResourceOperation::Response,
+    )?;
 
     let config = ServiceProviderConfig::builder()
         .authentication_scheme(AuthenticationScheme::oauth_bearer().primary(true))
         .build();
-    registry
-        .validator()
-        .mode(scimera::v2::ValidationMode::Strict)
-        .validate_resource(&serde_json::to_value(config)?)?;
+    scim.validate(&serde_json::to_value(config)?, ResourceOperation::Response)?;
 
     Ok(())
 }
@@ -562,10 +539,7 @@ fn strict_validation_accepts_serialized_discovery_resources(
 #[test]
 fn strict_validation_accepts_discovery_common_attributes() -> Result<(), Box<dyn std::error::Error>>
 {
-    let registry = SchemaRegistry::scim_v2();
-    let strict = registry
-        .validator()
-        .mode(scimera::v2::ValidationMode::Strict);
+    let scim = Scim::default();
 
     let schema_resource = json!({
         "schemas": [SCHEMA_SCHEMA],
@@ -579,7 +553,7 @@ fn strict_validation_accepts_discovery_common_attributes() -> Result<(), Box<dyn
         },
         "attributes": []
     });
-    strict.validate_resource(&schema_resource)?;
+    scim.validate(&schema_resource, ResourceOperation::Response)?;
 
     let config_resource = json!({
         "schemas": [SERVICE_PROVIDER_CONFIG_SCHEMA],
@@ -598,7 +572,7 @@ fn strict_validation_accepts_discovery_common_attributes() -> Result<(), Box<dyn
             "version": "W/\"config\""
         }
     });
-    strict.validate_resource(&config_resource)?;
+    scim.validate(&config_resource, ResourceOperation::Response)?;
 
     let unknown = json!({
         "schemas": [RESOURCE_TYPE_SCHEMA],
@@ -608,8 +582,8 @@ fn strict_validation_accepts_discovery_common_attributes() -> Result<(), Box<dyn
         "schema": CORE_USER_SCHEMA,
         "unsupported": true
     });
-    let error = strict
-        .validate_resource(&unknown)
+    let error = scim
+        .validate(&unknown, ResourceOperation::CreateRequest)
         .err()
         .ok_or_else(|| std::io::Error::other("expected unknown discovery attribute error"))?;
     assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
@@ -619,5 +593,30 @@ fn strict_validation_accepts_discovery_common_attributes() -> Result<(), Box<dyn
             if path == &format!("{RESOURCE_TYPE_SCHEMA}.unsupported")
     ));
 
+    Ok(())
+}
+
+#[test]
+fn registers_and_validates_custom_extension() -> Result<(), Box<dyn std::error::Error>> {
+    let mut registry = SchemaRegistry::scim_v2();
+    let urn = "urn:example:params:scim:schemas:extension:billing:2.0:User";
+    registry.register_optional_extension(
+        CORE_USER_SCHEMA,
+        Schema::builder(urn)
+            .attribute("plan", AttributeType::String)
+            .attribute("customerId", AttributeType::String)
+            .build()?,
+    )?;
+
+    let user = User::builder()
+        .user_name("sebas@example.com")
+        .try_extension(
+            urn,
+            serde_json::json!({"plan": "enterprise", "customerId": "cus_123"}),
+        )?
+        .build();
+
+    assert!(registry.contains(urn));
+    Scim::new(registry).validate(&user, ResourceOperation::CreateRequest)?;
     Ok(())
 }

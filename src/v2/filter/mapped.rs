@@ -5,63 +5,13 @@ use crate::v2::{
     CompareOp, Filter, ScimError, ScimPath, ScimValue,
 };
 
-/// Neutral query operator for a mapped field filter.
-#[derive(Debug, Clone, Copy, Eq, PartialEq, Hash)]
-pub enum QueryOperator {
-    /// Equal.
-    Eq,
-    /// Not equal.
-    Ne,
-    /// Contains.
-    Contains,
-    /// Starts with.
-    StartsWith,
-    /// Ends with.
-    EndsWith,
-    /// Greater than.
-    GreaterThan,
-    /// Greater than or equal.
-    GreaterOrEqual,
-    /// Less than.
-    LessThan,
-    /// Less than or equal.
-    LessOrEqual,
-}
-
-impl QueryOperator {
-    /// Converts a SCIM comparison operator into a mapped query operator.
-    #[must_use]
-    pub const fn from_compare_op(operator: CompareOp) -> Self {
-        match operator {
-            CompareOp::Eq => Self::Eq,
-            CompareOp::Ne => Self::Ne,
-            CompareOp::Co => Self::Contains,
-            CompareOp::Sw => Self::StartsWith,
-            CompareOp::Ew => Self::EndsWith,
-            CompareOp::Gt => Self::GreaterThan,
-            CompareOp::Ge => Self::GreaterOrEqual,
-            CompareOp::Lt => Self::LessThan,
-            CompareOp::Le => Self::LessOrEqual,
-        }
-    }
-}
-
-/// Value transform applied when a mapped filter is produced.
-#[derive(Debug, Clone, Copy, Eq, PartialEq, Hash)]
-pub enum QueryValueTransform {
-    /// Preserve the SCIM filter value exactly.
-    None,
-    /// Lowercase string values with ASCII lowercase rules.
-    AsciiLowercase,
-}
-
 /// A caller-provided mapping from a SCIM path to an application query field.
 #[derive(Debug, Clone, PartialEq)]
 pub struct QueryFieldMapping {
     scim_path: ScimPath,
     field: String,
-    operators: Vec<QueryOperator>,
-    value_transform: QueryValueTransform,
+    operators: Vec<CompareOp>,
+    lowercase_values: bool,
     require_non_empty_string: bool,
 }
 
@@ -71,8 +21,8 @@ impl QueryFieldMapping {
         Ok(Self {
             scim_path: ScimPath::parse(scim_path.as_ref())?,
             field: field.into(),
-            operators: vec![QueryOperator::Eq],
-            value_transform: QueryValueTransform::None,
+            operators: vec![CompareOp::Eq],
+            lowercase_values: false,
             require_non_empty_string: false,
         })
     }
@@ -81,7 +31,7 @@ impl QueryFieldMapping {
     #[must_use]
     pub fn operators<I>(mut self, operators: I) -> Self
     where
-        I: IntoIterator<Item = QueryOperator>,
+        I: IntoIterator<Item = CompareOp>,
     {
         self.operators = operators.into_iter().collect();
         self
@@ -90,7 +40,7 @@ impl QueryFieldMapping {
     /// Applies ASCII lowercase to string values produced by this mapping.
     #[must_use]
     pub fn ascii_lowercase_values(mut self) -> Self {
-        self.value_transform = QueryValueTransform::AsciiLowercase;
+        self.lowercase_values = true;
         self
     }
 
@@ -120,20 +70,19 @@ pub struct MappedQueryFilter {
     /// Caller-owned query field.
     pub field: String,
     /// Query operator.
-    pub operator: QueryOperator,
+    pub operator: CompareOp,
     /// Transformed SCIM value.
     pub value: ScimValue,
 }
 
-/// Attempts to map a SCIM filter to a single caller-supported query field.
-pub fn compile_mapped_filter(
+pub(super) fn compile_mapped_filter(
     filter: &Filter,
     mappings: &[QueryFieldMapping],
 ) -> Result<Option<MappedQueryFilter>, ScimError> {
     let Filter::Compare { path, op, value } = filter else {
         return Ok(None);
     };
-    let operator = QueryOperator::from_compare_op(*op);
+    let operator = *op;
     let Some(mapping) = mappings.iter().find(|mapping| {
         mapping.scim_path.filter_eq_ignore_attribute_case(path)
             && mapping.operators.contains(&operator)
@@ -160,10 +109,10 @@ fn transform_value(value: ScimValue, mapping: &QueryFieldMapping) -> Result<Scim
         }
         .into());
     }
-    Ok(match (value, mapping.value_transform) {
-        (ScimValue::String(value), QueryValueTransform::AsciiLowercase) => {
+    Ok(match value {
+        ScimValue::String(value) if mapping.lowercase_values => {
             ScimValue::String(value.to_ascii_lowercase())
         }
-        (value, QueryValueTransform::None | QueryValueTransform::AsciiLowercase) => value,
+        value => value,
     })
 }

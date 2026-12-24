@@ -1,15 +1,12 @@
-use scimera::v2::enterprise_user::Manager;
 use scimera::v2::error::{
     AttributeError, ExtensionError, JsonValueKind, MutabilityError, MutabilityRule, SchemaError,
     SchemaSetError, SensitiveError, SensitiveRule,
 };
 use scimera::v2::{
-    canonical_email_identity, is_usable_email_address,
-    schema::{Mutability, Returned},
-    validate_email_identity, AttributeType, EnterpriseUser, Group, Meta, ResourceOperation,
-    ResourceType, Schema, SchemaAttribute, SchemaRegistry, ScimError, ScimStatus, ScimType, User,
-    ValidationMode, CORE_GROUP_SCHEMA, CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA,
-    RESOURCE_TYPE_SCHEMA,
+    canonical_email_identity, is_usable_email_address, validate_email_values, AttributeType,
+    EnterpriseUser, Group, Manager, Meta, Mutability, ResourceOperation, ResourceType, Returned,
+    Schema, SchemaAttribute, SchemaRegistry, Scim, ScimError, ScimStatus, ScimType, User,
+    CORE_GROUP_SCHEMA, CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA, RESOURCE_TYPE_SCHEMA,
 };
 
 fn user_resource_with(
@@ -41,10 +38,7 @@ impl serde::Serialize for FailingSerialize {
 #[test]
 fn strict_validation_requires_user_name() -> Result<(), Box<dyn std::error::Error>> {
     let user = User::builder().active(true).build();
-    let result = SchemaRegistry::scim_v2()
-        .validator()
-        .mode(ValidationMode::Strict)
-        .validate_user(&user);
+    let result = Scim::default().validate(&user, ResourceOperation::CreateRequest);
 
     assert!(result.is_err());
     Ok(())
@@ -52,7 +46,7 @@ fn strict_validation_requires_user_name() -> Result<(), Box<dyn std::error::Erro
 
 #[test]
 fn validates_primary_uniqueness() -> Result<(), Box<dyn std::error::Error>> {
-    let user = serde_json::from_value(serde_json::json!({
+    let user: User = serde_json::from_value(serde_json::json!({
         "schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
         "userName": "sebas@example.com",
         "emails": [
@@ -60,16 +54,16 @@ fn validates_primary_uniqueness() -> Result<(), Box<dyn std::error::Error>> {
             {"value": "b@example.com", "primary": true}
         ]
     }))?;
-    let result = SchemaRegistry::scim_v2().validator().validate_user(&user);
+    let result = Scim::default().validate_tolerant(&user, ResourceOperation::CreateRequest);
 
     assert!(result.is_err());
     Ok(())
 }
 
 #[test]
-fn registry_validation_shortcut_accepts_valid_user() -> Result<(), Box<dyn std::error::Error>> {
+fn tolerant_validation_accepts_valid_user() -> Result<(), Box<dyn std::error::Error>> {
     let user = User::builder().user_name("sebas@example.com").build();
-    SchemaRegistry::scim_v2().validate_user(&user)?;
+    Scim::default().validate_tolerant(&user, ResourceOperation::CreateRequest)?;
     Ok(())
 }
 
@@ -81,10 +75,7 @@ fn strict_validation_rejects_non_canonical_email_type() -> Result<(), Box<dyn st
         "emails": [{"value": "sebas@example.com", "type": "office"}]
     }))?;
 
-    let result = SchemaRegistry::scim_v2()
-        .validator()
-        .mode(ValidationMode::Strict)
-        .validate_user(&user);
+    let result = Scim::default().validate(&user, ResourceOperation::CreateRequest);
 
     assert!(result.is_err());
     Ok(())
@@ -98,9 +89,7 @@ fn generic_validation_rejects_wrong_attribute_type() {
         "active": "true"
     });
 
-    let result = SchemaRegistry::scim_v2()
-        .validator()
-        .validate_resource(&resource);
+    let result = Scim::default().validate_tolerant(&resource, ResourceOperation::CreateRequest);
 
     assert!(result.is_err());
 }
@@ -112,10 +101,7 @@ fn strict_generic_validation_requires_required_attributes() {
         "active": true
     });
 
-    let result = SchemaRegistry::scim_v2()
-        .validator()
-        .mode(ValidationMode::Strict)
-        .validate_resource(&resource);
+    let result = Scim::default().validate(&resource, ResourceOperation::CreateRequest);
 
     assert!(result.is_err());
 }
@@ -128,9 +114,7 @@ fn generic_validation_rejects_non_array_multi_valued_attribute() {
         "emails": {"value": "sebas@example.com", "type": "work"}
     });
 
-    let result = SchemaRegistry::scim_v2()
-        .validator()
-        .validate_resource(&resource);
+    let result = Scim::default().validate_tolerant(&resource, ResourceOperation::CreateRequest);
 
     assert!(result.is_err());
 }
@@ -143,26 +127,31 @@ fn generic_validation_rejects_bad_canonical_subattribute() {
         "emails": [{"value": "sebas@example.com", "type": "office"}]
     });
 
-    let result = SchemaRegistry::scim_v2()
-        .validator()
-        .validate_resource(&resource);
+    let result = Scim::default().validate_tolerant(&resource, ResourceOperation::CreateRequest);
 
     assert!(result.is_err());
 }
 
 #[test]
-fn generic_validation_rejects_non_canonical_user_group_type() {
+fn generic_validation_rejects_non_canonical_user_group_type(
+) -> Result<(), Box<dyn std::error::Error>> {
     let resource = serde_json::json!({
         "schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
         "userName": "sebas@example.com",
         "groups": [{"value": "group-1", "type": "nested"}]
     });
 
-    let result = SchemaRegistry::scim_v2()
-        .validator()
-        .validate_resource(&resource);
+    let error = Scim::default()
+        .validate_tolerant(&resource, ResourceOperation::CreateRequest)
+        .err()
+        .ok_or("expected a canonical value error")?;
 
-    assert!(result.is_err());
+    assert!(matches!(
+        error,
+        ScimError::Schema(SchemaError::Attribute(AttributeError::CanonicalValue { ref path }))
+            if path == &format!("{CORE_USER_SCHEMA}.groups.type")
+    ));
+    Ok(())
 }
 
 #[test]
@@ -172,18 +161,15 @@ fn generic_validation_rejects_invalid_binary_values() -> Result<(), Box<dyn std:
         "userName": "sebas@example.com",
         "x509Certificates": [{"value": "TWFu"}]
     });
-    SchemaRegistry::scim_v2()
-        .validator()
-        .validate_resource(&valid)?;
+    Scim::default().validate_tolerant(&valid, ResourceOperation::CreateRequest)?;
 
     let invalid = serde_json::json!({
         "schemas": [CORE_USER_SCHEMA],
         "userName": "sebas@example.com",
         "x509Certificates": [{"value": "not base64!"}]
     });
-    let error = SchemaRegistry::scim_v2()
-        .validator()
-        .validate_resource(&invalid)
+    let error = Scim::default()
+        .validate_tolerant(&invalid, ResourceOperation::CreateRequest)
         .err()
         .ok_or_else(|| std::io::Error::other("expected invalid binary value error"))?;
 
@@ -204,10 +190,7 @@ fn strict_generic_validation_rejects_unknown_core_attribute() {
         "unknown": true
     });
 
-    let result = SchemaRegistry::scim_v2()
-        .validator()
-        .mode(ValidationMode::Strict)
-        .validate_resource(&resource);
+    let result = Scim::default().validate(&resource, ResourceOperation::CreateRequest);
 
     assert!(result.is_err());
 }
@@ -223,10 +206,8 @@ fn strict_generic_validation_rejects_top_level_core_schema_object(
         }
     });
 
-    let error = SchemaRegistry::scim_v2()
-        .validator()
-        .mode(ValidationMode::Strict)
-        .validate_resource(&resource)
+    let error = Scim::default()
+        .validate(&resource, ResourceOperation::CreateRequest)
         .err()
         .ok_or_else(|| std::io::Error::other("expected invalidValue error"))?;
 
@@ -248,10 +229,8 @@ fn strict_generic_validation_rejects_duplicate_schema_urns(
         "userName": "sebas@example.com"
     });
 
-    let error = SchemaRegistry::scim_v2()
-        .validator()
-        .mode(ValidationMode::Strict)
-        .validate_resource(&resource)
+    let error = Scim::default()
+        .validate(&resource, ResourceOperation::CreateRequest)
         .err()
         .ok_or_else(|| std::io::Error::other("expected invalidValue error"))?;
 
@@ -275,10 +254,8 @@ fn strict_generic_validation_rejects_extension_without_top_level_schema(
         }
     });
 
-    let error = SchemaRegistry::scim_v2()
-        .validator()
-        .mode(ValidationMode::Strict)
-        .validate_resource(&resource)
+    let error = Scim::default()
+        .validate(&resource, ResourceOperation::CreateRequest)
         .err()
         .ok_or_else(|| std::io::Error::other("expected invalidValue error"))?;
 
@@ -299,10 +276,8 @@ fn strict_generic_validation_rejects_multiple_top_level_schemas(
         "displayName": "Admins"
     });
 
-    let error = SchemaRegistry::scim_v2()
-        .validator()
-        .mode(ValidationMode::Strict)
-        .validate_resource(&resource)
+    let error = Scim::default()
+        .validate(&resource, ResourceOperation::CreateRequest)
         .err()
         .ok_or_else(|| std::io::Error::other("expected invalidValue error"))?;
 
@@ -327,10 +302,7 @@ fn strict_generic_validation_accepts_user_with_enterprise_extension(
         }
     });
 
-    SchemaRegistry::scim_v2()
-        .validator()
-        .mode(ValidationMode::Strict)
-        .validate_resource(&resource)?;
+    Scim::default().validate(&resource, ResourceOperation::CreateRequest)?;
     Ok(())
 }
 
@@ -344,10 +316,8 @@ fn typed_user_validation_rejects_raw_enterprise_extension_map(
         serde_json::json!({"department": "Engineering"}),
     );
 
-    let error = SchemaRegistry::scim_v2()
-        .validator()
-        .mode(ValidationMode::Strict)
-        .validate_user(&user)
+    let error = Scim::default()
+        .validate(&user, ResourceOperation::CreateRequest)
         .err()
         .ok_or_else(|| std::io::Error::other("expected raw EnterpriseUser rejection"))?;
 
@@ -376,10 +346,8 @@ fn strict_typed_user_validation_calls_enterprise_user_validator(
         )
         .build();
 
-    let error = SchemaRegistry::scim_v2()
-        .validator()
-        .mode(ValidationMode::Strict)
-        .validate_user(&user)
+    let error = Scim::default()
+        .validate(&user, ResourceOperation::CreateRequest)
         .err()
         .ok_or_else(|| std::io::Error::other("expected EnterpriseUser validation error"))?;
 
@@ -402,10 +370,8 @@ fn strict_generic_validation_rejects_declared_extension_without_object(
         "userName": "sebas@example.com"
     });
 
-    let error = SchemaRegistry::scim_v2()
-        .validator()
-        .mode(ValidationMode::Strict)
-        .validate_resource(&resource)
+    let error = Scim::default()
+        .validate(&resource, ResourceOperation::CreateRequest)
         .err()
         .ok_or_else(|| std::io::Error::other("expected invalidValue error"))?;
 
@@ -426,15 +392,14 @@ fn strict_generic_validation_enforces_required_resource_type_extensions(
     let mut user_resource_type = ResourceType::user();
     user_resource_type.schema_extensions[0].required = true;
     registry.register_resource_type(user_resource_type)?;
+    let scim = Scim::new(registry);
 
     let missing_extension = serde_json::json!({
         "schemas": [CORE_USER_SCHEMA],
         "userName": "sebas@example.com"
     });
-    let error = registry
-        .validator()
-        .mode(ValidationMode::Strict)
-        .validate_resource(&missing_extension)
+    let error = scim
+        .validate(&missing_extension, ResourceOperation::CreateRequest)
         .err()
         .ok_or_else(|| std::io::Error::other("expected required extension error"))?;
 
@@ -453,10 +418,8 @@ fn strict_generic_validation_enforces_required_resource_type_extensions(
         "schemas": [CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA],
         "userName": "sebas@example.com"
     });
-    let error = registry
-        .validator()
-        .mode(ValidationMode::Strict)
-        .validate_resource(&declared_without_object)
+    let error = scim
+        .validate(&declared_without_object, ResourceOperation::CreateRequest)
         .err()
         .ok_or_else(|| std::io::Error::other("expected required extension object error"))?;
 
@@ -475,10 +438,7 @@ fn strict_generic_validation_enforces_required_resource_type_extensions(
             "department": "Engineering"
         }
     });
-    registry
-        .validator()
-        .mode(ValidationMode::Strict)
-        .validate_resource(&valid)?;
+    scim.validate(&valid, ResourceOperation::CreateRequest)?;
 
     Ok(())
 }
@@ -486,7 +446,7 @@ fn strict_generic_validation_enforces_required_resource_type_extensions(
 #[test]
 fn strict_generic_validation_accepts_registered_custom_resource_type(
 ) -> Result<(), Box<dyn std::error::Error>> {
-    let mut registry = SchemaRegistry::new();
+    let mut registry = SchemaRegistry::empty();
     let schema_urn = "urn:example:params:scim:schemas:core:2.0:Device";
     registry.register_schema(
         Schema::builder(schema_urn)
@@ -515,23 +475,19 @@ fn strict_generic_validation_accepts_registered_custom_resource_type(
         meta: None,
         schema_extensions: Vec::new(),
     })?;
+    let scim = Scim::new(registry);
 
     let valid = serde_json::json!({
         "schemas": [schema_urn],
         "displayName": "Laptop"
     });
-    registry
-        .validator()
-        .mode(ValidationMode::Strict)
-        .validate_resource(&valid)?;
+    scim.validate(&valid, ResourceOperation::CreateRequest)?;
 
     let missing_required = serde_json::json!({
         "schemas": [schema_urn]
     });
-    let error = registry
-        .validator()
-        .mode(ValidationMode::Strict)
-        .validate_resource(&missing_required)
+    let error = scim
+        .validate(&missing_required, ResourceOperation::CreateRequest)
         .err()
         .ok_or_else(|| std::io::Error::other("expected missing required attribute error"))?;
 
@@ -550,14 +506,14 @@ fn strict_generic_validation_validates_listed_custom_extension_schema(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let mut registry = SchemaRegistry::scim_v2();
     let urn = "urn:example:params:scim:schemas:extension:billing:2.0:User";
-    registry.register_extension_for_resource(
+    registry.register_optional_extension(
         CORE_USER_SCHEMA,
         Schema::builder(urn)
             .attribute("plan", AttributeType::String)
             .attribute("seats", AttributeType::Integer)
             .build()?,
-        false,
     )?;
+    let scim = Scim::new(registry);
 
     let resource = serde_json::json!({
         "schemas": [
@@ -571,10 +527,7 @@ fn strict_generic_validation_validates_listed_custom_extension_schema(
         }
     });
 
-    registry
-        .validator()
-        .mode(ValidationMode::Strict)
-        .validate_resource(&resource)?;
+    scim.validate(&resource, ResourceOperation::CreateRequest)?;
 
     let invalid = serde_json::json!({
         "schemas": [
@@ -587,10 +540,8 @@ fn strict_generic_validation_validates_listed_custom_extension_schema(
             "seats": "25"
         }
     });
-    assert!(registry
-        .validator()
-        .mode(ValidationMode::Strict)
-        .validate_resource(&invalid)
+    assert!(scim
+        .validate(&invalid, ResourceOperation::CreateRequest)
         .is_err());
 
     Ok(())
@@ -601,11 +552,12 @@ fn strict_generic_validation_rejects_unlisted_registered_extension(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let mut registry = SchemaRegistry::scim_v2();
     let urn = "urn:example:params:scim:schemas:extension:billing:2.0:User";
-    registry.register_extension(
+    registry.register_schema(
         Schema::builder(urn)
             .attribute("plan", AttributeType::String)
             .build()?,
     )?;
+    let scim = Scim::new(registry);
 
     let resource = serde_json::json!({
         "schemas": [CORE_USER_SCHEMA, urn],
@@ -614,10 +566,8 @@ fn strict_generic_validation_rejects_unlisted_registered_extension(
             "plan": "enterprise"
         }
     });
-    let error = registry
-        .validator()
-        .mode(ValidationMode::Strict)
-        .validate_resource(&resource)
+    let error = scim
+        .validate(&resource, ResourceOperation::CreateRequest)
         .err()
         .ok_or_else(|| std::io::Error::other("expected unlisted extension error"))?;
 
@@ -639,11 +589,12 @@ fn non_strict_generic_validation_accepts_registered_unlisted_extension(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let mut registry = SchemaRegistry::scim_v2();
     let urn = "urn:example:params:scim:schemas:extension:billing:2.0:User";
-    registry.register_extension(
+    registry.register_schema(
         Schema::builder(urn)
             .attribute("plan", AttributeType::String)
             .build()?,
     )?;
+    let scim = Scim::new(registry);
 
     let resource = serde_json::json!({
         "schemas": [CORE_USER_SCHEMA, urn],
@@ -653,7 +604,7 @@ fn non_strict_generic_validation_accepts_registered_unlisted_extension(
         }
     });
 
-    registry.validator().validate_resource(&resource)?;
+    scim.validate_tolerant(&resource, ResourceOperation::CreateRequest)?;
     Ok(())
 }
 
@@ -664,10 +615,9 @@ fn response_operation_validation_rejects_user_password() -> Result<(), Box<dyn s
         "userName": "sebas@example.com",
         "password": "secret"
     });
-    let registry = SchemaRegistry::scim_v2();
-    let error = registry
-        .validator()
-        .validate_resource_for_operation(&resource, ResourceOperation::Response)
+    let scim = Scim::default();
+    let error = scim
+        .validate_tolerant(&resource, ResourceOperation::Response)
         .err()
         .ok_or_else(|| std::io::Error::other("expected sensitive response error"))?;
 
@@ -686,9 +636,8 @@ fn response_operation_validation_rejects_user_password() -> Result<(), Box<dyn s
     assert!(!wire.contains("password"));
 
     let user: User = serde_json::from_value(resource)?;
-    let error = registry
-        .validator()
-        .validate_user_for_operation(&user, ResourceOperation::Response)
+    let error = scim
+        .validate_tolerant(&user, ResourceOperation::Response)
         .err()
         .ok_or_else(|| std::io::Error::other("expected sensitive user response error"))?;
     assert_eq!(error.scim_type(), Some(ScimType::Sensitive));
@@ -703,9 +652,8 @@ fn patch_result_operation_validation_rejects_write_only_password(
         "userName": "sebas@example.com",
         "password": "secret"
     });
-    let error = SchemaRegistry::scim_v2()
-        .validator()
-        .validate_resource_for_operation(&resource, ResourceOperation::PatchResult)
+    let error = Scim::default()
+        .validate_tolerant(&resource, ResourceOperation::PatchResult)
         .err()
         .ok_or_else(|| std::io::Error::other("expected sensitive patch result error"))?;
 
@@ -726,7 +674,7 @@ fn response_operation_validation_rejects_sensitive_extension_metadata(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let mut registry = SchemaRegistry::scim_v2();
     let urn = "urn:example:params:scim:schemas:extension:secret:2.0:User";
-    registry.register_extension(
+    registry.register_schema(
         Schema::builder(urn)
             .schema_attribute(
                 SchemaAttribute::builder("secretCode", AttributeType::String)
@@ -740,6 +688,7 @@ fn response_operation_validation_rejects_sensitive_extension_metadata(
             )
             .build()?,
     )?;
+    let scim = Scim::new(registry);
 
     for (attribute, value) in [
         ("secretCode", serde_json::json!("hidden")),
@@ -752,9 +701,8 @@ fn response_operation_validation_rejects_sensitive_extension_metadata(
                 attribute: value
             }
         });
-        let error = registry
-            .validator()
-            .validate_resource_for_operation(&resource, ResourceOperation::Response)
+        let error = scim
+            .validate_tolerant(&resource, ResourceOperation::Response)
             .err()
             .ok_or_else(|| std::io::Error::other("expected sensitive extension error"))?;
 
@@ -802,9 +750,8 @@ fn create_and_replace_operation_validation_reject_read_only_user_attributes(
             ),
         ] {
             let resource = user_resource_with(attribute, value)?;
-            let error = SchemaRegistry::scim_v2()
-                .validator()
-                .validate_resource_for_operation(&resource, operation)
+            let error = Scim::default()
+                .validate_tolerant(&resource, operation)
                 .err()
                 .ok_or_else(|| std::io::Error::other("expected readOnly operation error"))?;
 
@@ -831,9 +778,8 @@ fn typed_group_operation_validation_rejects_read_only_create_id(
         "id": "grp_123",
         "displayName": "Admins"
     }))?;
-    let error = SchemaRegistry::scim_v2()
-        .validator()
-        .validate_group_for_operation(&group, ResourceOperation::CreateRequest)
+    let error = Scim::default()
+        .validate_tolerant(&group, ResourceOperation::CreateRequest)
         .err()
         .ok_or_else(|| std::io::Error::other("expected group readOnly operation error"))?;
 
@@ -855,9 +801,7 @@ fn structural_validation_accepts_rfc_response_server_managed_fields(
     let resource: serde_json::Value =
         serde_json::from_str(include_str!("../fixtures/rfc7643/user.json"))?;
 
-    SchemaRegistry::scim_v2()
-        .validator()
-        .validate_resource(&resource)?;
+    Scim::default().validate_tolerant(&resource, ResourceOperation::Response)?;
     Ok(())
 }
 
@@ -872,9 +816,7 @@ fn structural_validation_accepts_valid_meta_version() -> Result<(), Box<dyn std:
         }
     });
 
-    SchemaRegistry::scim_v2()
-        .validator()
-        .validate_resource(&resource)?;
+    Scim::default().validate_tolerant(&resource, ResourceOperation::Response)?;
     Ok(())
 }
 
@@ -889,9 +831,8 @@ fn structural_validation_rejects_invalid_meta_version() -> Result<(), Box<dyn st
         }
     });
 
-    let error = SchemaRegistry::scim_v2()
-        .validator()
-        .validate_resource(&resource)
+    let error = Scim::default()
+        .validate_tolerant(&resource, ResourceOperation::CreateRequest)
         .err()
         .ok_or_else(|| std::io::Error::other("expected invalid meta.version error"))?;
 
@@ -914,9 +855,8 @@ fn typed_user_validation_rejects_invalid_meta_version() -> Result<(), Box<dyn st
     let mut user = User::builder().user_name("sebas@example.com").build();
     user.meta = Some(Meta::user().version("not-an-etag"));
 
-    let error = SchemaRegistry::scim_v2()
-        .validator()
-        .validate_user(&user)
+    let error = Scim::default()
+        .validate_tolerant(&user, ResourceOperation::CreateRequest)
         .err()
         .ok_or_else(|| std::io::Error::other("expected invalid user meta.version error"))?;
 
@@ -936,9 +876,8 @@ fn typed_group_validation_rejects_invalid_meta_version() -> Result<(), Box<dyn s
     let mut group = Group::builder().display_name("Admins").build();
     group.meta = Some(Meta::group().version("not-an-etag"));
 
-    let error = SchemaRegistry::scim_v2()
-        .validator()
-        .validate_group(&group)
+    let error = Scim::default()
+        .validate_tolerant(&group, ResourceOperation::CreateRequest)
         .err()
         .ok_or_else(|| std::io::Error::other("expected invalid group meta.version error"))?;
 
@@ -961,11 +900,10 @@ fn output_operation_wraps_malformed_server_resource_as_internal(
         "userName": "sebas@example.com",
         "active": "not-a-boolean"
     });
-    let registry = SchemaRegistry::scim_v2();
-    let validator = registry.validator();
+    let scim = Scim::default();
 
-    let response_error = validator
-        .validate_resource_for_operation(&resource, ResourceOperation::Response)
+    let response_error = scim
+        .validate_tolerant(&resource, ResourceOperation::Response)
         .err()
         .ok_or_else(|| std::io::Error::other("expected malformed server resource error"))?;
     assert_eq!(response_error.status(), ScimStatus::INTERNAL_SERVER_ERROR);
@@ -985,8 +923,8 @@ fn output_operation_wraps_malformed_server_resource_as_internal(
         )
     ));
 
-    let request_error = validator
-        .validate_resource_for_operation(&resource, ResourceOperation::CreateRequest)
+    let request_error = scim
+        .validate_tolerant(&resource, ResourceOperation::CreateRequest)
         .err()
         .ok_or_else(|| std::io::Error::other("expected malformed request resource error"))?;
     assert_eq!(request_error.status(), ScimStatus::BAD_REQUEST);
@@ -1003,9 +941,8 @@ fn date_time_validation_preserves_parse_source_and_redacts_value(
         "userName": "sebas@example.com",
         "meta": {"created": sentinel}
     });
-    let error = SchemaRegistry::scim_v2()
-        .validator()
-        .validate_resource(&resource)
+    let error = Scim::default()
+        .validate_tolerant(&resource, ResourceOperation::CreateRequest)
         .err()
         .ok_or_else(|| std::io::Error::other("expected date-time error"))?;
 
@@ -1055,10 +992,8 @@ fn canonical_value_reason_redacts_rejected_value() -> Result<(), Box<dyn std::er
         "userName": "sebas@example.com",
         "emails": [{"value": "sebas@example.com", "type": sentinel}]
     }))?;
-    let error = SchemaRegistry::scim_v2()
-        .validator()
-        .mode(ValidationMode::Strict)
-        .validate_user(&user)
+    let error = Scim::default()
+        .validate(&user, ResourceOperation::CreateRequest)
         .err()
         .ok_or_else(|| std::io::Error::other("expected canonical value error"))?;
 
@@ -1139,7 +1074,14 @@ fn email_identity_policy_rejects_invalid_email_values() -> Result<(), Box<dyn st
         "emails": [{"value": "bad value"}]
     }))?;
 
-    assert!(validate_email_identity(&user).is_err());
+    assert!(validate_email_values(&user).is_err());
+    assert!(canonical_email_identity(&user).is_err());
+
+    let without_identity = User::builder()
+        .user_name("ada")
+        .work_email("ada@example.com")
+        .build();
+    validate_email_values(&without_identity)?;
     Ok(())
 }
 
@@ -1148,7 +1090,7 @@ fn normal_scim_validation_does_not_require_email_identity() -> Result<(), Box<dy
 {
     let user = User::builder().user_name("non-email-user-name").build();
 
-    SchemaRegistry::scim_v2().validate_user(&user)?;
-    assert!(validate_email_identity(&user).is_err());
+    Scim::default().validate_tolerant(&user, ResourceOperation::CreateRequest)?;
+    assert!(canonical_email_identity(&user).is_err());
     Ok(())
 }

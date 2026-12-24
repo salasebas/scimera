@@ -1,11 +1,21 @@
-use scimera::v2::{
-    CompatibilityProfile, Group, PatchApplier, PatchRequest, SchemaRegistry, ScimConfig, User,
-    ValidationMode,
-};
+use scimera::v2::{CompatibilityProfile, Group, ResourceOperation, Scim, ScimType, User};
 use serde_json::{json, Value};
 
 fn fixture(body: &str) -> Result<serde_json::Value, serde_json::Error> {
     serde_json::from_str(body)
+}
+
+fn assert_replaces_after_removing_id(user: &mut User) -> Result<(), Box<dyn std::error::Error>> {
+    let scim = Scim::default();
+    let error = scim
+        .validate_tolerant(user, ResourceOperation::ReplaceRequest)
+        .err()
+        .ok_or("expected a readOnly error for id")?;
+    assert_eq!(error.scim_type(), Some(ScimType::Mutability));
+
+    user.id = None;
+    scim.validate_tolerant(user, ResourceOperation::ReplaceRequest)?;
+    Ok(())
 }
 
 #[test]
@@ -17,7 +27,7 @@ fn accepts_jumpcloud_create_user_fixture() -> Result<(), Box<dyn std::error::Err
 
     assert_eq!(user.user_name(), Some("testuser@example.io"));
     assert_eq!(user.emails.len(), 1);
-    SchemaRegistry::scim_v2().validate_user(&user)?;
+    Scim::default().validate_tolerant(&user, ResourceOperation::CreateRequest)?;
     Ok(())
 }
 
@@ -26,7 +36,7 @@ fn accepts_jumpcloud_full_put_fixture() -> Result<(), Box<dyn std::error::Error>
     let value = fixture(include_str!(
         "../fixtures/vendors/jumpcloud_put_user_full.json"
     ))?;
-    let user: User = serde_json::from_value(value)?;
+    let mut user: User = serde_json::from_value(value)?;
 
     assert_eq!(user.user_name(), Some("john.doe@example.com"));
     assert_eq!(
@@ -34,7 +44,7 @@ fn accepts_jumpcloud_full_put_fixture() -> Result<(), Box<dyn std::error::Error>
             .and_then(|enterprise| enterprise.department.as_deref()),
         Some("C-Suite")
     );
-    SchemaRegistry::scim_v2().validate_user(&user)?;
+    assert_replaces_after_removing_id(&mut user)?;
     Ok(())
 }
 
@@ -46,18 +56,16 @@ fn normalizes_jumpcloud_null_multi_valued_attributes() -> Result<(), Box<dyn std
     assert!(serde_json::from_value::<User>(value.clone()).is_err());
 
     let mut strict_value = value.clone();
-    ScimConfig::new().normalize_resource(&mut strict_value);
+    CompatibilityProfile::StrictRfc.normalize(&mut strict_value);
     assert_eq!(strict_value["emails"], Value::Null);
     assert!(serde_json::from_value::<User>(strict_value).is_err());
 
-    ScimConfig::new()
-        .profile(CompatibilityProfile::Custom("jumpcloud".to_owned()))
-        .normalize_resource(&mut value);
-    let user: User = serde_json::from_value(value)?;
+    CompatibilityProfile::Custom("jumpcloud".to_owned()).normalize(&mut value);
+    let mut user: User = serde_json::from_value(value)?;
 
     assert_eq!(user.user_name(), Some("testuser@example.io"));
     assert!(user.emails.is_empty());
-    SchemaRegistry::scim_v2().validate_user(&user)?;
+    assert_replaces_after_removing_id(&mut user)?;
     Ok(())
 }
 
@@ -69,15 +77,11 @@ fn normalizes_entra_string_primary_values() -> Result<(), Box<dyn std::error::Er
     assert!(serde_json::from_value::<User>(value.clone()).is_err());
 
     let mut non_entra_value = value.clone();
-    ScimConfig::new()
-        .profile(CompatibilityProfile::Custom("entra-like".to_owned()))
-        .normalize_resource(&mut non_entra_value);
+    CompatibilityProfile::Custom("entra-like".to_owned()).normalize(&mut non_entra_value);
     assert_eq!(non_entra_value["roles"][0]["primary"], "True");
     assert!(serde_json::from_value::<User>(non_entra_value).is_err());
 
-    ScimConfig::new()
-        .profile(CompatibilityProfile::MicrosoftEntra)
-        .normalize_resource(&mut value);
+    CompatibilityProfile::MicrosoftEntra.normalize(&mut value);
     let user: User = serde_json::from_value(value)?;
 
     assert_eq!(user.user_name(), Some("isaias@bode.ca"));
@@ -87,10 +91,7 @@ fn normalizes_entra_string_primary_values() -> Result<(), Box<dyn std::error::Er
             .and_then(|enterprise| enterprise.employee_number.as_deref()),
         Some("LLQMUPKSPYGA")
     );
-    SchemaRegistry::scim_v2()
-        .validator()
-        .mode(scimera::v2::ValidationMode::Strict)
-        .validate_user(&user)?;
+    Scim::default().validate(&user, ResourceOperation::CreateRequest)?;
     Ok(())
 }
 
@@ -98,29 +99,19 @@ fn normalizes_entra_string_primary_values() -> Result<(), Box<dyn std::error::Er
 fn okta_user_and_group_fixtures_are_rfc_shaped_no_ops() -> Result<(), Box<dyn std::error::Error>> {
     let mut user_value = fixture(include_str!("../fixtures/vendors/okta_user_create.json"))?;
     let original_user_value = user_value.clone();
-    ScimConfig::new()
-        .profile(CompatibilityProfile::Okta)
-        .normalize_resource(&mut user_value);
+    CompatibilityProfile::Okta.normalize(&mut user_value);
     assert_eq!(user_value, original_user_value);
     let user: User = serde_json::from_value(user_value)?;
     assert_eq!(user.user_name(), Some("ada.lovelace@example.com"));
-    SchemaRegistry::scim_v2()
-        .validator()
-        .mode(ValidationMode::Strict)
-        .validate_user(&user)?;
+    Scim::default().validate(&user, ResourceOperation::CreateRequest)?;
 
     let mut group_value = fixture(include_str!("../fixtures/vendors/okta_group_create.json"))?;
     let original_group_value = group_value.clone();
-    ScimConfig::new()
-        .profile(CompatibilityProfile::Okta)
-        .normalize_resource(&mut group_value);
+    CompatibilityProfile::Okta.normalize(&mut group_value);
     assert_eq!(group_value, original_group_value);
     let group: Group = serde_json::from_value(group_value)?;
     assert_eq!(group.display_name(), Some("Engineering"));
-    SchemaRegistry::scim_v2()
-        .validator()
-        .mode(ValidationMode::Strict)
-        .validate_group(&group)?;
+    Scim::default().validate(&group, ResourceOperation::CreateRequest)?;
     Ok(())
 }
 
@@ -130,14 +121,11 @@ fn okta_group_membership_patch_fixture_applies() -> Result<(), Box<dyn std::erro
         "schemas": ["urn:ietf:params:scim:schemas:core:2.0:Group"],
         "displayName": "Engineering"
     }))?;
-    let patch: PatchRequest = serde_json::from_str(include_str!(
-        "../fixtures/vendors/okta_group_patch_members.json"
-    ))?;
-    patch.validate()?;
-
-    PatchApplier::new()
-        .schema_registry(SchemaRegistry::scim_v2())
-        .apply_to_group(&mut group, patch)?;
+    Scim::default()
+        .patch(include_str!(
+            "../fixtures/vendors/okta_group_patch_members.json"
+        ))?
+        .apply(&mut group)?;
 
     assert_eq!(group.members.len(), 1);
     assert_eq!(group.members[0].value.as_deref(), Some("usr_ada"));
@@ -156,12 +144,7 @@ fn entra_patch_replace_fixtures_apply() -> Result<(), Box<dyn std::error::Error>
             "userName": "ada.lovelace@example.com",
             "active": true
         }))?;
-        let patch: PatchRequest = serde_json::from_str(fixture_body)?;
-        patch.validate()?;
-
-        PatchApplier::new()
-            .schema_registry(SchemaRegistry::scim_v2())
-            .apply_to_user(&mut user, patch)?;
+        Scim::default().patch(fixture_body)?.apply(&mut user)?;
 
         assert_eq!(user.active, Some(false));
     }
@@ -175,9 +158,7 @@ fn onelogin_user_and_group_fixtures_are_rfc_shaped_no_ops() -> Result<(), Box<dy
         "../fixtures/vendors/onelogin_user_custom_fields.json"
     ))?;
     let original_user_value = user_value.clone();
-    ScimConfig::new()
-        .profile(CompatibilityProfile::OneLogin)
-        .normalize_resource(&mut user_value);
+    CompatibilityProfile::OneLogin.normalize(&mut user_value);
     assert_eq!(user_value, original_user_value);
     let user: User = serde_json::from_value(user_value)?;
     assert_eq!(user.user_name(), Some("grace.hopper@example.com"));
@@ -186,26 +167,18 @@ fn onelogin_user_and_group_fixtures_are_rfc_shaped_no_ops() -> Result<(), Box<dy
             .and_then(|enterprise| enterprise.department.as_deref()),
         Some("Research")
     );
-    SchemaRegistry::scim_v2()
-        .validator()
-        .mode(ValidationMode::Strict)
-        .validate_user(&user)?;
+    Scim::default().validate(&user, ResourceOperation::CreateRequest)?;
 
     let mut group_value = fixture(include_str!(
         "../fixtures/vendors/onelogin_group_membership.json"
     ))?;
     let original_group_value = group_value.clone();
-    ScimConfig::new()
-        .profile(CompatibilityProfile::OneLogin)
-        .normalize_resource(&mut group_value);
+    CompatibilityProfile::OneLogin.normalize(&mut group_value);
     assert_eq!(group_value, original_group_value);
     let group: Group = serde_json::from_value(group_value)?;
     assert_eq!(group.display_name(), Some("All Employees"));
     assert_eq!(group.members[0].value.as_deref(), Some("usr_grace"));
-    SchemaRegistry::scim_v2()
-        .validator()
-        .mode(ValidationMode::Strict)
-        .validate_group(&group)?;
+    Scim::default().validate(&group, ResourceOperation::CreateRequest)?;
     Ok(())
 }
 
@@ -215,9 +188,7 @@ fn google_workspace_profile_is_documented_no_op() {
         "emails": null,
         "roles": [{"primary": "True"}]
     });
-    ScimConfig::new()
-        .profile(CompatibilityProfile::GoogleWorkspace)
-        .normalize_resource(&mut value);
+    CompatibilityProfile::GoogleWorkspace.normalize(&mut value);
 
     assert_eq!(value["emails"], Value::Null);
     assert_eq!(value["roles"][0]["primary"], "True");
@@ -236,9 +207,7 @@ fn non_entra_profiles_do_not_coerce_string_primary_values() -> Result<(), Box<dy
         let mut value = fixture(include_str!(
             "../fixtures/vendors/entra_user_creation_test.json"
         ))?;
-        ScimConfig::new()
-            .profile(profile.clone())
-            .normalize_resource(&mut value);
+        profile.clone().normalize(&mut value);
 
         assert_eq!(value["roles"][0]["primary"], "True", "{profile:?}");
         assert!(
@@ -261,9 +230,7 @@ fn vendor_no_op_profiles_do_not_apply_custom_null_array_compatibility(
         let mut value = fixture(include_str!(
             "../fixtures/vendors/jumpcloud_put_user_minimal.json"
         ))?;
-        ScimConfig::new()
-            .profile(profile.clone())
-            .normalize_resource(&mut value);
+        profile.clone().normalize(&mut value);
 
         assert_eq!(value["emails"], Value::Null, "{profile:?}");
         assert!(

@@ -13,7 +13,7 @@ pub(super) fn filtered_update_sets_primary_true(
     mode: SetMode,
 ) -> bool {
     attribute.is_some_and(supports_primary_normalization)
-        && match path.sub_attr.as_deref() {
+        && match path.sub_attribute.as_deref() {
             Some("primary") => value.as_bool() == Some(true),
             Some(_) => false,
             None if matches!(mode, SetMode::Add | SetMode::Replace) => {

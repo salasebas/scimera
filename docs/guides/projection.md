@@ -10,27 +10,25 @@ User, or Group values. Exact APIs are documented in rustdoc on
 [docs.rs](https://docs.rs/scimera).
 
 ```rust
-use scimera::v2::{Projection, ScimLimits};
+use scimera::v2::{Scim, User};
 
-let projection = Projection::from_query_with_limits(
-    Some("userName,displayName"),
-    None,
-    ScimLimits::default(),
-)?;
-let projected = projection.apply_json(&serde_json::json!({
-    "userName": "ada@example.com",
-    "displayName": "Ada",
-    "password": "not for a response",
-}))?;
+let scim = Scim::default();
+let projection = scim.projection([("attributes", "userName,displayName")])?;
+let user = User::builder().user_name("ada@example.com").build();
+let body = scim.project(&user, &projection)?;
 ```
+
+`Query::index_response` and `Query::cursor_response` project list responses for you.
 
 ## Primary entry points
 
-- `Projection::from_query` and `from_query_with_limits` parse the query values
-  and reject `attributes` combined with `excludedAttributes`.
-- `attributes` and `excluded_attributes` expose parsed paths.
-- `apply_json`, `apply_to_user`, and `apply_to_group` apply the projection;
-  registry variants use schema metadata.
+- `Scim::projection` parses the `attributes` and `excludedAttributes` pairs of a
+  request for one resource and rejects a request that uses both. It ignores
+  other pairs.
+- `Projection::attributes` and `excluded_attributes` expose the parsed paths.
+- `Scim::project` applies the projection to a `User`, a `Group`, or a JSON value
+  with schema metadata and returns the response body.
+- `schema_free::project` applies it to JSON without schema metadata.
 
 ## Boundary and limits
 
@@ -42,8 +40,8 @@ response, adapters should apply operation-aware validation so writeOnly and
 projection.
 
 Structural `schemas` and `id` are retained when available and cannot be
-removed through exclusions. Projection removes `password` in any letter case. A request
-with values in both lists fails with `invalidValue`, because
+removed through exclusions. Projection removes `password` in any letter case.
+A request with values in both lists fails with `invalidValue`, because
 [RFC 7644 §3.9](https://www.rfc-editor.org/rfc/rfc7644.html#section-3.9) calls the
 two parameters mutually exclusive. GET and POST search follow the same rule.
 
@@ -51,10 +49,9 @@ Projection preserves multi-valued complex shape. Selecting
 `emails.value,emails.type` returns an array of objects, and excluding
 `emails.value` removes that field from each item without collapsing the array.
 
-Registry-aware projection requires a `schemas` array containing registered
-URNs and rejects unknown requested or excluded paths with `invalidValue`. Typed
-User and Group helpers use the built-in registry; custom extensions require the
-corresponding `*_with_registry` helper.
+`Scim::project` requires a `schemas` array containing registered URNs and
+rejects unknown requested or excluded paths with `invalidValue`. Register custom
+extensions in the `SchemaRegistry` of your `Scim`.
 
 The `returned` characteristic is applied recursively:
 
@@ -66,8 +63,8 @@ The `returned` characteristic is applied recursively:
   requesting a parent complex value does not leak request-only children.
 
 Removal of `never` and `writeOnly` values ignores letter case in attribute names.
-Registry-aware projection applies it to every schema that the registry resolves.
-`apply_json` has no schema metadata, so it removes `password` only.
+`Scim::project` applies it to every schema that the registry resolves.
+`schema_free::project` has no schema metadata, so it removes `password` only.
 
 If a containing complex attribute is excluded or is itself `returned:
 request`, it may remain only as the structural wrapper needed for present
@@ -90,15 +87,15 @@ cargo run --example project_resource
 
 | Type | Role | Main construction or parsing entry point |
 |---|---|---|
-| `Projection` | Requested/excluded attribute selection | `Projection::from_query*` |
+| `Projection` | Requested/excluded attribute selection | `Scim::projection` |
 | `ProjectionSelector` | Identifies request control in errors | enum variant |
 | `SchemaRegistry` | `returned` and `mutability` metadata | `SchemaRegistry::scim_v2` |
 
 ## Workflow
 
-1. Parse attributes and excluded attributes with limits.
+1. Parse the selectors with `Scim::projection`.
 2. Authorize the full resource before projection.
-3. Apply with registry metadata to JSON or a typed resource.
+3. Apply with `Scim::project`.
 4. Check the exact response that you will send.
 5. Serialize only the checked response.
 

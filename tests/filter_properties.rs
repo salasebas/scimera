@@ -1,6 +1,6 @@
 use proptest::prelude::*;
 use proptest::test_runner::TestCaseError;
-use scimera::v2::{Filter, ScimLimits};
+use scimera::v2::{Filter, Scim, ScimLimits};
 
 fn attr_name() -> impl Strategy<Value = String> {
     prop_oneof![
@@ -72,7 +72,7 @@ fn control_characters() -> &'static [char] {
 }
 
 fn parse_filter(input: &str) -> Result<Filter, TestCaseError> {
-    Filter::parse(input).map_err(|error| {
+    input.parse().map_err(|error| {
         TestCaseError::fail(format!(
             "failed to parse generated filter {input:?}: {error}"
         ))
@@ -105,13 +105,13 @@ proptest! {
 
         prop_assert_eq!(&value, &expected_value);
 
-        let roundtrip: Filter = serde_json::from_value(value).map_err(to_test_error)?;
+        let roundtrip = parse_filter(value.as_str().unwrap_or_default())?;
         prop_assert_eq!(roundtrip.to_string(), display);
     }
 
     #[test]
     fn malformed_spacing_is_rejected(input in malformed_spacing_filter()) {
-        prop_assert!(Filter::parse(&input).is_err(), "{input:?} should be rejected");
+        prop_assert!(input.parse::<Filter>().is_err(), "{input:?} should be rejected");
     }
 
     #[test]
@@ -125,7 +125,7 @@ proptest! {
             ..ScimLimits::default()
         };
 
-        prop_assert!(Filter::parse_with_limits(&input, limits).is_err());
+        prop_assert!(Scim::default().with_limits(limits).filter(&input).is_err());
     }
 }
 
@@ -136,7 +136,7 @@ fn unescaped_control_characters_are_rejected() -> Result<(), Box<dyn std::error:
             format!("user{ch}Name pr"),
             format!("userName eq \"a{ch}b\""),
         ] {
-            if Filter::parse(&input).is_ok() {
+            if input.parse::<Filter>().is_ok() {
                 return Err(
                     std::io::Error::other(format!("expected {input:?} to be rejected")).into(),
                 );

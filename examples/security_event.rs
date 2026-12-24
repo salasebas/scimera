@@ -1,4 +1,4 @@
-use scimera::v2::{
+use scimera::v2::security_event::{
     SecurityEventClaims, SecurityEventPayload, SCIM_EVENT_URI_PROVISIONING_CREATE_NOTICE,
 };
 
@@ -21,7 +21,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
           }
         }"#,
     )?;
-    claims.validate()?;
 
     if let Some(SecurityEventPayload::ProvisioningCreateNotice(payload)) =
         claims.events.get(SCIM_EVENT_URI_PROVISIONING_CREATE_NOTICE)

@@ -109,7 +109,7 @@ pub(crate) fn wrap_operation(context: OperationContext, source: ScimError) -> Sc
 }
 
 pub(crate) fn approved_path_metadata(path: &PatchPath) -> String {
-    path.sub_attr.as_ref().map_or_else(
+    path.sub_attribute.as_ref().map_or_else(
         || path.base.to_string(),
         |sub_attr| format!("{}.{}", path.base, sub_attr),
     )

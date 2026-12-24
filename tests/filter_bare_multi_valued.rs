@@ -1,12 +1,13 @@
 use scimera::v2::{
-    AttributeType, Filter, Schema, SchemaAttribute, SchemaRegistry, ScimError, ScimType,
+    schema_free, AttributeType, Filter, Schema, SchemaAttribute, SchemaRegistry, Scim, ScimError,
+    ScimType,
 };
 use serde_json::{json, Value};
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 const EXT: &str = "urn:example:params:scim:schemas:extension:2.0:User";
 
-fn registry() -> Result<SchemaRegistry, Box<dyn std::error::Error>> {
+fn scim() -> Result<Scim, Box<dyn std::error::Error>> {
     let mut registry = SchemaRegistry::scim_v2();
     let badge = |name: &str, sub: &str| {
         SchemaAttribute::builder(name, AttributeType::Complex)
@@ -25,7 +26,7 @@ fn registry() -> Result<SchemaRegistry, Box<dyn std::error::Error>> {
             .schema_attribute(badge("sites", "code"))
             .build()?,
     )?;
-    Ok(registry)
+    Ok(Scim::new(registry))
 }
 
 fn user(extra: Value) -> Value {
@@ -53,14 +54,14 @@ fn outcome(result: Result<bool, ScimError>) -> Result<Outcome, ScimError> {
 }
 
 fn check(filter: &str, resource: &Value, free: Outcome, with_registry: Outcome) -> TestResult {
-    let parsed = Filter::parse(filter)?;
+    let parsed = filter.parse::<Filter>()?;
     assert_eq!(
-        outcome(parsed.evaluate_json(resource))?,
+        outcome(schema_free::matches(&parsed, resource))?,
         free,
         "free: {filter}"
     );
     assert_eq!(
-        outcome(parsed.evaluate_json_with_registry(resource, &registry()?))?,
+        outcome(scim()?.matches(&parsed, resource))?,
         with_registry,
         "registry: {filter}"
     );
@@ -103,20 +104,20 @@ fn every_operator_equals_the_explicit_value_path() -> TestResult {
         EXT: {"badges": [{"value": "Gold"}]},
     }));
     let badges = format!("{EXT}:badges");
-    let registry = registry()?;
+    let scim = scim()?;
     for path in ["emails", "groups", badges.as_str()] {
         for op in ["eq", "ne", "co", "sw", "ew", "gt", "ge", "lt", "le"] {
             for literal in [r#""ada@example.com""#, r#""g-1""#, r#""Gold""#, "null", "5"] {
-                let bare = Filter::parse(&format!("{path} {op} {literal}"))?;
-                let explicit = Filter::parse(&format!("{path}.value {op} {literal}"))?;
+                let bare = format!("{path} {op} {literal}").parse::<Filter>()?;
+                let explicit = format!("{path}.value {op} {literal}").parse::<Filter>()?;
                 assert_eq!(
-                    outcome(bare.evaluate_json(&resource))?,
-                    outcome(explicit.evaluate_json(&resource))?,
+                    outcome(schema_free::matches(&bare, &resource))?,
+                    outcome(schema_free::matches(&explicit, &resource))?,
                     "free: {bare}"
                 );
                 assert_eq!(
-                    outcome(bare.evaluate_json_with_registry(&resource, &registry))?,
-                    outcome(explicit.evaluate_json_with_registry(&resource, &registry))?,
+                    outcome(scim.matches(&bare, &resource))?,
+                    outcome(scim.matches(&explicit, &resource))?,
                     "registry: {bare}"
                 );
             }
@@ -165,11 +166,11 @@ fn items_without_value_do_not_match_when_the_type_is_known() -> TestResult {
 
 #[test]
 fn mixed_arrays_are_rejected_in_any_order_without_a_registry() -> TestResult {
-    let filter = Filter::parse(r#"emails co "x""#)?;
+    let filter = r#"emails co "x""#.parse::<Filter>()?;
     for emails in [json!(["x", {"value": "x"}]), json!([{"value": "x"}, "x"])] {
         let resource = user(json!({"emails": emails}));
         assert_eq!(
-            outcome(filter.evaluate_json(&resource))?,
+            outcome(schema_free::matches(&filter, &resource))?,
             InvalidFilter,
             "{resource}"
         );

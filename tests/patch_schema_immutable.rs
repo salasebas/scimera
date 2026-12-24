@@ -1,15 +1,18 @@
 use scimera::v2::{
-    schema::{Mutability, SchemaAttribute},
-    AttributeType, PatchApplier, PatchRequest, Schema, SchemaRegistry, ScimType, CORE_USER_SCHEMA,
-    ENTERPRISE_USER_SCHEMA,
+    AttributeType, Mutability, Schema, SchemaAttribute, SchemaRegistry, Scim, ScimType,
+    CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA, PATCH_OP_SCHEMA,
 };
-use serde_json::json;
+use serde_json::{json, Value};
+fn patch_body(operations: Value) -> String {
+    json!({"schemas": [PATCH_OP_SCHEMA], "Operations": operations}).to_string()
+}
+
 #[test]
 fn schema_aware_pathless_patch_rejects_immutable_extension_attribute(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let urn = "urn:example:params:scim:schemas:extension:billing:2.0:User";
     let mut registry = SchemaRegistry::scim_v2();
-    registry.register_extension(
+    registry.register_schema(
         Schema::builder(urn)
             .schema_attribute(
                 SchemaAttribute::builder("customerId", AttributeType::String)
@@ -26,22 +29,18 @@ fn schema_aware_pathless_patch_rejects_immutable_extension_attribute(
             "customerId": "cus_old"
         }
     });
-    let patch: PatchRequest = serde_json::from_value(json!({
-        "Operations": [
-            {
-                "op": "replace",
-                "value": {
-                    urn: {
-                        "customerId": "cus_new"
-                    }
+    let body = patch_body(json!([
+        {
+            "op": "replace",
+            "value": {
+                urn: {
+                    "customerId": "cus_new"
                 }
             }
-        ]
-    }))?;
+        }
+    ]));
 
-    let result = PatchApplier::new()
-        .schema_registry(registry)
-        .apply_json(&mut user, patch);
+    let result = Scim::new(registry).patch(&body)?.apply(&mut user);
 
     assert!(result.is_err());
     assert_eq!(user[urn]["customerId"], "cus_old");
@@ -62,25 +61,23 @@ fn schema_aware_pathless_patch_rejects_read_only_extension_sub_attribute(
         }
     });
     let original = user.clone();
-    let patch: PatchRequest = serde_json::from_value(json!({
-        "Operations": [
-            {
-                "op": "replace",
-                "value": {
-                    ENTERPRISE_USER_SCHEMA: {
-                        "manager": {
-                            "value": "manager-1",
-                            "displayName": "Changed Manager"
-                        }
+    let body = patch_body(json!([
+        {
+            "op": "replace",
+            "value": {
+                ENTERPRISE_USER_SCHEMA: {
+                    "manager": {
+                        "value": "manager-1",
+                        "displayName": "Changed Manager"
                     }
                 }
             }
-        ]
-    }))?;
+        }
+    ]));
 
-    let error = PatchApplier::new()
-        .schema_registry(SchemaRegistry::scim_v2())
-        .apply_json(&mut user, patch)
+    let error = Scim::new(SchemaRegistry::scim_v2())
+        .patch(&body)?
+        .apply(&mut user)
         .err()
         .ok_or_else(|| std::io::Error::other("expected mutability error"))?;
 

@@ -10,35 +10,36 @@ interoperation while keeping protocol correctness in the schema validation
 layer.
 
 ```rust
-use scimera::v2::{EnterpriseUser, Group, SchemaRegistry, User};
+use scimera::v2::{Scim, User};
 
-let user = User::builder()
-    .user_name("ada@example.com")
-    .enterprise_user(EnterpriseUser::builder().department("Engineering").build())
-    .build();
-
-SchemaRegistry::scim_v2().validate_user(&user)?;
+let user: User = Scim::default().create(
+    r#"{
+        "schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
+        "userName": "ada@example.com"
+    }"#,
+)?;
 ```
 
 ## Canonical imports
 
-Use `AnyResource`, `ExternalId`, `Meta`, `ResourceKind`, `ResourceTypeName`,
-`SchemaUrn`, `ScimDateTime`, and `ScimId` for common resource values. Use
+Use `AnyResource`, `ExternalId`, `Meta`, `ResourceKind`, `ScimDateTime`, and
+`ScimId` for common resource values. Use
 `User`, `Group`, `EnterpriseUser`, and their builders for standard resources.
-The crate facade is the preferred import surface; [docs.rs](https://docs.rs/scimera)
+Import them from `scimera::v2`; [docs.rs](https://docs.rs/scimera)
 provides the exact rustdoc reference.
 
 ## Resource workflow
 
-1. Build a value or deserialize a JSON document with its `from_json_*` helper.
+1. Read a request body with `Scim::create` or `Scim::replace`, or build a value
+   with its builder.
 2. Use `try_extension` for an extension value that can fail during mutation.
 3. Use `set_extension`, `extension`, and `remove_extension` when changing an
    existing User or Group extension container.
-4. Validate through `SchemaRegistry` or an operation-aware `Validator` before
-   a request crosses a protocol boundary or a response is emitted.
+4. Check a value that did not arrive through `create` or `replace` with
+   `Scim::validate` and its `ResourceOperation`.
 
 `UserBuilder::build` and `GroupBuilder::build` return the DTO directly; they
-do not run registry validation. `schemas` and extension maps are public raw
+do not validate. `schemas` and extension maps are public raw
 DTO data. Extension identity and required-extension correctness are enforced
 by schema validation, not by deserialization alone.
 
@@ -58,10 +59,10 @@ schema registry.
 
 `ScimId` and `ExternalId` preserve the string-shaped wire representation while
 making identifier roles explicit in Rust. Builders accept string inputs;
-adapters use `as_str()` or `to_string()` at their own boundaries. JSON helper
-names (`from_json_str`, `from_json_slice`, `from_json_value`,
-`to_json_string`, and `to_json_value`) make serde boundaries explicit and do
-not imply registry validation.
+adapters use `as_str()` or `to_string()` at their own boundaries.
+`decode_unvalidated` reads a document without schema validation, for example a
+response from a peer. `to_json_string` and `to_json_value` encode a value and
+do not validate it.
 
 ## Related docs
 
@@ -81,16 +82,16 @@ cargo run --example create_user
 
 | Type | Role | Main construction or parsing entry point |
 |---|---|---|
-| `User`, `Group` | Standard resource DTOs | `User::builder`, `Group::builder`, `from_json_*` |
+| `User`, `Group` | Standard resource DTOs | `Scim::create`, `Scim::replace`, `User::builder`, `Group::builder` |
 | `EnterpriseUser` | Standard typed extension | `EnterpriseUser::builder` |
-| `AnyResource` | Heterogeneous built-in resource | `AnyResource::from_json_*` |
+| `AnyResource` | Heterogeneous built-in resource | `decode_unvalidated` |
 | `ScimId`, `ExternalId`, `Meta` | Typed resource primitives | builders and explicit constructors |
 
 ## Workflow
 
-1. Construct or parse the typed resource.
-2. Register any custom extension schemas.
-3. Validate for the intended create, replace, patch-result, or response operation.
+1. Register any custom extension schemas and build one `Scim`.
+2. Read the request with `create` or `replace`.
+3. Validate PATCH results and responses for their operation.
 4. Apply authorization and persistence in the adapter.
 5. Serialize only after response validation and projection.
 
@@ -98,7 +99,7 @@ cargo run --example create_user
 
 | Condition | Crate behavior |
 |---|---|
-| Missing required core attribute | Structured schema/resource error in Strict mode |
+| Missing required core attribute | Structured schema or resource error. `validate_tolerant` skips it |
 | Standard Enterprise extension duplicated dynamically | Rejected to preserve singular typed storage |
 | `readOnly` input on create/replace | Rejected by operation-aware validation. The RFC says to ignore it ([#98](https://github.com/salasebas/scimera/issues/98)) |
 | Storage uniqueness or tenant conflict | Adapter-owned; not inferred by the DTO |

@@ -1,10 +1,10 @@
 //! SCIM Group resource.
 
-pub mod builder;
+mod builder;
 #[allow(clippy::module_inception)]
-pub mod group;
-pub mod member;
-pub mod validation;
+mod group;
+mod member;
+pub(crate) mod validation;
 
 pub use builder::GroupBuilder;
 pub use group::Group;

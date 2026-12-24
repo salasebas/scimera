@@ -8,17 +8,14 @@ use crate::v2::{
     PatchOp, PatchOperation, PatchPath, ScimError, ScimLimits, PATCH_OP_SCHEMA,
 };
 
-/// Standard SCIM PATCH request body.
+/// PATCH request message for clients to send.
 ///
-/// The [`serde::Deserialize`] implementation reports semantic path and filter
-/// failures through serde's text-only error channel. Use
-/// [`PatchRequest::from_json_str`], [`PatchRequest::from_json_slice`], or
-/// [`PatchRequest::from_json_value`] when callers need a structured
-/// [`ScimError`] with operation context.
+/// A server parses request bodies with [`Scim::patch`](crate::v2::Scim::patch).
+/// This type does not implement `Deserialize`, so a framework extractor cannot
+/// skip those checks.
 #[derive(Debug, Clone, PartialEq, serde::Serialize)]
 pub struct PatchRequest {
     /// PatchOp schema URN.
-    #[serde(default)]
     pub schemas: Vec<String>,
     /// Operations to apply.
     #[serde(rename = "Operations")]
@@ -26,22 +23,17 @@ pub struct PatchRequest {
 }
 
 impl PatchRequest {
-    /// Parses a PatchRequest from a JSON string without running protocol validation.
-    pub fn from_json_str(input: &str) -> Result<Self, ScimError> {
-        let raw = serde_json::from_str(input).map_err(patch_json_error)?;
-        Self::from_raw(raw)
-    }
-
-    /// Parses a PatchRequest from JSON bytes without running protocol validation.
-    pub fn from_json_slice(input: &[u8]) -> Result<Self, ScimError> {
+    pub(super) fn from_slice(input: &[u8], limits: ScimLimits) -> Result<Self, ScimError> {
         let raw = serde_json::from_slice(input).map_err(patch_json_error)?;
-        Self::from_raw(raw)
+        Self::from_raw(raw, limits)
     }
 
-    /// Parses a PatchRequest from a JSON value without running protocol validation.
-    pub fn from_json_value(value: serde_json::Value) -> Result<Self, ScimError> {
-        let raw = serde_json::from_value(value).map_err(patch_json_error)?;
-        Self::from_raw(raw)
+    pub(super) fn from_document(
+        document: serde_json::Value,
+        limits: ScimLimits,
+    ) -> Result<Self, ScimError> {
+        let raw = serde_json::from_value(document).map_err(patch_json_error)?;
+        Self::from_raw(raw, limits)
     }
 
     /// Serializes this PatchRequest to a JSON string.
@@ -54,13 +46,7 @@ impl PatchRequest {
         crate::v2::resource::json::to_json_value(self)
     }
 
-    /// Validates protocol-level PATCH message invariants with default limits.
-    pub fn validate(&self) -> Result<(), ScimError> {
-        self.validate_with_limits(ScimLimits::default())
-    }
-
-    /// Validates protocol-level PATCH message invariants with explicit limits.
-    pub fn validate_with_limits(&self, limits: ScimLimits) -> Result<(), ScimError> {
+    pub(super) fn validate(&self, limits: ScimLimits) -> Result<(), ScimError> {
         validate_message_schema(&self.schemas, PATCH_OP_SCHEMA, "PatchRequest").map_err(
             |source| {
                 ScimError::from(PatchError::RequestShape {
@@ -92,39 +78,18 @@ impl PatchRequest {
         Ok(())
     }
 
-    fn from_raw(raw: RawPatchRequest) -> Result<Self, ScimError> {
+    fn from_raw(raw: RawPatchRequest, limits: ScimLimits) -> Result<Self, ScimError> {
         let operations = raw
             .operations
             .into_iter()
             .enumerate()
-            .map(|(index, operation)| parse_raw_operation(index, operation))
+            .map(|(index, operation)| parse_raw_operation(index, operation, limits))
             .collect::<Result<Vec<_>, _>>()?;
         Ok(Self {
             schemas: raw.schemas,
             operations,
         })
     }
-}
-
-impl<'de> serde::Deserialize<'de> for PatchRequest {
-    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let value = SerdePatchRequest::deserialize(deserializer)?;
-        Ok(Self {
-            schemas: value.schemas,
-            operations: value.operations,
-        })
-    }
-}
-
-#[derive(serde::Deserialize)]
-struct SerdePatchRequest {
-    #[serde(default)]
-    schemas: Vec<String>,
-    #[serde(rename = "Operations")]
-    operations: Vec<PatchOperation>,
 }
 
 #[derive(serde::Deserialize)]
@@ -155,7 +120,11 @@ fn patch_json_error(source: serde_json::Error) -> ScimError {
     .into()
 }
 
-fn parse_raw_operation(index: usize, raw: RawPatchOperation) -> Result<PatchOperation, ScimError> {
+fn parse_raw_operation(
+    index: usize,
+    raw: RawPatchOperation,
+    limits: ScimLimits,
+) -> Result<PatchOperation, ScimError> {
     let op = parse_operation_kind(&raw.op).ok_or_else(|| {
         ScimError::from(PatchError::OperationValidation {
             context: OperationContext::new(index, crate::v2::error::OperationKind::Unknown),
@@ -171,7 +140,7 @@ fn parse_raw_operation(index: usize, raw: RawPatchOperation) -> Result<PatchOper
     let path = raw
         .path
         .as_deref()
-        .map(PatchPath::parse)
+        .map(|path| PatchPath::parse(path, limits))
         .transpose()
         .map_err(|source| wrap_path_source(context, source))?;
     Ok(PatchOperation {
@@ -241,9 +210,9 @@ fn operation_context(
 ) -> OperationContext {
     let mut context = OperationContext::new(index, PatchOperationKind::from(op)).with_phase(phase);
     if let Some(path) = path {
-        let approved_path = path.sub_attr.as_ref().map_or_else(
+        let approved_path = path.sub_attribute.as_ref().map_or_else(
             || path.base.to_string(),
-            |sub_attr| format!("{}.{}", path.base, sub_attr),
+            |name| format!("{}.{name}", path.base),
         );
         context = context.with_path(approved_path);
     }

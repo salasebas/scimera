@@ -22,8 +22,8 @@ pub struct ErrorResponse {
 impl ErrorResponse {
     /// Creates an adapter-owned raw error response.
     ///
-    /// Library semantic errors should use [`Self::from`] with a
-    /// [`ScimError`] so protocol classification and redaction remain central.
+    /// Use [`ScimError::to_error_response`] for a [`ScimError`], so that
+    /// classification and redaction stay central.
     #[must_use]
     pub fn new(status: ScimStatus, scim_type: Option<ScimType>, detail: impl Into<String>) -> Self {
         Self {
@@ -32,39 +32,6 @@ impl ErrorResponse {
             scim_type: scim_type.map(|value| value.as_str().to_owned()),
             detail: Some(detail.into()),
         }
-    }
-
-    /// Creates an error response from a numeric HTTP status code.
-    ///
-    /// # Errors
-    ///
-    /// Returns an error when `status` is not in the HTTP error status range
-    /// `400..=599`.
-    pub fn try_new(
-        status: u16,
-        scim_type: Option<ScimType>,
-        detail: impl Into<String>,
-    ) -> Result<Self, ScimError> {
-        Ok(Self::new(
-            ScimStatus::try_from_u16(status)?,
-            scim_type,
-            detail,
-        ))
-    }
-
-    /// Parses an ErrorResponse from a JSON string without running protocol validation.
-    pub fn from_json_str(input: &str) -> Result<Self, ScimError> {
-        crate::v2::resource::json::from_json_str(input)
-    }
-
-    /// Parses an ErrorResponse from JSON bytes without running protocol validation.
-    pub fn from_json_slice(input: &[u8]) -> Result<Self, ScimError> {
-        crate::v2::resource::json::from_json_slice(input)
-    }
-
-    /// Parses an ErrorResponse from a JSON value without running protocol validation.
-    pub fn from_json_value(value: serde_json::Value) -> Result<Self, ScimError> {
-        crate::v2::resource::json::from_json_value(value)
     }
 
     /// Serializes this ErrorResponse to a JSON string.
@@ -99,21 +66,9 @@ impl ErrorResponse {
     }
 }
 
-impl From<&ScimError> for ErrorResponse {
-    fn from(error: &ScimError) -> Self {
-        Self::new(error.status(), error.scim_type(), error.public_detail())
-    }
-}
-
-impl From<ScimError> for ErrorResponse {
-    fn from(error: ScimError) -> Self {
-        Self::from(&error)
-    }
-}
-
 fn validate_error_status_string(status: &str) -> Result<ScimStatus, ScimError> {
     let value = parse_status_string(status)?;
-    ScimStatus::try_from_u16(value)
+    ScimStatus::try_from(value)
 }
 
 pub(crate) fn validate_status_string(status: &str) -> Result<(), ScimError> {
