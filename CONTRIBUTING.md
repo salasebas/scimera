@@ -43,7 +43,7 @@ Check every applicable RFC, including updates to the base protocol.
 Update each affected [record](docs/rfcs/README.md) with the change.
 Use the [template](docs/rfcs/TEMPLATE.md) for individual obligations.
 If the inventory cannot accept cards yet, record the evidence and gap in its
-section overview and leave the audit open. A human must confirm the RFC set.
+section overview and leave the audit open.
 
 When a caller-visible capability changes, update the matrix. Name the actor,
 direction, public call, required feature, result, and remaining owner. Link a

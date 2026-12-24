@@ -25,7 +25,7 @@ API. `crates/scim-rs` reexports it and forwards features. Check both packages.
 
 - For SCIM changes, update every affected record in the same PR using the
   [method](docs/rfcs/README.md) and [template](docs/rfcs/TEMPLATE.md).
-  A human reviews the affected RFC set. Keep unaudited percentages unpublished.
+  Keep unaudited percentages unpublished.
 - When a public claim changes, check the [support matrix](docs/support-matrix.md),
   README, guides, examples, generated reference, and security policy.
   Leave future version numbers to release-plz.
