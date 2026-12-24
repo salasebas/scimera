@@ -3,7 +3,14 @@ set -eu
 cd "$(dirname "$0")/.."
 
 cargo test -p scimera --examples --all-features --locked
-for example in examples/*.rs; do
-    name=$(basename "$example" .rs)
-    cargo run --quiet --locked -p scimera --all-features --example "$name"
-done
+artifacts=$(cargo build -p scimera --examples --all-features --locked --message-format=json-render-diagnostics)
+printf '%s\n' "$artifacts" | python3 -c '
+import json, subprocess, sys
+
+artifacts = map(json.loads, sys.stdin)
+examples = [a["executable"] for a in artifacts if a["reason"] == "compiler-artifact" and a["target"]["kind"] == ["example"]]
+if not examples:
+    sys.exit("no examples were built")
+for example in examples:
+    subprocess.run([example], check=True)
+'
