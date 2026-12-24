@@ -19,7 +19,7 @@ let request = SearchRequest::from_json_value(serde_json::json!({
     "sortOrder": "ascending",
     "count": 50
 }))?;
-request.validate_with_limits(ScimLimits::default())?;
+let page = request.index_page(25, ScimLimits::default());
 let sort = request.sort_spec()?;
 ```
 
@@ -30,7 +30,10 @@ let sort = request.sort_spec()?;
 - `TolerantListQuery` and `TolerantSearchRequest` preserve a malformed filter
   for an adapter that needs to report it separately; `into_strict` restores a
   strict type or returns `InvalidFilter`.
-- `pagination`, `projection`, and `sort_spec` derive typed request components.
+- `index_page` returns the page for a provider that supports only `startIndex`.
+  `page` returns a `PageRequest` for a provider that supports cursors.
+- `reject_excess_count` refuses a `count` above the maximum.
+- `projection` and `sort_spec` derive the other typed request components.
 - `Pagination` validates index boundaries. `PaginationMethod` distinguishes
   index and cursor capability descriptions.
 - `SortSpec` validates the SCIM path and can sort JSON values, with registry
@@ -40,7 +43,8 @@ let sort = request.sort_spec()?;
 
 ## Semantics and limits
 
-`ScimLimits::max_search_results` caps a requested page. Cursor strings are
+`ScimLimits::max_search_results` is the largest page that a request resolves to.
+Cursor strings are
 protocol fields, not secure tokens created or verified by this crate. The
 adapter owns cursor issuance, signing, expiration, query execution, stable
 backend ordering, resource authorization, and result counts.
@@ -49,19 +53,57 @@ Sorting and projection operate on supplied values. A backend mapping must be
 allowlisted, and result authorization must occur before serializing a
 `ListResponse`.
 
-GET query parsing and SearchRequest deserialization normalize index pagination:
-`startIndex <= 0` becomes `1`, a count without a start index starts at `1`,
-and negative `count` becomes `0`. A missing count stays absent until
-`pagination(default_count)` supplies the adapter's page size. Both explicit and
-default counts are checked against the applicable maximum, with excess values
-classified as `invalidCount`.
+### Query policies
 
-Cursor pagination preserves an opaque RFC 3986-unreserved token. A request
-cannot combine `cursor` with `startIndex`; count normalization still applies,
-but the index `pagination()` helper then returns `None`. The adapter owns cursor
-encoding, signing, storage, expiration, authorization continuity, and stable
-query execution. ServiceProviderConfig does not advertise cursor support unless
-the caller opts in.
+The RFCs leave these cases to the provider. GET and POST use the same defaults.
+
+| Request | Default | Other choice |
+|---|---|---|
+| `count` above the maximum | Reduced to the maximum. The `count` field keeps the requested value | Call `reject_excess_count` first to return `invalidCount` |
+| `cursor` sent to a provider without cursor support | `index_page` ignores it and keeps `count` and `startIndex` | Check the `cursor` field and return an error |
+| `attributes` with `excludedAttributes` | `invalidValue`. An empty list does not conflict | None |
+| POST body without `schemas` | Accepted as a SearchRequest. A wrong, extra, empty, or `null` value is rejected | None |
+| `null` selector list in JSON | Same as `[]` and as an absent list | None |
+
+Choose rejection for `count` if your clients treat a page shorter than `count`
+as the last page. RFC 7644 lets a provider return fewer results than requested,
+so other clients read `totalResults` or `nextCursor` instead.
+
+### Pages
+
+`startIndex` below `1` becomes `1`, and a negative `count` becomes `0`. A `count`
+that does not fit the platform integer is an `invalidValue` error. When the
+request has no `count`, `index_page` and `page` use the default size that you
+pass, reduced to the maximum if needed.
+
+```rust
+use scimera::v2::{ListQuery, PageRequest, PaginationMethod, ScimLimits};
+
+let limits = ScimLimits::default();
+let query = ListQuery::from_pairs([("cursor", "abc"), ("count", "5")])?;
+
+// The provider supports only `startIndex`.
+let page = query.index_page(25, limits);
+assert_eq!((page.offset(), page.count), (0, 5));
+
+// The provider supports both methods and defaults to `startIndex`.
+match query.page(PaginationMethod::Index, 25, limits)? {
+    PageRequest::Index(page) => { /* read page.count rows from page.offset() */ }
+    PageRequest::Cursor { cursor, count } => { /* `None` asks for the first page */ }
+}
+```
+
+`page` returns `invalidCursor` when the cursor has characters outside the RFC 3986
+unreserved set, or when it comes with `startIndex`. Parsing and `validate` do not
+check the cursor, because they do not know which methods the provider supports.
+If the request selects neither method, `page` uses the default that you pass. A
+provider that supports only cursors must also handle `PageRequest::Index`, which
+means that the client sent `startIndex`.
+
+The adapter owns cursor encoding, signing, storage, expiration, authorization
+continuity, and stable query execution. RFC 9865 expects the same `count` on every
+page of a cursor query. Compare the `count` field, not the reduced page size.
+ServiceProviderConfig does not advertise cursor support unless the caller opts in.
 
 Strict request types reject malformed filters during parsing. Tolerant list and
 search types preserve every other request field while carrying
@@ -108,7 +150,8 @@ cargo run --example search_and_pagination
 |---|---|---|
 | `ListQuery` | GET collection query | `ListQuery::from_pairs`, `from_json_*` |
 | `SearchRequest` | POST `/.search` message | `SearchRequest::from_json_*` |
-| `Pagination` | Validated index window | `pagination(default_count)` |
+| `Pagination` | Index window | `index_page` |
+| `PageRequest` | Index window or cursor page | `page` |
 | `SortSpec`, `Projection` | Derived query intent | `sort_spec`, `projection` |
 | `ListResponse<T>` | Validated response page | `ListResponse::page`, `validate` |
 
@@ -124,8 +167,9 @@ cargo run --example search_and_pagination
 
 | Condition | Crate behavior |
 |---|---|
-| Count above `max_search_results` | `invalidCount` |
-| Cursor combined with `startIndex` | Rejected |
+| Count above `max_search_results` | Reduced to the maximum, or `invalidCount` from `reject_excess_count` |
+| Cursor combined with `startIndex` | `invalidCursor` from `page`; `index_page` ignores the cursor |
+| Both projection selectors | `invalidValue` |
 | Malformed filter at strict boundary | `invalidFilter`; tolerant types preserve it as data |
 | Invalid response counts/cursors | Safe output-invariant server error |
 | Cursor signing, expiry, or lookup | Adapter-owned |

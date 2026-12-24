@@ -1,4 +1,4 @@
-use scimera::v2::{ListQuery, ListResponse, User};
+use scimera::v2::{ListQuery, ListResponse, ScimLimits, User};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let query = ListQuery::from_pairs([
@@ -10,10 +10,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         ("count", "25"),
     ])?;
 
-    let pagination = query.pagination(25)?;
+    let page = query.index_page(25, ScimLimits::default());
     let projection = query.projection()?;
     let sort = query.sort_spec()?;
-    assert!(pagination.is_some());
+    assert_eq!((page.offset(), page.count), (0, 25));
     assert!(sort.is_some());
     assert_eq!(projection.attributes().len(), 2);
 

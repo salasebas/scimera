@@ -12,7 +12,7 @@ User, or Group values. Exact APIs are documented in rustdoc on
 ```rust
 use scimera::v2::{Projection, ScimLimits};
 
-let projection = Projection::from_query_strict_with_limits(
+let projection = Projection::from_query_with_limits(
     Some("userName,displayName"),
     None,
     ScimLimits::default(),
@@ -26,10 +26,8 @@ let projected = projection.apply_json(&serde_json::json!({
 
 ## Primary entry points
 
-- `Projection::from_query` and `from_query_with_limits` provide the compatible
-  query boundary.
-- `from_query_strict` and `from_query_strict_with_limits` reject conflicting
-  `attributes` and `excludedAttributes` input.
+- `Projection::from_query` and `from_query_with_limits` parse the query values
+  and reject `attributes` combined with `excludedAttributes`.
 - `attributes` and `excluded_attributes` expose parsed paths.
 - `apply_json`, `apply_to_user`, and `apply_to_group` apply the projection;
   registry variants use schema metadata.
@@ -44,10 +42,10 @@ response, adapters should apply operation-aware validation so writeOnly and
 projection.
 
 Structural `schemas` and `id` are retained when available and cannot be
-removed through exclusions. Projection removes `password` in any letter case. The compatible
-`from_query` constructor applies requested attributes first and exclusions
-second when both are supplied; strict constructors and request validation reject
-that conflict with `invalidValue`.
+removed through exclusions. Projection removes `password` in any letter case. A request
+with values in both lists fails with `invalidValue`, because
+[RFC 7644 §3.9](https://www.rfc-editor.org/rfc/rfc7644.html#section-3.9) calls the
+two parameters mutually exclusive. GET and POST search follow the same rule.
 
 Projection preserves multi-valued complex shape. Selecting
 `emails.value,emails.type` returns an array of objects, and excluding
@@ -99,15 +97,14 @@ cargo run --example project_resource
 ## Workflow
 
 1. Parse attributes and excluded attributes with limits.
-2. Use the strict constructor when both controls must be rejected together.
-3. Authorize the full resource before projection.
-4. Apply with registry metadata to JSON or a typed resource.
-5. Check the exact response that you will send.
-6. Serialize only the checked response.
+2. Authorize the full resource before projection.
+3. Apply with registry metadata to JSON or a typed resource.
+4. Check the exact response that you will send.
+5. Serialize only the checked response.
 
 Strict validation rejects a legal partial response, because required
 attributes are absent ([#97](https://github.com/salasebas/scimera/issues/97)). Until that changes, run Strict
-validation before you apply a client selector. This does not replace step 5.
+validation before you apply a client selector. This does not replace step 4.
 Check the final output yourself: confirm that it holds only attributes that the
 caller may read. Follow the
 [adapter contract](adapter-and-deployment-contract.md).
@@ -117,7 +114,7 @@ caller may read. Follow the
 | Condition | Crate behavior |
 |---|---|
 | Malformed or over-limit selector | Structured projection/path error |
-| Both controls at strict boundary | Rejected as ambiguous |
+| Both controls with values | `invalidValue` |
 | `returned = never` output | Projection filters it by registry metadata. Check the final output |
 | `writeOnly` output | Projection filters it by registry metadata, and response validation rejects it. Check the final output |
 | Unauthorized field | Adapter must remove/deny before serialization |

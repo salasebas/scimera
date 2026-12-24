@@ -62,8 +62,9 @@ pub use schema::{
     ServiceProviderConfigBuilder, Supported, ValidationMode,
 };
 pub use search::{
-    sort_json_values, sort_json_values_with_registry, ListQuery, ListResponse, Pagination,
-    PaginationMethod, SearchRequest, SortOrder, SortSpec, TolerantListQuery, TolerantSearchRequest,
+    sort_json_values, sort_json_values_with_registry, ListQuery, ListResponse, PageRequest,
+    Pagination, PaginationMethod, SearchRequest, SortOrder, SortSpec, TolerantListQuery,
+    TolerantSearchRequest,
 };
 pub use security_event::{
     EmptyEventPayload, ProvisioningEventPayload, ScimSubjectId, SecurityEventAudience,
@@ -86,7 +87,8 @@ pub struct ScimLimits {
     /// Maximum filter input length in bytes. This also bounds the number of
     /// terms, which has no separate limit.
     pub max_filter_length: usize,
-    /// Maximum list/search results a request may ask for in one page.
+    /// Maximum list/search results in one page. A larger requested `count` is
+    /// reduced to this value.
     pub max_search_results: usize,
     /// Maximum operations allowed in one PATCH request.
     pub max_patch_operations: usize,

@@ -84,55 +84,13 @@ fn excluded_attributes_removes_multi_valued_sub_attribute() -> Result<(), Box<dy
 }
 
 #[test]
-fn excluded_attributes_take_precedence_over_requested_attributes(
-) -> Result<(), Box<dyn std::error::Error>> {
-    let value = serde_json::json!({
-        "schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
-        "id": "usr_123",
-        "userName": "sebas@example.com",
-        "emails": [
-            {"value": "work@example.com", "type": "work", "primary": true}
-        ]
-    });
-    let projection = Projection::from_query(
-        Some("userName,emails.value,emails.type"),
-        Some("emails.value"),
-    )?;
-    let projected = projection.apply_json(&value)?;
-
-    assert_eq!(projected["userName"], "sebas@example.com");
-    assert!(projected["emails"][0].get("value").is_none());
-    assert_eq!(projected["emails"][0]["type"], "work");
-    assert!(projected["emails"][0].get("primary").is_none());
-    Ok(())
-}
-
-#[test]
-fn strict_projection_rejects_attributes_and_excluded_attributes(
-) -> Result<(), Box<dyn std::error::Error>> {
-    let error = Projection::from_query_strict(Some("userName"), Some("emails"))
+fn projection_rejects_attributes_and_excluded_attributes() -> Result<(), Box<dyn std::error::Error>>
+{
+    let error = Projection::from_query(Some("userName"), Some("emails"))
         .err()
         .ok_or_else(|| std::io::Error::other("expected strict projection error"))?;
 
     assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
-    Ok(())
-}
-
-#[test]
-fn compatibility_projection_allows_attributes_and_excluded_attributes(
-) -> Result<(), Box<dyn std::error::Error>> {
-    let value = serde_json::json!({
-        "schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
-        "userName": "sebas@example.com",
-        "password": "secret"
-    });
-    let projection = Projection::from_query(Some("userName"), Some("password"))?;
-    let projected = projection.apply_json(&value)?;
-
-    assert_eq!(projection.attributes(), ["userName"]);
-    assert_eq!(projection.excluded_attributes(), ["password"]);
-    assert_eq!(projected["userName"], "sebas@example.com");
-    assert!(projected.get("password").is_none());
     Ok(())
 }
 
@@ -145,10 +103,8 @@ fn registry_projection_handles_rfc_user_and_group_fixtures(
     let group: serde_json::Value =
         serde_json::from_str(include_str!("../fixtures/rfc7643/group.json"))?;
 
-    let user_projection = Projection::from_query(
-        Some("userName,name.givenName,emails.value"),
-        Some("active,emails.type"),
-    )?;
+    let user_projection =
+        Projection::from_query(Some("userName,name.givenName,emails.value"), None)?;
     let projected_user = user_projection.apply_json_with_registry(&user, &registry)?;
     assert_eq!(projected_user["userName"], "bjensen@example.com");
     assert_eq!(projected_user["name"]["givenName"], "Barbara");
@@ -158,8 +114,7 @@ fn registry_projection_handles_rfc_user_and_group_fixtures(
     assert!(projected_user["emails"][0].get("primary").is_none());
     assert!(projected_user.get("active").is_none());
 
-    let group_projection =
-        Projection::from_query(Some("displayName,members.value"), Some("members.display"))?;
+    let group_projection = Projection::from_query(Some("displayName,members.value"), None)?;
     let projected_group = group_projection.apply_json_with_registry(&group, &registry)?;
     assert_eq!(projected_group["displayName"], "Tour Guides");
     assert_eq!(
@@ -181,7 +136,7 @@ fn registry_projection_handles_vendor_extension_payload() -> Result<(), Box<dyn 
         Some(&format!(
             "userName,photos.value,{ENTERPRISE_USER_SCHEMA}:department"
         )),
-        Some("addresses,phoneNumbers"),
+        None,
     )?;
 
     let projected = projection.apply_json_with_registry(&value, &registry)?;
@@ -206,7 +161,7 @@ fn schema_free_projection_keeps_structural_id_and_schemas_when_excluded(
         "userName": "sebas@example.com",
         "password": "secret"
     });
-    let projection = Projection::from_query(Some("userName"), Some("id,schemas,password"))?;
+    let projection = Projection::from_query(None, Some("id,schemas,password"))?;
     let projected = projection.apply_json(&value)?;
 
     assert_eq!(
@@ -235,7 +190,7 @@ fn requested_password_is_never_returned() -> Result<(), Box<dyn std::error::Erro
 }
 
 #[test]
-fn registry_projection_keeps_returned_always_when_also_excluded(
+fn registry_projection_keeps_returned_always_when_excluded(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let urn = "urn:example:params:scim:schemas:extension:tenant:2.0:User";
     let mut registry = SchemaRegistry::scim_v2();
@@ -262,10 +217,8 @@ fn registry_projection_keeps_returned_always_when_also_excluded(
             "debugCode": "debug_123"
         }
     });
-    let projection = Projection::from_query(
-        Some(&format!("{urn}:tenantId,{urn}:debugCode")),
-        Some(&format!("{urn}:tenantId,{urn}:debugCode")),
-    )?;
+    let projection =
+        Projection::from_query(None, Some(&format!("{urn}:tenantId,{urn}:debugCode")))?;
     let projected = projection.apply_json_with_registry(&value, &registry)?;
 
     assert_eq!(projected[urn]["tenantId"], "tenant_123");
@@ -770,10 +723,7 @@ fn registry_projection_restores_returned_always_custom_attribute(
             "tenantId": "tenant_123"
         }
     });
-    let projection = Projection::from_query(
-        Some("userName"),
-        Some(&format!("{urn}:tenantId,id,schemas")),
-    )?;
+    let projection = Projection::from_query(None, Some(&format!("{urn}:tenantId,id,schemas")))?;
     let projected = projection.apply_json_with_registry(&value, &registry)?;
 
     assert_eq!(projected["schemas"][1], urn);

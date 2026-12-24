@@ -142,26 +142,11 @@ fn list_query_enforces_configured_projection_path_limit() -> Result<(), Box<dyn 
 }
 
 #[test]
-fn strict_projection_rejects_non_empty_attributes_and_excluded_attributes(
+fn projection_rejects_non_empty_attributes_and_excluded_attributes(
 ) -> Result<(), Box<dyn std::error::Error>> {
-    let error = Projection::from_query_strict(Some(" userName "), Some(" emails.value "))
+    let error = Projection::from_query(Some(" userName "), Some(" emails.value "))
         .err()
         .ok_or_else(|| std::io::Error::other("expected strict projection error"))?;
-
-    assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
-    Ok(())
-}
-
-#[test]
-fn strict_projection_with_limits_rejects_non_empty_both_lists(
-) -> Result<(), Box<dyn std::error::Error>> {
-    let error = Projection::from_query_strict_with_limits(
-        Some(" userName "),
-        Some(" emails.value "),
-        ScimLimits::default(),
-    )
-    .err()
-    .ok_or_else(|| std::io::Error::other("expected strict projection error"))?;
 
     assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
     Ok(())
@@ -183,24 +168,5 @@ fn scim_path_from_str_rejects_invalid_path() -> Result<(), Box<dyn std::error::E
         .ok_or_else(|| std::io::Error::other("expected invalid SCIM path error"))?;
 
     assert_eq!(error.scim_type(), Some(ScimType::InvalidPath));
-    Ok(())
-}
-
-#[test]
-fn list_query_strict_projection_rejects_non_empty_both_lists(
-) -> Result<(), Box<dyn std::error::Error>> {
-    let query = ListQuery::from_pairs_with_limits(
-        [
-            ("attributes", " userName ,, displayName "),
-            ("excludedAttributes", " emails.value "),
-        ],
-        ScimLimits::default(),
-    )?;
-    let error = query
-        .validate_strict_projection()
-        .err()
-        .ok_or_else(|| std::io::Error::other("expected strict projection error"))?;
-
-    assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
     Ok(())
 }

@@ -2,9 +2,9 @@ use scimera::v2::{
     error::{
         FilterError, PathBoundary, PathError, ProjectionError, ProjectionSelector, SearchError,
     },
-    ListQuery, ListResponse, MaybeFilter, Pagination, ScimError, ScimLimits, ScimStatus, ScimType,
-    SearchRequest, SortOrder, TolerantListQuery, TolerantSearchRequest, LIST_RESPONSE_SCHEMA,
-    SEARCH_REQUEST_SCHEMA,
+    ListQuery, ListResponse, MaybeFilter, PageRequest, Pagination, PaginationMethod, ScimError,
+    ScimLimits, ScimStatus, ScimType, SearchRequest, SortOrder, TolerantListQuery,
+    TolerantSearchRequest, LIST_RESPONSE_SCHEMA, SEARCH_REQUEST_SCHEMA,
 };
 use serde_json::json;
 
@@ -12,7 +12,6 @@ use serde_json::json;
 fn parses_list_query_pairs() -> Result<(), Box<dyn std::error::Error>> {
     let query = ListQuery::from_pairs([
         ("attributes", "userName,emails"),
-        ("excludedAttributes", "groups"),
         ("filter", r#"userName eq "sebas@example.com""#),
         ("sortBy", "userName"),
         ("sortOrder", "ascending"),
@@ -21,9 +20,8 @@ fn parses_list_query_pairs() -> Result<(), Box<dyn std::error::Error>> {
     ])?;
 
     assert_eq!(query.attributes, vec!["userName", "emails"]);
-    assert_eq!(query.excluded_attributes, vec!["groups"]);
     assert_eq!(query.sort_order, Some(SortOrder::Ascending));
-    assert_eq!(query.pagination(100)?.map(|value| value.offset()), Some(2));
+    assert_eq!(query.index_page(100, ScimLimits::default()).offset(), 2);
     assert_eq!(
         query.filter.as_ref().map(ToString::to_string),
         Some(r#"userName eq "sebas@example.com""#.to_owned())
@@ -67,148 +65,339 @@ fn list_query_projection_with_limits_rejects_path_overflow(
     Ok(())
 }
 
-#[test]
-fn list_query_normalizes_zero_start_index_to_one() -> Result<(), Box<dyn std::error::Error>> {
-    let query = ListQuery::from_pairs([("startIndex", "0"), ("count", "5")])?;
+type TestResult = Result<(), Box<dyn std::error::Error>>;
+type Pairs<'a> = &'a [(&'a str, &'a str)];
+type PageOutcome<'a> = Result<PageRequest<'a>, Option<ScimType>>;
 
-    assert_eq!(query.start_index, Some(1));
-    assert_eq!(query.pagination(100)?.map(|value| value.offset()), Some(0));
+/// Runs a check against the same search in all four request types.
+macro_rules! for_each_request {
+    ($pairs:expr, |$request:ident, $kind:ident| $check:block) => {{
+        let pairs: Pairs<'_> = $pairs;
+        let body = search_body(pairs);
+        let text = body.to_string();
+        {
+            let ($request, $kind) = (ListQuery::from_pairs(pairs.iter().copied())?, "GET");
+            $check
+        }
+        {
+            let $request = TolerantListQuery::from_pairs(pairs.iter().copied())?;
+            let $kind = "tolerant GET";
+            $check
+        }
+        {
+            let ($request, $kind) = (SearchRequest::from_json_str(&text)?, "POST");
+            $check
+        }
+        {
+            let $request: SearchRequest = serde_json::from_value(body.clone())?;
+            $request.validate()?;
+            let $kind = "serde POST";
+            $check
+        }
+        {
+            let $request: TolerantSearchRequest = serde_json::from_value(body)?;
+            $request.validate()?;
+            let $kind = "tolerant POST";
+            $check
+        }
+    }};
+}
+
+fn search_body(pairs: Pairs<'_>) -> serde_json::Value {
+    let fields = pairs.iter().map(|(name, value)| {
+        let value = match *name {
+            "startIndex" | "count" => value.parse::<i64>().map_or(json!(value), |n| json!(n)),
+            _ => json!(value),
+        };
+        ((*name).to_owned(), value)
+    });
+    let mut body: serde_json::Map<_, _> = fields.collect();
+    body.insert("schemas".to_owned(), json!([SEARCH_REQUEST_SCHEMA]));
+    body.into()
+}
+
+const fn index(start_index: usize, count: usize) -> Pagination {
+    Pagination { start_index, count }
+}
+
+const fn cursor(cursor: Option<&str>, count: usize) -> PageOutcome<'_> {
+    Ok(PageRequest::Cursor { cursor, count })
+}
+
+#[test]
+fn get_and_post_resolve_the_same_page() -> TestResult {
+    const BAD_CURSOR: PageOutcome<'static> = Err(Some(ScimType::InvalidCursor));
+    let by_index = |start, count| Ok(PageRequest::Index(index(start, count)));
+    let limits = ScimLimits::default();
+
+    // Request, page without cursor support, page with both methods.
+    let cases: &[(Pairs<'_>, Pagination, PageOutcome<'_>)] = &[
+        (&[], index(1, 25), by_index(1, 25)),
+        (&[("startIndex", "0")], index(1, 25), by_index(1, 25)),
+        (&[("startIndex", "-10")], index(1, 25), by_index(1, 25)),
+        (
+            &[("startIndex", "3"), ("count", "150")],
+            index(3, 150),
+            by_index(3, 150),
+        ),
+        (&[("count", "0")], index(1, 0), by_index(1, 0)),
+        (&[("count", "-1")], index(1, 0), by_index(1, 0)),
+        (&[("count", "200")], index(1, 200), by_index(1, 200)),
+        (&[("count", "201")], index(1, 200), by_index(1, 200)),
+        (&[("cursor", "")], index(1, 25), cursor(None, 25)),
+        (
+            &[("cursor", "abc"), ("count", "5")],
+            index(1, 5),
+            cursor(Some("abc"), 5),
+        ),
+        (
+            &[("cursor", "abc"), ("count", "201")],
+            index(1, 200),
+            cursor(Some("abc"), 200),
+        ),
+        (
+            &[("cursor", "abc"), ("startIndex", "2"), ("count", "5")],
+            index(2, 5),
+            BAD_CURSOR,
+        ),
+        (
+            &[("cursor", "a/b"), ("count", "5")],
+            index(1, 5),
+            BAD_CURSOR,
+        ),
+        (
+            &[("cursor", "a/b"), ("startIndex", "1")],
+            index(1, 25),
+            BAD_CURSOR,
+        ),
+    ];
+
+    for (pairs, index_only, both) in cases {
+        for_each_request!(pairs, |request, kind| {
+            assert_eq!(
+                request.index_page(25, limits),
+                *index_only,
+                "{kind} {pairs:?}"
+            );
+            let page = request
+                .page(PaginationMethod::Index, 25, limits)
+                .map_err(|error| error.scim_type());
+            assert_eq!(&page, both, "{kind} {pairs:?}");
+        });
+    }
     Ok(())
 }
 
 #[test]
-fn list_query_normalizes_negative_start_index_to_one() -> Result<(), Box<dyn std::error::Error>> {
-    let query = ListQuery::from_pairs([("startIndex", "-10"), ("count", "5")])?;
-
-    assert_eq!(query.start_index, Some(1));
-    assert_eq!(query.pagination(100)?.map(|value| value.offset()), Some(0));
+fn index_only_provider_returns_the_requested_rows() -> TestResult {
+    let rows: Vec<usize> = (1..=30).collect();
+    for_each_request!(&[("cursor", "abc"), ("count", "5")], |request, kind| {
+        let page = request.index_page(25, ScimLimits::default());
+        let served: Vec<_> = rows.iter().skip(page.offset()).take(page.count).collect();
+        assert_eq!(served, [&1, &2, &3, &4, &5], "{kind}");
+    });
     Ok(())
 }
 
 #[test]
-fn list_query_normalizes_negative_count_to_zero() -> Result<(), Box<dyn std::error::Error>> {
-    let query = ListQuery::from_pairs([("count", "-1")])?;
-
-    assert_eq!(query.start_index, Some(1));
-    assert_eq!(query.count, Some(0));
-    assert_eq!(query.pagination(100)?.map(|value| value.count), Some(0));
+fn default_method_applies_without_an_explicit_position() -> TestResult {
+    let limits = ScimLimits::default();
+    let cases: &[(Pairs<'_>, PageRequest<'_>)] = &[
+        (
+            &[],
+            PageRequest::Cursor {
+                cursor: None,
+                count: 25,
+            },
+        ),
+        (
+            &[("count", "5")],
+            PageRequest::Cursor {
+                cursor: None,
+                count: 5,
+            },
+        ),
+        (
+            &[("startIndex", "1"), ("count", "5")],
+            PageRequest::Index(index(1, 5)),
+        ),
+    ];
+    for (pairs, expected) in cases {
+        for_each_request!(pairs, |request, kind| {
+            let page = request.page(PaginationMethod::Cursor, 25, limits)?;
+            assert_eq!(&page, expected, "{kind} {pairs:?}");
+        });
+    }
     Ok(())
 }
 
 #[test]
-fn list_query_defaults_start_index_when_count_requests_pagination(
-) -> Result<(), Box<dyn std::error::Error>> {
-    let query = ListQuery::from_pairs([("count", "5")])?;
-
-    assert_eq!(query.start_index, Some(1));
-    assert_eq!(query.pagination(100)?.map(|value| value.offset()), Some(0));
-    Ok(())
-}
-
-#[test]
-fn list_query_preserves_empty_cursor_without_index_start() -> Result<(), Box<dyn std::error::Error>>
-{
-    let query = ListQuery::from_pairs([("cursor", ""), ("count", "5")])?;
-
-    assert_eq!(query.cursor.as_deref(), Some(""));
-    assert_eq!(query.count, Some(5));
-    assert_eq!(query.start_index, None);
-    assert_eq!(query.pagination(100)?, None);
-    Ok(())
-}
-
-#[test]
-fn list_query_rejects_invalid_cursor_characters() -> Result<(), Box<dyn std::error::Error>> {
-    let error = ListQuery::from_pairs([("cursor", "abc/def")])
-        .err()
-        .ok_or_else(|| std::io::Error::other("expected invalid cursor error"))?;
-
-    assert_eq!(error.scim_type(), Some(ScimType::InvalidCursor));
-    Ok(())
-}
-
-#[test]
-fn list_query_rejects_cursor_with_start_index() -> Result<(), Box<dyn std::error::Error>> {
-    let error = ListQuery::from_pairs([("cursor", "abc"), ("startIndex", "2")])
-        .err()
-        .ok_or_else(|| std::io::Error::other("expected ambiguous pagination error"))?;
-
-    assert_eq!(error.scim_type(), Some(ScimType::InvalidCursor));
-    Ok(())
-}
-
-#[test]
-fn list_query_pagination_rejects_cursor_with_start_index() -> Result<(), Box<dyn std::error::Error>>
-{
-    let query = ListQuery {
-        cursor: Some("abc".to_owned()),
-        start_index: Some(2),
-        ..ListQuery::default()
-    };
-    let error = query
-        .pagination(100)
-        .err()
-        .ok_or_else(|| std::io::Error::other("expected ambiguous pagination error"))?;
-
-    assert_eq!(error.scim_type(), Some(ScimType::InvalidCursor));
-    Ok(())
-}
-
-#[test]
-fn tolerant_list_query_rejects_invalid_cursor_characters() -> Result<(), Box<dyn std::error::Error>>
-{
-    let error = TolerantListQuery::from_pairs([("cursor", "abc+def")])
-        .err()
-        .ok_or_else(|| std::io::Error::other("expected invalid cursor error"))?;
-
-    assert_eq!(error.scim_type(), Some(ScimType::InvalidCursor));
-    Ok(())
-}
-
-#[test]
-fn tolerant_list_query_rejects_cursor_with_start_index() -> Result<(), Box<dyn std::error::Error>> {
-    let error = TolerantListQuery::from_pairs([("cursor", "abc"), ("startIndex", "2")])
-        .err()
-        .ok_or_else(|| std::io::Error::other("expected ambiguous pagination error"))?;
-
-    assert_eq!(error.scim_type(), Some(ScimType::InvalidCursor));
-    Ok(())
-}
-
-#[test]
-fn rejects_count_above_default_search_limit() -> Result<(), Box<dyn std::error::Error>> {
-    let error = ListQuery::from_pairs([("count", "201")])
-        .err()
-        .ok_or_else(|| std::io::Error::other("expected count limit error"))?;
-
-    assert_eq!(error.scim_type(), Some(ScimType::InvalidCount));
-    Ok(())
-}
-
-#[test]
-fn parses_count_with_explicit_search_limit() -> Result<(), Box<dyn std::error::Error>> {
+fn excess_count_can_be_rejected_and_keeps_the_requested_value() -> TestResult {
     let limits = ScimLimits {
         max_search_results: 500,
         ..ScimLimits::default()
     };
-    let query = ListQuery::from_pairs_with_limits([("count", "500")], limits)?;
-    let pagination = query
-        .pagination_with_limits(100, limits)?
-        .ok_or_else(|| std::io::Error::other("expected pagination"))?;
-
-    assert_eq!(pagination.count, 500);
+    for_each_request!(&[("count", "501")], |request, kind| {
+        assert_eq!(request.count, Some(501), "{kind}");
+        assert_eq!(request.index_page(25, limits).count, 500, "{kind}");
+        let error = request.reject_excess_count(limits).err();
+        assert!(
+            matches!(
+                error,
+                Some(ScimError::Search(SearchError::InvalidCount {
+                    actual: 501,
+                    maximum: 500,
+                }))
+            ),
+            "{kind}: {error:?}"
+        );
+    });
+    for pairs in [&[][..], &[("count", "500")]] {
+        for_each_request!(pairs, |request, _kind| {
+            request.reject_excess_count(limits)?;
+        });
+    }
     Ok(())
 }
 
 #[test]
-fn pagination_default_count_is_separate_from_max_count() -> Result<(), Box<dyn std::error::Error>> {
-    let query = ListQuery::from_pairs([("startIndex", "2"), ("count", "150")])?;
-    let pagination = query
-        .pagination(25)?
-        .ok_or_else(|| std::io::Error::other("expected pagination"))?;
+fn default_count_is_capped() {
+    let page = ListQuery::default().index_page(1_000, ScimLimits::default());
+    assert_eq!(page.count, 200);
+}
 
-    assert_eq!(pagination.count, 150);
-    assert_eq!(pagination.offset(), 1);
+#[test]
+fn count_outside_the_integer_range_is_an_invalid_value() -> TestResult {
+    for count in [
+        "18446744073709551616",
+        "170141183460469231731687303715884105728",
+        "2.5",
+    ] {
+        let body = format!(r#"{{"count":{count}}}"#);
+        let errors = [
+            ListQuery::from_pairs([("count", count)]).err(),
+            TolerantListQuery::from_pairs([("count", count)]).err(),
+            SearchRequest::from_json_str(&body).err(),
+        ];
+        for error in errors {
+            let error = error.ok_or_else(|| std::io::Error::other("expected count error"))?;
+            assert_eq!(error.scim_type(), Some(ScimType::InvalidValue), "{count}");
+        }
+        assert!(serde_json::from_str::<SearchRequest>(&body).is_err());
+        assert!(serde_json::from_str::<TolerantSearchRequest>(&body).is_err());
+    }
+    Ok(())
+}
+
+#[test]
+fn page_request_debug_redacts_the_cursor() -> TestResult {
+    let query = ListQuery::from_pairs([("cursor", "secret-token")])?;
+    let page = query.page(PaginationMethod::Index, 25, ScimLimits::default())?;
+    assert!(!format!("{page:?}").contains("secret-token"));
+    Ok(())
+}
+
+#[test]
+fn get_and_post_reject_both_projection_selectors() -> TestResult {
+    let pairs = [("attributes", "userName"), ("excludedAttributes", "emails")];
+    let body = json!({"attributes": ["userName"], "excludedAttributes": ["emails"]});
+    let text = body.to_string();
+    let hand_built = ListQuery {
+        attributes: vec!["userName".to_owned()],
+        excluded_attributes: vec!["emails".to_owned()],
+        ..ListQuery::default()
+    };
+    let errors = [
+        ListQuery::from_pairs(pairs).err(),
+        TolerantListQuery::from_pairs(pairs).err(),
+        ListQuery::from_json_str(&text).err(),
+        TolerantListQuery::from_json_str(&text).err(),
+        SearchRequest::from_json_str(&text).err(),
+        serde_json::from_value::<SearchRequest>(body.clone())?
+            .validate()
+            .err(),
+        serde_json::from_value::<TolerantSearchRequest>(body)?
+            .validate()
+            .err(),
+        hand_built.projection().err(),
+    ];
+    for (position, error) in errors.into_iter().enumerate() {
+        let error = error.ok_or_else(|| std::io::Error::other(format!("accepted {position}")))?;
+        assert!(matches!(
+            error,
+            ScimError::Projection(ProjectionError::ConflictingSelectors)
+        ));
+        assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
+    }
+    Ok(())
+}
+
+#[test]
+fn an_empty_selector_does_not_conflict() -> TestResult {
+    let query = ListQuery::from_pairs([("attributes", "userName"), ("excludedAttributes", "")])?;
+    assert_eq!(query.projection()?.attributes(), ["userName"]);
+    let request = SearchRequest::from_json_value(json!({
+        "attributes": ["userName"],
+        "excludedAttributes": []
+    }))?;
+    assert_eq!(request.projection()?.attributes(), ["userName"]);
+    Ok(())
+}
+
+#[test]
+fn null_empty_and_absent_lists_give_the_same_request() -> TestResult {
+    let absent = json!({"count": 5});
+    for name in ["attributes", "excludedAttributes"] {
+        for value in [json!(null), json!([])] {
+            let mut body = absent.clone();
+            body[name] = value;
+            let text = body.to_string();
+
+            assert_eq!(
+                SearchRequest::from_json_str(&text)?,
+                SearchRequest::from_json_value(absent.clone())?
+            );
+            assert_eq!(
+                serde_json::from_str::<SearchRequest>(&text)?,
+                serde_json::from_value(absent.clone())?
+            );
+            assert_eq!(
+                serde_json::from_str::<TolerantSearchRequest>(&text)?.into_strict()?,
+                SearchRequest::from_json_value(absent.clone())?
+            );
+            assert_eq!(
+                ListQuery::from_json_str(&text)?,
+                ListQuery::from_json_value(absent.clone())?
+            );
+            assert_eq!(
+                TolerantListQuery::from_json_str(&text)?.into_strict()?,
+                ListQuery::from_json_value(absent.clone())?
+            );
+        }
+        assert!(SearchRequest::from_json_value(json!({name: [null]})).is_err());
+        assert!(SearchRequest::from_json_value(json!({name: "userName"})).is_err());
+    }
+    Ok(())
+}
+
+#[test]
+fn search_request_accepts_only_absent_or_exact_schemas() -> TestResult {
+    let request = SearchRequest::from_json_value(json!({"count": 5}))?;
+    assert_eq!(request.schemas, [SEARCH_REQUEST_SCHEMA]);
+    assert_eq!(
+        request.to_json_value()?["schemas"],
+        json!([SEARCH_REQUEST_SCHEMA])
+    );
+    let tolerant: TolerantSearchRequest = serde_json::from_value(json!({"count": 5}))?;
+    tolerant.validate()?;
+    assert_eq!(tolerant.schemas, [SEARCH_REQUEST_SCHEMA]);
+
+    for schemas in [json!([]), json!(null), json!(["urn:example:wrong"])] {
+        assert!(
+            SearchRequest::from_json_value(json!({"schemas": schemas})).is_err(),
+            "{schemas}"
+        );
+    }
     Ok(())
 }
 
@@ -254,7 +443,6 @@ fn tolerant_list_query_preserves_fields_when_filter_is_invalid(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let query = TolerantListQuery::from_pairs([
         ("attributes", "userName,emails"),
-        ("excludedAttributes", "groups"),
         ("filter", r#"userName eq "sebas"#),
         ("sortBy", "userName"),
         ("sortOrder", "descending"),
@@ -263,9 +451,8 @@ fn tolerant_list_query_preserves_fields_when_filter_is_invalid(
     ])?;
 
     assert_eq!(query.attributes, vec!["userName", "emails"]);
-    assert_eq!(query.excluded_attributes, vec!["groups"]);
     assert_eq!(query.sort_order, Some(SortOrder::Descending));
-    assert_eq!(query.pagination(100)?.map(|value| value.offset()), Some(2));
+    assert_eq!(query.index_page(100, ScimLimits::default()).offset(), 2);
 
     let invalid = match query.filter.as_ref() {
         Some(MaybeFilter::Invalid(invalid)) => invalid,
@@ -314,14 +501,11 @@ fn search_request_defaults_schema_and_exposes_query_helpers(
 
     request.validate()?;
     assert_eq!(request.schemas, vec![SEARCH_REQUEST_SCHEMA.to_owned()]);
-    assert_eq!(
-        request.pagination(100)?.map(|value| value.offset()),
-        Some(1)
-    );
+    assert_eq!(request.index_page(100, ScimLimits::default()).offset(), 1);
     assert!(request.projection().is_ok());
 
     request.start_index = None;
-    assert_eq!(request.pagination(100)?.map(|value| value.count), Some(10));
+    assert_eq!(request.index_page(100, ScimLimits::default()).count, 10);
     Ok(())
 }
 
@@ -353,8 +537,7 @@ fn search_request_projection_with_limits_rejects_invalid_path(
 }
 
 #[test]
-fn search_request_validation_rejects_bad_schema_and_start_index(
-) -> Result<(), Box<dyn std::error::Error>> {
+fn search_request_validation_rejects_bad_schema() -> Result<(), Box<dyn std::error::Error>> {
     let bad_schema = SearchRequest {
         schemas: vec!["urn:example:wrong".to_owned()],
         ..SearchRequest::default()
@@ -400,144 +583,6 @@ fn search_request_validation_rejects_bad_schema_and_start_index(
         Some(ScimType::InvalidValue)
     );
 
-    let bad_start = SearchRequest {
-        start_index: Some(0),
-        ..SearchRequest::default()
-    };
-    assert!(bad_start.validate().is_err());
-    assert!(bad_start.pagination(100).is_err());
-    Ok(())
-}
-
-#[test]
-fn search_request_normalizes_zero_start_index_to_one() -> Result<(), Box<dyn std::error::Error>> {
-    let request: SearchRequest = serde_json::from_value(json!({
-        "schemas": [SEARCH_REQUEST_SCHEMA],
-        "startIndex": 0,
-        "count": 5
-    }))?;
-
-    request.validate()?;
-    assert_eq!(request.start_index, Some(1));
-    assert_eq!(
-        request.pagination(100)?.map(|value| value.offset()),
-        Some(0)
-    );
-    Ok(())
-}
-
-#[test]
-fn search_request_normalizes_negative_start_index_to_one() -> Result<(), Box<dyn std::error::Error>>
-{
-    let request: SearchRequest = serde_json::from_value(json!({
-        "schemas": [SEARCH_REQUEST_SCHEMA],
-        "startIndex": -10,
-        "count": 5
-    }))?;
-
-    request.validate()?;
-    assert_eq!(request.start_index, Some(1));
-    assert_eq!(
-        request.pagination(100)?.map(|value| value.offset()),
-        Some(0)
-    );
-    Ok(())
-}
-
-#[test]
-fn search_request_normalizes_negative_count_to_zero() -> Result<(), Box<dyn std::error::Error>> {
-    let request: SearchRequest = serde_json::from_value(json!({
-        "schemas": [SEARCH_REQUEST_SCHEMA],
-        "count": -1
-    }))?;
-
-    request.validate()?;
-    assert_eq!(request.start_index, Some(1));
-    assert_eq!(request.count, Some(0));
-    assert_eq!(request.pagination(100)?.map(|value| value.count), Some(0));
-    Ok(())
-}
-
-#[test]
-fn search_request_preserves_empty_cursor_without_index_start(
-) -> Result<(), Box<dyn std::error::Error>> {
-    let request: SearchRequest = serde_json::from_value(json!({
-        "schemas": [SEARCH_REQUEST_SCHEMA],
-        "cursor": "",
-        "count": 5
-    }))?;
-
-    request.validate()?;
-    assert_eq!(request.cursor.as_deref(), Some(""));
-    assert_eq!(request.count, Some(5));
-    assert_eq!(request.start_index, None);
-    assert_eq!(request.pagination(100)?, None);
-    Ok(())
-}
-
-#[test]
-fn search_request_validation_rejects_invalid_cursor() -> Result<(), Box<dyn std::error::Error>> {
-    let request: SearchRequest = serde_json::from_value(json!({
-        "schemas": [SEARCH_REQUEST_SCHEMA],
-        "cursor": "abc/def"
-    }))?;
-    let error = request
-        .validate()
-        .err()
-        .ok_or_else(|| std::io::Error::other("expected invalid cursor error"))?;
-
-    assert_eq!(error.scim_type(), Some(ScimType::InvalidCursor));
-    Ok(())
-}
-
-#[test]
-fn search_request_validation_rejects_cursor_with_start_index(
-) -> Result<(), Box<dyn std::error::Error>> {
-    let request: SearchRequest = serde_json::from_value(json!({
-        "schemas": [SEARCH_REQUEST_SCHEMA],
-        "cursor": "abc",
-        "startIndex": 2
-    }))?;
-    let error = request
-        .validate()
-        .err()
-        .ok_or_else(|| std::io::Error::other("expected ambiguous pagination error"))?;
-
-    assert_eq!(error.scim_type(), Some(ScimType::InvalidCursor));
-    assert!(request.pagination(100).is_err());
-    Ok(())
-}
-
-#[test]
-fn tolerant_search_request_validation_rejects_invalid_cursor(
-) -> Result<(), Box<dyn std::error::Error>> {
-    let request: TolerantSearchRequest = serde_json::from_value(json!({
-        "schemas": [SEARCH_REQUEST_SCHEMA],
-        "cursor": "abc+def"
-    }))?;
-    let error = request
-        .validate()
-        .err()
-        .ok_or_else(|| std::io::Error::other("expected invalid cursor error"))?;
-
-    assert_eq!(error.scim_type(), Some(ScimType::InvalidCursor));
-    Ok(())
-}
-
-#[test]
-fn tolerant_search_request_validation_rejects_cursor_with_start_index(
-) -> Result<(), Box<dyn std::error::Error>> {
-    let request: TolerantSearchRequest = serde_json::from_value(json!({
-        "schemas": [SEARCH_REQUEST_SCHEMA],
-        "cursor": "abc",
-        "startIndex": 2
-    }))?;
-    let error = request
-        .validate()
-        .err()
-        .ok_or_else(|| std::io::Error::other("expected ambiguous pagination error"))?;
-
-    assert_eq!(error.scim_type(), Some(ScimType::InvalidCursor));
     Ok(())
 }
 
@@ -578,59 +623,6 @@ fn tolerant_search_request_validate_rejects_invalid_sort_by_without_losing_inval
 }
 
 #[test]
-fn search_request_rejects_count_above_configured_limit() -> Result<(), Box<dyn std::error::Error>> {
-    let request = SearchRequest {
-        count: Some(usize::MAX),
-        ..SearchRequest::default()
-    };
-    let error = request
-        .validate()
-        .err()
-        .ok_or_else(|| std::io::Error::other("expected count limit error"))?;
-
-    assert_eq!(error.scim_type(), Some(ScimType::InvalidCount));
-    assert!(request.pagination(100).is_err());
-    Ok(())
-}
-
-#[test]
-fn search_request_accepts_count_with_explicit_limit() -> Result<(), Box<dyn std::error::Error>> {
-    let limits = ScimLimits {
-        max_search_results: 500,
-        ..ScimLimits::default()
-    };
-    let request = SearchRequest {
-        count: Some(500),
-        ..SearchRequest::default()
-    };
-
-    request.validate_with_limits(limits)?;
-    let pagination = request
-        .pagination_with_limits(100, limits)?
-        .ok_or_else(|| std::io::Error::other("expected pagination"))?;
-
-    assert_eq!(pagination.count, 500);
-    Ok(())
-}
-
-#[test]
-fn search_request_default_count_is_separate_from_max_count(
-) -> Result<(), Box<dyn std::error::Error>> {
-    let request: SearchRequest = serde_json::from_value(json!({
-        "schemas": [SEARCH_REQUEST_SCHEMA],
-        "startIndex": 2,
-        "count": 150
-    }))?;
-    let pagination = request
-        .pagination(25)?
-        .ok_or_else(|| std::io::Error::other("expected pagination"))?;
-
-    assert_eq!(pagination.count, 150);
-    assert_eq!(pagination.offset(), 1);
-    Ok(())
-}
-
-#[test]
 fn strict_search_request_rejects_invalid_filter() {
     let result: Result<SearchRequest, _> = serde_json::from_value(json!({
         "schemas": [SEARCH_REQUEST_SCHEMA],
@@ -660,10 +652,7 @@ fn tolerant_search_request_preserves_fields_when_filter_is_invalid(
     assert!(request.excluded_attributes.is_empty());
     assert_eq!(request.sort_by.as_deref(), Some("userName"));
     assert_eq!(request.sort_order, Some(SortOrder::Ascending));
-    assert_eq!(
-        request.pagination(100)?.map(|value| value.offset()),
-        Some(1)
-    );
+    assert_eq!(request.index_page(100, ScimLimits::default()).offset(), 1);
 
     let invalid = match request.filter.as_ref() {
         Some(MaybeFilter::Invalid(invalid)) => invalid,
@@ -698,7 +687,7 @@ fn search_request_validation_rejects_attributes_and_excluded_attributes(
         .ok_or_else(|| std::io::Error::other("expected strict projection error"))?;
 
     assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
-    assert!(request.projection().is_ok());
+    assert!(request.projection().is_err());
     Ok(())
 }
 
@@ -726,44 +715,7 @@ fn tolerant_search_request_validation_rejects_projection_without_losing_invalid_
         }
     };
     assert_eq!(invalid.raw, "emails[type eq");
-    assert!(request.projection().is_ok());
-    Ok(())
-}
-
-#[test]
-fn list_query_strict_projection_helper_rejects_attributes_and_excluded_attributes(
-) -> Result<(), Box<dyn std::error::Error>> {
-    let query =
-        ListQuery::from_pairs([("attributes", "userName"), ("excludedAttributes", "emails")])?;
-    let error = query
-        .validate_strict_projection()
-        .err()
-        .ok_or_else(|| std::io::Error::other("expected strict projection error"))?;
-
-    assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
-    assert!(query.projection().is_ok());
-    Ok(())
-}
-
-#[test]
-fn tolerant_list_query_strict_projection_helper_rejects_attributes_and_excluded_attributes(
-) -> Result<(), Box<dyn std::error::Error>> {
-    let query = TolerantListQuery::from_pairs([
-        ("attributes", "userName"),
-        ("excludedAttributes", "emails"),
-        ("filter", r#"userName eq "sebas"#),
-    ])?;
-    let error = query
-        .validate_strict_projection()
-        .err()
-        .ok_or_else(|| std::io::Error::other("expected strict projection error"))?;
-
-    assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
-    assert!(matches!(
-        query.filter.as_ref(),
-        Some(MaybeFilter::Invalid(_))
-    ));
-    assert!(query.projection().is_ok());
+    assert!(request.projection().is_err());
     Ok(())
 }
 
@@ -864,14 +816,13 @@ fn search_request_json_helpers_validate_projection_at_ingress(
 }
 
 #[test]
-fn search_request_json_helper_redacts_invalid_cursor() -> Result<(), Box<dyn std::error::Error>> {
+fn invalid_cursor_diagnostics_are_redacted() -> Result<(), Box<dyn std::error::Error>> {
     let secret_cursor = "cursor/secret-token-123";
-    let error = SearchRequest::from_json_value(json!({
-        "schemas": [SEARCH_REQUEST_SCHEMA],
-        "cursor": secret_cursor
-    }))
-    .err()
-    .ok_or_else(|| std::io::Error::other("expected invalid cursor"))?;
+    let request = SearchRequest::from_json_value(json!({"cursor": secret_cursor}))?;
+    let error = request
+        .page(PaginationMethod::Index, 25, ScimLimits::default())
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected invalid cursor"))?;
     let response = error.to_error_response();
 
     assert!(matches!(
