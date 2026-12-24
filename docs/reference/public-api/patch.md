@@ -15,16 +15,16 @@ Domain key: `patch`. See the [global index](README.md) for scope and regeneratio
 
 | Public path | Kind | Feature | Summary |
 |---|---|---|---|
-| scimera::v2::patch::apply::Patch | struct | core | A checked PATCH request, bound to the [`Scim`] that parsed it. |
-| scimera::v2::patch::operation::PatchOp | enum | core | PATCH operation kind. |
-| scimera::v2::patch::operation::PatchOperation | struct | core | SCIM PATCH operation. |
-| scimera::v2::patch::path::PatchPath | struct | core | Parsed PATCH path. |
-| scimera::v2::patch::request::PatchRequest | struct | core | PATCH request message for clients to send. |
+| scimera::v2::Patch | struct | core | A checked PATCH request, bound to the [`Scim`] that parsed it. |
+| scimera::v2::PatchOp | enum | core | PATCH operation kind. |
+| scimera::v2::PatchOperation | struct | core | SCIM PATCH operation. |
+| scimera::v2::PatchPath | struct | core | Parsed PATCH path. |
+| scimera::v2::PatchRequest | struct | core | PATCH request message for clients to send. |
 
 ## Public definitions and types
 
 <details>
-<summary><code>scimera::v2::patch::apply::Patch</code> — struct</summary>
+<summary><code>scimera::v2::Patch</code> — struct</summary>
 
 - Summary: A checked PATCH request, bound to the [`Scim`] that parsed it.
 - Source: `src/v2/patch/apply.rs:18`
@@ -39,7 +39,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scimera::v2::patch::operation::PatchOp</code> — enum</summary>
+<summary><code>scimera::v2::PatchOp</code> — enum</summary>
 
 - Summary: PATCH operation kind.
 - Source: `src/v2/patch/operation.rs:7`
@@ -54,7 +54,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scimera::v2::patch::operation::PatchOperation</code> — struct</summary>
+<summary><code>scimera::v2::PatchOperation</code> — struct</summary>
 
 - Summary: SCIM PATCH operation.
 - Source: `src/v2/patch/operation.rs:57`
@@ -69,7 +69,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scimera::v2::patch::path::PatchPath</code> — struct</summary>
+<summary><code>scimera::v2::PatchPath</code> — struct</summary>
 
 - Summary: Parsed PATCH path.
 - Source: `src/v2/patch/path.rs:20`
@@ -84,7 +84,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scimera::v2::patch::request::PatchRequest</code> — struct</summary>
+<summary><code>scimera::v2::PatchRequest</code> — struct</summary>
 
 - Summary: PATCH request message for clients to send.
 - Source: `src/v2/patch/request.rs:17`
@@ -102,14 +102,14 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 
 | Owner | Kind | Name | Type or payload | Role |
 |---|---|---|---|---|
-| scimera::v2::patch::operation::PatchOp | variant | Add | — | Add operation. |
-| scimera::v2::patch::operation::PatchOp | variant | Replace | — | Replace operation. |
-| scimera::v2::patch::operation::PatchOp | variant | Remove | — | Remove operation. |
-| scimera::v2::patch::operation::PatchOperation | field | op | PatchOp | Operation kind. |
-| scimera::v2::patch::operation::PatchOperation | field | path | Option<crate::v2::PatchPath> | Optional path. |
-| scimera::v2::patch::operation::PatchOperation | field | value | Option<serde_json::Value> | Optional value. |
-| scimera::v2::patch::request::PatchRequest | field | schemas | Vec<String> | PatchOp schema URN. |
-| scimera::v2::patch::request::PatchRequest | field | operations | Vec<crate::v2::PatchOperation> | Operations to apply. |
+| scimera::v2::PatchOp | variant | Add | — | Add operation. |
+| scimera::v2::PatchOp | variant | Replace | — | Replace operation. |
+| scimera::v2::PatchOp | variant | Remove | — | Remove operation. |
+| scimera::v2::PatchOperation | field | op | PatchOp | Operation kind. |
+| scimera::v2::PatchOperation | field | path | Option<crate::v2::PatchPath> | Optional path. |
+| scimera::v2::PatchOperation | field | value | Option<serde_json::Value> | Optional value. |
+| scimera::v2::PatchRequest | field | schemas | Vec<String> | PatchOp schema URN. |
+| scimera::v2::PatchRequest | field | operations | Vec<crate::v2::PatchOperation> | Operations to apply. |
 
 ## Constructors and associated functions
 
@@ -123,14 +123,14 @@ _None._
 
 | Owner | Kind | Name | Parameters | Returns | Role |
 |---|---|---|---|---|---|
-| scimera::v2::patch::apply::Patch | method | apply | self: &Self, resource: &mut T | Result<(), ScimError> | Applies every operation to `resource`, or none. |
-| scimera::v2::patch::apply::Patch | method | operations | self: &Self | &[PatchOperation] | Returns the operations in request order, for authorization and logs. |
-| scimera::v2::patch::operation::PatchOp | method | as_str | self: Self | &'static str | Returns the wire string. |
-| scimera::v2::patch::path::PatchPath | method | base | self: &Self | &ScimPath | Returns the attribute path before any value filter. |
-| scimera::v2::patch::path::PatchPath | method | filter | self: &Self | Option<&Filter> | Returns the value filter between brackets. |
-| scimera::v2::patch::path::PatchPath | method | sub_attribute | self: &Self | Option<&str> | Returns the sub-attribute after the value filter. |
-| scimera::v2::patch::request::PatchRequest | method | to_json_string | self: &Self | Result<String, ScimError> | Serializes this PatchRequest to a JSON string. |
-| scimera::v2::patch::request::PatchRequest | method | to_json_value | self: &Self | Result<serde_json::Value, ScimError> | Serializes this PatchRequest to a JSON value. |
+| scimera::v2::Patch | method | apply | self: &Self, resource: &mut T | Result<(), ScimError> | Applies every operation to `resource`, or none. |
+| scimera::v2::Patch | method | operations | self: &Self | &[PatchOperation] | Returns the operations in request order, for authorization and logs. |
+| scimera::v2::PatchOp | method | as_str | self: Self | &'static str | Returns the wire string. |
+| scimera::v2::PatchPath | method | base | self: &Self | &ScimPath | Returns the attribute path before any value filter. |
+| scimera::v2::PatchPath | method | filter | self: &Self | Option<&Filter> | Returns the value filter between brackets. |
+| scimera::v2::PatchPath | method | sub_attribute | self: &Self | Option<&str> | Returns the sub-attribute after the value filter. |
+| scimera::v2::PatchRequest | method | to_json_string | self: &Self | Result<String, ScimError> | Serializes this PatchRequest to a JSON string. |
+| scimera::v2::PatchRequest | method | to_json_value | self: &Self | Result<serde_json::Value, ScimError> | Serializes this PatchRequest to a JSON value. |
 
 ### Re-exports
 

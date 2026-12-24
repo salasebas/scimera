@@ -118,8 +118,9 @@ never echoes the rejected filter.
 
 `Debug` output redacts filter literals, the raw text in `InvalidFilter`, and
 `ScimHttpRequest::query`. Paths, operators, and the JSON kind of each parsed
-literal stay visible. `Display` for `Filter`, `ScimValue`, `PatchPath`, and
-`InvalidFilter` includes the literals, so do not log it.
+literal stay visible. `Display` for `Filter`, `ScimValue`, and `PatchPath`
+includes the literals, so do not log it. `Display` for `InvalidFilter` omits
+the raw text; `raw` returns it.
 
 The crate does not generate SQL. See
 [`examples/translate_filter.rs`](../../examples/translate_filter.rs) for a

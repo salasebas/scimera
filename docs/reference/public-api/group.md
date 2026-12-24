@@ -14,29 +14,14 @@ Domain key: `group`. See the [global index](README.md) for scope and regeneratio
 
 | Public path | Kind | Feature | Summary |
 |---|---|---|---|
-| scimera::v2::group::builder::GroupBuilder | struct | core | Builder for [`Group`]. |
-| scimera::v2::group::group::Group | struct | core | SCIM 2.0 Group resource. |
-| scimera::v2::group::member::Member | struct | core | Member reference in a Group resource. |
+| scimera::v2::Group | struct | core | SCIM 2.0 Group resource. |
+| scimera::v2::GroupBuilder | struct | core | Builder for [`Group`]. |
+| scimera::v2::Member | struct | core | Member reference in a Group resource. |
 
 ## Public definitions and types
 
 <details>
-<summary><code>scimera::v2::group::builder::GroupBuilder</code> — struct</summary>
-
-- Summary: Builder for [`Group`].
-- Source: `src/v2/group/builder.rs:7`
-- Feature: `core`
-
-```rust
-pub struct GroupBuilder
-```
-
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Default`, `From<T>`, `Into<U>`, `Same`, `TryFrom<U>`, `TryInto<U>`
-
-</details>
-
-<details>
-<summary><code>scimera::v2::group::group::Group</code> — struct</summary>
+<summary><code>scimera::v2::Group</code> — struct</summary>
 
 - Summary: SCIM 2.0 Group resource.
 - Source: `src/v2/group/group.rs:15`
@@ -51,7 +36,22 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scimera::v2::group::member::Member</code> — struct</summary>
+<summary><code>scimera::v2::GroupBuilder</code> — struct</summary>
+
+- Summary: Builder for [`Group`].
+- Source: `src/v2/group/builder.rs:7`
+- Feature: `core`
+
+```rust
+pub struct GroupBuilder
+```
+
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Default`, `From<T>`, `Into<U>`, `Same`, `TryFrom<U>`, `TryInto<U>`
+
+</details>
+
+<details>
+<summary><code>scimera::v2::Member</code> — struct</summary>
 
 - Summary: Member reference in a Group resource.
 - Source: `src/v2/group/member.rs:8`
@@ -69,48 +69,48 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 
 | Owner | Kind | Name | Type or payload | Role |
 |---|---|---|---|---|
-| scimera::v2::group::group::Group | field | schemas | Vec<String> | Schema URNs active on this resource. |
-| scimera::v2::group::group::Group | field | id | Option<crate::v2::ScimId> | Server-assigned identifier. |
-| scimera::v2::group::group::Group | field | external_id | Option<crate::v2::ExternalId> | Client-assigned external id. |
-| scimera::v2::group::group::Group | field | display_name | Option<String> | Group display name. |
-| scimera::v2::group::group::Group | field | members | Vec<crate::v2::group::Member> | Members. |
-| scimera::v2::group::group::Group | field | meta | Option<crate::v2::Meta> | Resource metadata. |
-| scimera::v2::group::group::Group | field | extensions | indexmap::IndexMap<String, serde_json::Value> | Extension containers and unknown top-level fields. |
-| scimera::v2::group::member::Member | field | value | Option<crate::v2::ScimId> | Member resource id. |
-| scimera::v2::group::member::Member | field | ref_ | Option<String> | Member reference URI. |
-| scimera::v2::group::member::Member | field | display | Option<String> | Display value. |
-| scimera::v2::group::member::Member | field | type_ | Option<String> | Member type. |
+| scimera::v2::Group | field | schemas | Vec<String> | Schema URNs active on this resource. |
+| scimera::v2::Group | field | id | Option<crate::v2::ScimId> | Server-assigned identifier. |
+| scimera::v2::Group | field | external_id | Option<crate::v2::ExternalId> | Client-assigned external id. |
+| scimera::v2::Group | field | display_name | Option<String> | Group display name. |
+| scimera::v2::Group | field | members | Vec<crate::v2::group::Member> | Members. |
+| scimera::v2::Group | field | meta | Option<crate::v2::Meta> | Resource metadata. |
+| scimera::v2::Group | field | extensions | indexmap::IndexMap<String, serde_json::Value> | Extension containers and unknown top-level fields. |
+| scimera::v2::Member | field | value | Option<crate::v2::ScimId> | Member resource id. |
+| scimera::v2::Member | field | ref_ | Option<String> | Member reference URI. |
+| scimera::v2::Member | field | display | Option<String> | Display value. |
+| scimera::v2::Member | field | type_ | Option<String> | Member type. |
 
 ## Constructors and associated functions
 
 | Owner | Kind | Name | Parameters | Returns | Role |
 |---|---|---|---|---|---|
-| scimera::v2::group::group::Group | associated function | builder | — | GroupBuilder | Starts a Group builder. |
+| scimera::v2::Group | associated function | builder | — | GroupBuilder | Starts a Group builder. |
 
 ## Chainable builder methods
 
 | Owner | Kind | Name | Parameters | Returns | Role |
 |---|---|---|---|---|---|
-| scimera::v2::group::builder::GroupBuilder | chainable builder method | display_name | self: Self, display_name: impl Into<String> | Self | Sets displayName. |
-| scimera::v2::group::builder::GroupBuilder | chainable builder method | external_id | self: Self, external_id: impl Into<ExternalId> | Self | Sets the external id. |
-| scimera::v2::group::builder::GroupBuilder | chainable builder method | id | self: Self, id: impl Into<ScimId> | Self | Sets the id. |
-| scimera::v2::group::builder::GroupBuilder | chainable builder method | member | self: Self, member: Member | Self | Adds a member. |
-| scimera::v2::group::builder::GroupBuilder | chainable builder method | user_member | self: Self, value: impl Into<ScimId> | Self | Adds a member of type `User` by resource id. |
+| scimera::v2::GroupBuilder | chainable builder method | display_name | self: Self, display_name: impl Into<String> | Self | Sets displayName. |
+| scimera::v2::GroupBuilder | chainable builder method | external_id | self: Self, external_id: impl Into<ExternalId> | Self | Sets the external id. |
+| scimera::v2::GroupBuilder | chainable builder method | id | self: Self, id: impl Into<ScimId> | Self | Sets the id. |
+| scimera::v2::GroupBuilder | chainable builder method | member | self: Self, member: Member | Self | Adds a member. |
+| scimera::v2::GroupBuilder | chainable builder method | user_member | self: Self, value: impl Into<ScimId> | Self | Adds a member of type `User` by resource id. |
 
 ## Methods, trait members, and re-exports
 
 | Owner | Kind | Name | Parameters | Returns | Role |
 |---|---|---|---|---|---|
-| scimera::v2::group::builder::GroupBuilder | method | build | self: Self | Group | Builds the group. |
-| scimera::v2::group::builder::GroupBuilder | method | try_extension | self: Self, urn: impl Into<String>, value: serde_json::Value | Result<Self, ScimError> | Tries to add an arbitrary extension object. |
-| scimera::v2::group::group::Group | method | display_name | self: &Self | Option<&str> | Returns the displayName attribute. |
-| scimera::v2::group::group::Group | method | extension | self: &Self, urn: &str | Option<&serde_json::Value> | Returns an extension container by schema URN. |
-| scimera::v2::group::group::Group | method | external_id | self: &Self | Option<&str> | Returns the externalId attribute. |
-| scimera::v2::group::group::Group | method | id | self: &Self | Option<&str> | Returns the group id. |
-| scimera::v2::group::group::Group | method | remove_extension | self: &mut Self, urn: &str | Option<serde_json::Value> | Removes an extension container by schema URN. |
-| scimera::v2::group::group::Group | method | set_extension | self: &mut Self, urn: impl Into<String>, value: serde_json::Value | Result<(), ScimError> | Adds an extension container to this resource. |
-| scimera::v2::group::group::Group | method | to_json_string | self: &Self | Result<String, crate::v2::ScimError> | Serializes this Group to a JSON string. |
-| scimera::v2::group::group::Group | method | to_json_value | self: &Self | Result<serde_json::Value, crate::v2::ScimError> | Serializes this Group to a JSON value. |
+| scimera::v2::Group | method | display_name | self: &Self | Option<&str> | Returns the displayName attribute. |
+| scimera::v2::Group | method | extension | self: &Self, urn: &str | Option<&serde_json::Value> | Returns an extension container by schema URN. |
+| scimera::v2::Group | method | external_id | self: &Self | Option<&str> | Returns the externalId attribute. |
+| scimera::v2::Group | method | id | self: &Self | Option<&str> | Returns the group id. |
+| scimera::v2::Group | method | remove_extension | self: &mut Self, urn: &str | Option<serde_json::Value> | Removes an extension container by schema URN. |
+| scimera::v2::Group | method | set_extension | self: &mut Self, urn: impl Into<String>, value: serde_json::Value | Result<(), ScimError> | Adds an extension container to this resource. |
+| scimera::v2::Group | method | to_json_string | self: &Self | Result<String, crate::v2::ScimError> | Serializes this Group to a JSON string. |
+| scimera::v2::Group | method | to_json_value | self: &Self | Result<serde_json::Value, crate::v2::ScimError> | Serializes this Group to a JSON value. |
+| scimera::v2::GroupBuilder | method | build | self: Self | Group | Builds the group. |
+| scimera::v2::GroupBuilder | method | try_extension | self: Self, urn: impl Into<String>, value: serde_json::Value | Result<Self, ScimError> | Tries to add an arbitrary extension object. |
 
 ### Re-exports
 

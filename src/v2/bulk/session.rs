@@ -47,7 +47,7 @@ use crate::v2::{
 /// # Ok(())
 /// # }
 /// ```
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct Bulk {
     scim: Scim,
     operations: Vec<BulkOperation>,
@@ -55,7 +55,8 @@ pub struct Bulk {
     error_limit: Option<usize>,
     started: usize,
     failures: usize,
-    outcomes: Vec<Result<BulkSuccess, BulkFailure>>,
+    outcomes: Vec<BulkOperationResponse>,
+    fault: Option<ScimError>,
 }
 
 impl Bulk {
@@ -69,16 +70,18 @@ impl Bulk {
             started: 0,
             failures: 0,
             outcomes: Vec::new(),
+            fault: None,
         })
     }
 
     /// Returns the next operation to execute.
     ///
-    /// Returns `None` after the last operation, after `failOnErrors` failures,
-    /// or when the previous step was dropped without
-    /// [`BulkStep::record`]. In the last case [`Self::finish`] fails.
+    /// Returns `None` after the last operation or after `failOnErrors`
+    /// failures. It also returns `None` when the previous step was dropped
+    /// without [`BulkStep::record`] or got an outcome that does not fit it. In
+    /// those cases [`Self::finish`] fails.
     pub fn next_step(&mut self) -> Option<BulkStep<'_>> {
-        if self.stopped() || self.started != self.outcomes.len() {
+        if self.fault.is_some() || self.stopped() || self.started != self.outcomes.len() {
             return None;
         }
         let index = *self.plan.order.get(self.started)?;
@@ -95,22 +98,18 @@ impl Bulk {
     /// Returns a server error when a planned operation has no outcome, or when
     /// an outcome has a status that does not fit it.
     pub fn finish(self) -> Result<BulkResponse, ScimError> {
-        if !self.stopped() && self.outcomes.len() != self.plan.order.len() {
+        let stopped = self.stopped();
+        if let Some(fault) = self.fault {
+            return Err(fault);
+        }
+        if !stopped && self.outcomes.len() != self.plan.order.len() {
             return Err(response_fault(
                 self.outcomes.len(),
                 "",
                 "a planned Bulk operation has no recorded outcome",
             ));
         }
-        let operations = &self.operations;
-        self.plan
-            .order
-            .iter()
-            .zip(self.outcomes)
-            .enumerate()
-            .map(|(position, (index, outcome))| response(position, &operations[*index], outcome))
-            .collect::<Result<_, _>>()
-            .map(BulkResponse::new)
+        Ok(BulkResponse::new(self.outcomes))
     }
 
     fn stopped(&self) -> bool {
@@ -194,10 +193,18 @@ impl BulkStep<'_> {
 
     /// Records the outcome and ends the step.
     ///
-    /// The response takes its method and `bulkId` from the request.
+    /// The response takes its method and `bulkId` from the request. An outcome
+    /// that does not fit the operation ends the request: no other step starts
+    /// and [`Bulk::finish`] returns the server error.
     pub fn record(self, outcome: Result<BulkSuccess, BulkFailure>) {
-        self.bulk.failures += usize::from(outcome.is_err());
-        self.bulk.outcomes.push(outcome);
+        let failed = outcome.is_err();
+        match response(self.bulk.outcomes.len(), self.operation(), outcome) {
+            Ok(response) => {
+                self.bulk.failures += usize::from(failed);
+                self.bulk.outcomes.push(response);
+            }
+            Err(fault) => self.bulk.fault = Some(fault),
+        }
     }
 
     fn data(&self) -> Result<&Value, ScimError> {
@@ -230,7 +237,7 @@ pub struct BulkSuccess {
 impl BulkSuccess {
     /// Reports any status from 100 to 399.
     ///
-    /// Another status makes [`Bulk::finish`] fail. Prefer [`Self::created`],
+    /// Another status stops the request and makes [`Bulk::finish`] fail. Prefer [`Self::created`],
     /// [`Self::ok`], and [`Self::no_content`], which also set the location.
     #[must_use]
     pub const fn new(status: u16) -> Self {

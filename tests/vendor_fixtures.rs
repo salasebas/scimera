@@ -1,8 +1,21 @@
-use scimera::v2::{CompatibilityProfile, Group, ResourceOperation, Scim, User};
+use scimera::v2::{CompatibilityProfile, Group, ResourceOperation, Scim, ScimType, User};
 use serde_json::{json, Value};
 
 fn fixture(body: &str) -> Result<serde_json::Value, serde_json::Error> {
     serde_json::from_str(body)
+}
+
+fn assert_replaces_after_removing_id(user: &mut User) -> Result<(), Box<dyn std::error::Error>> {
+    let scim = Scim::default();
+    let error = scim
+        .validate_tolerant(user, ResourceOperation::ReplaceRequest)
+        .err()
+        .ok_or("expected a readOnly error for id")?;
+    assert_eq!(error.scim_type(), Some(ScimType::Mutability));
+
+    user.id = None;
+    scim.validate_tolerant(user, ResourceOperation::ReplaceRequest)?;
+    Ok(())
 }
 
 #[test]
@@ -23,7 +36,7 @@ fn accepts_jumpcloud_full_put_fixture() -> Result<(), Box<dyn std::error::Error>
     let value = fixture(include_str!(
         "../fixtures/vendors/jumpcloud_put_user_full.json"
     ))?;
-    let user: User = serde_json::from_value(value)?;
+    let mut user: User = serde_json::from_value(value)?;
 
     assert_eq!(user.user_name(), Some("john.doe@example.com"));
     assert_eq!(
@@ -31,7 +44,7 @@ fn accepts_jumpcloud_full_put_fixture() -> Result<(), Box<dyn std::error::Error>
             .and_then(|enterprise| enterprise.department.as_deref()),
         Some("C-Suite")
     );
-    Scim::default().validate_tolerant(&user, ResourceOperation::Response)?;
+    assert_replaces_after_removing_id(&mut user)?;
     Ok(())
 }
 
@@ -48,11 +61,11 @@ fn normalizes_jumpcloud_null_multi_valued_attributes() -> Result<(), Box<dyn std
     assert!(serde_json::from_value::<User>(strict_value).is_err());
 
     CompatibilityProfile::Custom("jumpcloud".to_owned()).normalize(&mut value);
-    let user: User = serde_json::from_value(value)?;
+    let mut user: User = serde_json::from_value(value)?;
 
     assert_eq!(user.user_name(), Some("testuser@example.io"));
     assert!(user.emails.is_empty());
-    Scim::default().validate_tolerant(&user, ResourceOperation::Response)?;
+    assert_replaces_after_removing_id(&mut user)?;
     Ok(())
 }
 

@@ -24,5 +24,5 @@ pub use phone_number::PhoneNumber;
 pub use photo::Photo;
 pub use role::Role;
 pub use user::{GroupMembership, User};
-pub use validation::{canonical_email_identity, is_usable_email_address};
+pub use validation::{canonical_email_identity, is_usable_email_address, validate_email_values};
 pub use x509_certificate::X509Certificate;

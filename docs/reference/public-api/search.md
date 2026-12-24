@@ -15,21 +15,21 @@ Domain key: `search`. See the [global index](README.md) for scope and regenerati
 
 | Public path | Kind | Feature | Summary |
 |---|---|---|---|
-| scimera::v2::search::list_response::ListResponse | struct | core | Standard SCIM ListResponse. |
-| scimera::v2::search::pagination::PageRequest | enum | core | The page that a provider with cursor support must serve. |
-| scimera::v2::search::pagination::Pagination | struct | core | An index page, no larger than the configured maximum. |
-| scimera::v2::search::pagination::PaginationMethod | enum | core | SCIM pagination method advertised by ServiceProviderConfig. |
-| scimera::v2::search::query::PageCursors | struct | core | Continuation tokens and total for [`Query::cursor_response`]. |
-| scimera::v2::search::query::Query | struct | core | A checked list or search request, bound to the [`Scim`] that parsed it. |
-| scimera::v2::search::query::TolerantQuery | struct | core | A list or search request whose filter may be malformed. |
-| scimera::v2::search::request::SearchRequest | struct | core | Search request message for clients to send. |
-| scimera::v2::search::sort::SortOrder | enum | core | SCIM sort order. |
-| scimera::v2::search::sort::SortSpec | struct | core | Parsed SCIM sorting directive. |
+| scimera::v2::ListResponse | struct | core | Standard SCIM ListResponse. |
+| scimera::v2::PageCursors | struct | core | Continuation tokens and total for [`Query::cursor_response`]. |
+| scimera::v2::PageRequest | enum | core | The page that a provider with cursor support must serve. |
+| scimera::v2::Pagination | struct | core | An index page, no larger than the configured maximum. |
+| scimera::v2::PaginationMethod | enum | core | SCIM pagination method advertised by ServiceProviderConfig. |
+| scimera::v2::Query | struct | core | A checked list or search request, bound to the [`Scim`] that parsed it. |
+| scimera::v2::SearchRequest | struct | core | Search request message for clients to send. |
+| scimera::v2::SortOrder | enum | core | SCIM sort order. |
+| scimera::v2::SortSpec | struct | core | Parsed SCIM sorting directive. |
+| scimera::v2::TolerantQuery | struct | core | A list or search request whose filter may be malformed. |
 
 ## Public definitions and types
 
 <details>
-<summary><code>scimera::v2::search::list_response::ListResponse</code> — struct</summary>
+<summary><code>scimera::v2::ListResponse</code> — struct</summary>
 
 - Summary: Standard SCIM ListResponse.
 - Source: `src/v2/search/list_response.rs:15`
@@ -44,7 +44,22 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scimera::v2::search::pagination::PageRequest</code> — enum</summary>
+<summary><code>scimera::v2::PageCursors</code> — struct</summary>
+
+- Summary: Continuation tokens and total for [`Query::cursor_response`].
+- Source: `src/v2/search/query.rs:314`
+- Feature: `core`
+
+```rust
+pub struct PageCursors
+```
+
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `Default`, `Eq`, `Equivalent<K>`, `From<T>`, `Into<U>`, `PartialEq`, `Same`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
+
+</details>
+
+<details>
+<summary><code>scimera::v2::PageRequest</code> — enum</summary>
 
 - Summary: The page that a provider with cursor support must serve.
 - Source: `src/v2/search/pagination.rs:21`
@@ -59,7 +74,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scimera::v2::search::pagination::Pagination</code> — struct</summary>
+<summary><code>scimera::v2::Pagination</code> — struct</summary>
 
 - Summary: An index page, no larger than the configured maximum.
 - Source: `src/v2/search/pagination.rs:48`
@@ -74,7 +89,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scimera::v2::search::pagination::PaginationMethod</code> — enum</summary>
+<summary><code>scimera::v2::PaginationMethod</code> — enum</summary>
 
 - Summary: SCIM pagination method advertised by ServiceProviderConfig.
 - Source: `src/v2/search/pagination.rs:10`
@@ -89,25 +104,10 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scimera::v2::search::query::PageCursors</code> — struct</summary>
-
-- Summary: Continuation tokens and total for [`Query::cursor_response`].
-- Source: `src/v2/search/query.rs:273`
-- Feature: `core`
-
-```rust
-pub struct PageCursors
-```
-
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `Default`, `Eq`, `Equivalent<K>`, `From<T>`, `Into<U>`, `PartialEq`, `Same`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
-
-</details>
-
-<details>
-<summary><code>scimera::v2::search::query::Query</code> — struct</summary>
+<summary><code>scimera::v2::Query</code> — struct</summary>
 
 - Summary: A checked list or search request, bound to the [`Scim`] that parsed it.
-- Source: `src/v2/search/query.rs:47`
+- Source: `src/v2/search/query.rs:52`
 - Feature: `core`
 
 ```rust
@@ -119,22 +119,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scimera::v2::search::query::TolerantQuery</code> — struct</summary>
-
-- Summary: A list or search request whose filter may be malformed.
-- Source: `src/v2/search/query.rs:289`
-- Feature: `core`
-
-```rust
-pub struct TolerantQuery
-```
-
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `From<T>`, `Into<U>`, `Same`, `TryFrom<U>`, `TryInto<U>`
-
-</details>
-
-<details>
-<summary><code>scimera::v2::search::request::SearchRequest</code> — struct</summary>
+<summary><code>scimera::v2::SearchRequest</code> — struct</summary>
 
 - Summary: Search request message for clients to send.
 - Source: `src/v2/search/request.rs:17`
@@ -149,7 +134,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scimera::v2::search::sort::SortOrder</code> — enum</summary>
+<summary><code>scimera::v2::SortOrder</code> — enum</summary>
 
 - Summary: SCIM sort order.
 - Source: `src/v2/search/sort.rs:16`
@@ -164,7 +149,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scimera::v2::search::sort::SortSpec</code> — struct</summary>
+<summary><code>scimera::v2::SortSpec</code> — struct</summary>
 
 - Summary: Parsed SCIM sorting directive.
 - Source: `src/v2/search/sort.rs:25`
@@ -178,41 +163,56 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 
 </details>
 
+<details>
+<summary><code>scimera::v2::TolerantQuery</code> — struct</summary>
+
+- Summary: A list or search request whose filter may be malformed.
+- Source: `src/v2/search/query.rs:346`
+- Feature: `core`
+
+```rust
+pub struct TolerantQuery
+```
+
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `From<T>`, `Into<U>`, `Same`, `TryFrom<U>`, `TryInto<U>`
+
+</details>
+
 ## Fields and variants
 
 | Owner | Kind | Name | Type or payload | Role |
 |---|---|---|---|---|
-| scimera::v2::search::list_response::ListResponse | field | schemas | Vec<String> | ListResponse schema URN. |
-| scimera::v2::search::list_response::ListResponse | field | total_results | Option<usize> | Total result count, if the service can estimate it. |
-| scimera::v2::search::list_response::ListResponse | field | start_index | Option<usize> | One-based start index for index pagination responses. |
-| scimera::v2::search::list_response::ListResponse | field | items_per_page | usize | Items in this page. |
-| scimera::v2::search::list_response::ListResponse | field | resources | Vec<T> | Page resources. |
-| scimera::v2::search::list_response::ListResponse | field | next_cursor | Option<String> | Opaque cursor for the next page. |
-| scimera::v2::search::list_response::ListResponse | field | previous_cursor | Option<String> | Opaque cursor for the previous page. |
-| scimera::v2::search::pagination::PageRequest | variant | Index | (Pagination) | Serve a window that starts at `startIndex`. |
-| scimera::v2::search::pagination::PageRequest | variant | Cursor | { cursor: Option<&'q str>, count: usize } | Serve a page by RFC 9865 cursor. |
-| scimera::v2::search::pagination::PaginationMethod | variant | Index | — | RFC 7644 index pagination with `startIndex`. |
-| scimera::v2::search::pagination::PaginationMethod | variant | Cursor | — | RFC 9865 cursor pagination with `cursor`. |
-| scimera::v2::search::query::PageCursors | field | next | Option<String> | Token for the next page. `None` on the last page. |
-| scimera::v2::search::query::PageCursors | field | previous | Option<String> | Token for the previous page, when the service supports it. |
-| scimera::v2::search::query::PageCursors | field | total_results | Option<usize> | Number of matches, when the service knows it. |
-| scimera::v2::search::request::SearchRequest | field | schemas | Vec<String> | SearchRequest schema URN. |
-| scimera::v2::search::request::SearchRequest | field | attributes | Vec<String> | Requested attributes. |
-| scimera::v2::search::request::SearchRequest | field | excluded_attributes | Vec<String> | Excluded attributes. |
-| scimera::v2::search::request::SearchRequest | field | filter | Option<crate::v2::Filter> | Parsed SCIM filter. |
-| scimera::v2::search::request::SearchRequest | field | sort_by | Option<String> | Sort path. |
-| scimera::v2::search::request::SearchRequest | field | sort_order | Option<crate::v2::SortOrder> | Sort order. |
-| scimera::v2::search::request::SearchRequest | field | start_index | Option<usize> | One-based start index. |
-| scimera::v2::search::request::SearchRequest | field | count | Option<usize> | Requested count. |
-| scimera::v2::search::request::SearchRequest | field | cursor | Option<String> | Opaque cursor token for RFC 9865 cursor pagination. |
-| scimera::v2::search::sort::SortOrder | variant | Ascending | — | Ascending sort. |
-| scimera::v2::search::sort::SortOrder | variant | Descending | — | Descending sort. |
+| scimera::v2::ListResponse | field | schemas | Vec<String> | ListResponse schema URN. |
+| scimera::v2::ListResponse | field | total_results | Option<usize> | Total result count, if the service can estimate it. |
+| scimera::v2::ListResponse | field | start_index | Option<usize> | One-based start index for index pagination responses. |
+| scimera::v2::ListResponse | field | items_per_page | usize | Items in this page. |
+| scimera::v2::ListResponse | field | resources | Vec<T> | Page resources. |
+| scimera::v2::ListResponse | field | next_cursor | Option<String> | Opaque cursor for the next page. |
+| scimera::v2::ListResponse | field | previous_cursor | Option<String> | Opaque cursor for the previous page. |
+| scimera::v2::PageCursors | field | next | Option<String> | Token for the next page. `None` on the last page. |
+| scimera::v2::PageCursors | field | previous | Option<String> | Token for the previous page, when the service supports it. |
+| scimera::v2::PageCursors | field | total_results | Option<usize> | Number of matches, when the service knows it. |
+| scimera::v2::PageRequest | variant | Index | (Pagination) | Serve a window that starts at `startIndex`. |
+| scimera::v2::PageRequest | variant | Cursor | { cursor: Option<&'q str>, count: usize } | Serve a page by RFC 9865 cursor. |
+| scimera::v2::PaginationMethod | variant | Index | — | RFC 7644 index pagination with `startIndex`. |
+| scimera::v2::PaginationMethod | variant | Cursor | — | RFC 9865 cursor pagination with `cursor`. |
+| scimera::v2::SearchRequest | field | schemas | Vec<String> | SearchRequest schema URN. |
+| scimera::v2::SearchRequest | field | attributes | Vec<String> | Requested attributes. |
+| scimera::v2::SearchRequest | field | excluded_attributes | Vec<String> | Excluded attributes. |
+| scimera::v2::SearchRequest | field | filter | Option<crate::v2::Filter> | Parsed SCIM filter. |
+| scimera::v2::SearchRequest | field | sort_by | Option<String> | Sort path. |
+| scimera::v2::SearchRequest | field | sort_order | Option<crate::v2::SortOrder> | Sort order. |
+| scimera::v2::SearchRequest | field | start_index | Option<usize> | One-based start index. |
+| scimera::v2::SearchRequest | field | count | Option<usize> | Requested count. |
+| scimera::v2::SearchRequest | field | cursor | Option<String> | Opaque cursor token for RFC 9865 cursor pagination. |
+| scimera::v2::SortOrder | variant | Ascending | — | Ascending sort. |
+| scimera::v2::SortOrder | variant | Descending | — | Descending sort. |
 
 ## Constructors and associated functions
 
 | Owner | Kind | Name | Parameters | Returns | Role |
 |---|---|---|---|---|---|
-| scimera::v2::search::sort::SortSpec | constructor | new | sort_by: impl AsRef<str>, order: SortOrder | Result<Self, ScimError> | Creates a sorting directive. |
+| scimera::v2::SortSpec | constructor | new | sort_by: impl AsRef<str>, order: SortOrder | Result<Self, ScimError> | Creates a sorting directive. |
 
 ## Chainable builder methods
 
@@ -222,32 +222,32 @@ _None._
 
 | Owner | Kind | Name | Parameters | Returns | Role |
 |---|---|---|---|---|---|
-| scimera::v2::search::list_response::ListResponse | method | to_json_string | self: &Self | Result<String, ScimError> | Serializes this ListResponse to a JSON string. |
-| scimera::v2::search::list_response::ListResponse | method | to_json_value | self: &Self | Result<serde_json::Value, ScimError> | Serializes this ListResponse to a JSON value. |
-| scimera::v2::search::list_response::ListResponse | method | validate | self: &Self | Result<(), ScimError> | Checks the pagination shape of a received response. |
-| scimera::v2::search::pagination::Pagination | method | count | self: Self | usize | Returns the maximum number of resources to return. |
-| scimera::v2::search::pagination::Pagination | method | offset | self: Self | usize | Returns the zero-based offset of the first result. |
-| scimera::v2::search::pagination::Pagination | method | slice | self: Self, matches: &[T] | &[T] | Returns the page of `matches`, or an empty slice past the end. |
-| scimera::v2::search::pagination::Pagination | method | start_index | self: Self | usize | Returns the one-based index of the first result. |
-| scimera::v2::search::query::Query | method | count | self: &Self | Option<usize> | Returns the requested count, before the maximum applies. |
-| scimera::v2::search::query::Query | method | cursor | self: &Self | Option<&str> | Returns the cursor as the client sent it. [`Self::page`] checks it. |
-| scimera::v2::search::query::Query | method | cursor_response | self: &Self, page: &[T], cursors: PageCursors | Result<ListResponse<Value>, ScimError> | Projects one cursor page and builds its response. |
-| scimera::v2::search::query::Query | method | filter | self: &Self | Option<&Filter> | Returns the filter. |
-| scimera::v2::search::query::Query | method | index_page | self: &Self, default_count: usize | Pagination | Returns the page for a provider that supports only `startIndex`. |
-| scimera::v2::search::query::Query | method | index_response | self: &Self, page: &[T], total_results: usize | Result<ListResponse<Value>, ScimError> | Projects one index page and builds its response. |
-| scimera::v2::search::query::Query | method | page | self: &Self, default_method: PaginationMethod, default_count: usize | Result<PageRequest<'_>, ScimError> | Returns the page for a provider that supports cursors. |
-| scimera::v2::search::query::Query | method | projection | self: &Self | &Projection | Returns the attribute selectors. |
-| scimera::v2::search::query::Query | method | reject_excess_count | self: &Self | Result<(), ScimError> | Rejects a `count` above [`ScimLimits::max_search_results`]. |
-| scimera::v2::search::query::Query | method | select | self: &Self, resources: impl IntoIterator<Item = T> | Result<Vec<T>, ScimError> | Keeps the resources that match the filter, in the requested order. |
-| scimera::v2::search::query::Query | method | sort | self: &Self | Option<&SortSpec> | Returns the sort directive. |
-| scimera::v2::search::query::TolerantQuery | method | discard_invalid_filter | self: Self | Query | Drops a malformed filter. The query then matches every resource. |
-| scimera::v2::search::query::TolerantQuery | method | into_strict | self: Self | Result<Query, InvalidFilter> | Returns the request, or the malformed filter as an error. |
-| scimera::v2::search::query::TolerantQuery | method | invalid_filter | self: &Self | Option<&InvalidFilter> | Returns the malformed filter. |
-| scimera::v2::search::request::SearchRequest | method | to_json_string | self: &Self | Result<String, ScimError> | Serializes this SearchRequest to a JSON string. |
-| scimera::v2::search::request::SearchRequest | method | to_json_value | self: &Self | Result<serde_json::Value, ScimError> | Serializes this SearchRequest to a JSON value. |
-| scimera::v2::search::request::SearchRequest | method | validate | self: &Self | Result<(), ScimError> | Checks the message before a client sends it, with the default limits. |
-| scimera::v2::search::sort::SortSpec | method | order | self: &Self | SortOrder | Returns the sort order. |
-| scimera::v2::search::sort::SortSpec | method | path | self: &Self | &ScimPath | Returns the sort path. |
+| scimera::v2::ListResponse | method | to_json_string | self: &Self | Result<String, ScimError> | Serializes this ListResponse to a JSON string. |
+| scimera::v2::ListResponse | method | to_json_value | self: &Self | Result<serde_json::Value, ScimError> | Serializes this ListResponse to a JSON value. |
+| scimera::v2::ListResponse | method | validate | self: &Self | Result<(), ScimError> | Checks the pagination shape of a received response. |
+| scimera::v2::Pagination | method | count | self: Self | usize | Returns the maximum number of resources to return. |
+| scimera::v2::Pagination | method | offset | self: Self | usize | Returns the zero-based offset of the first result. |
+| scimera::v2::Pagination | method | slice | self: Self, matches: &[T] | &[T] | Returns the page of `matches`, or an empty slice past the end. |
+| scimera::v2::Pagination | method | start_index | self: Self | usize | Returns the one-based index of the first result. |
+| scimera::v2::Query | method | count | self: &Self | Option<usize> | Returns the requested count, before the maximum applies. |
+| scimera::v2::Query | method | cursor | self: &Self | Option<&str> | Returns the cursor as the client sent it. [`Self::page`] checks it. |
+| scimera::v2::Query | method | cursor_response | self: &Self, page: &[T], cursors: PageCursors | Result<ListResponse<Value>, ScimError> | Projects one cursor page and builds its response. |
+| scimera::v2::Query | method | filter | self: &Self | Option<&Filter> | Returns the filter. |
+| scimera::v2::Query | method | index_page | self: &Self, default_count: usize | Pagination | Returns the page for a provider that supports only `startIndex`. |
+| scimera::v2::Query | method | index_response | self: &Self, page: &[T], total_results: usize | Result<ListResponse<Value>, ScimError> | Projects one index page and builds its response. |
+| scimera::v2::Query | method | page | self: &Self, default_method: PaginationMethod, default_count: usize | Result<PageRequest<'_>, ScimError> | Returns the page for a provider that supports cursors. |
+| scimera::v2::Query | method | projection | self: &Self | &Projection | Returns the attribute selectors. |
+| scimera::v2::Query | method | reject_excess_count | self: &Self | Result<(), ScimError> | Rejects a `count` above [`ScimLimits::max_search_results`]. |
+| scimera::v2::Query | method | select | self: &Self, resources: impl IntoIterator<Item = T> | Result<Vec<T>, ScimError> | Keeps the resources that match the filter, in the requested order. |
+| scimera::v2::Query | method | sort | self: &Self | Option<&SortSpec> | Returns the sort directive. |
+| scimera::v2::SearchRequest | method | to_json_string | self: &Self | Result<String, ScimError> | Serializes this SearchRequest to a JSON string. |
+| scimera::v2::SearchRequest | method | to_json_value | self: &Self | Result<serde_json::Value, ScimError> | Serializes this SearchRequest to a JSON value. |
+| scimera::v2::SearchRequest | method | validate | self: &Self | Result<(), ScimError> | Checks the message before a client sends it, with the default limits. |
+| scimera::v2::SortSpec | method | order | self: &Self | SortOrder | Returns the sort order. |
+| scimera::v2::SortSpec | method | path | self: &Self | &ScimPath | Returns the sort path. |
+| scimera::v2::TolerantQuery | method | discard_invalid_filter | self: Self | Query | Drops a malformed filter. The query then matches every resource. |
+| scimera::v2::TolerantQuery | method | into_strict | self: Self | Result<Query, InvalidFilter> | Returns the request, or the malformed filter as an error. |
+| scimera::v2::TolerantQuery | method | invalid_filter | self: &Self | Option<&InvalidFilter> | Returns the malformed filter. |
 
 ### Re-exports
 

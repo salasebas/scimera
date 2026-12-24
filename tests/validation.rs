@@ -3,10 +3,10 @@ use scimera::v2::error::{
     SchemaSetError, SensitiveError, SensitiveRule,
 };
 use scimera::v2::{
-    canonical_email_identity, is_usable_email_address, AttributeType, EnterpriseUser, Group,
-    Manager, Meta, Mutability, ResourceOperation, ResourceType, Returned, Schema, SchemaAttribute,
-    SchemaRegistry, Scim, ScimError, ScimStatus, ScimType, User, CORE_GROUP_SCHEMA,
-    CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA, RESOURCE_TYPE_SCHEMA,
+    canonical_email_identity, is_usable_email_address, validate_email_values, AttributeType,
+    EnterpriseUser, Group, Manager, Meta, Mutability, ResourceOperation, ResourceType, Returned,
+    Schema, SchemaAttribute, SchemaRegistry, Scim, ScimError, ScimStatus, ScimType, User,
+    CORE_GROUP_SCHEMA, CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA, RESOURCE_TYPE_SCHEMA,
 };
 
 fn user_resource_with(
@@ -133,16 +133,25 @@ fn generic_validation_rejects_bad_canonical_subattribute() {
 }
 
 #[test]
-fn generic_validation_rejects_non_canonical_user_group_type() {
+fn generic_validation_rejects_non_canonical_user_group_type(
+) -> Result<(), Box<dyn std::error::Error>> {
     let resource = serde_json::json!({
         "schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
         "userName": "sebas@example.com",
         "groups": [{"value": "group-1", "type": "nested"}]
     });
 
-    let result = Scim::default().validate_tolerant(&resource, ResourceOperation::CreateRequest);
+    let error = Scim::default()
+        .validate_tolerant(&resource, ResourceOperation::CreateRequest)
+        .err()
+        .ok_or("expected a canonical value error")?;
 
-    assert!(result.is_err());
+    assert!(matches!(
+        error,
+        ScimError::Schema(SchemaError::Attribute(AttributeError::CanonicalValue { ref path }))
+            if path == &format!("{CORE_USER_SCHEMA}.groups.type")
+    ));
+    Ok(())
 }
 
 #[test]
@@ -1065,7 +1074,14 @@ fn email_identity_policy_rejects_invalid_email_values() -> Result<(), Box<dyn st
         "emails": [{"value": "bad value"}]
     }))?;
 
+    assert!(validate_email_values(&user).is_err());
     assert!(canonical_email_identity(&user).is_err());
+
+    let without_identity = User::builder()
+        .user_name("ada")
+        .work_email("ada@example.com")
+        .build();
+    validate_email_values(&without_identity)?;
     Ok(())
 }
 

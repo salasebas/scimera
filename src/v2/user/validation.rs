@@ -104,7 +104,17 @@ pub fn is_usable_email_address(value: &str) -> bool {
         && !domain.contains('@')
 }
 
-fn validate_email_values(user: &User) -> Result<(), ScimError> {
+/// Checks that every email of a User has a usable address and that at most one
+/// is primary.
+///
+/// Schema validation does not apply this rule. Use it when your product
+/// provisions by email.
+///
+/// # Errors
+///
+/// Returns an error for the first email without a usable address, or when more
+/// than one email is primary.
+pub fn validate_email_values(user: &User) -> Result<(), ScimError> {
     validate_primary_count(&user.emails, |value| value.primary, "emails")?;
     for email in &user.emails {
         let Some(value) = email.value.as_deref() else {

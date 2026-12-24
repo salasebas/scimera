@@ -17,11 +17,11 @@ The generator follows reachable public crate paths, re-exports, fields, variants
 |---|---|
 | constant | 26 |
 | enum | 64 |
-| function | 11 |
+| function | 12 |
 | module | 7 |
-| re-export | 172 |
-| struct | 79 |
-| trait | 4 |
+| re-export | 169 |
+| struct | 78 |
+| trait | 2 |
 | type alias | 1 |
 
 ## Domains
@@ -38,11 +38,11 @@ The generator follows reachable public crate paths, re-exports, fields, variants
 - [http](http.md): 12 public definitions/types
 - [patch](patch.md): 5 public definitions/types
 - [projection](projection.md): 1 public definitions/types
-- [resource](resource.md): 11 public definitions/types
-- [schema](schema.md): 24 public definitions/types
+- [resource](resource.md): 9 public definitions/types
+- [schema](schema.md): 23 public definitions/types
 - [schema_free](schema-free.md): 5 public definitions/types
 - [scim](scim.md): 1 public definitions/types
 - [search](search.md): 10 public definitions/types
 - [security_event](security-event.md): 8 public definitions/types
 - [testkit](testkit.md): 3 public definitions/types
-- [user](user.md): 14 public definitions/types
+- [user](user.md): 15 public definitions/types

@@ -179,6 +179,59 @@ class SyntheticRustdocTests(unittest.TestCase):
         self.assertIn("## Chainable builder methods", rendered)
         self.assertIn("## Methods, trait members, and re-exports", rendered)
 
+    def test_lists_an_item_at_its_reachable_path_with_its_feature(self):
+        def item(name, inner, visibility="public", attrs=()):
+            return {
+                "name": name, "visibility": visibility, "docs": None, "attrs": list(attrs),
+                "span": None, "inner": inner,
+            }
+
+        def module(*items):
+            return {"module": {"is_crate": False, "items": list(items), "is_stripped": False}}
+
+        gate = {"other": 'CfgTrace([NameValue { name: "feature", value: Some("http") }])'}
+        struct = {
+            "struct": {
+                "kind": "unit",
+                "generics": {"params": [], "where_predicates": []},
+                "impls": [],
+            }
+        }
+        use = {"use": {"source": "hidden::Widget", "name": "Widget", "id": 4, "is_glob": False}}
+        data = {
+            "root": 1,
+            "paths": {
+                "1": {"crate_id": 0, "path": ["scimera"], "kind": "module"},
+                "2": {"crate_id": 0, "path": ["scimera", "v2"], "kind": "module"},
+                "4": {
+                    "crate_id": 0,
+                    "path": ["scimera", "v2", "hidden", "Widget"],
+                    "kind": "struct",
+                },
+                "5": {
+                    "crate_id": 0,
+                    "path": ["scimera", "v2", "hidden", "Sealed"],
+                    "kind": "struct",
+                },
+            },
+            "index": {
+                "1": item("scimera", module(2)),
+                "2": item("v2", module(3, 6)),
+                "3": item("hidden", module(4, 5), visibility="crate"),
+                "4": item("Widget", struct),
+                "5": item("Sealed", struct),
+                "6": item(None, use, attrs=[gate]),
+            },
+        }
+
+        documents = GENERATOR.render_documents(data)
+
+        rendered = documents[Path("hidden.md")]
+        self.assertIn("| scimera::v2::Widget | struct | http | — |", rendered)
+        for document in documents.values():
+            self.assertNotIn("scimera::v2::hidden", document)
+            self.assertNotIn("Sealed", document)
+
     def test_managed_output_removes_only_stale_generated_files(self):
         with tempfile.TemporaryDirectory() as temporary:
             output = Path(temporary)

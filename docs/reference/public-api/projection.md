@@ -14,12 +14,12 @@ Domain key: `projection`. See the [global index](README.md) for scope and regene
 
 | Public path | Kind | Feature | Summary |
 |---|---|---|---|
-| scimera::v2::projection::projection::Projection | struct | core | Checked `attributes` and `excludedAttributes` selectors. |
+| scimera::v2::Projection | struct | core | Checked `attributes` and `excludedAttributes` selectors. |
 
 ## Public definitions and types
 
 <details>
-<summary><code>scimera::v2::projection::projection::Projection</code> — struct</summary>
+<summary><code>scimera::v2::Projection</code> — struct</summary>
 
 - Summary: Checked `attributes` and `excludedAttributes` selectors.
 - Source: `src/v2/projection/projection.rs:13`
@@ -49,8 +49,8 @@ _None._
 
 | Owner | Kind | Name | Parameters | Returns | Role |
 |---|---|---|---|---|---|
-| scimera::v2::projection::projection::Projection | method | attributes | self: &Self | &[String] | Returns requested attributes. |
-| scimera::v2::projection::projection::Projection | method | excluded_attributes | self: &Self | &[String] | Returns excluded attributes. |
+| scimera::v2::Projection | method | attributes | self: &Self | &[String] | Returns requested attributes. |
+| scimera::v2::Projection | method | excluded_attributes | self: &Self | &[String] | Returns excluded attributes. |
 
 ### Re-exports
 

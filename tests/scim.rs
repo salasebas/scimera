@@ -249,6 +249,11 @@ fn index_response_caps_only_a_requested_page() -> TestResult {
     let bare = scim.query([("", ""); 0])?;
     assert_eq!(bare.index_response(&users, 201)?.items_per_page, 201);
     assert!(bare.index_response(&users, 0).is_err());
+    let partial = bare
+        .index_response(&users, 300)
+        .err()
+        .ok_or("oversized partial page")?;
+    assert_eq!(partial.status().as_u16(), 500);
 
     for pair in [("startIndex", "2"), ("count", "300")] {
         let paged = scim.query([pair])?;
@@ -292,6 +297,20 @@ fn cursor_request_gets_the_page_that_the_provider_supports() -> TestResult {
         .err()
         .ok_or("invalid token")?;
     assert_eq!(bad_token.status().as_u16(), 500);
+
+    let with_previous = || PageCursors {
+        previous: Some("prev".to_owned()),
+        ..PageCursors::default()
+    };
+    let response = query.cursor_response(&users, with_previous())?;
+    response.validate()?;
+    assert_eq!(response.to_json_value()?.get("startIndex"), None);
+    let first = scim.query([("cursor", "")])?;
+    let error = first
+        .cursor_response(&users, with_previous())
+        .err()
+        .ok_or("previous cursor on the first page")?;
+    assert_eq!(error.status().as_u16(), 500);
     Ok(())
 }
 
@@ -384,9 +403,10 @@ fn bulk_cannot_finish_with_a_missing_or_contradictory_outcome() -> TestResult {
     assert_eq!(status(early.finish()), Some(500));
 
     let mut contradictory = Scim::default().bulk(&body)?;
-    while let Some(step) = contradictory.next_step() {
+    if let Some(step) = contradictory.next_step() {
         step.record(Ok(BulkSuccess::new(404)));
     }
+    assert!(contradictory.next_step().is_none());
     assert_eq!(status(contradictory.finish()), Some(500));
     Ok(())
 }

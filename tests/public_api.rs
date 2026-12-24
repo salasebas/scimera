@@ -8,14 +8,14 @@ use scimera::v2::{
 #[allow(unused_imports)]
 mod public_paths {
     use scimera::v2::{
-        canonical_email_identity, decode_unvalidated, is_usable_email_address, Address,
-        AnyResource, AttributeType, AuthenticationScheme, Bulk, BulkConfig, BulkFailure,
-        BulkMethod, BulkOperation, BulkOperationResponse, BulkRequest, BulkResponse, BulkStep,
-        BulkSuccess, CompareOp, CompatibilityProfile, Document, ETag, ETagStrength, Email,
-        EnterpriseUser, EnterpriseUserBuilder, Entitlement, ErrorResponse, ExternalId, Filter,
-        FilterConfig, Group, GroupBuilder, GroupMembership, Im, InvalidFilter, ListResponse,
-        LogicalOperands, Manager, MappedQueryFilter, Member, Meta, Mutability, Name, PageCursors,
-        PageRequest, Pagination, PaginationConfig, PaginationMethod, Patch, PatchOp,
+        canonical_email_identity, decode_unvalidated, is_usable_email_address,
+        validate_email_values, Address, AnyResource, AttributeType, AuthenticationScheme, Bulk,
+        BulkConfig, BulkFailure, BulkMethod, BulkOperation, BulkOperationResponse, BulkRequest,
+        BulkResponse, BulkStep, BulkSuccess, CompareOp, CompatibilityProfile, Document, ETag,
+        ETagStrength, Email, EnterpriseUser, EnterpriseUserBuilder, Entitlement, ErrorResponse,
+        ExternalId, Filter, FilterConfig, Group, GroupBuilder, GroupMembership, Im, InvalidFilter,
+        ListResponse, LogicalOperands, Manager, MappedQueryFilter, Member, Meta, Mutability, Name,
+        PageCursors, PageRequest, Pagination, PaginationConfig, PaginationMethod, Patch, PatchOp,
         PatchOperation, PatchPath, PatchRequest, PhoneNumber, Photo, Projection, Query,
         QueryFieldMapping, Resource, ResourceKind, ResourceOperation, ResourceType,
         ResourceTypeExtension, Returned, Role, Schema, SchemaAttribute, SchemaAttributeBuilder,

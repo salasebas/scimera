@@ -13,27 +13,25 @@ Domain key: `resource`. See the [global index](README.md) for scope and regenera
 | function | 1 |
 | re-export | 0 |
 | struct | 3 |
-| trait | 4 |
+| trait | 2 |
 | type alias | 1 |
 
 | Public path | Kind | Feature | Summary |
 |---|---|---|---|
-| scimera::v2::resource::any::AnyResource | enum | core | A built-in SCIM resource with type selected from its schema URN. |
-| scimera::v2::resource::common::ResourceKind | enum | core | Built-in SCIM resource kinds defined by RFC 7643 and RFC 7644. |
-| scimera::v2::resource::common::ScimDateTime | type alias | core | SCIM date-time type. |
-| scimera::v2::resource::document::Document | trait | core | A SCIM document that [`decode_unvalidated`] can read. This trait is sealed. |
-| scimera::v2::resource::document::decode_unvalidated | function | core | Decodes a document from a peer or a store. Checks the JSON shape only. |
-| scimera::v2::resource::document::sealed::Document | trait | core | — |
-| scimera::v2::resource::external_id::ExternalId | struct | core | Client-defined external identifier for a SCIM resource. |
-| scimera::v2::resource::id::ScimId | struct | core | Stable identifier for a SCIM resource. |
-| scimera::v2::resource::meta::Meta | struct | core | Common SCIM metadata attached to resources. |
-| scimera::v2::resource::typed::Resource | trait | core | A resource that [`Scim`] can validate, patch, match, sort, and project. |
-| scimera::v2::resource::typed::sealed::Resource | trait | core | — |
+| scimera::v2::AnyResource | enum | core | A built-in SCIM resource with type selected from its schema URN. |
+| scimera::v2::Document | trait | core | A SCIM document that [`decode_unvalidated`] can read. This trait is sealed. |
+| scimera::v2::ExternalId | struct | core | Client-defined external identifier for a SCIM resource. |
+| scimera::v2::Meta | struct | core | Common SCIM metadata attached to resources. |
+| scimera::v2::Resource | trait | core | A resource that [`Scim`] can validate, patch, match, sort, and project. |
+| scimera::v2::ResourceKind | enum | core | Built-in SCIM resource kinds defined by RFC 7643 and RFC 7644. |
+| scimera::v2::ScimDateTime | type alias | core | SCIM date-time type. |
+| scimera::v2::ScimId | struct | core | Stable identifier for a SCIM resource. |
+| scimera::v2::decode_unvalidated | function | core | Decodes a document from a peer or a store. Checks the JSON shape only. |
 
 ## Public definitions and types
 
 <details>
-<summary><code>scimera::v2::resource::any::AnyResource</code> — enum</summary>
+<summary><code>scimera::v2::AnyResource</code> — enum</summary>
 
 - Summary: A built-in SCIM resource with type selected from its schema URN.
 - Source: `src/v2/resource/any.rs:15`
@@ -48,35 +46,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scimera::v2::resource::common::ResourceKind</code> — enum</summary>
-
-- Summary: Built-in SCIM resource kinds defined by RFC 7643 and RFC 7644.
-- Source: `src/v2/resource/common.rs:14`
-- Feature: `core`
-
-```rust
-pub enum ResourceKind
-```
-
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Copy`, `Debug`, `Deserialize<'de>`, `DeserializeOwned`, `Eq`, `Equivalent<K>`, `From<T>`, `Hash`, `Into<U>`, `PartialEq`, `Same`, `Serialize`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
-
-</details>
-
-<details>
-<summary><code>scimera::v2::resource::common::ScimDateTime</code> — type alias</summary>
-
-- Summary: SCIM date-time type.
-- Source: `src/v2/resource/common.rs:9`
-- Feature: `core`
-
-```rust
-pub type ScimDateTime = time::OffsetDateTime
-```
-
-</details>
-
-<details>
-<summary><code>scimera::v2::resource::document::Document</code> — trait</summary>
+<summary><code>scimera::v2::Document</code> — trait</summary>
 
 - Summary: A SCIM document that [`decode_unvalidated`] can read. This trait is sealed.
 - Source: `src/v2/resource/document.rs:12`
@@ -89,33 +59,7 @@ pub trait Document
 </details>
 
 <details>
-<summary><code>scimera::v2::resource::document::decode_unvalidated</code> — function</summary>
-
-- Summary: Decodes a document from a peer or a store. Checks the JSON shape only.
-- Source: `src/v2/resource/document.rs:101`
-- Feature: `core`
-
-```rust
-pub fn decode_unvalidated<T: Document, impl AsRef<[u8]>: AsRef<[u8]>>(input: impl AsRef<[u8]>) -> Result<T, crate::v2::ScimError>
-```
-
-</details>
-
-<details>
-<summary><code>scimera::v2::resource::document::sealed::Document</code> — trait</summary>
-
-- Summary: —
-- Source: `src/v2/resource/document.rs:17`
-- Feature: `core`
-
-```rust
-pub trait Document
-```
-
-</details>
-
-<details>
-<summary><code>scimera::v2::resource::external_id::ExternalId</code> — struct</summary>
+<summary><code>scimera::v2::ExternalId</code> — struct</summary>
 
 - Summary: Client-defined external identifier for a SCIM resource.
 - Source: `src/v2/resource/external_id.rs:8`
@@ -130,22 +74,7 @@ Trait implementations: `Any`, `AsRef<str>`, `Borrow<T>`, `BorrowMut<T>`, `Clone`
 </details>
 
 <details>
-<summary><code>scimera::v2::resource::id::ScimId</code> — struct</summary>
-
-- Summary: Stable identifier for a SCIM resource.
-- Source: `src/v2/resource/id.rs:8`
-- Feature: `core`
-
-```rust
-pub struct ScimId
-```
-
-Trait implementations: `Any`, `AsRef<str>`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Comparable<K>`, `Debug`, `Deref`, `Deserialize<'de>`, `DeserializeOwned`, `Display`, `Eq`, `Equivalent<K>`, `From<&str>`, `From<String>`, `From<T>`, `Hash`, `Into<U>`, `Ord`, `PartialEq`, `PartialOrd`, `Receiver`, `Same`, `Serialize`, `StructuralPartialEq`, `ToOwned`, `ToString`, `TryFrom<U>`, `TryInto<U>`
-
-</details>
-
-<details>
-<summary><code>scimera::v2::resource::meta::Meta</code> — struct</summary>
+<summary><code>scimera::v2::Meta</code> — struct</summary>
 
 - Summary: Common SCIM metadata attached to resources.
 - Source: `src/v2/resource/meta.rs:8`
@@ -160,7 +89,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scimera::v2::resource::typed::Resource</code> — trait</summary>
+<summary><code>scimera::v2::Resource</code> — trait</summary>
 
 - Summary: A resource that [`Scim`] can validate, patch, match, sort, and project.
 - Source: `src/v2/resource/typed.rs:17`
@@ -173,14 +102,57 @@ pub trait Resource
 </details>
 
 <details>
-<summary><code>scimera::v2::resource::typed::sealed::Resource</code> — trait</summary>
+<summary><code>scimera::v2::ResourceKind</code> — enum</summary>
 
-- Summary: —
-- Source: `src/v2/resource/typed.rs:26`
+- Summary: Built-in SCIM resource kinds defined by RFC 7643 and RFC 7644.
+- Source: `src/v2/resource/common.rs:14`
 - Feature: `core`
 
 ```rust
-pub trait Resource
+pub enum ResourceKind
+```
+
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Copy`, `Debug`, `Deserialize<'de>`, `DeserializeOwned`, `Eq`, `Equivalent<K>`, `From<T>`, `Hash`, `Into<U>`, `PartialEq`, `Same`, `Serialize`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
+
+</details>
+
+<details>
+<summary><code>scimera::v2::ScimDateTime</code> — type alias</summary>
+
+- Summary: SCIM date-time type.
+- Source: `src/v2/resource/common.rs:9`
+- Feature: `core`
+
+```rust
+pub type ScimDateTime = time::OffsetDateTime
+```
+
+</details>
+
+<details>
+<summary><code>scimera::v2::ScimId</code> — struct</summary>
+
+- Summary: Stable identifier for a SCIM resource.
+- Source: `src/v2/resource/id.rs:8`
+- Feature: `core`
+
+```rust
+pub struct ScimId
+```
+
+Trait implementations: `Any`, `AsRef<str>`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Comparable<K>`, `Debug`, `Deref`, `Deserialize<'de>`, `DeserializeOwned`, `Display`, `Eq`, `Equivalent<K>`, `From<&str>`, `From<String>`, `From<T>`, `Hash`, `Into<U>`, `Ord`, `PartialEq`, `PartialOrd`, `Receiver`, `Same`, `Serialize`, `StructuralPartialEq`, `ToOwned`, `ToString`, `TryFrom<U>`, `TryInto<U>`
+
+</details>
+
+<details>
+<summary><code>scimera::v2::decode_unvalidated</code> — function</summary>
+
+- Summary: Decodes a document from a peer or a store. Checks the JSON shape only.
+- Source: `src/v2/resource/document.rs:101`
+- Feature: `core`
+
+```rust
+pub fn decode_unvalidated<T: Document, impl AsRef<[u8]>: AsRef<[u8]>>(input: impl AsRef<[u8]>) -> Result<T, crate::v2::ScimError>
 ```
 
 </details>
@@ -189,58 +161,53 @@ pub trait Resource
 
 | Owner | Kind | Name | Type or payload | Role |
 |---|---|---|---|---|
-| scimera::v2::resource::any::AnyResource | variant | User | (Box<crate::v2::User>) | SCIM User resource. |
-| scimera::v2::resource::any::AnyResource | variant | Group | (Box<crate::v2::Group>) | SCIM Group resource. |
-| scimera::v2::resource::any::AnyResource | variant | Schema | (Box<crate::v2::Schema>) | SCIM Schema discovery document. |
-| scimera::v2::resource::any::AnyResource | variant | ResourceType | (Box<crate::v2::ResourceType>) | SCIM ResourceType discovery document. |
-| scimera::v2::resource::any::AnyResource | variant | ServiceProviderConfig | (Box<crate::v2::ServiceProviderConfig>) | SCIM ServiceProviderConfig discovery document. |
-| scimera::v2::resource::common::ResourceKind | variant | User | — | SCIM User resources. |
-| scimera::v2::resource::common::ResourceKind | variant | Group | — | SCIM Group resources. |
-| scimera::v2::resource::common::ResourceKind | variant | ServiceProviderConfig | — | SCIM ServiceProviderConfig resource. |
-| scimera::v2::resource::common::ResourceKind | variant | ResourceType | — | SCIM ResourceType resources. |
-| scimera::v2::resource::common::ResourceKind | variant | Schema | — | SCIM Schema resources. |
-| scimera::v2::resource::meta::Meta | field | resource_type | Option<String> | Resource type name, such as `User` or `Group`. |
-| scimera::v2::resource::meta::Meta | field | created | Option<crate::v2::ScimDateTime> | Resource creation time. |
-| scimera::v2::resource::meta::Meta | field | last_modified | Option<crate::v2::ScimDateTime> | Last modification time. |
-| scimera::v2::resource::meta::Meta | field | location | Option<String> | Canonical resource location. |
-| scimera::v2::resource::meta::Meta | field | version | Option<String> | Resource entity tag. |
+| scimera::v2::AnyResource | variant | User | (Box<crate::v2::User>) | SCIM User resource. |
+| scimera::v2::AnyResource | variant | Group | (Box<crate::v2::Group>) | SCIM Group resource. |
+| scimera::v2::AnyResource | variant | Schema | (Box<crate::v2::Schema>) | SCIM Schema discovery document. |
+| scimera::v2::AnyResource | variant | ResourceType | (Box<crate::v2::ResourceType>) | SCIM ResourceType discovery document. |
+| scimera::v2::AnyResource | variant | ServiceProviderConfig | (Box<crate::v2::ServiceProviderConfig>) | SCIM ServiceProviderConfig discovery document. |
+| scimera::v2::Meta | field | resource_type | Option<String> | Resource type name, such as `User` or `Group`. |
+| scimera::v2::Meta | field | created | Option<crate::v2::ScimDateTime> | Resource creation time. |
+| scimera::v2::Meta | field | last_modified | Option<crate::v2::ScimDateTime> | Last modification time. |
+| scimera::v2::Meta | field | location | Option<String> | Canonical resource location. |
+| scimera::v2::Meta | field | version | Option<String> | Resource entity tag. |
+| scimera::v2::ResourceKind | variant | User | — | SCIM User resources. |
+| scimera::v2::ResourceKind | variant | Group | — | SCIM Group resources. |
+| scimera::v2::ResourceKind | variant | ServiceProviderConfig | — | SCIM ServiceProviderConfig resource. |
+| scimera::v2::ResourceKind | variant | ResourceType | — | SCIM ResourceType resources. |
+| scimera::v2::ResourceKind | variant | Schema | — | SCIM Schema resources. |
 
 ## Constructors and associated functions
 
 | Owner | Kind | Name | Parameters | Returns | Role |
 |---|---|---|---|---|---|
-| scimera::v2::resource::document | free function | decode_unvalidated | input: impl AsRef<[u8]> | Result<T, crate::v2::ScimError> | Decodes a document from a peer or a store. Checks the JSON shape only. |
-| scimera::v2::resource::external_id::ExternalId | constructor | new | value: impl Into<String> | Self | Creates an external id. |
-| scimera::v2::resource::id::ScimId | constructor | new | value: impl Into<String> | Self | Creates a SCIM id. |
-| scimera::v2::resource::meta::Meta | constructor | for_kind | kind: ResourceKind | Self | Creates metadata for a resource kind. |
-| scimera::v2::resource::meta::Meta | constructor | group | — | Self | Creates metadata for a Group resource. |
-| scimera::v2::resource::meta::Meta | constructor | user | — | Self | Creates metadata for a User resource. |
+| scimera::v2 | free function | decode_unvalidated | input: impl AsRef<[u8]> | Result<T, crate::v2::ScimError> | Decodes a document from a peer or a store. Checks the JSON shape only. |
+| scimera::v2::ExternalId | constructor | new | value: impl Into<String> | Self | Creates an external id. |
+| scimera::v2::Meta | constructor | for_kind | kind: ResourceKind | Self | Creates metadata for a resource kind. |
+| scimera::v2::Meta | constructor | group | — | Self | Creates metadata for a Group resource. |
+| scimera::v2::Meta | constructor | user | — | Self | Creates metadata for a User resource. |
+| scimera::v2::ScimId | constructor | new | value: impl Into<String> | Self | Creates a SCIM id. |
 
 ## Chainable builder methods
 
 | Owner | Kind | Name | Parameters | Returns | Role |
 |---|---|---|---|---|---|
-| scimera::v2::resource::meta::Meta | chainable builder method | created | self: Self, created: ScimDateTime | Self | Sets creation time. |
-| scimera::v2::resource::meta::Meta | chainable builder method | last_modified | self: Self, last_modified: ScimDateTime | Self | Sets last modification time. |
-| scimera::v2::resource::meta::Meta | chainable builder method | location | self: Self, location: impl Into<String> | Self | Sets canonical location. |
-| scimera::v2::resource::meta::Meta | chainable builder method | version | self: Self, version: impl Into<String> | Self | Sets resource version. |
+| scimera::v2::Meta | chainable builder method | created | self: Self, created: ScimDateTime | Self | Sets creation time. |
+| scimera::v2::Meta | chainable builder method | last_modified | self: Self, last_modified: ScimDateTime | Self | Sets last modification time. |
+| scimera::v2::Meta | chainable builder method | location | self: Self, location: impl Into<String> | Self | Sets canonical location. |
+| scimera::v2::Meta | chainable builder method | version | self: Self, version: impl Into<String> | Self | Sets resource version. |
 
 ## Methods, trait members, and re-exports
 
 | Owner | Kind | Name | Parameters | Returns | Role |
 |---|---|---|---|---|---|
-| scimera::v2::resource::any::AnyResource | method | kind | self: &Self | ResourceKind | Returns this resource's built-in kind. |
-| scimera::v2::resource::any::AnyResource | method | to_json_value | self: &Self | Result<Value, ScimError> | Serializes the resource to a JSON value. |
-| scimera::v2::resource::common::ResourceKind | method | endpoint | self: Self | &'static str | Returns the standard collection endpoint for this resource kind. |
-| scimera::v2::resource::common::ResourceKind | method | resource_type | self: Self | &'static str | Returns the standard SCIM resource type name. |
-| scimera::v2::resource::common::ResourceKind | method | schema_urn | self: Self | &'static str | Returns the core schema URN for this resource kind. |
-| scimera::v2::resource::document::sealed::Document | trait member | decode | fn decode(input: &[u8]) -> Result<Self, ScimError> | — | — |
-| scimera::v2::resource::external_id::ExternalId | method | as_str | self: &Self | &str | Returns the external id as a string slice. |
-| scimera::v2::resource::id::ScimId | method | as_str | self: &Self | &str | Returns the id as a string slice. |
-| scimera::v2::resource::typed::sealed::Resource | trait member | NAME | const NAME: &'static str | — | — |
-| scimera::v2::resource::typed::sealed::Resource | trait member | document | fn document(self: &Self) -> Result<Cow<'_, Value>, serde_json::Error> | — | — |
-| scimera::v2::resource::typed::sealed::Resource | trait member | from_document | fn from_document(document: Value) -> Result<Self, serde_json::Error> | — | — |
-| scimera::v2::resource::typed::sealed::Resource | trait member | validate | fn validate(self: &Self, validator: &Validator<'_>, operation: ResourceOperation) -> Result<(), ScimError> | — | — |
+| scimera::v2::AnyResource | method | kind | self: &Self | ResourceKind | Returns this resource's built-in kind. |
+| scimera::v2::AnyResource | method | to_json_value | self: &Self | Result<Value, ScimError> | Serializes the resource to a JSON value. |
+| scimera::v2::ExternalId | method | as_str | self: &Self | &str | Returns the external id as a string slice. |
+| scimera::v2::ResourceKind | method | endpoint | self: Self | &'static str | Returns the standard collection endpoint for this resource kind. |
+| scimera::v2::ResourceKind | method | resource_type | self: Self | &'static str | Returns the standard SCIM resource type name. |
+| scimera::v2::ResourceKind | method | schema_urn | self: Self | &'static str | Returns the core schema URN for this resource kind. |
+| scimera::v2::ScimId | method | as_str | self: &Self | &str | Returns the id as a string slice. |
 
 ### Re-exports
 

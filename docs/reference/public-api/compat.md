@@ -14,12 +14,12 @@ Domain key: `compat`. See the [global index](README.md) for scope and regenerati
 
 | Public path | Kind | Feature | Summary |
 |---|---|---|---|
-| scimera::v2::compat::profile::CompatibilityProfile | enum | core | Compatibility profile for provider-specific tolerance. |
+| scimera::v2::CompatibilityProfile | enum | core | Compatibility profile for provider-specific tolerance. |
 
 ## Public definitions and types
 
 <details>
-<summary><code>scimera::v2::compat::profile::CompatibilityProfile</code> — enum</summary>
+<summary><code>scimera::v2::CompatibilityProfile</code> — enum</summary>
 
 - Summary: Compatibility profile for provider-specific tolerance.
 - Source: `src/v2/compat/profile.rs:9`
@@ -37,12 +37,12 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 
 | Owner | Kind | Name | Type or payload | Role |
 |---|---|---|---|---|
-| scimera::v2::compat::profile::CompatibilityProfile | variant | StrictRfc | — | Strict RFC behavior. |
-| scimera::v2::compat::profile::CompatibilityProfile | variant | Okta | — | Okta compatibility. |
-| scimera::v2::compat::profile::CompatibilityProfile | variant | MicrosoftEntra | — | Microsoft Entra compatibility. |
-| scimera::v2::compat::profile::CompatibilityProfile | variant | GoogleWorkspace | — | Google Workspace compatibility. |
-| scimera::v2::compat::profile::CompatibilityProfile | variant | OneLogin | — | OneLogin compatibility. |
-| scimera::v2::compat::profile::CompatibilityProfile | variant | Custom | (String) | Named custom profile. |
+| scimera::v2::CompatibilityProfile | variant | StrictRfc | — | Strict RFC behavior. |
+| scimera::v2::CompatibilityProfile | variant | Okta | — | Okta compatibility. |
+| scimera::v2::CompatibilityProfile | variant | MicrosoftEntra | — | Microsoft Entra compatibility. |
+| scimera::v2::CompatibilityProfile | variant | GoogleWorkspace | — | Google Workspace compatibility. |
+| scimera::v2::CompatibilityProfile | variant | OneLogin | — | OneLogin compatibility. |
+| scimera::v2::CompatibilityProfile | variant | Custom | (String) | Named custom profile. |
 
 ## Constructors and associated functions
 
@@ -56,7 +56,7 @@ _None._
 
 | Owner | Kind | Name | Parameters | Returns | Role |
 |---|---|---|---|---|---|
-| scimera::v2::compat::profile::CompatibilityProfile | method | normalize | self: &Self, resource: &mut Value | () | Rewrites known deviations of this provider in a resource. |
+| scimera::v2::CompatibilityProfile | method | normalize | self: &Self, resource: &mut Value | () | Rewrites known deviations of this provider in a resource. |
 
 ### Re-exports
 

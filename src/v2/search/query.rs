@@ -1,11 +1,14 @@
 //! Parsed list and search requests.
 
+use std::fmt;
+
 use serde_json::Value;
 
 use crate::v2::{
     error::{JsonError, JsonValueKind, ProjectionSelector, SearchError},
     filter::evaluate::{evaluate_json, resource_document},
     projection::parser::{parse_list, reject_conflicting_selectors},
+    redaction::Redacted,
     search::{
         pagination::validate_optional_cursor,
         sort::{sort_key, sort_keyed, SortKey},
@@ -43,7 +46,9 @@ use crate::v2::{
 /// # Ok(())
 /// # }
 /// ```
-#[derive(Debug, Clone)]
+///
+/// `Debug` redacts filter literals and the cursor.
+#[derive(Clone)]
 pub struct Query {
     scim: Scim,
     filter: Option<Filter>,
@@ -52,6 +57,30 @@ pub struct Query {
     start_index: Option<usize>,
     count: Option<usize>,
     cursor: Option<String>,
+}
+
+impl fmt::Debug for Query {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let Self {
+            scim,
+            filter,
+            sort,
+            projection,
+            start_index,
+            count,
+            cursor,
+        } = self;
+        formatter
+            .debug_struct("Query")
+            .field("scim", scim)
+            .field("filter", filter)
+            .field("sort", sort)
+            .field("projection", projection)
+            .field("start_index", start_index)
+            .field("count", count)
+            .field("cursor", &cursor.as_ref().map(|_| Redacted))
+            .finish()
+    }
 }
 
 impl Query {
@@ -217,14 +246,16 @@ impl Query {
     /// # Errors
     ///
     /// Returns an error when projection fails, when the page is larger than
-    /// `total_results`, or when a requested page exceeds
-    /// [`ScimLimits::max_search_results`].
+    /// `total_results`, or when it exceeds [`ScimLimits::max_search_results`].
+    /// Only a complete result for a request without `startIndex` and `count`
+    /// can exceed that limit.
     pub fn index_response<T: Resource>(
         &self,
         page: &[T],
         total_results: usize,
     ) -> Result<ListResponse<Value>, ScimError> {
-        if self.start_index.is_some() || self.count.is_some() {
+        let paged = self.start_index.is_some() || self.count.is_some();
+        if paged || page.len() < total_results {
             self.check_page_size(page.len())?;
         }
         ListResponse::index_page(
@@ -239,7 +270,8 @@ impl Query {
     /// # Errors
     ///
     /// Returns an error when projection fails, when a cursor has characters
-    /// outside the URI unreserved set, or when the page exceeds
+    /// outside the URI unreserved set, when the first page has a previous
+    /// cursor, or when the page exceeds
     /// [`ScimLimits::max_search_results`] or the known total.
     pub fn cursor_response<T: Resource>(
         &self,
@@ -247,6 +279,13 @@ impl Query {
         cursors: PageCursors,
     ) -> Result<ListResponse<Value>, ScimError> {
         self.check_page_size(page.len())?;
+        let first_page = self.cursor.as_deref().is_none_or(str::is_empty);
+        if first_page && cursors.previous.is_some() {
+            return Err(SearchError::OutputInvariant {
+                diagnostic: "previousCursor appears on the first page".to_owned(),
+            }
+            .into());
+        }
         ListResponse::cursor_page(self.project_all(page)?, cursors)
     }
 
@@ -269,7 +308,9 @@ impl Query {
 }
 
 /// Continuation tokens and total for [`Query::cursor_response`].
-#[derive(Debug, Clone, Default, Eq, PartialEq)]
+///
+/// `Debug` redacts the tokens.
+#[derive(Clone, Default, Eq, PartialEq)]
 pub struct PageCursors {
     /// Token for the next page. `None` on the last page.
     pub next: Option<String>,
@@ -277,6 +318,22 @@ pub struct PageCursors {
     pub previous: Option<String>,
     /// Number of matches, when the service knows it.
     pub total_results: Option<usize>,
+}
+
+impl fmt::Debug for PageCursors {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let Self {
+            next,
+            previous,
+            total_results,
+        } = self;
+        formatter
+            .debug_struct("PageCursors")
+            .field("next", &next.as_ref().map(|_| Redacted))
+            .field("previous", &previous.as_ref().map(|_| Redacted))
+            .field("total_results", total_results)
+            .finish()
+    }
 }
 
 /// A list or search request whose filter may be malformed.

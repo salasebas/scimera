@@ -139,8 +139,10 @@ impl Scim {
 
     /// Validates a resource and accepts common deviations in vendor payloads.
     ///
-    /// Compared with [`Self::validate`], this skips required attributes,
-    /// unknown attributes, canonical values, and extension declarations.
+    /// Compared with [`Self::validate`], this accepts missing required
+    /// attributes, unknown attributes, and undeclared or missing extensions.
+    /// It still checks data types, canonical values, and every sub-attribute
+    /// rule.
     ///
     /// # Errors
     ///

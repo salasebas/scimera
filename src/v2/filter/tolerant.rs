@@ -8,8 +8,8 @@ use crate::v2::{
 ///
 /// Get one from [`TolerantQuery`](crate::v2::TolerantQuery).
 ///
-/// `Debug` redacts the filter text, which can hold a password or personal
-/// data. `Display` includes it, so do not log it.
+/// `Debug` and `Display` omit the filter text, which can hold a password or
+/// personal data. Read it with [`Self::raw`].
 pub struct InvalidFilter {
     raw: String,
     error: FilterError,
@@ -55,11 +55,7 @@ impl std::fmt::Debug for InvalidFilter {
 
 impl std::fmt::Display for InvalidFilter {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(
-            formatter,
-            "invalid SCIM filter {:?}: {}",
-            self.raw, self.error
-        )
+        write!(formatter, "invalid SCIM filter: {}", self.error)
     }
 }
 

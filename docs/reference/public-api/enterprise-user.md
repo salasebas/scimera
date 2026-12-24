@@ -14,14 +14,14 @@ Domain key: `enterprise_user`. See the [global index](README.md) for scope and r
 
 | Public path | Kind | Feature | Summary |
 |---|---|---|---|
-| scimera::v2::enterprise_user::enterprise_user::EnterpriseUser | struct | core | Standard EnterpriseUser extension. |
-| scimera::v2::enterprise_user::enterprise_user::EnterpriseUserBuilder | struct | core | Builder for [`EnterpriseUser`]. |
-| scimera::v2::enterprise_user::manager::Manager | struct | core | EnterpriseUser manager reference. |
+| scimera::v2::EnterpriseUser | struct | core | Standard EnterpriseUser extension. |
+| scimera::v2::EnterpriseUserBuilder | struct | core | Builder for [`EnterpriseUser`]. |
+| scimera::v2::Manager | struct | core | EnterpriseUser manager reference. |
 
 ## Public definitions and types
 
 <details>
-<summary><code>scimera::v2::enterprise_user::enterprise_user::EnterpriseUser</code> — struct</summary>
+<summary><code>scimera::v2::EnterpriseUser</code> — struct</summary>
 
 - Summary: Standard EnterpriseUser extension.
 - Source: `src/v2/enterprise_user/enterprise_user.rs:8`
@@ -36,7 +36,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scimera::v2::enterprise_user::enterprise_user::EnterpriseUserBuilder</code> — struct</summary>
+<summary><code>scimera::v2::EnterpriseUserBuilder</code> — struct</summary>
 
 - Summary: Builder for [`EnterpriseUser`].
 - Source: `src/v2/enterprise_user/enterprise_user.rs:49`
@@ -51,7 +51,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Default`, `
 </details>
 
 <details>
-<summary><code>scimera::v2::enterprise_user::manager::Manager</code> — struct</summary>
+<summary><code>scimera::v2::Manager</code> — struct</summary>
 
 - Summary: EnterpriseUser manager reference.
 - Source: `src/v2/enterprise_user/manager.rs:6`
@@ -69,40 +69,40 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 
 | Owner | Kind | Name | Type or payload | Role |
 |---|---|---|---|---|
-| scimera::v2::enterprise_user::enterprise_user::EnterpriseUser | field | employee_number | Option<String> | Employee number. |
-| scimera::v2::enterprise_user::enterprise_user::EnterpriseUser | field | cost_center | Option<String> | Cost center. |
-| scimera::v2::enterprise_user::enterprise_user::EnterpriseUser | field | organization | Option<String> | Organization. |
-| scimera::v2::enterprise_user::enterprise_user::EnterpriseUser | field | division | Option<String> | Division. |
-| scimera::v2::enterprise_user::enterprise_user::EnterpriseUser | field | department | Option<String> | Department. |
-| scimera::v2::enterprise_user::enterprise_user::EnterpriseUser | field | manager | Option<crate::v2::enterprise_user::Manager> | Manager reference. |
-| scimera::v2::enterprise_user::manager::Manager | field | value | Option<String> | Manager resource id. |
-| scimera::v2::enterprise_user::manager::Manager | field | ref_ | Option<String> | Reference URI. |
-| scimera::v2::enterprise_user::manager::Manager | field | display_name | Option<String> | Display value. |
+| scimera::v2::EnterpriseUser | field | employee_number | Option<String> | Employee number. |
+| scimera::v2::EnterpriseUser | field | cost_center | Option<String> | Cost center. |
+| scimera::v2::EnterpriseUser | field | organization | Option<String> | Organization. |
+| scimera::v2::EnterpriseUser | field | division | Option<String> | Division. |
+| scimera::v2::EnterpriseUser | field | department | Option<String> | Department. |
+| scimera::v2::EnterpriseUser | field | manager | Option<crate::v2::enterprise_user::Manager> | Manager reference. |
+| scimera::v2::Manager | field | value | Option<String> | Manager resource id. |
+| scimera::v2::Manager | field | ref_ | Option<String> | Reference URI. |
+| scimera::v2::Manager | field | display_name | Option<String> | Display value. |
 
 ## Constructors and associated functions
 
 | Owner | Kind | Name | Parameters | Returns | Role |
 |---|---|---|---|---|---|
-| scimera::v2::enterprise_user::enterprise_user::EnterpriseUser | associated function | builder | — | EnterpriseUserBuilder | Starts an EnterpriseUser builder. |
+| scimera::v2::EnterpriseUser | associated function | builder | — | EnterpriseUserBuilder | Starts an EnterpriseUser builder. |
 
 ## Chainable builder methods
 
 | Owner | Kind | Name | Parameters | Returns | Role |
 |---|---|---|---|---|---|
-| scimera::v2::enterprise_user::enterprise_user::EnterpriseUserBuilder | chainable builder method | cost_center | self: Self, value: impl Into<String> | Self | Sets costCenter. |
-| scimera::v2::enterprise_user::enterprise_user::EnterpriseUserBuilder | chainable builder method | department | self: Self, value: impl Into<String> | Self | Sets department. |
-| scimera::v2::enterprise_user::enterprise_user::EnterpriseUserBuilder | chainable builder method | division | self: Self, value: impl Into<String> | Self | Sets division. |
-| scimera::v2::enterprise_user::enterprise_user::EnterpriseUserBuilder | chainable builder method | employee_number | self: Self, value: impl Into<String> | Self | Sets employeeNumber. |
-| scimera::v2::enterprise_user::enterprise_user::EnterpriseUserBuilder | chainable builder method | manager | self: Self, manager: Manager | Self | Sets manager. |
-| scimera::v2::enterprise_user::enterprise_user::EnterpriseUserBuilder | chainable builder method | organization | self: Self, value: impl Into<String> | Self | Sets organization. |
+| scimera::v2::EnterpriseUserBuilder | chainable builder method | cost_center | self: Self, value: impl Into<String> | Self | Sets costCenter. |
+| scimera::v2::EnterpriseUserBuilder | chainable builder method | department | self: Self, value: impl Into<String> | Self | Sets department. |
+| scimera::v2::EnterpriseUserBuilder | chainable builder method | division | self: Self, value: impl Into<String> | Self | Sets division. |
+| scimera::v2::EnterpriseUserBuilder | chainable builder method | employee_number | self: Self, value: impl Into<String> | Self | Sets employeeNumber. |
+| scimera::v2::EnterpriseUserBuilder | chainable builder method | manager | self: Self, manager: Manager | Self | Sets manager. |
+| scimera::v2::EnterpriseUserBuilder | chainable builder method | organization | self: Self, value: impl Into<String> | Self | Sets organization. |
 
 ## Methods, trait members, and re-exports
 
 | Owner | Kind | Name | Parameters | Returns | Role |
 |---|---|---|---|---|---|
-| scimera::v2::enterprise_user::enterprise_user::EnterpriseUser | method | to_json_string | self: &Self | Result<String, crate::v2::ScimError> | Serializes this EnterpriseUser extension to a JSON string. |
-| scimera::v2::enterprise_user::enterprise_user::EnterpriseUser | method | to_json_value | self: &Self | Result<serde_json::Value, crate::v2::ScimError> | Serializes this EnterpriseUser extension to a JSON value. |
-| scimera::v2::enterprise_user::enterprise_user::EnterpriseUserBuilder | method | build | self: Self | EnterpriseUser | Builds the extension. |
+| scimera::v2::EnterpriseUser | method | to_json_string | self: &Self | Result<String, crate::v2::ScimError> | Serializes this EnterpriseUser extension to a JSON string. |
+| scimera::v2::EnterpriseUser | method | to_json_value | self: &Self | Result<serde_json::Value, crate::v2::ScimError> | Serializes this EnterpriseUser extension to a JSON value. |
+| scimera::v2::EnterpriseUserBuilder | method | build | self: Self | EnterpriseUser | Builds the extension. |
 
 ### Re-exports
 

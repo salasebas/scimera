@@ -5,8 +5,8 @@ use scimera::v2::security_event::{
 };
 use scimera::v2::{
     decode_unvalidated, schema_free, AnyResource, AttributeType, BulkMethod, BulkOperation,
-    BulkOperationResponse, BulkRequest, ETag, Filter, Group, Mutability, PatchPath, PatchRequest,
-    Projection, QueryFieldMapping, ResourceOperation, ResourceType, Returned, Schema,
+    BulkOperationResponse, BulkRequest, ETag, Filter, Group, Mutability, PageCursors, PatchPath,
+    PatchRequest, Projection, QueryFieldMapping, ResourceOperation, ResourceType, Returned, Schema,
     SchemaAttribute, SchemaRegistry, Scim, ScimError, ScimStatus, ScimType, ScimValue, User,
     BULK_REQUEST_SCHEMA, CORE_GROUP_SCHEMA, CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA,
     PATCH_OP_SCHEMA, SEARCH_REQUEST_SCHEMA,
@@ -437,6 +437,12 @@ fn debug_output_redacts_values_that_can_hold_a_password() -> TestResult {
     let malformed = format!(r#"password eq "{SECRET}" and"#);
     let pairs = [("filter", malformed.as_str()), ("sortBy", "userName")];
     let tolerant_query = scim.query_tolerant(pairs)?;
+    let cursor_query = scim.query([("cursor", SECRET), ("sortBy", "userName")])?;
+    let page_cursors = PageCursors {
+        next: Some(SECRET.to_owned()),
+        previous: Some(SECRET.to_owned()),
+        total_results: Some(7),
+    };
     let invalid_filter = scim
         .query_tolerant(pairs)?
         .into_strict()
@@ -477,11 +483,17 @@ fn debug_output_redacts_values_that_can_hold_a_password() -> TestResult {
         (format!("{invalid_filter:?}"), "Grammar"),
         (format!("{invalid_filter:#?}"), "position"),
         (format!("{tolerant_query:?}"), "userName"),
+        (format!("{cursor_query:?}"), "userName"),
+        (format!("{page_cursors:?}"), "Some(7)"),
     ] {
         assert!(!output.contains(SECRET), "{output}");
         assert!(output.contains("[REDACTED]"), "{output}");
         assert!(output.contains(visible), "{output}");
     }
+    assert!(invalid_filter
+        .to_string()
+        .starts_with("invalid SCIM filter: "));
+    assert!(!invalid_filter.to_string().contains(SECRET));
     for (literal, expected) in [
         (json!(SECRET), "String([REDACTED])"),
         (json!(90210), "Number([REDACTED])"),

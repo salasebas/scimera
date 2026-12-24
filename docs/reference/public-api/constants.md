@@ -14,36 +14,36 @@ Domain key: `constants`. See the [global index](README.md) for scope and regener
 
 | Public path | Kind | Feature | Summary |
 |---|---|---|---|
-| scimera::v2::constants::BULK_REQUEST_SCHEMA | constant | core | SCIM BulkRequest schema URN. |
-| scimera::v2::constants::BULK_RESPONSE_SCHEMA | constant | core | SCIM BulkResponse schema URN. |
-| scimera::v2::constants::CORE_GROUP_SCHEMA | constant | core | SCIM 2.0 core Group schema URN. |
-| scimera::v2::constants::CORE_USER_SCHEMA | constant | core | SCIM 2.0 core User schema URN. |
-| scimera::v2::constants::ENTERPRISE_USER_SCHEMA | constant | core | SCIM 2.0 Enterprise User extension schema URN. |
-| scimera::v2::constants::ERROR_SCHEMA | constant | core | SCIM Error response schema URN. |
-| scimera::v2::constants::LIST_RESPONSE_SCHEMA | constant | core | SCIM ListResponse schema URN. |
-| scimera::v2::constants::PATCH_OP_SCHEMA | constant | core | SCIM PatchOp schema URN. |
-| scimera::v2::constants::RESOURCE_TYPE_SCHEMA | constant | core | SCIM ResourceType schema URN. |
-| scimera::v2::constants::SCHEMA_SCHEMA | constant | core | SCIM schema resource schema URN. |
-| scimera::v2::constants::SCIM_EVENT_URI_FEED_ADD | constant | core | RFC 9967 feed-add event URI. |
-| scimera::v2::constants::SCIM_EVENT_URI_FEED_REMOVE | constant | core | RFC 9967 feed-remove event URI. |
-| scimera::v2::constants::SCIM_EVENT_URI_MISC_ASYNC_RESPONSE | constant | core | RFC 9967 asynchronous request completion event URI. |
-| scimera::v2::constants::SCIM_EVENT_URI_PROVISIONING_ACTIVATE | constant | core | RFC 9967 provisioning activate event URI. |
-| scimera::v2::constants::SCIM_EVENT_URI_PROVISIONING_CREATE_FULL | constant | core | RFC 9967 provisioning create full event URI. |
-| scimera::v2::constants::SCIM_EVENT_URI_PROVISIONING_CREATE_NOTICE | constant | core | RFC 9967 provisioning create notice event URI. |
-| scimera::v2::constants::SCIM_EVENT_URI_PROVISIONING_DEACTIVATE | constant | core | RFC 9967 provisioning deactivate event URI. |
-| scimera::v2::constants::SCIM_EVENT_URI_PROVISIONING_DELETE | constant | core | RFC 9967 provisioning delete event URI. |
-| scimera::v2::constants::SCIM_EVENT_URI_PROVISIONING_PATCH_FULL | constant | core | RFC 9967 provisioning patch full event URI. |
-| scimera::v2::constants::SCIM_EVENT_URI_PROVISIONING_PATCH_NOTICE | constant | core | RFC 9967 provisioning patch notice event URI. |
-| scimera::v2::constants::SCIM_EVENT_URI_PROVISIONING_PUT_FULL | constant | core | RFC 9967 provisioning PUT full event URI. |
-| scimera::v2::constants::SCIM_EVENT_URI_PROVISIONING_PUT_NOTICE | constant | core | RFC 9967 provisioning PUT notice event URI. |
-| scimera::v2::constants::SCIM_JSON_CONTENT_TYPE | constant | core | SCIM JSON content type. |
-| scimera::v2::constants::SEARCH_REQUEST_SCHEMA | constant | core | SCIM SearchRequest schema URN. |
-| scimera::v2::constants::SERVICE_PROVIDER_CONFIG_SCHEMA | constant | core | SCIM ServiceProviderConfig schema URN. |
+| scimera::v2::BULK_REQUEST_SCHEMA | constant | core | SCIM BulkRequest schema URN. |
+| scimera::v2::BULK_RESPONSE_SCHEMA | constant | core | SCIM BulkResponse schema URN. |
+| scimera::v2::CORE_GROUP_SCHEMA | constant | core | SCIM 2.0 core Group schema URN. |
+| scimera::v2::CORE_USER_SCHEMA | constant | core | SCIM 2.0 core User schema URN. |
+| scimera::v2::ENTERPRISE_USER_SCHEMA | constant | core | SCIM 2.0 Enterprise User extension schema URN. |
+| scimera::v2::ERROR_SCHEMA | constant | core | SCIM Error response schema URN. |
+| scimera::v2::LIST_RESPONSE_SCHEMA | constant | core | SCIM ListResponse schema URN. |
+| scimera::v2::PATCH_OP_SCHEMA | constant | core | SCIM PatchOp schema URN. |
+| scimera::v2::RESOURCE_TYPE_SCHEMA | constant | core | SCIM ResourceType schema URN. |
+| scimera::v2::SCHEMA_SCHEMA | constant | core | SCIM schema resource schema URN. |
+| scimera::v2::SCIM_JSON_CONTENT_TYPE | constant | core | SCIM JSON content type. |
+| scimera::v2::SEARCH_REQUEST_SCHEMA | constant | core | SCIM SearchRequest schema URN. |
+| scimera::v2::SERVICE_PROVIDER_CONFIG_SCHEMA | constant | core | SCIM ServiceProviderConfig schema URN. |
+| scimera::v2::security_event::SCIM_EVENT_URI_FEED_ADD | constant | core | RFC 9967 feed-add event URI. |
+| scimera::v2::security_event::SCIM_EVENT_URI_FEED_REMOVE | constant | core | RFC 9967 feed-remove event URI. |
+| scimera::v2::security_event::SCIM_EVENT_URI_MISC_ASYNC_RESPONSE | constant | core | RFC 9967 asynchronous request completion event URI. |
+| scimera::v2::security_event::SCIM_EVENT_URI_PROVISIONING_ACTIVATE | constant | core | RFC 9967 provisioning activate event URI. |
+| scimera::v2::security_event::SCIM_EVENT_URI_PROVISIONING_CREATE_FULL | constant | core | RFC 9967 provisioning create full event URI. |
+| scimera::v2::security_event::SCIM_EVENT_URI_PROVISIONING_CREATE_NOTICE | constant | core | RFC 9967 provisioning create notice event URI. |
+| scimera::v2::security_event::SCIM_EVENT_URI_PROVISIONING_DEACTIVATE | constant | core | RFC 9967 provisioning deactivate event URI. |
+| scimera::v2::security_event::SCIM_EVENT_URI_PROVISIONING_DELETE | constant | core | RFC 9967 provisioning delete event URI. |
+| scimera::v2::security_event::SCIM_EVENT_URI_PROVISIONING_PATCH_FULL | constant | core | RFC 9967 provisioning patch full event URI. |
+| scimera::v2::security_event::SCIM_EVENT_URI_PROVISIONING_PATCH_NOTICE | constant | core | RFC 9967 provisioning patch notice event URI. |
+| scimera::v2::security_event::SCIM_EVENT_URI_PROVISIONING_PUT_FULL | constant | core | RFC 9967 provisioning PUT full event URI. |
+| scimera::v2::security_event::SCIM_EVENT_URI_PROVISIONING_PUT_NOTICE | constant | core | RFC 9967 provisioning PUT notice event URI. |
 
 ## Public definitions and types
 
 <details>
-<summary><code>scimera::v2::constants::BULK_REQUEST_SCHEMA</code> — constant</summary>
+<summary><code>scimera::v2::BULK_REQUEST_SCHEMA</code> — constant</summary>
 
 - Summary: SCIM BulkRequest schema URN.
 - Source: `src/v2/constants.rs:26`
@@ -56,7 +56,7 @@ pub const BULK_REQUEST_SCHEMA: &str
 </details>
 
 <details>
-<summary><code>scimera::v2::constants::BULK_RESPONSE_SCHEMA</code> — constant</summary>
+<summary><code>scimera::v2::BULK_RESPONSE_SCHEMA</code> — constant</summary>
 
 - Summary: SCIM BulkResponse schema URN.
 - Source: `src/v2/constants.rs:29`
@@ -69,7 +69,7 @@ pub const BULK_RESPONSE_SCHEMA: &str
 </details>
 
 <details>
-<summary><code>scimera::v2::constants::CORE_GROUP_SCHEMA</code> — constant</summary>
+<summary><code>scimera::v2::CORE_GROUP_SCHEMA</code> — constant</summary>
 
 - Summary: SCIM 2.0 core Group schema URN.
 - Source: `src/v2/constants.rs:7`
@@ -82,7 +82,7 @@ pub const CORE_GROUP_SCHEMA: &str
 </details>
 
 <details>
-<summary><code>scimera::v2::constants::CORE_USER_SCHEMA</code> — constant</summary>
+<summary><code>scimera::v2::CORE_USER_SCHEMA</code> — constant</summary>
 
 - Summary: SCIM 2.0 core User schema URN.
 - Source: `src/v2/constants.rs:4`
@@ -95,7 +95,7 @@ pub const CORE_USER_SCHEMA: &str
 </details>
 
 <details>
-<summary><code>scimera::v2::constants::ENTERPRISE_USER_SCHEMA</code> — constant</summary>
+<summary><code>scimera::v2::ENTERPRISE_USER_SCHEMA</code> — constant</summary>
 
 - Summary: SCIM 2.0 Enterprise User extension schema URN.
 - Source: `src/v2/constants.rs:10`
@@ -108,7 +108,7 @@ pub const ENTERPRISE_USER_SCHEMA: &str
 </details>
 
 <details>
-<summary><code>scimera::v2::constants::ERROR_SCHEMA</code> — constant</summary>
+<summary><code>scimera::v2::ERROR_SCHEMA</code> — constant</summary>
 
 - Summary: SCIM Error response schema URN.
 - Source: `src/v2/constants.rs:14`
@@ -121,7 +121,7 @@ pub const ERROR_SCHEMA: &str
 </details>
 
 <details>
-<summary><code>scimera::v2::constants::LIST_RESPONSE_SCHEMA</code> — constant</summary>
+<summary><code>scimera::v2::LIST_RESPONSE_SCHEMA</code> — constant</summary>
 
 - Summary: SCIM ListResponse schema URN.
 - Source: `src/v2/constants.rs:17`
@@ -134,7 +134,7 @@ pub const LIST_RESPONSE_SCHEMA: &str
 </details>
 
 <details>
-<summary><code>scimera::v2::constants::PATCH_OP_SCHEMA</code> — constant</summary>
+<summary><code>scimera::v2::PATCH_OP_SCHEMA</code> — constant</summary>
 
 - Summary: SCIM PatchOp schema URN.
 - Source: `src/v2/constants.rs:23`
@@ -147,7 +147,7 @@ pub const PATCH_OP_SCHEMA: &str
 </details>
 
 <details>
-<summary><code>scimera::v2::constants::RESOURCE_TYPE_SCHEMA</code> — constant</summary>
+<summary><code>scimera::v2::RESOURCE_TYPE_SCHEMA</code> — constant</summary>
 
 - Summary: SCIM ResourceType schema URN.
 - Source: `src/v2/constants.rs:35`
@@ -160,7 +160,7 @@ pub const RESOURCE_TYPE_SCHEMA: &str
 </details>
 
 <details>
-<summary><code>scimera::v2::constants::SCHEMA_SCHEMA</code> — constant</summary>
+<summary><code>scimera::v2::SCHEMA_SCHEMA</code> — constant</summary>
 
 - Summary: SCIM schema resource schema URN.
 - Source: `src/v2/constants.rs:32`
@@ -173,163 +173,7 @@ pub const SCHEMA_SCHEMA: &str
 </details>
 
 <details>
-<summary><code>scimera::v2::constants::SCIM_EVENT_URI_FEED_ADD</code> — constant</summary>
-
-- Summary: RFC 9967 feed-add event URI.
-- Source: `src/v2/constants.rs:42`
-- Feature: `core`
-
-```rust
-pub const SCIM_EVENT_URI_FEED_ADD: &str
-```
-
-</details>
-
-<details>
-<summary><code>scimera::v2::constants::SCIM_EVENT_URI_FEED_REMOVE</code> — constant</summary>
-
-- Summary: RFC 9967 feed-remove event URI.
-- Source: `src/v2/constants.rs:45`
-- Feature: `core`
-
-```rust
-pub const SCIM_EVENT_URI_FEED_REMOVE: &str
-```
-
-</details>
-
-<details>
-<summary><code>scimera::v2::constants::SCIM_EVENT_URI_MISC_ASYNC_RESPONSE</code> — constant</summary>
-
-- Summary: RFC 9967 asynchronous request completion event URI.
-- Source: `src/v2/constants.rs:81`
-- Feature: `core`
-
-```rust
-pub const SCIM_EVENT_URI_MISC_ASYNC_RESPONSE: &str
-```
-
-</details>
-
-<details>
-<summary><code>scimera::v2::constants::SCIM_EVENT_URI_PROVISIONING_ACTIVATE</code> — constant</summary>
-
-- Summary: RFC 9967 provisioning activate event URI.
-- Source: `src/v2/constants.rs:74`
-- Feature: `core`
-
-```rust
-pub const SCIM_EVENT_URI_PROVISIONING_ACTIVATE: &str
-```
-
-</details>
-
-<details>
-<summary><code>scimera::v2::constants::SCIM_EVENT_URI_PROVISIONING_CREATE_FULL</code> — constant</summary>
-
-- Summary: RFC 9967 provisioning create full event URI.
-- Source: `src/v2/constants.rs:52`
-- Feature: `core`
-
-```rust
-pub const SCIM_EVENT_URI_PROVISIONING_CREATE_FULL: &str
-```
-
-</details>
-
-<details>
-<summary><code>scimera::v2::constants::SCIM_EVENT_URI_PROVISIONING_CREATE_NOTICE</code> — constant</summary>
-
-- Summary: RFC 9967 provisioning create notice event URI.
-- Source: `src/v2/constants.rs:48`
-- Feature: `core`
-
-```rust
-pub const SCIM_EVENT_URI_PROVISIONING_CREATE_NOTICE: &str
-```
-
-</details>
-
-<details>
-<summary><code>scimera::v2::constants::SCIM_EVENT_URI_PROVISIONING_DEACTIVATE</code> — constant</summary>
-
-- Summary: RFC 9967 provisioning deactivate event URI.
-- Source: `src/v2/constants.rs:77`
-- Feature: `core`
-
-```rust
-pub const SCIM_EVENT_URI_PROVISIONING_DEACTIVATE: &str
-```
-
-</details>
-
-<details>
-<summary><code>scimera::v2::constants::SCIM_EVENT_URI_PROVISIONING_DELETE</code> — constant</summary>
-
-- Summary: RFC 9967 provisioning delete event URI.
-- Source: `src/v2/constants.rs:71`
-- Feature: `core`
-
-```rust
-pub const SCIM_EVENT_URI_PROVISIONING_DELETE: &str
-```
-
-</details>
-
-<details>
-<summary><code>scimera::v2::constants::SCIM_EVENT_URI_PROVISIONING_PATCH_FULL</code> — constant</summary>
-
-- Summary: RFC 9967 provisioning patch full event URI.
-- Source: `src/v2/constants.rs:60`
-- Feature: `core`
-
-```rust
-pub const SCIM_EVENT_URI_PROVISIONING_PATCH_FULL: &str
-```
-
-</details>
-
-<details>
-<summary><code>scimera::v2::constants::SCIM_EVENT_URI_PROVISIONING_PATCH_NOTICE</code> — constant</summary>
-
-- Summary: RFC 9967 provisioning patch notice event URI.
-- Source: `src/v2/constants.rs:56`
-- Feature: `core`
-
-```rust
-pub const SCIM_EVENT_URI_PROVISIONING_PATCH_NOTICE: &str
-```
-
-</details>
-
-<details>
-<summary><code>scimera::v2::constants::SCIM_EVENT_URI_PROVISIONING_PUT_FULL</code> — constant</summary>
-
-- Summary: RFC 9967 provisioning PUT full event URI.
-- Source: `src/v2/constants.rs:68`
-- Feature: `core`
-
-```rust
-pub const SCIM_EVENT_URI_PROVISIONING_PUT_FULL: &str
-```
-
-</details>
-
-<details>
-<summary><code>scimera::v2::constants::SCIM_EVENT_URI_PROVISIONING_PUT_NOTICE</code> — constant</summary>
-
-- Summary: RFC 9967 provisioning PUT notice event URI.
-- Source: `src/v2/constants.rs:64`
-- Feature: `core`
-
-```rust
-pub const SCIM_EVENT_URI_PROVISIONING_PUT_NOTICE: &str
-```
-
-</details>
-
-<details>
-<summary><code>scimera::v2::constants::SCIM_JSON_CONTENT_TYPE</code> — constant</summary>
+<summary><code>scimera::v2::SCIM_JSON_CONTENT_TYPE</code> — constant</summary>
 
 - Summary: SCIM JSON content type.
 - Source: `src/v2/constants.rs:84`
@@ -342,7 +186,7 @@ pub const SCIM_JSON_CONTENT_TYPE: &str
 </details>
 
 <details>
-<summary><code>scimera::v2::constants::SEARCH_REQUEST_SCHEMA</code> — constant</summary>
+<summary><code>scimera::v2::SEARCH_REQUEST_SCHEMA</code> — constant</summary>
 
 - Summary: SCIM SearchRequest schema URN.
 - Source: `src/v2/constants.rs:20`
@@ -355,7 +199,7 @@ pub const SEARCH_REQUEST_SCHEMA: &str
 </details>
 
 <details>
-<summary><code>scimera::v2::constants::SERVICE_PROVIDER_CONFIG_SCHEMA</code> — constant</summary>
+<summary><code>scimera::v2::SERVICE_PROVIDER_CONFIG_SCHEMA</code> — constant</summary>
 
 - Summary: SCIM ServiceProviderConfig schema URN.
 - Source: `src/v2/constants.rs:38`
@@ -363,6 +207,162 @@ pub const SEARCH_REQUEST_SCHEMA: &str
 
 ```rust
 pub const SERVICE_PROVIDER_CONFIG_SCHEMA: &str
+```
+
+</details>
+
+<details>
+<summary><code>scimera::v2::security_event::SCIM_EVENT_URI_FEED_ADD</code> — constant</summary>
+
+- Summary: RFC 9967 feed-add event URI.
+- Source: `src/v2/constants.rs:42`
+- Feature: `core`
+
+```rust
+pub const SCIM_EVENT_URI_FEED_ADD: &str
+```
+
+</details>
+
+<details>
+<summary><code>scimera::v2::security_event::SCIM_EVENT_URI_FEED_REMOVE</code> — constant</summary>
+
+- Summary: RFC 9967 feed-remove event URI.
+- Source: `src/v2/constants.rs:45`
+- Feature: `core`
+
+```rust
+pub const SCIM_EVENT_URI_FEED_REMOVE: &str
+```
+
+</details>
+
+<details>
+<summary><code>scimera::v2::security_event::SCIM_EVENT_URI_MISC_ASYNC_RESPONSE</code> — constant</summary>
+
+- Summary: RFC 9967 asynchronous request completion event URI.
+- Source: `src/v2/constants.rs:81`
+- Feature: `core`
+
+```rust
+pub const SCIM_EVENT_URI_MISC_ASYNC_RESPONSE: &str
+```
+
+</details>
+
+<details>
+<summary><code>scimera::v2::security_event::SCIM_EVENT_URI_PROVISIONING_ACTIVATE</code> — constant</summary>
+
+- Summary: RFC 9967 provisioning activate event URI.
+- Source: `src/v2/constants.rs:74`
+- Feature: `core`
+
+```rust
+pub const SCIM_EVENT_URI_PROVISIONING_ACTIVATE: &str
+```
+
+</details>
+
+<details>
+<summary><code>scimera::v2::security_event::SCIM_EVENT_URI_PROVISIONING_CREATE_FULL</code> — constant</summary>
+
+- Summary: RFC 9967 provisioning create full event URI.
+- Source: `src/v2/constants.rs:52`
+- Feature: `core`
+
+```rust
+pub const SCIM_EVENT_URI_PROVISIONING_CREATE_FULL: &str
+```
+
+</details>
+
+<details>
+<summary><code>scimera::v2::security_event::SCIM_EVENT_URI_PROVISIONING_CREATE_NOTICE</code> — constant</summary>
+
+- Summary: RFC 9967 provisioning create notice event URI.
+- Source: `src/v2/constants.rs:48`
+- Feature: `core`
+
+```rust
+pub const SCIM_EVENT_URI_PROVISIONING_CREATE_NOTICE: &str
+```
+
+</details>
+
+<details>
+<summary><code>scimera::v2::security_event::SCIM_EVENT_URI_PROVISIONING_DEACTIVATE</code> — constant</summary>
+
+- Summary: RFC 9967 provisioning deactivate event URI.
+- Source: `src/v2/constants.rs:77`
+- Feature: `core`
+
+```rust
+pub const SCIM_EVENT_URI_PROVISIONING_DEACTIVATE: &str
+```
+
+</details>
+
+<details>
+<summary><code>scimera::v2::security_event::SCIM_EVENT_URI_PROVISIONING_DELETE</code> — constant</summary>
+
+- Summary: RFC 9967 provisioning delete event URI.
+- Source: `src/v2/constants.rs:71`
+- Feature: `core`
+
+```rust
+pub const SCIM_EVENT_URI_PROVISIONING_DELETE: &str
+```
+
+</details>
+
+<details>
+<summary><code>scimera::v2::security_event::SCIM_EVENT_URI_PROVISIONING_PATCH_FULL</code> — constant</summary>
+
+- Summary: RFC 9967 provisioning patch full event URI.
+- Source: `src/v2/constants.rs:60`
+- Feature: `core`
+
+```rust
+pub const SCIM_EVENT_URI_PROVISIONING_PATCH_FULL: &str
+```
+
+</details>
+
+<details>
+<summary><code>scimera::v2::security_event::SCIM_EVENT_URI_PROVISIONING_PATCH_NOTICE</code> — constant</summary>
+
+- Summary: RFC 9967 provisioning patch notice event URI.
+- Source: `src/v2/constants.rs:56`
+- Feature: `core`
+
+```rust
+pub const SCIM_EVENT_URI_PROVISIONING_PATCH_NOTICE: &str
+```
+
+</details>
+
+<details>
+<summary><code>scimera::v2::security_event::SCIM_EVENT_URI_PROVISIONING_PUT_FULL</code> — constant</summary>
+
+- Summary: RFC 9967 provisioning PUT full event URI.
+- Source: `src/v2/constants.rs:68`
+- Feature: `core`
+
+```rust
+pub const SCIM_EVENT_URI_PROVISIONING_PUT_FULL: &str
+```
+
+</details>
+
+<details>
+<summary><code>scimera::v2::security_event::SCIM_EVENT_URI_PROVISIONING_PUT_NOTICE</code> — constant</summary>
+
+- Summary: RFC 9967 provisioning PUT notice event URI.
+- Source: `src/v2/constants.rs:64`
+- Feature: `core`
+
+```rust
+pub const SCIM_EVENT_URI_PROVISIONING_PUT_NOTICE: &str
 ```
 
 </details>

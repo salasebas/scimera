@@ -15,13 +15,13 @@ Domain key: `etag`. See the [global index](README.md) for scope and regeneration
 
 | Public path | Kind | Feature | Summary |
 |---|---|---|---|
-| scimera::v2::etag::ETag | struct | core | Parsed SCIM entity tag. |
-| scimera::v2::etag::ETagStrength | enum | core | HTTP entity-tag validator strength. |
+| scimera::v2::ETag | struct | core | Parsed SCIM entity tag. |
+| scimera::v2::ETagStrength | enum | core | HTTP entity-tag validator strength. |
 
 ## Public definitions and types
 
 <details>
-<summary><code>scimera::v2::etag::ETag</code> — struct</summary>
+<summary><code>scimera::v2::ETag</code> — struct</summary>
 
 - Summary: Parsed SCIM entity tag.
 - Source: `src/v2/etag/mod.rs:10`
@@ -36,7 +36,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 </details>
 
 <details>
-<summary><code>scimera::v2::etag::ETagStrength</code> — enum</summary>
+<summary><code>scimera::v2::ETagStrength</code> — enum</summary>
 
 - Summary: HTTP entity-tag validator strength.
 - Source: `src/v2/etag/mod.rs:17`
@@ -54,17 +54,17 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 
 | Owner | Kind | Name | Type or payload | Role |
 |---|---|---|---|---|
-| scimera::v2::etag::ETagStrength | variant | Strong | — | Strong ETag. |
-| scimera::v2::etag::ETagStrength | variant | Weak | — | Weak ETag. |
+| scimera::v2::ETagStrength | variant | Strong | — | Strong ETag. |
+| scimera::v2::ETagStrength | variant | Weak | — | Weak ETag. |
 
 ## Constructors and associated functions
 
 | Owner | Kind | Name | Parameters | Returns | Role |
 |---|---|---|---|---|---|
-| scimera::v2::etag::ETag | associated function | parse | input: &str | Result<Self, ScimError> | Parses a strong or weak ETag. |
-| scimera::v2::etag::ETag | associated function | strong | value: impl Into<String> | Result<Self, ScimError> | Creates a strong ETag from an opaque value. |
-| scimera::v2::etag::ETag | associated function | weak | value: impl Into<String> | Result<Self, ScimError> | Creates a weak ETag from an opaque value. |
-| scimera::v2::etag::ETag | associated function | weak_sha256 | value: &T | Result<Self, ScimError> | Builds a stable weak SHA-256 ETag from a serializable value. |
+| scimera::v2::ETag | associated function | parse | input: &str | Result<Self, ScimError> | Parses a strong or weak ETag. |
+| scimera::v2::ETag | associated function | strong | value: impl Into<String> | Result<Self, ScimError> | Creates a strong ETag from an opaque value. |
+| scimera::v2::ETag | associated function | weak | value: impl Into<String> | Result<Self, ScimError> | Creates a weak ETag from an opaque value. |
+| scimera::v2::ETag | associated function | weak_sha256 | value: &T | Result<Self, ScimError> | Builds a stable weak SHA-256 ETag from a serializable value. |
 
 ## Chainable builder methods
 
@@ -74,10 +74,10 @@ _None._
 
 | Owner | Kind | Name | Parameters | Returns | Role |
 |---|---|---|---|---|---|
-| scimera::v2::etag::ETag | method | is_weak | self: &Self | bool | Returns true when this is a weak ETag. |
-| scimera::v2::etag::ETag | method | strength | self: &Self | ETagStrength | Returns the entity-tag validator strength. |
-| scimera::v2::etag::ETag | method | to_header_value | self: &Self | Result<http::HeaderValue, ScimError> | Builds a typed HTTP header value for safe adapter emission. |
-| scimera::v2::etag::ETag | method | value | self: &Self | &str | Returns the opaque tag value without quotes. |
+| scimera::v2::ETag | method | is_weak | self: &Self | bool | Returns true when this is a weak ETag. |
+| scimera::v2::ETag | method | strength | self: &Self | ETagStrength | Returns the entity-tag validator strength. |
+| scimera::v2::ETag | method | to_header_value | self: &Self | Result<http::HeaderValue, ScimError> | Builds a typed HTTP header value for safe adapter emission. |
+| scimera::v2::ETag | method | value | self: &Self | &str | Returns the opaque tag value without quotes. |
 
 ### Re-exports
 

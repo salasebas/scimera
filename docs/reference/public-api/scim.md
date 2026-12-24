@@ -14,12 +14,12 @@ Domain key: `scim`. See the [global index](README.md) for scope and regeneration
 
 | Public path | Kind | Feature | Summary |
 |---|---|---|---|
-| scimera::v2::scim::Scim | struct | core | A schema registry and protocol limits, shared by every SCIM operation. |
+| scimera::v2::Scim | struct | core | A schema registry and protocol limits, shared by every SCIM operation. |
 
 ## Public definitions and types
 
 <details>
-<summary><code>scimera::v2::scim::Scim</code> — struct</summary>
+<summary><code>scimera::v2::Scim</code> — struct</summary>
 
 - Summary: A schema registry and protocol limits, shared by every SCIM operation.
 - Source: `src/v2/scim.rs:39`
@@ -41,39 +41,39 @@ _None._
 
 | Owner | Kind | Name | Parameters | Returns | Role |
 |---|---|---|---|---|---|
-| scimera::v2::scim::Scim | constructor | new | registry: SchemaRegistry | Self | Uses `registry` with [`ScimLimits::default`]. |
+| scimera::v2::Scim | constructor | new | registry: SchemaRegistry | Self | Uses `registry` with [`ScimLimits::default`]. |
 
 ## Chainable builder methods
 
 | Owner | Kind | Name | Parameters | Returns | Role |
 |---|---|---|---|---|---|
-| scimera::v2::scim::Scim | chainable builder method | with_limits | self: Self, limits: ScimLimits | Self | Replaces the protocol limits. |
+| scimera::v2::Scim | chainable builder method | with_limits | self: Self, limits: ScimLimits | Self | Replaces the protocol limits. |
 
 ## Methods, trait members, and re-exports
 
 | Owner | Kind | Name | Parameters | Returns | Role |
 |---|---|---|---|---|---|
-| scimera::v2::scim::Scim | method | bulk | self: &Self, body: impl AsRef<[u8]> | Result<Bulk, ScimError> | Parses a Bulk request body and orders its operations. |
-| scimera::v2::scim::Scim | method | bulk_tolerant | self: &Self, body: impl AsRef<[u8]> | Result<Bulk, ScimError> | Parses a Bulk request like [`Self::bulk`] and accepts a body without `schemas`. |
-| scimera::v2::scim::Scim | method | create | self: &Self, body: impl AsRef<[u8]> | Result<T, ScimError> | Parses and validates the body of a create request. Stores nothing. |
-| scimera::v2::scim::Scim | method | filter | self: &Self, input: &str | Result<Filter, ScimError> | Parses a filter from request text. |
-| scimera::v2::scim::Scim | method | http_request | self: &Self, method: ScimHttpMethod, path: &str, query: Option<&str> | Result<ScimHttpRequest, ScimError> | Classifies a request and parses the query of a collection `GET`. |
-| scimera::v2::scim::Scim | method | limits | self: &Self | ScimLimits | Returns the protocol limits. |
-| scimera::v2::scim::Scim | method | matches | self: &Self, filter: &Filter, resource: &T | Result<bool, ScimError> | Tests whether `resource` matches `filter`. |
-| scimera::v2::scim::Scim | method | patch | self: &Self, body: impl AsRef<[u8]> | Result<Patch, ScimError> | Parses and checks a PATCH request body. |
-| scimera::v2::scim::Scim | method | project | self: &Self, resource: &T, projection: &Projection | Result<Value, ScimError> | Builds the JSON that a client may see. |
-| scimera::v2::scim::Scim | method | projection | self: &Self, pairs: impl IntoIterator<Item = (K, V)> | Result<Projection, ScimError> | Parses `attributes` and `excludedAttributes` from decoded query pairs. |
-| scimera::v2::scim::Scim | method | query | self: &Self, pairs: impl IntoIterator<Item = (K, V)> | Result<Query, ScimError> | Parses the decoded query pairs of a list request. |
-| scimera::v2::scim::Scim | method | query_tolerant | self: &Self, pairs: impl IntoIterator<Item = (K, V)> | Result<TolerantQuery, ScimError> | Parses query pairs like [`Self::query`] and keeps a malformed filter as data. |
-| scimera::v2::scim::Scim | method | registry | self: &Self | &SchemaRegistry | Returns the schema registry. |
-| scimera::v2::scim::Scim | method | replace | self: &Self, body: impl AsRef<[u8]> | Result<T, ScimError> | Parses and validates the body of a replace request. Stores nothing. |
-| scimera::v2::scim::Scim | method | resource_types_response | self: &Self | ListResponse<ResourceType> | Builds the `/ResourceTypes` response from the registered resource types. |
-| scimera::v2::scim::Scim | method | schemas_response | self: &Self | ListResponse<Schema> | Builds the `/Schemas` response from the registered schemas. |
-| scimera::v2::scim::Scim | method | search | self: &Self, body: impl AsRef<[u8]> | Result<Query, ScimError> | Parses the body of a `.search` request. |
-| scimera::v2::scim::Scim | method | search_tolerant | self: &Self, body: impl AsRef<[u8]> | Result<TolerantQuery, ScimError> | Parses a `.search` body like [`Self::search`] and keeps a malformed filter as data. |
-| scimera::v2::scim::Scim | method | service_provider_config | self: &Self | ServiceProviderConfigBuilder | Starts the `/ServiceProviderConfig` response with the Bulk and filter limits that this value enforces. |
-| scimera::v2::scim::Scim | method | validate | self: &Self, resource: &T, operation: ResourceOperation | Result<(), ScimError> | Validates a resource that did not arrive through [`Self::create`] or [`Self::replace`], such as a response or a normalized vendor payload. |
-| scimera::v2::scim::Scim | method | validate_tolerant | self: &Self, resource: &T, operation: ResourceOperation | Result<(), ScimError> | Validates a resource and accepts common deviations in vendor payloads. |
+| scimera::v2::Scim | method | bulk | self: &Self, body: impl AsRef<[u8]> | Result<Bulk, ScimError> | Parses a Bulk request body and orders its operations. |
+| scimera::v2::Scim | method | bulk_tolerant | self: &Self, body: impl AsRef<[u8]> | Result<Bulk, ScimError> | Parses a Bulk request like [`Self::bulk`] and accepts a body without `schemas`. |
+| scimera::v2::Scim | method | create | self: &Self, body: impl AsRef<[u8]> | Result<T, ScimError> | Parses and validates the body of a create request. Stores nothing. |
+| scimera::v2::Scim | method | filter | self: &Self, input: &str | Result<Filter, ScimError> | Parses a filter from request text. |
+| scimera::v2::Scim | method | http_request | self: &Self, method: ScimHttpMethod, path: &str, query: Option<&str> | Result<ScimHttpRequest, ScimError> | Classifies a request and parses the query of a collection `GET`. |
+| scimera::v2::Scim | method | limits | self: &Self | ScimLimits | Returns the protocol limits. |
+| scimera::v2::Scim | method | matches | self: &Self, filter: &Filter, resource: &T | Result<bool, ScimError> | Tests whether `resource` matches `filter`. |
+| scimera::v2::Scim | method | patch | self: &Self, body: impl AsRef<[u8]> | Result<Patch, ScimError> | Parses and checks a PATCH request body. |
+| scimera::v2::Scim | method | project | self: &Self, resource: &T, projection: &Projection | Result<Value, ScimError> | Builds the JSON that a client may see. |
+| scimera::v2::Scim | method | projection | self: &Self, pairs: impl IntoIterator<Item = (K, V)> | Result<Projection, ScimError> | Parses `attributes` and `excludedAttributes` from decoded query pairs. |
+| scimera::v2::Scim | method | query | self: &Self, pairs: impl IntoIterator<Item = (K, V)> | Result<Query, ScimError> | Parses the decoded query pairs of a list request. |
+| scimera::v2::Scim | method | query_tolerant | self: &Self, pairs: impl IntoIterator<Item = (K, V)> | Result<TolerantQuery, ScimError> | Parses query pairs like [`Self::query`] and keeps a malformed filter as data. |
+| scimera::v2::Scim | method | registry | self: &Self | &SchemaRegistry | Returns the schema registry. |
+| scimera::v2::Scim | method | replace | self: &Self, body: impl AsRef<[u8]> | Result<T, ScimError> | Parses and validates the body of a replace request. Stores nothing. |
+| scimera::v2::Scim | method | resource_types_response | self: &Self | ListResponse<ResourceType> | Builds the `/ResourceTypes` response from the registered resource types. |
+| scimera::v2::Scim | method | schemas_response | self: &Self | ListResponse<Schema> | Builds the `/Schemas` response from the registered schemas. |
+| scimera::v2::Scim | method | search | self: &Self, body: impl AsRef<[u8]> | Result<Query, ScimError> | Parses the body of a `.search` request. |
+| scimera::v2::Scim | method | search_tolerant | self: &Self, body: impl AsRef<[u8]> | Result<TolerantQuery, ScimError> | Parses a `.search` body like [`Self::search`] and keeps a malformed filter as data. |
+| scimera::v2::Scim | method | service_provider_config | self: &Self | ServiceProviderConfigBuilder | Starts the `/ServiceProviderConfig` response with the Bulk and filter limits that this value enforces. |
+| scimera::v2::Scim | method | validate | self: &Self, resource: &T, operation: ResourceOperation | Result<(), ScimError> | Validates a resource that did not arrive through [`Self::create`] or [`Self::replace`], such as a response or a normalized vendor payload. |
+| scimera::v2::Scim | method | validate_tolerant | self: &Self, resource: &T, operation: ResourceOperation | Result<(), ScimError> | Validates a resource and accepts common deviations in vendor payloads. |
 
 ### Re-exports
 

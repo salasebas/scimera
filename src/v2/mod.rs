@@ -48,7 +48,9 @@ pub use constants::{
     SERVICE_PROVIDER_CONFIG_SCHEMA,
 };
 pub use enterprise_user::{EnterpriseUser, EnterpriseUserBuilder, Manager};
-pub use error::{ErrorResponse, ScimError, ScimStatus, ScimType};
+pub use error::{
+    error_response::ErrorResponse, scim_error::ScimError, scim_type::ScimType, status::ScimStatus,
+};
 pub use etag::{ETag, ETagStrength};
 pub use filter::{
     CompareOp, Filter, InvalidFilter, LogicalOperands, MappedQueryFilter, QueryFieldMapping,
@@ -76,8 +78,9 @@ pub use search::{
     SortOrder, SortSpec, TolerantQuery,
 };
 pub use user::{
-    canonical_email_identity, is_usable_email_address, Address, Email, Entitlement,
-    GroupMembership, Im, Name, PhoneNumber, Photo, Role, User, UserBuilder, X509Certificate,
+    canonical_email_identity, is_usable_email_address, validate_email_values, Address, Email,
+    Entitlement, GroupMembership, Im, Name, PhoneNumber, Photo, Role, User, UserBuilder,
+    X509Certificate,
 };
 
 /// Limits used to keep untrusted SCIM inputs bounded.

@@ -404,6 +404,52 @@ class RustdocReference:
                 child_ids = value.get("items", [])
             for child_id in child_ids:
                 self.parent[str(child_id)] = parent_id
+        self.public_paths: dict[str, list[str]] = {}
+        self.public_uses: list[tuple[list[str], str]] = []
+        self.path_gates: dict[str, set[str]] = {}
+        self._walk(data.get("root"), ["scimera"], set(), ())
+
+    def _walk(
+        self, module_id: Any, path: list[str], gates: set[str], active: tuple[str, ...]
+    ) -> None:
+        module = self.item(module_id)
+        if not module or str(module_id) in active:
+            return
+        if inner_kind(module) != "module":
+            raise RustdocShapeError(f"glob re-export of {inner_kind(module)}")
+        self._record(module_id, path, gates)
+        for child_id in inner_value(module).get("items", []):
+            child = self.item(child_id)
+            if not child or child.get("visibility") != "public":
+                continue
+            child_gates = gates | set(feature_gates(child))
+            if inner_kind(child) == "use":
+                use = inner_value(child)
+                name = "*" if use.get("is_glob") else use["name"]
+                self.public_uses.append(([*path, name], str(child_id)))
+                target_id = use.get("id")
+            else:
+                name = child["name"]
+                target_id = child_id
+            target = self.item(target_id)
+            if not target:
+                continue
+            target_path = path if name == "*" else [*path, name]
+            if name == "*" or inner_kind(target) == "module":
+                self._walk(target_id, target_path, child_gates, (*active, str(module_id)))
+            else:
+                self._record(target_id, target_path, child_gates)
+
+    def _record(self, item_id: Any, path: list[str], gates: set[str]) -> None:
+        key = str(item_id)
+        known = self.public_paths.get(key)
+        if known is None or (len(path), path) < (len(known), known):
+            self.public_paths[key] = path
+            self.path_gates[key] = gates
+
+    def gates(self, item_id: Any, item: dict[str, Any]) -> list[str]:
+        reached = self.path_gates.get(str(item_id), set())
+        return sorted(reached | set(feature_gates(item, self.ancestors(item_id))))
 
     def item(self, item_id: Any) -> dict[str, Any] | None:
         return self.index.get(str(item_id))
@@ -424,24 +470,10 @@ class RustdocReference:
 
     def public_items(self) -> list[tuple[str, str, dict[str, Any]]]:
         results = []
-        for item_id, path_data in self.paths.items():
-            path = path_data.get("path", [])
-            if path[:1] != ["scimera"] or path_data.get("crate_id") != 0:
-                continue
+        for item_id, path in self.public_paths.items():
             item = self.item(item_id)
-            if not item or inner_kind(item) not in PUBLIC_KINDS:
-                continue
-            parent_id = self.parent.get(item_id)
-            parent = self.item(parent_id) if parent_id is not None else None
-            if (
-                inner_kind(item) == "function"
-                and parent is not None
-                and inner_kind(parent) in {"impl", "trait"}
-            ):
-                continue
-            if item.get("visibility") != "public" and inner_kind(item) != "module":
-                continue
-            results.append(("::".join(path), item_id, item))
+            if item and self.path(item_id) and inner_kind(item) in PUBLIC_KINDS:
+                results.append(("::".join(path), item_id, item))
         return sorted(results, key=lambda result: (result[0], inner_kind(result[2])))
 
     def fields(self, item: dict[str, Any]) -> list[tuple[str, str, dict[str, Any]]]:
@@ -566,17 +598,10 @@ class RustdocReference:
         return sorted(set(results))
 
     def reexports(self) -> list[tuple[str, str, dict[str, Any]]]:
-        results = []
-        for item_id, item in self.index.items():
-            if inner_kind(item) != "use" or item.get("visibility") != "public":
-                continue
-            parent_path = self.path(self.parent.get(item_id))
-            if not parent_path or parent_path[:1] != ["scimera"]:
-                continue
-            value = inner_value(item)
-            name = "*" if value.get("is_glob") else value.get("name", value.get("source", "_"))
-            results.append(("::".join([*parent_path, name]), item_id, item))
-        return sorted(results)
+        return sorted(
+            ("::".join(path), item_id, self.index[item_id])
+            for path, item_id in self.public_uses
+        )
 
 
 def render_table(headers: list[str], rows: Iterable[Iterable[str]]) -> list[str]:
@@ -645,7 +670,7 @@ def render_domain_document(
     )
     overview_rows = []
     for path, item_id, item in items:
-        gates = feature_gates(item, reference.ancestors(item_id))
+        gates = reference.gates(item_id, item)
         overview_rows.append(
             (
                 path,
@@ -665,7 +690,7 @@ def render_domain_document(
         lines.extend(["_None._", ""])
     for path, item_id, item in items:
         name = item.get("name") or path.rsplit("::", 1)[-1]
-        gates = feature_gates(item, reference.ancestors(item_id))
+        gates = reference.gates(item_id, item)
         lines.extend(
             [
                 "<details>",
@@ -763,7 +788,7 @@ def render_domain_document(
     reexport_rows = []
     for path, item_id, item in reexports:
         value = inner_value(item)
-        gates = feature_gates(item, reference.ancestors(item_id))
+        gates = reference.gates(item_id, item)
         reexport_rows.append(
             (
                 path,
@@ -783,7 +808,7 @@ def render_documents(data: dict[str, Any]) -> dict[Path, str]:
         raise RustdocShapeError("rustdoc JSON contains no reachable public scimera items")
     grouped_items: dict[str, list[tuple[str, str, dict[str, Any]]]] = defaultdict(list)
     for row in items:
-        grouped_items[item_domain(row[0], row[2])].append(row)
+        grouped_items[item_domain("::".join(reference.path(row[1]) or []), row[2])].append(row)
     grouped_reexports: dict[str, list[tuple[str, str, dict[str, Any]]]] = defaultdict(list)
     for row in reference.reexports():
         grouped_reexports[reexport_domain(row[0])].append(row)
