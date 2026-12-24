@@ -7,6 +7,9 @@ API. `crates/scim-rs` reexports it and forwards features. Check both packages.
 
 - Read nearby code and tests. Preserve local work, defaults, and public
   behavior outside the task. Propose new dependencies first.
+- Treat existing code, tests, docs, and ADRs as past decisions to question.
+  Check each one your task relies on against the RFC and the caller's need.
+  Fix a wrong one when the task covers it.
 - For public API changes, follow the [design rules](docs/contributing/public-api-design.md).
   Use [integration tests](tests) for public behavior. Test private logic
   in its module when the public API cannot expose the edge case clearly.
@@ -30,6 +33,8 @@ API. `crates/scim-rs` reexports it and forwards features. Check both packages.
   Leave future version numbers to release-plz.
 - Run focused tests, then `scripts/check`. See [Contributing](CONTRIBUTING.md)
   for prerequisites, optional checks, and the nextest fallback. Report gaps.
+- In your final message, list each past decision that looks wrong or has no
+  stated reason, with the evidence and your recommendation.
 
 ## Agent skills
 
