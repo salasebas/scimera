@@ -1,9 +1,5 @@
 # One RFC 7643 metadata profile
 
-## Status
-
-Accepted, for [#54](https://github.com/salasebas/scimera/issues/54).
-
 ## Context
 
 RFC 7643 describes standard attributes twice, in prose and in the §8.7 schema
@@ -18,9 +14,9 @@ one PATCH filter remove two different members.
    §3.1 and the type rules in §2.3.
 3. Selectable profiles for other readings. No adopter needs them.
 
-## Decision
+## Current choice
 
-Use option 1. `SchemaRegistry::scim_v2()` is the only standard profile. Apply
+Option 1. `SchemaRegistry::scim_v2()` is the only standard profile. Apply
 Verified errata, then take the first source that decides the characteristic:
 
 1. The common attributes in §3.1 and the `schemas` rules in §3.
@@ -39,6 +35,11 @@ Errata that are not Verified do not count as a source.
 | `Schema.name`, `ResourceType.schemaExtensions` | Optional | §§6 and 7 say OPTIONAL |
 | `securityEvents.asyncRequest`, `securityEvents.eventUris` | Optional | RFC 9967 §4 does not require them |
 | `securityEvents.eventUris` | Case exact | Project policy. RFC 9967 does not say, and folding would conflate identifiers |
+
+## When to change it
+
+Change it when an RFC, a new Verified erratum, or a real client shows a better
+reading. Update the registry, the metadata fixture, and this page together.
 
 ## Consequences
 
