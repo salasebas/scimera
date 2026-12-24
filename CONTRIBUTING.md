@@ -7,7 +7,7 @@ Rust for the public API reference. From the repository root, run the checks
 for the code you changed, then run the full workspace checks.
 
 ```sh
-rustup toolchain install nightly --profile minimal
+rustup toolchain install nightly-2026-12-24 --profile minimal
 cargo install --locked cargo-nextest
 scripts/check quick
 scripts/check
