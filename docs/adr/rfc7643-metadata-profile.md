@@ -28,6 +28,8 @@ Verified errata, then take the first source that decides the characteristic:
 
 Errata that are not Verified do not count as a source.
 
+A provider with different metadata registers its own schema.
+
 | Attribute | Choice | Reason |
 |---|---|---|
 | `members.value`, `groups.value`, `manager.value` | Case exact | They hold an `id`, which §3.1 makes case exact |
@@ -40,13 +42,3 @@ Errata that are not Verified do not count as a source.
 
 Change it when an RFC, a new Verified erratum, or a real client shows a better
 reading. Update the registry, the metadata fixture, and this page together.
-
-## Consequences
-
-- A provider with different metadata registers its own schema.
-- `members.display` stays writable, although §4.2 makes every `members`
-  sub-attribute immutable. Changing it needs the PATCH replace rules in
-  [#99](https://github.com/salasebas/scimera/issues/99).
-- Descriptions, the children of `Schema.attributes.subAttributes`, and
-  `uniqueness` on complex attributes wait for
-  [#112](https://github.com/salasebas/scimera/issues/112).
