@@ -39,7 +39,7 @@ pub(super) fn attribute_for_scim_path<'a>(
     let schemas = resource_schemas_for_patch(target, registry)?;
     registry
         .attribute_for_path(&schemas, path)
-        .ok_or_else(|| path_failure(format!("unknown PATCH path: {path}")))
+        .ok_or_else(|| unknown_path(path))
 }
 
 pub(super) fn json_components_for_patch_path(
@@ -47,45 +47,69 @@ pub(super) fn json_components_for_patch_path(
     registry: Option<&SchemaRegistry>,
     path: &PatchPath,
 ) -> Result<Vec<String>, ScimError> {
-    json_components_for_scim_path(target, registry, &path.base)
-}
-
-pub(super) fn json_components_for_scim_path(
-    target: &Value,
-    registry: Option<&SchemaRegistry>,
-    path: &ScimPath,
-) -> Result<Vec<String>, ScimError> {
     let Some(registry) = registry else {
-        return Ok(path.json_components());
+        return Ok(path.base.json_components());
     };
     let schemas = resource_schemas_for_patch(target, registry)?;
-    Ok(registry.json_components_for_path(&schemas, path))
+    Ok(registry.json_components_for_path(&schemas, &path.base))
 }
 
-pub(super) fn values_at_patch_path<'a>(
-    target: &'a Value,
-    registry: Option<&SchemaRegistry>,
+pub(super) struct Step<'a> {
+    pub(super) name: String,
+    pub(super) attribute: Option<&'a SchemaAttribute>,
+}
+
+pub(super) fn resolve_steps<'a>(
+    target: &Value,
+    registry: Option<&'a SchemaRegistry>,
     path: &PatchPath,
-) -> Result<Option<&'a Value>, ScimError> {
-    values_at_scim_path(target, registry, &path.base)
+) -> Result<Vec<Step<'a>>, ScimError> {
+    let names = json_components_for_patch_path(target, registry, path)?;
+    let attributes = match registry {
+        Some(registry) => {
+            attribute_for_patch_path(target, registry, path)?;
+            let schemas = resource_schemas_for_patch(target, registry)?;
+            registry
+                .attributes_along_path(&schemas, &path.base)
+                .ok_or_else(|| unknown_path(&path.base))?
+        }
+        None => Vec::new(),
+    };
+    let containers = names.len().saturating_sub(attributes.len());
+    let attributes = std::iter::repeat_n(None, containers).chain(attributes.into_iter().map(Some));
+    Ok(names
+        .into_iter()
+        .zip(attributes)
+        .map(|(name, attribute)| Step { name, attribute })
+        .collect())
 }
 
-pub(super) fn values_at_scim_path<'a>(
-    target: &'a Value,
-    registry: Option<&SchemaRegistry>,
-    path: &ScimPath,
-) -> Result<Option<&'a Value>, ScimError> {
-    let mut current = target;
-    for component in json_components_for_scim_path(target, registry, path)? {
-        let Some(next) = current
-            .as_object()
-            .and_then(|object| object.get(&component))
-        else {
-            return Ok(None);
-        };
-        current = next;
+pub(super) fn is_extension(registry: &SchemaRegistry, urn: &str) -> bool {
+    registry.contains(urn) && !registry.is_top_level_resource_schema(urn)
+}
+
+/// An extension that no resource type lists applies to every resource.
+pub(super) fn ensure_schema_applies(
+    target: &Value,
+    registry: &SchemaRegistry,
+    urn: &str,
+) -> Result<(), ScimError> {
+    let schemas = resource_schemas_for_patch(target, registry)?;
+    let allows = |resource: &str| registry.resource_type_allows_extension(resource, urn);
+    let is_unlisted_extension = is_extension(registry, urn)
+        && !registry
+            .resource_types()
+            .any(|resource_type| allows(&resource_type.schema));
+    if is_unlisted_extension || schemas.iter().any(|schema| schema == urn || allows(schema)) {
+        return Ok(());
     }
-    Ok(Some(current))
+    Err(path_failure(format!(
+        "schema does not apply to the PATCH target: {urn}"
+    )))
+}
+
+fn unknown_path(path: &ScimPath) -> ScimError {
+    path_failure(format!("unknown PATCH path: {path}"))
 }
 
 fn resource_schemas_for_patch(
@@ -118,10 +142,7 @@ fn sub_attribute_for_path<'a>(
 ) -> Option<&'a SchemaAttribute> {
     let mut current = attribute;
     for component in sub_attr.split('.') {
-        current = current
-            .sub_attributes
-            .iter()
-            .find(|candidate| candidate.name == component)?;
+        current = current.sub_attribute(component)?;
     }
     Some(current)
 }

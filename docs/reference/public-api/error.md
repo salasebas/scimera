@@ -575,7 +575,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::error::ResourceError</code> — enum</summary>
 
 - Summary: A SCIM resource failed request or server-state validation.
-- Source: `src/v2/error/reasons/validation.rs:372`
+- Source: `src/v2/error/reasons/validation.rs:378`
 - Feature: `core`
 
 ```rust
@@ -665,7 +665,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::error::SensitiveError</code> — enum</summary>
 
 - Summary: A sensitive-attribute output policy rejected an operation.
-- Source: `src/v2/error/reasons/validation.rs:350`
+- Source: `src/v2/error/reasons/validation.rs:356`
 - Feature: `core`
 
 ```rust
@@ -680,7 +680,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `
 <summary><code>scimera::v2::error::SensitiveRule</code> — enum</summary>
 
 - Summary: Sensitive output rule represented in an operation failure.
-- Source: `src/v2/error/reasons/validation.rs:340`
+- Source: `src/v2/error/reasons/validation.rs:346`
 - Feature: `core`
 
 ```rust
@@ -864,6 +864,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 | scimera::v2::error::JsonValueKind | variant | Object | — | JSON object. |
 | scimera::v2::error::MutabilityError | variant | ReadOnly | { path: String } | Compatibility form retained for callers created before operation-aware validation. |
 | scimera::v2::error::MutabilityError | variant | Immutable | { path: String } | Compatibility form retained for callers created before operation-aware validation. |
+| scimera::v2::error::MutabilityError | variant | Required | { path: String } | A PATCH operation leaves a required attribute without a value. |
 | scimera::v2::error::MutabilityError | variant | Operation | { path: String, rule: MutabilityRule, operation: crate::v2::schema::ResourceOperation } | A concrete operation violates a mutability rule. |
 | scimera::v2::error::MutabilityRule | variant | ReadOnly | — | The attribute is read-only. |
 | scimera::v2::error::MutabilityRule | variant | Immutable | — | The attribute is immutable. |

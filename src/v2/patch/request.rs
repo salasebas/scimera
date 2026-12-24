@@ -104,7 +104,15 @@ struct RawPatchRequest {
 struct RawPatchOperation {
     op: String,
     path: Option<String>,
+    #[serde(default, deserialize_with = "present_value")]
     value: Option<serde_json::Value>,
+}
+
+fn present_value<'de, D>(deserializer: D) -> Result<Option<serde_json::Value>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    serde::Deserialize::deserialize(deserializer).map(Some)
 }
 
 fn patch_json_error(source: serde_json::Error) -> ScimError {

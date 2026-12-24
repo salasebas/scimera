@@ -93,6 +93,12 @@ impl SchemaAttribute {
             },
         }
     }
+
+    pub(crate) fn sub_attribute(&self, name: &str) -> Option<&Self> {
+        self.sub_attributes
+            .iter()
+            .find(|sub_attribute| sub_attribute.name == name)
+    }
 }
 
 /// Builder for [`SchemaAttribute`].

@@ -1,85 +1,14 @@
 //! Low-level JSON value helpers for PATCH application.
 
-use serde_json::{Map, Value};
-
-use crate::v2::{error::OperationContext, ScimError};
-
-use super::super::error::{malformed_target, path_failure, resource_value_failure};
-
-pub(super) fn parent_object_mut<'a>(
-    value: &'a mut Value,
-    components: &[String],
-    create: bool,
-    context: Option<&OperationContext>,
-) -> Result<(&'a mut Map<String, Value>, String), ScimError> {
-    if components.is_empty() {
-        return Err(path_failure("path cannot be empty"));
-    }
-
-    let (parents, last) = components.split_at(components.len() - 1);
-    let mut current = value;
-    for component in parents {
-        if create {
-            ensure_object(current)?;
-            let object = current
-                .as_object_mut()
-                .ok_or_else(|| malformed_target("PATCH path parent is not an object"))?;
-            current = object
-                .entry(component.clone())
-                .or_insert_with(|| Value::Object(Map::new()));
-        } else {
-            current = current
-                .as_object_mut()
-                .and_then(|object| object.get_mut(component))
-                .ok_or_else(|| {
-                    context.map_or_else(
-                        || resource_value_failure("Operations.path"),
-                        super::super::error::target_absent,
-                    )
-                })?;
-        }
-    }
-
-    let object = current
-        .as_object_mut()
-        .ok_or_else(|| malformed_target("PATCH path parent is not an object"))?;
-    Ok((object, last[0].clone()))
-}
+use serde_json::Value;
 
 pub(super) fn value_at_components_mut<'a>(
     value: &'a mut Value,
     components: &[String],
 ) -> Option<&'a mut Value> {
-    if components.is_empty() {
-        return Some(value);
-    }
     let mut current = value;
     for component in components {
         current = current.as_object_mut()?.get_mut(component)?;
     }
     Some(current)
-}
-
-pub(super) fn merge_value_object(target: &mut Value, value: &Value) -> Result<(), ScimError> {
-    let target = target
-        .as_object_mut()
-        .ok_or_else(|| malformed_target("PATCH target value is not an object"))?;
-    let value = value
-        .as_object()
-        .ok_or_else(|| resource_value_failure("Operations.value"))?;
-    for (key, value) in value {
-        target.insert(key.clone(), value.clone());
-    }
-    Ok(())
-}
-
-fn ensure_object(value: &mut Value) -> Result<(), ScimError> {
-    if value.is_null() {
-        *value = Value::Object(Map::new());
-    }
-    if value.is_object() {
-        Ok(())
-    } else {
-        Err(malformed_target("PATCH path parent is not an object"))
-    }
 }

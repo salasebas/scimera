@@ -46,8 +46,11 @@ presence, boolean operators, `not (...)`, and parentheses. Nested value paths
 and schema-qualified paths inside the brackets are rejected.
 
 A message requires exactly the PatchOp schema, a non-empty `Operations` array,
-required values, and a path for each remove. The final check on the resource
-runs in tolerant mode, so removing a required attribute succeeds.
+required values, and a path for each remove. An add or a replace that clears a
+required attribute with `null` or `[]` fails with `mutability`. The final check on
+the resource runs in tolerant mode. It does not report a required attribute that
+the request omits, and a remove can still delete one. A missing required
+sub-attribute fails with `invalidValue`.
 
 `Patch::apply` requires registered resource schemas and paths.
 Filtered paths are checked against multi-valued complex metadata, extension
@@ -78,13 +81,56 @@ the attribute already contains, so repeating it changes nothing:
 | Other objects | every assigned field except `primary` is equal |
 | Strings | the text is equal, following `caseExact`. Only ASCII letters ignore case |
 
-A skipped value does not edit the stored one. To change the `display` of a
-member, use a filtered path such as `members[value eq "id"].display`.
+A skipped value does not edit the stored one. To edit it, use a filtered path
+such as `emails[value eq "a@example.com"].display`. The sub-attributes of a group
+member are `immutable`: a filtered path can set a missing `display` once. To
+change it, remove the member and add it again.
 
 A value with `primary: true` becomes the only primary, also when the attribute
 already contains it. An operation that marks two values as primary returns
-`invalidValue`. Replacing a complex value removes the members you omit, although
-the RFC keeps them.
+`invalidValue`.
+
+### What replace changes
+
+| Target | Result |
+|---|---|
+| Complex attribute, such as `name` | Changes the sub-attributes you send and keeps the rest |
+| Extension object, by pathless value or by a `path` that is its registered URN | Changes the attributes you send and keeps the rest |
+| List without a filter, such as `members` | Discards every stored item and stores the new ones |
+| Records that a filter selects, such as `emails[type eq "work"]` | Changes the sub-attributes you send in every match and keeps the rest |
+| Attribute without a value | Same result as `add` |
+
+A `path` that is an extension URN needs a last segment that is a valid attribute
+name, such as `User`. For a URN that ends in `2.0`, use the pathless form.
+
+An empty extension object is stored when the resource has none. An add or a
+replace that names an extension of another resource type fails with
+`invalidPath`, for example the Enterprise User extension on a Group.
+
+RFC 7644 does not say whether a filtered replace keeps the sub-attributes you
+omit. Scimera keeps them, so send `null` for each one you want to clear.
+
+### Clear a value with null
+
+RFC 7643 treats `null`, an empty list, and an absent attribute as the same
+state. A `null` in an add or a replace removes the key, also inside a complex
+value. With a filter and no sub-attribute, it removes the matching records. A
+`null` for a whole extension also removes its URN from `schemas`. A replace with
+`[]` clears a list, and an add with `[]` to a list keeps its items. An operation
+without `value` still fails with `invalidValue`.
+
+### Protected values
+
+- An `immutable` attribute accepts its first value and a repeat of the same
+  value. Any other change fails with `mutability`.
+- A `readOnly` value in the request always fails with `mutability`, even when it
+  equals the stored value. One that you omit stays as it was.
+- Clearing a complex attribute or an extension fails with `mutability` when it
+  holds an `immutable` or `readOnly` value. For example, you cannot clear a
+  `manager` with a stored `displayName`. Values inside list items do not count,
+  because a client may clear the list itself.
+
+### Result and errors
 
 Application is atomic. If any operation, schema check, or final validation
 fails, the original JSON remains unchanged. Typed User and Group application
@@ -97,9 +143,9 @@ before you persist it: RFC 7643 §9.2 forbids storing it in cleartext.
 
 Error classifications remain safe and specific: absent targets use
 `noTarget`, including a filtered add with no match. Malformed or unknown paths
-use `invalidPath`, immutable writes use `mutability`, and invalid filter content uses `invalidFilter`. An unknown schema on
-the stored resource is a server fault: HTTP 500 without a `scimType`. A remove
-without `path` returns `invalidPath`. The RFC requires `noTarget`. Public details do not expose rejected values.
+use `invalidPath`, changes to protected or required values use `mutability`, and
+invalid filter content uses `invalidFilter`. An unknown schema on the stored
+resource is a server fault: HTTP 500 without a `scimType`. A remove without `path` returns `invalidPath`. The RFC requires `noTarget`. Public details do not expose rejected values.
 
 Patch application transforms a provided value; it does not create a storage
 transaction, enforce authorization, or resolve references in a datastore.
@@ -141,7 +187,7 @@ cargo run --example apply_patch
 |---|---|
 | Missing target | `noTarget` |
 | Malformed/unknown path or filter | `invalidPath` / `invalidFilter` |
-| `readOnly` or otherwise immutable write | `mutability` |
+| `readOnly` write, change to an `immutable` value, or `null` or `[]` that clears a required attribute | `mutability` |
 | Too many operations | Bounded `tooMany` error |
 | Any operation/final validation failure | Original value remains unchanged; public detail omits rejected values |
 

@@ -2,8 +2,8 @@
 
 use crate::v2::{
     error::{
-        FilterError, InternalError, MutabilityError, MutabilityRule, OperationContext,
-        OperationPhase, PatchError, PatchOperationKind, PathError, ResourceError, SchemaError,
+        FilterError, MutabilityError, MutabilityRule, OperationContext, OperationPhase, PatchError,
+        PatchOperationKind, PathError, ResourceError, SchemaError,
     },
     PatchOp, PatchPath,
 };
@@ -41,13 +41,6 @@ pub(crate) fn malformed_target(diagnostic: impl Into<String>) -> ScimError {
     .into()
 }
 
-pub(crate) fn invariant(diagnostic: impl Into<String>) -> ScimError {
-    InternalError::Invariant {
-        diagnostic: diagnostic.into(),
-    }
-    .into()
-}
-
 pub(crate) fn mutability_failure(path: impl Into<String>, rule: MutabilityRule) -> ScimError {
     let path = path.into();
     let reason = match rule {
@@ -55,6 +48,10 @@ pub(crate) fn mutability_failure(path: impl Into<String>, rule: MutabilityRule) 
         MutabilityRule::Immutable => MutabilityError::Immutable { path },
     };
     SchemaError::Mutability(reason).into()
+}
+
+pub(crate) fn required_failure(path: impl Into<String>) -> ScimError {
+    SchemaError::Mutability(MutabilityError::Required { path: path.into() }).into()
 }
 
 pub(crate) fn target_absent(context: &OperationContext) -> ScimError {

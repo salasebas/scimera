@@ -32,7 +32,11 @@ pub(in crate::v2::schema) fn group_schema() -> Schema {
                         .mutability(Mutability::Immutable)
                         .build(),
                 )
-                .sub_attribute(SchemaAttribute::builder("display", AttributeType::String).build())
+                .sub_attribute(
+                    SchemaAttribute::builder("display", AttributeType::String)
+                        .mutability(Mutability::Immutable)
+                        .build(),
+                )
                 .sub_attribute(
                     SchemaAttribute::builder("type", AttributeType::String)
                         .canonical_values(["User", "Group"])

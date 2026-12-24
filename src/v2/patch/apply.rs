@@ -70,7 +70,8 @@ impl Patch {
     /// # Errors
     ///
     /// Returns an error when an operation targets a missing or protected
-    /// attribute, or when the result is not a valid resource.
+    /// attribute, when an add or a replace clears a required attribute, or when
+    /// the result is not a valid resource.
     pub fn apply<T: Resource>(&self, resource: &mut T) -> Result<(), ScimError> {
         let mut document =
             resource
@@ -104,12 +105,12 @@ pub(crate) fn apply_document(
     operations: &[PatchOperation],
     registry: Option<&SchemaRegistry>,
 ) -> Result<(), ScimError> {
-    let declared = schemas(document).len();
+    let already_missing = schemas_without_data(document);
     json_applier::apply_operations(document, operations, registry)?;
     if let Some(registry) = registry {
         Validator::tolerant(registry)
             .validate_resource(document)
-            .and_then(|()| ensure_new_extensions_have_data(document, declared))
+            .and_then(|()| ensure_new_extensions_have_data(document, &already_missing))
             .map_err(|source| PatchError::ResultValidation {
                 source: Box::new(source),
             })?;
@@ -117,18 +118,24 @@ pub(crate) fn apply_document(
     Ok(())
 }
 
-/// Checks the schemas that PATCH appended after the first `declared` entries.
-fn ensure_new_extensions_have_data(document: &Value, declared: usize) -> Result<(), ScimError> {
-    let missing = schemas(document)
+fn schemas_without_data(document: &Value) -> Vec<String> {
+    schemas(document)
         .iter()
-        .skip(declared)
         .filter_map(Value::as_str)
-        .find(|schema| document.get(schema).is_none());
+        .filter(|schema| document.get(schema).is_none())
+        .map(ToOwned::to_owned)
+        .collect()
+}
+
+fn ensure_new_extensions_have_data(
+    document: &Value,
+    already_missing: &[String],
+) -> Result<(), ScimError> {
+    let missing = schemas_without_data(document)
+        .into_iter()
+        .find(|schema| !already_missing.contains(schema));
     match missing {
-        Some(schema) => Err(SchemaError::from(ExtensionError::MissingObject {
-            schema: schema.to_owned(),
-        })
-        .into()),
+        Some(schema) => Err(SchemaError::from(ExtensionError::MissingObject { schema }).into()),
         None => Ok(()),
     }
 }

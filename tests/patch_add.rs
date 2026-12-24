@@ -206,7 +206,7 @@ fn add_follows_case_exact_for_strings() -> TestResult {
             "groups": [
                 {"labels": ["Blue"], "keys": []},
                 {"keys": ["Blue"]},
-                {"labels": [], "keys": ["blue"]}
+                {"keys": ["blue"]}
             ]
         })
     );
