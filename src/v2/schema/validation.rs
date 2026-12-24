@@ -63,7 +63,7 @@ impl<'a> Validator<'a> {
         }
     }
 
-    pub(crate) fn validate_user(&self, value: &User) -> Result<(), ScimError> {
+    fn user_document(&self, value: &User) -> Result<serde_json::Value, ScimError> {
         self.validate_schemas(&value.schemas)?;
         if self.strict
             && !value
@@ -99,13 +99,14 @@ impl<'a> Validator<'a> {
                 }));
             }
         }
-        let value = serde_json::to_value(value).map_err(|source| {
+        let document = serde_json::to_value(value).map_err(|source| {
             ScimError::from(SchemaError::Serialization {
                 target: "User".to_owned(),
                 source: source.into(),
             })
         })?;
-        self.validate_resource(&value)
+        self.validate_resource(&document)?;
+        Ok(document)
     }
 
     pub(crate) fn validate_user_for_operation(
@@ -113,19 +114,14 @@ impl<'a> Validator<'a> {
         value: &User,
         operation: ResourceOperation,
     ) -> Result<(), ScimError> {
-        self.validate_user(value)
+        let document = self
+            .user_document(value)
             .map_err(|source| operation_owned_error(operation, source))?;
         validate_user_operation_constraints(value, operation)?;
-        let value = serde_json::to_value(value).map_err(|source| {
-            ScimError::from(SchemaError::Serialization {
-                target: "User".to_owned(),
-                source: source.into(),
-            })
-        })?;
-        self.validate_operation_constraints(&value, operation)
+        self.validate_operation_constraints(&document, operation)
     }
 
-    pub(crate) fn validate_group(&self, value: &Group) -> Result<(), ScimError> {
+    fn group_document(&self, value: &Group) -> Result<serde_json::Value, ScimError> {
         self.validate_schemas(&value.schemas)?;
         if self.strict
             && !value
@@ -138,13 +134,14 @@ impl<'a> Validator<'a> {
             }));
         }
         group::validation::validate_group(value, self.strict)?;
-        let value = serde_json::to_value(value).map_err(|source| {
+        let document = serde_json::to_value(value).map_err(|source| {
             ScimError::from(SchemaError::Serialization {
                 target: "Group".to_owned(),
                 source: source.into(),
             })
         })?;
-        self.validate_resource(&value)
+        self.validate_resource(&document)?;
+        Ok(document)
     }
 
     pub(crate) fn validate_group_for_operation(
@@ -152,15 +149,10 @@ impl<'a> Validator<'a> {
         value: &Group,
         operation: ResourceOperation,
     ) -> Result<(), ScimError> {
-        self.validate_group(value)
+        let document = self
+            .group_document(value)
             .map_err(|source| operation_owned_error(operation, source))?;
-        let value = serde_json::to_value(value).map_err(|source| {
-            ScimError::from(SchemaError::Serialization {
-                target: "Group".to_owned(),
-                source: source.into(),
-            })
-        })?;
-        self.validate_operation_constraints(&value, operation)
+        self.validate_operation_constraints(&document, operation)
     }
 
     pub(crate) fn validate_resource(&self, value: &serde_json::Value) -> Result<(), ScimError> {

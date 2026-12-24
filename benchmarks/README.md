@@ -22,14 +22,15 @@ schema registry and includes conversion of the typed User to JSON.
 The Group fixture has an ID, a display name, and 256 members. Each member
 has a distinct ID, a reference URI, and a type. User PATCH replaces the
 display name. Group PATCH removes the last member by ID. Both use the typed,
-schema-aware PATCH methods that validate the request.
+schema-aware `Patch::apply`. Validation checks the resource as a PATCH result
+in tolerant mode.
 
 The benchmark checks filter matches and non-matches, validates both fixtures,
 and checks the full patched resources before timing. Each workload warms up
 with 32 operations and measures 512 batches of 32 operations. The result is
 the total measured time divided by the number of operations, in nanoseconds.
-The benchmark reuses the registry and applier. It clones the original resource
-and PATCH request for every PATCH iteration before starting the batch timer.
+The benchmark reuses one `Scim` and the parsed PATCH. It clones the original
+resource for every PATCH iteration before starting the batch timer.
 The benchmark drops each batch's results after timing and exits on operation
 errors.
 
