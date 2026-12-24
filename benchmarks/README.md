@@ -1,6 +1,6 @@
 # Run the Scimera benchmarks
 
-From the repository root, run all workloads with the optimized Cargo bench profile.
+From the repository root, run the Scimera workloads with the optimized Cargo bench profile.
 
 ```sh
 cargo bench --locked --manifest-path benchmarks/Cargo.toml --bench scim
@@ -52,3 +52,33 @@ errors.
 
 Use the results for local comparisons. The suite has no pass or fail timing
 thresholds.
+
+## Compare filter parsing with scim_v2
+
+The `filter_comparison` benchmark compares `Filter::parse` with
+`str::parse::<scim_v2::filter::Filter>()`. It pins `scim_v2` 1.0.0 with only
+its `filter` feature. The dependency stays out of the published crates.
+
+```sh
+cargo bench --locked --manifest-path benchmarks/Cargo.toml --bench filter_comparison
+```
+
+Add `-- --smoke` to check the inputs with one batch and one process per side.
+
+Before timing, the benchmark converts both native trees to a shared form that
+flattens chains of the same operator. It compares each tree with the expected
+tree and checks that both parsers reject each invalid input. It exits when an
+outcome differs from the expected one. A separate table lists valid RFC 7644
+syntax that at least one parser rejects. Those inputs are not timed.
+
+The benchmark alternates 11 processes per side. Each process times one first
+parse, then warms up with 64 batches per input and measures 512 batches of
+32 parses. A `first_parse` sample includes one-time setup, such as
+building the `scim_v2` lexer. Each timed parse covers text through the native
+tree or error. Conversion to the shared form and the drop of each batch's
+results stay outside the timer. The benchmark checks every outcome and exits
+on an unexpected one.
+
+The output reports the median and range per input. The result is
+`inconclusive` when the ranges overlap. It compares two public APIs, so it
+cannot show which parser algorithm is faster.

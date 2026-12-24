@@ -9,10 +9,15 @@ publish = false
 [workspace]
 
 [dependencies]
+scim_v2 = { version = "=1.0.0", default-features = false, features = ["filter"] }
 scimera = { path = ".." }
 
 [[bench]]
 name = "scim"
+harness = false
+
+[[bench]]
+name = "filter_comparison"
 harness = false
 
 [lints.rust]
