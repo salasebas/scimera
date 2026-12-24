@@ -3,6 +3,8 @@
 
 > Generated from all-features rustdoc JSON. Rustdoc on docs.rs remains the canonical rich API documentation; these files are a compact, searchable inventory.
 
+To read the whole API at once, open [the one-page overview](overview.md).
+
 Regenerate with:
 
 ```bash

@@ -31,6 +31,25 @@ RUSTDOC_COMMAND = [
     "--output-format",
     "json",
 ]
+OVERVIEW = Path("overview.md")
+OVERVIEW_FIRST = ("scim", "schema_free")
+OVERVIEW_LAST = ("error", "constants", "testkit")
+ROUTINE_TRAITS = {
+    "Clone",
+    "Copy",
+    "Debug",
+    "Document",
+    "Eq",
+    "Error",
+    "Hash",
+    "Ord",
+    "PartialEq",
+    "PartialOrd",
+    "StructuralPartialEq",
+}
+DOC_LINK_RE = re.compile(r"\[(`[^`]+`)\](?:\([^)]*\))?")
+LOCAL_PATH_RE = re.compile(r"\b(?:crate|super)::(?:\w+::)*(?=[A-Z])")
+SELF_RE = re.compile(r"\bself: (&(?:'\w+ )?(?:mut )?)?Self\b")
 FEATURE_RE = re.compile(r'name:\s*"feature",\s*value:\s*Some\("([^"]+)"\)')
 PUBLIC_KINDS = {
     "module",
@@ -222,6 +241,8 @@ def render_generics(generics: dict[str, Any] | None) -> tuple[str, str]:
             parameters.append(name + (f": {' + '.join(outlives)}" if outlives else ""))
         elif "type" in kind:
             type_data = kind["type"]
+            if type_data.get("is_synthetic"):
+                continue
             bounds = render_bounds(type_data.get("bounds", []))
             default = type_data.get("default")
             rendered = name + (f": {bounds}" if bounds else "")
@@ -451,6 +472,19 @@ class RustdocReference:
         reached = self.path_gates.get(str(item_id), set())
         return sorted(reached | set(feature_gates(item, self.ancestors(item_id))))
 
+    def method_gates(self, method: dict[str, Any]) -> set[str]:
+        """Include the gate of the module file that holds the method's impl block."""
+        gates = set(feature_gates(method))
+        source = (method.get("span") or {}).get("filename", "")
+        for module in self.index.values():
+            module_file = (module.get("span") or {}).get("filename", "")
+            if inner_kind(module) != "module" or not module_file:
+                continue
+            directory = module_file.removesuffix("mod.rs").removesuffix(".rs").rstrip("/") + "/"
+            if source == module_file or source.startswith(directory):
+                gates.update(feature_gates(module))
+        return gates
+
     def item(self, item_id: Any) -> dict[str, Any] | None:
         return self.index.get(str(item_id))
 
@@ -554,6 +588,30 @@ class RustdocReference:
                         (child["name"], child, classify_callable(child["name"], child, owner))
                     )
         return sorted(results, key=lambda result: (result[2], result[0], render_callable(result[0], result[1])))
+
+    def associated_constants(self, item: dict[str, Any]) -> list[tuple[str, str, dict[str, Any]]]:
+        results = []
+        for impl_id in inner_value(item).get("impls", []):
+            impl_item = self.item(impl_id)
+            implementation = inner_value(impl_item) if impl_item else {}
+            if implementation.get("is_synthetic") or implementation.get("trait"):
+                continue
+            for child_id in implementation.get("items", []):
+                child = self.item(child_id)
+                if (
+                    child
+                    and child.get("visibility") == "public"
+                    and inner_kind(child) == "assoc_const"
+                ):
+                    results.append((child["name"], render_type(inner_value(child)["type"]), child))
+        return results
+
+    def has_private_fields(self, item: dict[str, Any]) -> bool:
+        value = inner_value(item)
+        shape = value.get("kind", {}) if inner_kind(item) == "struct" else {}
+        if "tuple" in shape:
+            return len(self.fields(item)) < len(shape["tuple"])
+        return bool("plain" in shape and shape["plain"].get("has_stripped_fields"))
 
     def trait_members(self, item: dict[str, Any]) -> list[tuple[str, str, dict[str, Any]]]:
         results = []
@@ -822,6 +880,7 @@ def render_documents(data: dict[str, Any]) -> dict[Path, str]:
         )
         for domain in domains
     }
+    documents[OVERVIEW] = render_overview(reference, grouped_items)
     global_counts = Counter(inner_kind(item) for _, _, item in items)
     global_counts["re-export"] = len(reference.reexports())
     lines = [
@@ -829,6 +888,8 @@ def render_documents(data: dict[str, Any]) -> dict[Path, str]:
         "# Public API reference",
         "",
         "> Generated from all-features rustdoc JSON. Rustdoc on docs.rs remains the canonical rich API documentation; these files are a compact, searchable inventory.",
+        "",
+        "To read the whole API at once, open [the one-page overview](overview.md).",
         "",
         "Regenerate with:",
         "",
@@ -854,6 +915,154 @@ def render_documents(data: dict[str, Any]) -> dict[Path, str]:
     lines.append("")
     documents[Path("README.md")] = "\n".join(lines)
     return documents
+
+
+def compact_signature(signature: str) -> str:
+    signature = LOCAL_PATH_RE.sub("", signature.removeprefix("pub "))
+    return SELF_RE.sub(lambda match: f"{match.group(1) or ''}self", signature)
+
+
+def with_feature(line: str, gates: Iterable[str]) -> str:
+    names = ", ".join(sorted(gates))
+    return f"{line} // feature: {names}" if names else line
+
+
+def documented(item: dict[str, Any], line: str, indent: str = "") -> list[str]:
+    docs = (item.get("docs") or "").strip().split("\n\n", 1)[0].replace("\n", " ")
+    summary = DOC_LINK_RE.sub(r"\1", docs)
+    summary = LOCAL_PATH_RE.sub("", summary)
+    comment = [f"{indent}/// {summary}"] if summary else []
+    return [*comment, f"{indent}{line}"]
+
+
+def notable_traits(reference: RustdocReference, item: dict[str, Any]) -> list[str]:
+    traits = set()
+    for impl_id in inner_value(item).get("impls", []):
+        impl_item = reference.item(impl_id)
+        implementation = inner_value(impl_item) if impl_item else {}
+        trait = implementation.get("trait")
+        if not trait or implementation.get("is_synthetic") or implementation.get("blanket_impl"):
+            continue
+        rendered = compact_signature(render_trait_path(trait)).replace("::fmt::", "")
+        if rendered.split("<", 1)[0].rsplit("::", 1)[-1] not in ROUTINE_TRAITS:
+            traits.add(rendered)
+    return sorted(traits)
+
+
+def overview_block(
+    reference: RustdocReference, name: str, item: dict[str, Any], owner_gates: set[str]
+) -> list[str]:
+    kind = inner_kind(item)
+    signature = compact_signature(declaration(name, item))
+    if kind == "trait":
+        members = [
+            line
+            for _, member, child in reference.trait_members(item)
+            for line in documented(child, f"{compact_signature(member)};", "    ")
+        ]
+        return [f"{signature} {{", *members, "}"]
+    if kind not in {"struct", "union", "enum"}:
+        return [f"{signature};"]
+
+    members = []
+    for member, value, field in reference.fields(item):
+        members.extend(documented(field, f"{member}: {compact_signature(value)},", "    "))
+    if kind == "enum":
+        for member, shape, variant in reference.variants(item):
+            payload = "" if shape == "—" else shape if shape.startswith("(") else f" {shape}"
+            line = with_feature(
+                f"{member}{compact_signature(payload)},", feature_gates(variant)
+            )
+            members.extend(documented(variant, line, "    "))
+    if reference.has_private_fields(item):
+        members.append("    // private fields")
+    lines = [f"{signature} {{", *members, "}"] if members else [f"{signature};"]
+
+    methods = sorted(
+        reference.methods(item),
+        key=lambda method: "self" in dict(callable_parts(method[1])[0]),
+    )
+    constants = reference.associated_constants(item)
+    if methods or constants:
+        lines.extend(["", f"impl {name} {{"])
+        for constant, value, child in constants:
+            lines.extend(documented(child, f"const {constant}: {compact_signature(value)};", "    "))
+        for method_name, method, _ in methods:
+            rendered = compact_signature(render_callable(method_name, method))
+            line = with_feature(f"{rendered};", reference.method_gates(method) - owner_gates)
+            lines.extend(documented(method, line, "    "))
+        lines.append("}")
+    return lines
+
+
+def render_overview(
+    reference: RustdocReference,
+    grouped_items: dict[str, list[tuple[str, str, dict[str, Any]]]],
+) -> str:
+    def position(domain: str) -> tuple[int, int, str]:
+        if domain in OVERVIEW_FIRST:
+            return (0, OVERVIEW_FIRST.index(domain), domain)
+        if domain in OVERVIEW_LAST:
+            return (2, OVERVIEW_LAST.index(domain), domain)
+        return (1, 0, domain)
+
+    index = []
+    body = []
+    for domain in sorted(grouped_items, key=position):
+        title = "limits" if domain == "facade" else domain
+        links = []
+        types = []
+        loose = []
+        for path, item_id, item in grouped_items[domain]:
+            kind = inner_kind(item)
+            if kind == "module":
+                continue
+            module, name = path.rsplit("::", 1)
+            gates = reference.gates(item_id, item)
+            feature = f" Needs the feature `{'`, `'.join(gates)}`." if gates else ""
+            if kind in {"function", "constant", "static"}:
+                line = with_feature(f"{compact_signature(declaration(name, item))};", gates)
+                loose.append((module, documented(item, line) if kind == "function" else [line]))
+                continue
+            anchor = path.replace("::", "-").lower()
+            links.append(f"[`{name}`](#{anchor})")
+            summary = documented(item, "")[0].removeprefix("/// ")
+            types.extend([f'### <a id="{anchor}"></a>`{path.removeprefix("scimera::")}`', ""])
+            if summary or feature:
+                types.extend([f"{summary}{feature}".strip(), ""])
+            types.extend(["```rust", *overview_block(reference, name, item, set(gates)), "```", ""])
+            has_impls = kind in {"struct", "union", "enum"}
+            traits = notable_traits(reference, item) if has_impls else []
+            if traits:
+                names = ", ".join(f"`{trait}`" for trait in traits)
+                types.extend([f"Implements {names}.", ""])
+        if not types and not loose:
+            continue
+        body.extend([f"## {title}", ""])
+        for module in sorted({module for module, _ in loose}):
+            body.extend([f"In `{module}`:", "", "```rust"])
+            for owner, block in loose:
+                if owner == module:
+                    body.extend(block)
+            body.extend(["```", ""])
+        body.extend(types)
+        index.append(f"- [{title}](#{title})" + (f": {', '.join(links)}" if links else ""))
+    lines = [
+        GENERATED_MARKER,
+        "# The public API on one page",
+        "",
+        "Every public type, function, and constant, with its signatures. Start with [`Scim`](#scimera-v2-scim).",
+        "",
+        "CI fails when this page does not match the code. To update it, run "
+        "`python3 scripts/generate_public_api_reference.py`.",
+        "",
+        "Routine traits such as `Debug` and `Clone` are left out.",
+        "",
+        *index,
+        "",
+        *body,
+    ]
+    return "\n".join(lines).rstrip() + "\n"
 
 
 def managed_markdown(path: Path) -> bool:

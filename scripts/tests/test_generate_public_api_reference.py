@@ -168,7 +168,9 @@ class SyntheticRustdocTests(unittest.TestCase):
             },
         }
         documents = GENERATOR.render_documents(data)
-        self.assertEqual(set(documents), {Path("README.md"), Path("facade.md")})
+        self.assertEqual(
+            set(documents), {Path("README.md"), Path("facade.md"), Path("overview.md")}
+        )
         rendered = documents[Path("facade.md")]
         self.assertIn("<code>scimera::v2::Widget</code>", rendered)
         self.assertIn("| name | String | Widget name. |", rendered)
@@ -178,6 +180,96 @@ class SyntheticRustdocTests(unittest.TestCase):
         self.assertNotIn("| scimera::v2::Widget | free function | new |", rendered)
         self.assertIn("## Chainable builder methods", rendered)
         self.assertIn("## Methods, trait members, and re-exports", rendered)
+
+    def test_overview_shows_the_signatures_a_caller_writes(self):
+        def type_path(name, *args):
+            arguments = {"angle_bracketed": {"args": list(args), "constraints": []}}
+            return {"resolved_path": {"path": name, "id": 90, "args": arguments if args else None}}
+
+        def item(name, inner, docs=None):
+            return {
+                "name": name, "visibility": "public", "docs": docs, "attrs": [],
+                "span": None, "inner": inner,
+            }
+
+        def implementation(trait, *items):
+            return item(None, {"impl": {"trait": trait, "items": list(items)}})
+
+        generics = {"params": [], "where_predicates": []}
+        into_string = {
+            "trait_bound": {
+                "trait": {"path": "Into", "args": None}, "generic_params": [], "modifier": "none",
+            }
+        }
+        rename = function_item(
+            "rename",
+            [
+                ["self", {"borrowed_ref": {"lifetime": None, "is_mutable": True, "type": {"generic": "Self"}}}],
+                ["name", {"impl_trait": [into_string]}],
+            ],
+            None,
+            "Renames it, like [`Self::new`].\n\nLong explanation.",
+        )
+        rename["attrs"] = [{"other": 'CfgTrace([NameValue { name: "feature", value: Some("http") }])'}]
+        rename["inner"]["function"]["generics"] = {
+            "params": [
+                {
+                    "name": "impl Into",
+                    "kind": {"type": {"bounds": [into_string], "default": None, "is_synthetic": True}},
+                }
+            ],
+            "where_predicates": [],
+        }
+        struct = {
+            "struct": {
+                "kind": {"plain": {"fields": [], "has_stripped_fields": True}},
+                "generics": generics,
+                "impls": [4, 5, 6],
+            }
+        }
+        data = {
+            "root": 1,
+            "paths": {
+                "3": {"crate_id": 0, "path": ["scimera", "v2", "widget", "Widget"], "kind": "struct"},
+            },
+            "index": {
+                "1": item("scimera", {"module": {"items": [2]}}),
+                "2": item("v2", {"module": {"items": [3]}}),
+                "3": item("Widget", struct, "A widget."),
+                "4": implementation(None, 7, 8, 9),
+                "5": implementation({"path": "Clone", "args": None}),
+                "6": implementation(
+                    {"path": "From", "args": {"angle_bracketed": {"args": [{"type": type_path("crate::v2::ScimError")}], "constraints": []}}}
+                ),
+                "7": rename,
+                "8": function_item("new", [], {"generic": "Self"}, "Creates it."),
+                "9": item("MAX", {"assoc_const": {"type": {"primitive": "usize"}, "value": "1"}}),
+            },
+        }
+
+        overview = GENERATOR.render_documents(data)[Path("overview.md")]
+
+        self.assertIn(
+            "\n".join(
+                [
+                    "struct Widget {",
+                    "    // private fields",
+                    "}",
+                    "",
+                    "impl Widget {",
+                    "    const MAX: usize;",
+                    "    /// Creates it.",
+                    "    fn new() -> Self;",
+                    "    /// Renames it, like `Self::new`.",
+                    "    fn rename(&mut self, name: impl Into); // feature: http",
+                    "}",
+                ]
+            ),
+            overview,
+        )
+        self.assertIn("Implements `From<ScimError>`.", overview)
+        self.assertIn("[`Widget`](#scimera-v2-widget)", overview)
+        self.assertIn('<a id="scimera-v2-widget"></a>', overview)
 
     def test_lists_an_item_at_its_reachable_path_with_its_feature(self):
         def item(name, inner, visibility="public", attrs=()):

@@ -152,7 +152,7 @@ Trait implementations: `Any`, `AsRef<str>`, `Borrow<T>`, `BorrowMut<T>`, `Clone`
 - Feature: `core`
 
 ```rust
-pub fn decode_unvalidated<T: Document, impl AsRef<[u8]>: AsRef<[u8]>>(input: impl AsRef<[u8]>) -> Result<T, crate::v2::ScimError>
+pub fn decode_unvalidated<T: Document>(input: impl AsRef<[u8]>) -> Result<T, crate::v2::ScimError>
 ```
 
 </details>

@@ -55,6 +55,7 @@ checks.
 | `POST /.search` | `scim.search(body)` |
 | `POST /Bulk` | `scim.bulk(body)` |
 
+To see every type and signature, open [the public API on one page](docs/reference/public-api/overview.md).
 If you use an earlier revision, follow the [migration guide](docs/guides/migration.md).
 
 The [scim-rs facade](crates/scim-rs/README.md) preserves the historical
