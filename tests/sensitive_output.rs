@@ -157,6 +157,34 @@ fn extension_password_does_not_allow_a_top_level_password() -> TestResult {
 }
 
 #[test]
+fn schema_id_that_matches_an_attribute_name_does_not_disable_protection() -> TestResult {
+    let mut registry = vault_registry(Returned::Default)?;
+    for id in ["password", "pin"] {
+        registry.register_extension(Schema::builder(id).build()?)?;
+    }
+    for (key, path) in [
+        ("password", format!("{CORE_USER_SCHEMA}.password")),
+        ("pin", format!("{VAULT_SCHEMA}.pin")),
+    ] {
+        let mut value = vault_user(json!({"label": "keep"}));
+        value[key] = json!(SECRET);
+        for operation in [ResourceOperation::PatchResult, ResourceOperation::Response] {
+            assert_policy(
+                registry
+                    .validator()
+                    .validate_resource_for_operation(&value, operation),
+                &path,
+                SensitiveRule::WriteOnly,
+            );
+        }
+        let projected =
+            Projection::from_query(None, None)?.apply_json_with_registry(&value, &registry)?;
+        assert!(!projected.to_string().contains(SECRET), "{key}");
+    }
+    Ok(())
+}
+
+#[test]
 fn custom_resource_may_return_its_own_password_attribute() -> TestResult {
     let urn = "urn:example:params:scim:schemas:core:2.0:Door";
     let mut registry = SchemaRegistry::scim_v2();

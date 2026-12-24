@@ -32,17 +32,12 @@ pub(crate) fn protected_values<'a>(
     let mut found = Vec::new();
 
     for (key, value) in resource {
-        let mut is_container = false;
         for schema in registry
             .schemas()
             .filter(|schema| schema.id.eq_ignore_ascii_case(key))
         {
-            is_container = true;
             let pointer = child_pointer("", key);
             collect_nested(value, &schema.attributes, &schema.id, &pointer, &mut found);
-        }
-        if is_container {
-            continue;
         }
 
         let mut definitions = definitions_named(&resource_schemas, key);
