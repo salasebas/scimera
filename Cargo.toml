@@ -13,7 +13,6 @@ categories = ["authentication", "web-programming", "data-structures"]
 include = [
     "/Cargo.toml",
     "/LICENSE",
-    "/LICENSE-MIT",
     "/SECURITY.md",
     "/README.md",
     "/CONTRIBUTING.md",

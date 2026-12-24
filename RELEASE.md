@@ -3,7 +3,7 @@
 Run [the workspace checks](CONTRIBUTING.md#checks) from a clean checkout.
 Compare the [errata snapshot](docs/rfcs/coverage.md#source-freshness)
 with the current export and review changed support claims. Check that both
-packages include the current license and the historical MIT notice.
+packages include the MPL-2.0 license.
 
 ```sh
 cargo +1.88.0 check --workspace --no-default-features --locked

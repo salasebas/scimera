@@ -73,6 +73,5 @@ The API is experimental. See [Contributing](CONTRIBUTING.md) for local checks,
 
 ## License
 
-[MPL-2.0](LICENSE) covers this version. Previously released MIT code retains
-its [MIT notice](LICENSE-MIT). Copied fixtures keep their
+[MPL-2.0](LICENSE) covers this version. Copied fixtures keep their
 [original terms](THIRD_PARTY_NOTICES.md).
