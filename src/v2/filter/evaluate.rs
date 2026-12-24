@@ -4,6 +4,7 @@ use time::{format_description::well_known::Rfc3339, OffsetDateTime};
 
 use crate::v2::{
     error::{FilterError, JsonValueKind, PathBoundary},
+    filter::path::VALUE_SUB_ATTRIBUTE,
     schema::{validation::is_base64_or_base64url, AttributeType, SchemaAttribute},
     CompareOp, Filter, SchemaRegistry, ScimError, ScimPath, ScimValue,
 };
@@ -14,7 +15,7 @@ pub fn evaluate_json(filter: &Filter, value: &serde_json::Value) -> Result<bool,
     EvaluationContext {
         registry: None,
         root: value,
-        relative_attribute: None,
+        scope: Scope::Resource,
     }
     .evaluate(filter, value)
 }
@@ -29,7 +30,7 @@ pub fn evaluate_json_with_registry(
     EvaluationContext {
         registry: Some(registry),
         root: value,
-        relative_attribute: None,
+        scope: Scope::Resource,
     }
     .evaluate(filter, value)
 }
@@ -47,15 +48,18 @@ fn ensure_resource_object(value: &serde_json::Value) -> Result<(), ScimError> {
     .into())
 }
 
-pub(crate) fn evaluate_json_with_relative_attribute(
+pub(crate) fn evaluate_item(
     filter: &Filter,
     value: &serde_json::Value,
-    attribute: &SchemaAttribute,
+    attribute: Option<&SchemaAttribute>,
 ) -> Result<bool, ScimError> {
+    if attribute.is_none() {
+        ensure_resource_object(value)?;
+    }
     EvaluationContext {
         registry: None,
         root: value,
-        relative_attribute: Some(attribute),
+        scope: Scope::Item(attribute),
     }
     .evaluate(filter, value)
 }
@@ -63,7 +67,13 @@ pub(crate) fn evaluate_json_with_relative_attribute(
 struct EvaluationContext<'a> {
     registry: Option<&'a SchemaRegistry>,
     root: &'a serde_json::Value,
-    relative_attribute: Option<&'a SchemaAttribute>,
+    scope: Scope<'a>,
+}
+
+#[derive(Clone, Copy)]
+enum Scope<'a> {
+    Resource,
+    Item(Option<&'a SchemaAttribute>),
 }
 
 impl<'a> EvaluationContext<'a> {
@@ -75,6 +85,11 @@ impl<'a> EvaluationContext<'a> {
                 value: expected,
             } => {
                 let attribute = self.attribute_for_path(path)?;
+                let value_target = self.value_target(value, path, attribute);
+                let (path, attribute) = match &value_target {
+                    Some((value_path, value_attribute)) => (value_path, *value_attribute),
+                    None => (path, attribute),
+                };
                 if let Some(attribute) = attribute {
                     validate_compare_filter_for_attribute(*op, expected, attribute, path)?;
                 }
@@ -119,7 +134,7 @@ impl<'a> EvaluationContext<'a> {
                 let scoped_context = Self {
                     registry: self.registry,
                     root: self.root,
-                    relative_attribute,
+                    scope: Scope::Item(relative_attribute),
                 };
                 for candidate in values_at_path(value, path) {
                     if let serde_json::Value::Array(items) = candidate {
@@ -144,11 +159,35 @@ impl<'a> EvaluationContext<'a> {
         }
     }
 
+    fn value_target(
+        &self,
+        value: &serde_json::Value,
+        path: &ScimPath,
+        attribute: Option<&'a SchemaAttribute>,
+    ) -> Option<(ScimPath, Option<&'a SchemaAttribute>)> {
+        if !matches!(self.scope, Scope::Resource) {
+            return None;
+        }
+        let value_attribute = match attribute {
+            Some(attribute)
+                if attribute.multi_valued && attribute.attribute_type == AttributeType::Complex =>
+            {
+                Some(find_attribute(
+                    &attribute.sub_attributes,
+                    VALUE_SUB_ATTRIBUTE,
+                )?)
+            }
+            None if stores_items_with_value(value, path) => None,
+            _ => return None,
+        };
+        Some((path.value_sub_attribute()?, value_attribute))
+    }
+
     fn attribute_for_path(
         &self,
         path: &ScimPath,
     ) -> Result<Option<&'a SchemaAttribute>, ScimError> {
-        if let Some(attribute) = self.relative_attribute {
+        if let Scope::Item(Some(attribute)) = self.scope {
             if let Some(attribute) = attribute_for_relative_path(attribute, path) {
                 return Ok(Some(attribute));
             }
@@ -207,6 +246,15 @@ impl<'a> EvaluationContext<'a> {
         }
         Ok(Some(attribute))
     }
+}
+
+fn stores_items_with_value(value: &serde_json::Value, path: &ScimPath) -> bool {
+    values_at_path(value, path).into_iter().any(|stored| {
+        stored.as_array().is_some_and(|items| {
+            items.iter().all(serde_json::Value::is_object)
+                && !values_at_components(stored, &[VALUE_SUB_ATTRIBUTE.to_owned()]).is_empty()
+        })
+    })
 }
 
 fn path_is_extension(path: &ScimPath) -> bool {
@@ -420,6 +468,9 @@ fn compare(
             )),
         }
     } else if let serde_json::Value::Array(values) = actual {
+        if values.iter().any(serde_json::Value::is_object) {
+            return Err(complex_comparison(path));
+        }
         for value in values {
             if compare(value, op, expected, path, attribute)? {
                 return Ok(true);
@@ -427,8 +478,17 @@ fn compare(
         }
         Ok(false)
     } else {
-        Ok(false)
+        Err(complex_comparison(path))
     }
+}
+
+fn complex_comparison(path: &ScimPath) -> ScimError {
+    FilterError::AttributeTypeMismatch {
+        path: path.to_string(),
+        expected: "simple attribute or multi-valued attribute with a value sub-attribute",
+        actual: "complex",
+    }
+    .into()
 }
 
 fn validate_resource_value_for_attribute(

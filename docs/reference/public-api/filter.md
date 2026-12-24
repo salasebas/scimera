@@ -148,7 +148,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::filter::compile::compile</code> — function</summary>
 
 - Summary: Compiles a filter to query expression.
-- Source: `src/v2/filter/compile.rs:43`
+- Source: `src/v2/filter/compile.rs:46`
 - Feature: `core`
 
 ```rust
@@ -187,7 +187,7 @@ pub mod evaluate
 <summary><code>scimera::v2::filter::evaluate::evaluate_json</code> — function</summary>
 
 - Summary: Evaluates a filter against JSON.
-- Source: `src/v2/filter/evaluate.rs:12`
+- Source: `src/v2/filter/evaluate.rs:13`
 - Feature: `core`
 
 ```rust
@@ -200,7 +200,7 @@ pub fn evaluate_json(filter: &crate::v2::Filter, value: &serde_json::Value) -> R
 <summary><code>scimera::v2::filter::evaluate::evaluate_json_with_registry</code> — function</summary>
 
 - Summary: Evaluates a filter against JSON using schema metadata when available.
-- Source: `src/v2/filter/evaluate.rs:23`
+- Source: `src/v2/filter/evaluate.rs:24`
 - Feature: `core`
 
 ```rust
@@ -312,7 +312,7 @@ pub mod path
 <summary><code>scimera::v2::filter::path::ScimPath</code> — struct</summary>
 
 - Summary: Parsed SCIM path.
-- Source: `src/v2/filter/path.rs:9`
+- Source: `src/v2/filter/path.rs:11`
 - Feature: `core`
 
 ```rust

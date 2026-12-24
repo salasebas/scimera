@@ -57,6 +57,17 @@ fn unsupported_attribute_does_not_map() -> Result<(), Box<dyn std::error::Error>
 }
 
 #[test]
+fn bare_multi_valued_path_does_not_use_the_value_mapping() -> Result<(), Box<dyn std::error::Error>>
+{
+    let filter = Filter::parse(r#"emails co "example.com""#)?;
+    let mappings =
+        [QueryFieldMapping::new("emails.value", "email")?.operators([QueryOperator::Contains])];
+
+    assert!(filter.compile_mapped_filter(&mappings)?.is_none());
+    Ok(())
+}
+
+#[test]
 fn logical_filter_does_not_map_to_single_field() -> Result<(), Box<dyn std::error::Error>> {
     let filter = Filter::parse(r#"userName eq "ada@example.com" and active eq true"#)?;
     let mappings = [QueryFieldMapping::new("userName", "email")?];

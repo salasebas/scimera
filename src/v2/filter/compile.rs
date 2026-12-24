@@ -40,6 +40,9 @@ pub enum QueryExpr {
 }
 
 /// Compiles a filter to query expression.
+///
+/// Paths stay as written. A comparison on a bare multi-valued complex attribute,
+/// such as `emails co "example.com"`, means its `value` sub-attribute.
 pub fn compile(filter: &Filter) -> Result<QueryExpr, ScimError> {
     Ok(match filter {
         Filter::Compare { path, op, value } => compile_compare(path.clone(), *op, value.clone()),

@@ -4,6 +4,8 @@ use std::str::FromStr;
 
 use crate::v2::error::{PathBoundary, PathError};
 
+pub(crate) const VALUE_SUB_ATTRIBUTE: &str = "value";
+
 /// Parsed SCIM path.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct ScimPath {
@@ -78,6 +80,14 @@ impl ScimPath {
     pub(crate) fn schema_components(&self) -> Vec<String> {
         extension_components(&self.raw)
             .unwrap_or_else(|| self.raw.split('.').map(ToOwned::to_owned).collect())
+    }
+
+    pub(crate) fn value_sub_attribute(&self) -> Option<Self> {
+        let components = self.schema_components();
+        let attribute_components = components.len() - usize::from(self.is_schema_qualified());
+        (attribute_components == 1).then(|| Self {
+            raw: format!("{}.{VALUE_SUB_ATTRIBUTE}", self.raw),
+        })
     }
 
     pub(crate) fn is_schema_qualified(&self) -> bool {
