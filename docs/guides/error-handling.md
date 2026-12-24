@@ -55,6 +55,25 @@ cargo run --example build_error
 cursors, ETags, Bulk IDs, tokens, header values, serde text, backend messages,
 or source-chain diagnostics into a response.
 
+JSON failures carry a `RedactedJsonError` source. It reports the failure
+category and, for JSON text, the line and column, but never the serde message,
+which can quote the rejected value:
+
+```rust
+use scimera::v2::{error::JsonError, ScimError, User};
+
+let result = User::from_json_str(r#"{"active":"rejected"}"#);
+
+assert!(matches!(
+    result,
+    Err(ScimError::Json(JsonError::Decode { source, .. }))
+        if source.to_string() == "invalid JSON data at line 1 column 20"
+));
+```
+
+Other diagnostics may still name attributes, schemas, or identifiers from the
+input, so apply the adapter's logging policy to them.
+
 ## Ownership boundary
 
 | Crate-owned | Adapter-owned |

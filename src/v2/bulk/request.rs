@@ -82,7 +82,7 @@ impl BulkRequest {
         serde_json::to_string(self).map_err(|source| {
             JsonError::Encode {
                 target: "BulkRequest".to_owned(),
-                source,
+                source: source.into(),
             }
             .into()
         })
@@ -93,7 +93,7 @@ impl BulkRequest {
         serde_json::to_value(self).map_err(|source| {
             JsonError::Encode {
                 target: "BulkRequest".to_owned(),
-                source,
+                source: source.into(),
             }
             .into()
         })
@@ -289,7 +289,7 @@ fn decode_error(source: serde_json::Error) -> ScimError {
         source: Box::new(
             JsonError::Decode {
                 target: "BulkRequest".to_owned(),
-                source,
+                source: source.into(),
             }
             .into(),
         ),

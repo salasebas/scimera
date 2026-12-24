@@ -12,8 +12,9 @@ pub use reasons::{
     InternalError, JsonBoundary, JsonError, JsonOperation, JsonValueKind, MutabilityError,
     MutabilityRule, OperationContext, OperationKind, OperationPhase, PatchError,
     PatchOperationKind, PathBoundary, PathError, ProjectionError, ProjectionSelector,
-    ProtocolError, ResourceError, SchemaError, SchemaSetError, SearchError, SecurityEventError,
-    SecurityEventPayloadKind, SensitiveError, SensitiveRule, ServiceError, UniquenessScope,
+    ProtocolError, RedactedJsonError, ResourceError, SchemaError, SchemaSetError, SearchError,
+    SecurityEventError, SecurityEventPayloadKind, SensitiveError, SensitiveRule, ServiceError,
+    UniquenessScope,
 };
 #[cfg(feature = "http")]
 pub use reasons::{HttpError, HttpField, HttpHeader, HttpOrigin, HttpPhase};

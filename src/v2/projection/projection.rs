@@ -106,8 +106,11 @@ impl Projection {
         user: &crate::v2::User,
         registry: &crate::v2::SchemaRegistry,
     ) -> Result<serde_json::Value, ScimError> {
-        let value = serde_json::to_value(user)
-            .map_err(|source| ScimError::from(ProjectionError::Output { source }))?;
+        let value = serde_json::to_value(user).map_err(|source| {
+            ScimError::from(ProjectionError::Output {
+                source: source.into(),
+            })
+        })?;
         self.apply_json_with_registry(&value, registry)
     }
 
@@ -126,8 +129,11 @@ impl Projection {
         group: &crate::v2::Group,
         registry: &crate::v2::SchemaRegistry,
     ) -> Result<serde_json::Value, ScimError> {
-        let value = serde_json::to_value(group)
-            .map_err(|source| ScimError::from(ProjectionError::Output { source }))?;
+        let value = serde_json::to_value(group).map_err(|source| {
+            ScimError::from(ProjectionError::Output {
+                source: source.into(),
+            })
+        })?;
         self.apply_json_with_registry(&value, registry)
     }
 

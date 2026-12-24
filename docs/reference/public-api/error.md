@@ -11,8 +11,8 @@ Domain key: `error`. See the [global index](README.md) for scope and regeneratio
 |---|---|
 | enum | 39 |
 | module | 6 |
-| re-export | 80 |
-| struct | 3 |
+| re-export | 82 |
+| struct | 4 |
 
 | Public path | Kind | Feature | Summary |
 |---|---|---|---|
@@ -47,6 +47,7 @@ Domain key: `error`. See the [global index](README.md) for scope and regeneratio
 | scimera::v2::error::reasons::parser_request::ProjectionSelector | enum | core | Projection request field that owns a path. |
 | scimera::v2::error::reasons::parser_request::SearchError | enum | core | A search, pagination, cursor, or sorting request is invalid. |
 | scimera::v2::error::reasons::protocol::ProtocolError | enum | core | A protocol-level error value is invalid or internally contradictory. |
+| scimera::v2::error::reasons::redacted_json::RedactedJsonError | struct | core | A JSON failure that keeps its category and position but not its message. |
 | scimera::v2::error::reasons::service::ServiceError | enum | core | A service-layer lookup or uniqueness outcome failed. |
 | scimera::v2::error::reasons::service::UniquenessScope | enum | core | Scope at which a service adapter enforces uniqueness. |
 | scimera::v2::error::reasons::validation::AttributeError | enum | core | A schema-owned attribute value is invalid. |
@@ -125,7 +126,7 @@ pub mod reasons
 <summary><code>scimera::v2::error::reasons::boundaries::ETagError</code> — enum</summary>
 
 - Summary: An ETag boundary failed.
-- Source: `src/v2/error/reasons/boundaries.rs:257`
+- Source: `src/v2/error/reasons/boundaries.rs:259`
 - Feature: `core`
 
 ```rust
@@ -140,7 +141,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `
 <summary><code>scimera::v2::error::reasons::boundaries::HttpError</code> — enum</summary>
 
 - Summary: An HTTP request or response boundary failed.
-- Source: `src/v2/error/reasons/boundaries.rs:153`
+- Source: `src/v2/error/reasons/boundaries.rs:155`
 - Feature: `http`
 
 ```rust
@@ -155,7 +156,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `
 <summary><code>scimera::v2::error::reasons::boundaries::HttpField</code> — enum</summary>
 
 - Summary: A stable field involved in SCIM HTTP processing.
-- Source: `src/v2/error/reasons/boundaries.rs:100`
+- Source: `src/v2/error/reasons/boundaries.rs:102`
 - Feature: `http`
 
 ```rust
@@ -170,7 +171,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::error::reasons::boundaries::HttpHeader</code> — enum</summary>
 
 - Summary: A known HTTP header involved in SCIM boundary processing.
-- Source: `src/v2/error/reasons/boundaries.rs:79`
+- Source: `src/v2/error/reasons/boundaries.rs:81`
 - Feature: `http`
 
 ```rust
@@ -185,7 +186,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::error::reasons::boundaries::HttpOrigin</code> — enum</summary>
 
 - Summary: The owner of a value at an HTTP boundary.
-- Source: `src/v2/error/reasons/boundaries.rs:142`
+- Source: `src/v2/error/reasons/boundaries.rs:144`
 - Feature: `http`
 
 ```rust
@@ -200,7 +201,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::error::reasons::boundaries::HttpPhase</code> — enum</summary>
 
 - Summary: The processing phase in which an HTTP boundary failed.
-- Source: `src/v2/error/reasons/boundaries.rs:127`
+- Source: `src/v2/error/reasons/boundaries.rs:129`
 - Feature: `http`
 
 ```rust
@@ -215,7 +216,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::error::reasons::boundaries::JsonBoundary</code> — enum</summary>
 
 - Summary: The owner of a JSON boundary value.
-- Source: `src/v2/error/reasons/boundaries.rs:16`
+- Source: `src/v2/error/reasons/boundaries.rs:18`
 - Feature: `core`
 
 ```rust
@@ -230,7 +231,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::error::reasons::boundaries::JsonError</code> — enum</summary>
 
 - Summary: A JSON boundary failed while decoding input or encoding output.
-- Source: `src/v2/error/reasons/boundaries.rs:26`
+- Source: `src/v2/error/reasons/boundaries.rs:28`
 - Feature: `core`
 
 ```rust
@@ -245,7 +246,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `
 <summary><code>scimera::v2::error::reasons::boundaries::JsonOperation</code> — enum</summary>
 
 - Summary: The operation performed at a JSON boundary.
-- Source: `src/v2/error/reasons/boundaries.rs:6`
+- Source: `src/v2/error/reasons/boundaries.rs:8`
 - Feature: `core`
 
 ```rust
@@ -260,7 +261,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::error::reasons::boundaries::SecurityEventError</code> — enum</summary>
 
 - Summary: A security-event request or output failed.
-- Source: `src/v2/error/reasons/boundaries.rs:299`
+- Source: `src/v2/error/reasons/boundaries.rs:301`
 - Feature: `core`
 
 ```rust
@@ -275,7 +276,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `
 <summary><code>scimera::v2::error::reasons::boundaries::SecurityEventPayloadKind</code> — enum</summary>
 
 - Summary: A stable category for a known security-event payload DTO.
-- Source: `src/v2/error/reasons/boundaries.rs:287`
+- Source: `src/v2/error/reasons/boundaries.rs:289`
 - Feature: `core`
 
 ```rust
@@ -290,7 +291,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::error::reasons::internal::InternalError</code> — enum</summary>
 
 - Summary: A server-owned operation failed and must not expose diagnostics on the wire.
-- Source: `src/v2/error/reasons/internal.rs:6`
+- Source: `src/v2/error/reasons/internal.rs:8`
 - Feature: `core`
 
 ```rust
@@ -410,7 +411,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::error::reasons::parser_request::FilterError</code> — enum</summary>
 
 - Summary: A SCIM filter cannot be parsed or evaluated as a request.
-- Source: `src/v2/error/reasons/parser_request.rs:76`
+- Source: `src/v2/error/reasons/parser_request.rs:78`
 - Feature: `core`
 
 ```rust
@@ -425,7 +426,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `
 <summary><code>scimera::v2::error::reasons::parser_request::JsonValueKind</code> — enum</summary>
 
 - Summary: A stable JSON value category used in semantic errors.
-- Source: `src/v2/error/reasons/parser_request.rs:22`
+- Source: `src/v2/error/reasons/parser_request.rs:24`
 - Feature: `core`
 
 ```rust
@@ -440,7 +441,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::error::reasons::parser_request::PathBoundary</code> — enum</summary>
 
 - Summary: The request boundary that owns an attribute path.
-- Source: `src/v2/error/reasons/parser_request.rs:6`
+- Source: `src/v2/error/reasons/parser_request.rs:8`
 - Feature: `core`
 
 ```rust
@@ -455,7 +456,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::error::reasons::parser_request::PathError</code> — enum</summary>
 
 - Summary: A standalone SCIM attribute or PATCH path is invalid.
-- Source: `src/v2/error/reasons/parser_request.rs:203`
+- Source: `src/v2/error/reasons/parser_request.rs:205`
 - Feature: `core`
 
 ```rust
@@ -470,7 +471,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::error::reasons::parser_request::ProjectionError</code> — enum</summary>
 
 - Summary: A projection selector is invalid or exceeds a configured bound.
-- Source: `src/v2/error/reasons/parser_request.rs:250`
+- Source: `src/v2/error/reasons/parser_request.rs:252`
 - Feature: `core`
 
 ```rust
@@ -485,7 +486,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `
 <summary><code>scimera::v2::error::reasons::parser_request::ProjectionSelector</code> — enum</summary>
 
 - Summary: Projection request field that owns a path.
-- Source: `src/v2/error/reasons/parser_request.rs:55`
+- Source: `src/v2/error/reasons/parser_request.rs:57`
 - Feature: `core`
 
 ```rust
@@ -500,7 +501,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::error::reasons::parser_request::SearchError</code> — enum</summary>
 
 - Summary: A search, pagination, cursor, or sorting request is invalid.
-- Source: `src/v2/error/reasons/parser_request.rs:315`
+- Source: `src/v2/error/reasons/parser_request.rs:317`
 - Feature: `core`
 
 ```rust
@@ -523,6 +524,21 @@ pub enum ProtocolError
 ```
 
 Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `Error`, `From<ProtocolError>`, `From<T>`, `Into<U>`, `Same`, `ToString`, `TryFrom<U>`, `TryInto<U>`
+
+</details>
+
+<details>
+<summary><code>scimera::v2::error::reasons::redacted_json::RedactedJsonError</code> — struct</summary>
+
+- Summary: A JSON failure that keeps its category and position but not its message.
+- Source: `src/v2/error/reasons/redacted_json.rs:26`
+- Feature: `core`
+
+```rust
+pub struct RedactedJsonError
+```
+
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Copy`, `Debug`, `Display`, `Eq`, `Equivalent<K>`, `Error`, `From<Error>`, `From<T>`, `Into<U>`, `PartialEq`, `Same`, `StructuralPartialEq`, `ToOwned`, `ToString`, `TryFrom<U>`, `TryInto<U>`
 
 </details>
 
@@ -786,7 +802,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 | scimera::v2::error::reasons::boundaries::ETagError | variant | Syntax | — | An inbound ETag does not use the required quoted syntax. |
 | scimera::v2::error::reasons::boundaries::ETagError | variant | InvalidOpaque | — | An inbound ETag contains a character forbidden in an opaque tag. |
 | scimera::v2::error::reasons::boundaries::ETagError | variant | StrengthConstraint | — | An inbound ETag uses an invalid validator-strength marker. |
-| scimera::v2::error::reasons::boundaries::ETagError | variant | Hash | { source: serde_json::Error } | Server-side ETag hashing failed while serializing the source value. |
+| scimera::v2::error::reasons::boundaries::ETagError | variant | Hash | { source: super::RedactedJsonError } | Server-side ETag hashing failed while serializing the source value. |
 | scimera::v2::error::reasons::boundaries::ETagError | variant | HeaderEmission | { source: http::header::InvalidHeaderValue } | A server-generated ETag cannot be emitted as an HTTP header value. |
 | scimera::v2::error::reasons::boundaries::HttpError | variant | UnsupportedMediaType | — | Request media type is unsupported. |
 | scimera::v2::error::reasons::boundaries::HttpError | variant | NotAcceptable | — | No supported response representation is acceptable. |
@@ -821,17 +837,17 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 | scimera::v2::error::reasons::boundaries::HttpPhase | variant | Emit | — | Emit a server-owned value as an HTTP header. |
 | scimera::v2::error::reasons::boundaries::JsonBoundary | variant | Request | — | Untrusted request input owned by the caller. |
 | scimera::v2::error::reasons::boundaries::JsonBoundary | variant | Output | — | Server-owned output produced by the library. |
-| scimera::v2::error::reasons::boundaries::JsonError | variant | Decode | { target: String, source: serde_json::Error } | An inbound JSON document cannot be decoded into the requested target. |
-| scimera::v2::error::reasons::boundaries::JsonError | variant | Encode | { target: String, source: serde_json::Error } | A server-owned value cannot be encoded as JSON. |
+| scimera::v2::error::reasons::boundaries::JsonError | variant | Decode | { target: String, source: super::RedactedJsonError } | An inbound JSON document cannot be decoded into the requested target. |
+| scimera::v2::error::reasons::boundaries::JsonError | variant | Encode | { target: String, source: super::RedactedJsonError } | A server-owned value cannot be encoded as JSON. |
 | scimera::v2::error::reasons::boundaries::JsonOperation | variant | Decode | — | Decode JSON into a typed value. |
 | scimera::v2::error::reasons::boundaries::JsonOperation | variant | Encode | — | Encode a typed value as JSON. |
 | scimera::v2::error::reasons::boundaries::SecurityEventError | variant | InvalidValue | { field: String } | A semantic event field is invalid. |
-| scimera::v2::error::reasons::boundaries::SecurityEventError | variant | PayloadDecode | { kind: SecurityEventPayloadKind, source: serde_json::Error } | A known event payload cannot be decoded into its concrete DTO. |
-| scimera::v2::error::reasons::boundaries::SecurityEventError | variant | Output | { source: serde_json::Error } | Event output serialization failed. |
+| scimera::v2::error::reasons::boundaries::SecurityEventError | variant | PayloadDecode | { kind: SecurityEventPayloadKind, source: super::RedactedJsonError } | A known event payload cannot be decoded into its concrete DTO. |
+| scimera::v2::error::reasons::boundaries::SecurityEventError | variant | Output | { source: super::RedactedJsonError } | Event output serialization failed. |
 | scimera::v2::error::reasons::boundaries::SecurityEventPayloadKind | variant | Empty | — | An RFC 9967 event whose payload must be empty. |
 | scimera::v2::error::reasons::boundaries::SecurityEventPayloadKind | variant | Provisioning | — | An RFC 9967 provisioning-event payload. |
 | scimera::v2::error::reasons::boundaries::SecurityEventPayloadKind | variant | AsyncResponse | — | An RFC 9967 asynchronous Bulk response payload. |
-| scimera::v2::error::reasons::internal::InternalError | variant | Serialization | { source: serde_json::Error } | Server-owned serialization failed. |
+| scimera::v2::error::reasons::internal::InternalError | variant | Serialization | { source: super::RedactedJsonError } | Server-owned serialization failed. |
 | scimera::v2::error::reasons::internal::InternalError | variant | Resource | { diagnostic: String } | Server-owned resource state is malformed. |
 | scimera::v2::error::reasons::internal::InternalError | variant | Output | { diagnostic: String } | Server output construction failed. |
 | scimera::v2::error::reasons::internal::InternalError | variant | Registry | { diagnostic: String } | Server registry state is inconsistent. |
@@ -886,7 +902,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 | scimera::v2::error::reasons::operations::PatchOperationKind | variant | Replace | — | Replaces a value in the target resource. |
 | scimera::v2::error::reasons::operations::PatchOperationKind | variant | Remove | — | Removes a value from the target resource. |
 | scimera::v2::error::reasons::parser_request::FilterError | variant | Malformed | { position: usize, diagnostic: String } | The filter grammar is malformed. |
-| scimera::v2::error::reasons::parser_request::FilterError | variant | Lexical | { position: usize, token_kind: &'static str, source: Option<serde_json::Error> } | The lexer rejected a token without retaining its value. |
+| scimera::v2::error::reasons::parser_request::FilterError | variant | Lexical | { position: usize, token_kind: &'static str, source: Option<super::RedactedJsonError> } | The lexer rejected a token without retaining its value. |
 | scimera::v2::error::reasons::parser_request::FilterError | variant | Grammar | { position: usize, expected: &'static str } | The grammar expected a stable token category. |
 | scimera::v2::error::reasons::parser_request::FilterError | variant | LimitExceeded | { actual: usize, maximum: usize } | A configured parser bound was exceeded. |
 | scimera::v2::error::reasons::parser_request::FilterError | variant | LengthLimit | { actual: usize, maximum: usize } | The input exceeded the configured byte-length bound. |
@@ -899,7 +915,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 | scimera::v2::error::reasons::parser_request::FilterError | variant | DateTime | { path: String, source: time::error::Parse } | A filter-owned date-time literal is malformed. |
 | scimera::v2::error::reasons::parser_request::FilterError | variant | ResourceDateTime | { path: String, source: time::error::Parse } | A server-owned resource date-time value is malformed. |
 | scimera::v2::error::reasons::parser_request::FilterError | variant | ResourceFault | { diagnostic: String } | Filter evaluation encountered malformed server-owned resource state. |
-| scimera::v2::error::reasons::parser_request::FilterError | variant | Output | { source: serde_json::Error } | A typed resource could not be serialized for evaluation. |
+| scimera::v2::error::reasons::parser_request::FilterError | variant | Output | { source: super::RedactedJsonError } | A typed resource could not be serialized for evaluation. |
 | scimera::v2::error::reasons::parser_request::JsonValueKind | variant | Null | — | JSON null. |
 | scimera::v2::error::reasons::parser_request::JsonValueKind | variant | Boolean | — | JSON boolean. |
 | scimera::v2::error::reasons::parser_request::JsonValueKind | variant | Number | — | JSON number. |
@@ -925,7 +941,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 | scimera::v2::error::reasons::parser_request::ProjectionError | variant | InvalidResourceType | { actual: JsonValueKind } | Projection target or parent is not an object. |
 | scimera::v2::error::reasons::parser_request::ProjectionError | variant | ResourceFault | { diagnostic: String } | Projection failed because server-owned resource state is malformed. |
 | scimera::v2::error::reasons::parser_request::ProjectionError | variant | RegistryFault | { diagnostic: String } | Registry-aware projection lacks required server metadata. |
-| scimera::v2::error::reasons::parser_request::ProjectionError | variant | Output | { source: serde_json::Error } | A typed resource could not be serialized for projection. |
+| scimera::v2::error::reasons::parser_request::ProjectionError | variant | Output | { source: super::RedactedJsonError } | A typed resource could not be serialized for projection. |
 | scimera::v2::error::reasons::parser_request::ProjectionSelector | variant | Attributes | — | The `attributes` field. |
 | scimera::v2::error::reasons::parser_request::ProjectionSelector | variant | ExcludedAttributes | — | The `excludedAttributes` field. |
 | scimera::v2::error::reasons::parser_request::SearchError | variant | InvalidValue | { field: String } | A request field has an invalid value. |
@@ -972,7 +988,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 | scimera::v2::error::reasons::validation::ExtensionError | variant | MissingRequiredSchema | { resource_schema: String, extension_schema: String } | A required extension schema is not declared. |
 | scimera::v2::error::reasons::validation::ExtensionError | variant | TypedContainerRequired | { schema: String, path: String } | A standard extension must use its typed container. |
 | scimera::v2::error::reasons::validation::ExtensionError | variant | MissingCoreSchema | { extension_schema: String, core_schema: String } | An extension requires a specific core schema. |
-| scimera::v2::error::reasons::validation::ExtensionError | variant | Decode | { schema: String, source: serde_json::Error } | Typed extension data could not be decoded. |
+| scimera::v2::error::reasons::validation::ExtensionError | variant | Decode | { schema: String, source: super::RedactedJsonError } | Typed extension data could not be decoded. |
 | scimera::v2::error::reasons::validation::MutabilityError | variant | ReadOnly | { path: String } | Compatibility form retained for callers created before operation-aware validation. |
 | scimera::v2::error::reasons::validation::MutabilityError | variant | Immutable | { path: String } | Compatibility form retained for callers created before operation-aware validation. |
 | scimera::v2::error::reasons::validation::MutabilityError | variant | Operation | { path: String, rule: MutabilityRule, operation: crate::v2::schema::ResourceOperation } | A concrete operation violates a mutability rule. |
@@ -981,8 +997,8 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 | scimera::v2::error::reasons::validation::ResourceError | variant | InvalidValue | { path: String } | A resource request field is invalid. |
 | scimera::v2::error::reasons::validation::ResourceError | variant | Shape | { expected: super::JsonValueKind, actual: super::JsonValueKind } | A heterogeneous resource has the wrong JSON shape. |
 | scimera::v2::error::reasons::validation::ResourceError | variant | Dispatch | { reason: String } | Heterogeneous resource dispatch could not choose a resource kind. |
-| scimera::v2::error::reasons::validation::ResourceError | variant | Decode | { target: String, source: serde_json::Error } | An inbound resource failed typed deserialization. |
-| scimera::v2::error::reasons::validation::ResourceError | variant | Serialization | { target: String, source: serde_json::Error } | Server-owned resource serialization failed. |
+| scimera::v2::error::reasons::validation::ResourceError | variant | Decode | { target: String, source: super::RedactedJsonError } | An inbound resource failed typed deserialization. |
+| scimera::v2::error::reasons::validation::ResourceError | variant | Serialization | { target: String, source: super::RedactedJsonError } | Server-owned resource serialization failed. |
 | scimera::v2::error::reasons::validation::ResourceError | variant | Mutability | (MutabilityError) | An operation violates an attribute mutability rule. |
 | scimera::v2::error::reasons::validation::ResourceError | variant | Sensitive | (SensitiveError) | Output would disclose an attribute forbidden by policy. |
 | scimera::v2::error::reasons::validation::ResourceError | variant | ServerState | { diagnostic: String } | Existing or output resource state is malformed. |
@@ -994,7 +1010,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 | scimera::v2::error::reasons::validation::SchemaError | variant | Definition | { path: String } | A schema or resource-type definition is incomplete. |
 | scimera::v2::error::reasons::validation::SchemaError | variant | Mutability | (MutabilityError) | An operation violates an attribute mutability rule. |
 | scimera::v2::error::reasons::validation::SchemaError | variant | Sensitive | (SensitiveError) | Output would disclose an attribute forbidden by policy. |
-| scimera::v2::error::reasons::validation::SchemaError | variant | Serialization | { target: String, source: serde_json::Error } | A typed resource could not be serialized for validation. |
+| scimera::v2::error::reasons::validation::SchemaError | variant | Serialization | { target: String, source: super::RedactedJsonError } | A typed resource could not be serialized for validation. |
 | scimera::v2::error::reasons::validation::SchemaError | variant | RegistryFault | { subject: String } | Server-owned schema or registry state is inconsistent. |
 | scimera::v2::error::reasons::validation::SchemaError | variant | ServerResource | { operation: crate::v2::schema::ResourceOperation, source: Box<crate::v2::ScimError> } | A server-generated resource failed ordinary schema validation. |
 | scimera::v2::error::reasons::validation::SchemaError | variant | Invariant | { diagnostic: String } | The validator reached an impossible internal state. |
@@ -1073,6 +1089,9 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 | scimera::v2::error::reasons::boundaries::JsonError | method | operation | self: &Self | JsonOperation | Returns the operation that failed. |
 | scimera::v2::error::reasons::boundaries::JsonError | method | target | self: &Self | &str | Returns the stable DTO or domain target name. |
 | scimera::v2::error::reasons::parser_request::ProjectionSelector | method | as_str | self: Self | &'static str | Returns the SCIM wire field name. |
+| scimera::v2::error::reasons::redacted_json::RedactedJsonError | method | category | self: &Self | Category | Returns the kind of JSON failure. |
+| scimera::v2::error::reasons::redacted_json::RedactedJsonError | method | column | self: &Self | Option<usize> | Returns the input column, when the failure came from JSON text. |
+| scimera::v2::error::reasons::redacted_json::RedactedJsonError | method | line | self: &Self | Option<usize> | Returns the one-based input line, when the failure came from JSON text. |
 | scimera::v2::error::scim_error::ScimError | method | public_detail | self: &Self | Cow<'static, str> | Returns allowlisted, client-safe protocol detail. |
 | scimera::v2::error::scim_error::ScimError | method | scim_type | self: &Self | Option<ScimType> | Returns the centrally classified standard SCIM error type, when any. |
 | scimera::v2::error::scim_error::ScimError | method | status | self: &Self | ScimStatus | Returns the centrally classified HTTP status. |
@@ -1091,11 +1110,11 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 | scimera::v2::error::ErrorResponse | error_response::ErrorResponse | core | src/v2/error/mod.rs:9 |
 | scimera::v2::error::ExtensionError | reasons::ExtensionError | core | src/v2/error/mod.rs:11 |
 | scimera::v2::error::FilterError | reasons::FilterError | core | src/v2/error/mod.rs:11 |
-| scimera::v2::error::HttpError | reasons::HttpError | http | src/v2/error/mod.rs:19 |
-| scimera::v2::error::HttpField | reasons::HttpField | http | src/v2/error/mod.rs:19 |
-| scimera::v2::error::HttpHeader | reasons::HttpHeader | http | src/v2/error/mod.rs:19 |
-| scimera::v2::error::HttpOrigin | reasons::HttpOrigin | http | src/v2/error/mod.rs:19 |
-| scimera::v2::error::HttpPhase | reasons::HttpPhase | http | src/v2/error/mod.rs:19 |
+| scimera::v2::error::HttpError | reasons::HttpError | http | src/v2/error/mod.rs:20 |
+| scimera::v2::error::HttpField | reasons::HttpField | http | src/v2/error/mod.rs:20 |
+| scimera::v2::error::HttpHeader | reasons::HttpHeader | http | src/v2/error/mod.rs:20 |
+| scimera::v2::error::HttpOrigin | reasons::HttpOrigin | http | src/v2/error/mod.rs:20 |
+| scimera::v2::error::HttpPhase | reasons::HttpPhase | http | src/v2/error/mod.rs:20 |
 | scimera::v2::error::InternalError | reasons::InternalError | core | src/v2/error/mod.rs:12 |
 | scimera::v2::error::JsonBoundary | reasons::JsonBoundary | core | src/v2/error/mod.rs:12 |
 | scimera::v2::error::JsonError | reasons::JsonError | core | src/v2/error/mod.rs:12 |
@@ -1113,54 +1132,56 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 | scimera::v2::error::ProjectionError | reasons::ProjectionError | core | src/v2/error/mod.rs:14 |
 | scimera::v2::error::ProjectionSelector | reasons::ProjectionSelector | core | src/v2/error/mod.rs:14 |
 | scimera::v2::error::ProtocolError | reasons::ProtocolError | core | src/v2/error/mod.rs:15 |
+| scimera::v2::error::RedactedJsonError | reasons::RedactedJsonError | core | src/v2/error/mod.rs:15 |
 | scimera::v2::error::ResourceError | reasons::ResourceError | core | src/v2/error/mod.rs:15 |
 | scimera::v2::error::SchemaError | reasons::SchemaError | core | src/v2/error/mod.rs:15 |
 | scimera::v2::error::SchemaSetError | reasons::SchemaSetError | core | src/v2/error/mod.rs:15 |
-| scimera::v2::error::ScimError | scim_error::ScimError | core | src/v2/error/mod.rs:20 |
-| scimera::v2::error::ScimStatus | status::ScimStatus | core | src/v2/error/mod.rs:22 |
-| scimera::v2::error::ScimType | scim_type::ScimType | core | src/v2/error/mod.rs:21 |
+| scimera::v2::error::ScimError | scim_error::ScimError | core | src/v2/error/mod.rs:21 |
+| scimera::v2::error::ScimStatus | status::ScimStatus | core | src/v2/error/mod.rs:23 |
+| scimera::v2::error::ScimType | scim_type::ScimType | core | src/v2/error/mod.rs:22 |
 | scimera::v2::error::SearchError | reasons::SearchError | core | src/v2/error/mod.rs:15 |
-| scimera::v2::error::SecurityEventError | reasons::SecurityEventError | core | src/v2/error/mod.rs:15 |
+| scimera::v2::error::SecurityEventError | reasons::SecurityEventError | core | src/v2/error/mod.rs:16 |
 | scimera::v2::error::SecurityEventPayloadKind | reasons::SecurityEventPayloadKind | core | src/v2/error/mod.rs:16 |
 | scimera::v2::error::SensitiveError | reasons::SensitiveError | core | src/v2/error/mod.rs:16 |
 | scimera::v2::error::SensitiveRule | reasons::SensitiveRule | core | src/v2/error/mod.rs:16 |
 | scimera::v2::error::ServiceError | reasons::ServiceError | core | src/v2/error/mod.rs:16 |
-| scimera::v2::error::UniquenessScope | reasons::UniquenessScope | core | src/v2/error/mod.rs:16 |
-| scimera::v2::error::reasons::AttributeError | validation::AttributeError | core | src/v2/error/reasons/mod.rs:28 |
-| scimera::v2::error::reasons::BulkError | operations::BulkError | core | src/v2/error/reasons/mod.rs:18 |
-| scimera::v2::error::reasons::BulkOperationMethod | operations::BulkOperationMethod | core | src/v2/error/reasons/mod.rs:18 |
-| scimera::v2::error::reasons::ETagError | boundaries::ETagError | core | src/v2/error/reasons/mod.rs:12 |
-| scimera::v2::error::reasons::ExtensionError | validation::ExtensionError | core | src/v2/error/reasons/mod.rs:28 |
-| scimera::v2::error::reasons::FilterError | parser_request::FilterError | core | src/v2/error/reasons/mod.rs:22 |
-| scimera::v2::error::reasons::HttpError | boundaries::HttpError | http | src/v2/error/reasons/mod.rs:15 |
-| scimera::v2::error::reasons::HttpField | boundaries::HttpField | http | src/v2/error/reasons/mod.rs:15 |
-| scimera::v2::error::reasons::HttpHeader | boundaries::HttpHeader | http | src/v2/error/reasons/mod.rs:15 |
-| scimera::v2::error::reasons::HttpOrigin | boundaries::HttpOrigin | http | src/v2/error/reasons/mod.rs:15 |
-| scimera::v2::error::reasons::HttpPhase | boundaries::HttpPhase | http | src/v2/error/reasons/mod.rs:15 |
-| scimera::v2::error::reasons::InternalError | internal::InternalError | core | src/v2/error/reasons/mod.rs:16 |
-| scimera::v2::error::reasons::JsonBoundary | boundaries::JsonBoundary | core | src/v2/error/reasons/mod.rs:12 |
-| scimera::v2::error::reasons::JsonError | boundaries::JsonError | core | src/v2/error/reasons/mod.rs:12 |
-| scimera::v2::error::reasons::JsonOperation | boundaries::JsonOperation | core | src/v2/error/reasons/mod.rs:12 |
-| scimera::v2::error::reasons::JsonValueKind | parser_request::JsonValueKind | core | src/v2/error/reasons/mod.rs:22 |
-| scimera::v2::error::reasons::MutabilityError | validation::MutabilityError | core | src/v2/error/reasons/mod.rs:28 |
-| scimera::v2::error::reasons::MutabilityRule | validation::MutabilityRule | core | src/v2/error/reasons/mod.rs:28 |
-| scimera::v2::error::reasons::OperationContext | operations::OperationContext | core | src/v2/error/reasons/mod.rs:18 |
-| scimera::v2::error::reasons::OperationKind | operations::OperationKind | core | src/v2/error/reasons/mod.rs:18 |
-| scimera::v2::error::reasons::OperationPhase | operations::OperationPhase | core | src/v2/error/reasons/mod.rs:18 |
-| scimera::v2::error::reasons::PatchError | operations::PatchError | core | src/v2/error/reasons/mod.rs:18 |
-| scimera::v2::error::reasons::PatchOperationKind | operations::PatchOperationKind | core | src/v2/error/reasons/mod.rs:19 |
-| scimera::v2::error::reasons::PathBoundary | parser_request::PathBoundary | core | src/v2/error/reasons/mod.rs:22 |
-| scimera::v2::error::reasons::PathError | parser_request::PathError | core | src/v2/error/reasons/mod.rs:22 |
-| scimera::v2::error::reasons::ProjectionError | parser_request::ProjectionError | core | src/v2/error/reasons/mod.rs:22 |
-| scimera::v2::error::reasons::ProjectionSelector | parser_request::ProjectionSelector | core | src/v2/error/reasons/mod.rs:22 |
-| scimera::v2::error::reasons::ProtocolError | protocol::ProtocolError | core | src/v2/error/reasons/mod.rs:25 |
-| scimera::v2::error::reasons::ResourceError | validation::ResourceError | core | src/v2/error/reasons/mod.rs:28 |
-| scimera::v2::error::reasons::SchemaError | validation::SchemaError | core | src/v2/error/reasons/mod.rs:28 |
-| scimera::v2::error::reasons::SchemaSetError | validation::SchemaSetError | core | src/v2/error/reasons/mod.rs:29 |
-| scimera::v2::error::reasons::SearchError | parser_request::SearchError | core | src/v2/error/reasons/mod.rs:23 |
-| scimera::v2::error::reasons::SecurityEventError | boundaries::SecurityEventError | core | src/v2/error/reasons/mod.rs:12 |
-| scimera::v2::error::reasons::SecurityEventPayloadKind | boundaries::SecurityEventPayloadKind | core | src/v2/error/reasons/mod.rs:12 |
-| scimera::v2::error::reasons::SensitiveError | validation::SensitiveError | core | src/v2/error/reasons/mod.rs:29 |
-| scimera::v2::error::reasons::SensitiveRule | validation::SensitiveRule | core | src/v2/error/reasons/mod.rs:29 |
-| scimera::v2::error::reasons::ServiceError | service::ServiceError | core | src/v2/error/reasons/mod.rs:26 |
-| scimera::v2::error::reasons::UniquenessScope | service::UniquenessScope | core | src/v2/error/reasons/mod.rs:26 |
+| scimera::v2::error::UniquenessScope | reasons::UniquenessScope | core | src/v2/error/mod.rs:17 |
+| scimera::v2::error::reasons::AttributeError | validation::AttributeError | core | src/v2/error/reasons/mod.rs:30 |
+| scimera::v2::error::reasons::BulkError | operations::BulkError | core | src/v2/error/reasons/mod.rs:19 |
+| scimera::v2::error::reasons::BulkOperationMethod | operations::BulkOperationMethod | core | src/v2/error/reasons/mod.rs:19 |
+| scimera::v2::error::reasons::ETagError | boundaries::ETagError | core | src/v2/error/reasons/mod.rs:13 |
+| scimera::v2::error::reasons::ExtensionError | validation::ExtensionError | core | src/v2/error/reasons/mod.rs:30 |
+| scimera::v2::error::reasons::FilterError | parser_request::FilterError | core | src/v2/error/reasons/mod.rs:23 |
+| scimera::v2::error::reasons::HttpError | boundaries::HttpError | http | src/v2/error/reasons/mod.rs:16 |
+| scimera::v2::error::reasons::HttpField | boundaries::HttpField | http | src/v2/error/reasons/mod.rs:16 |
+| scimera::v2::error::reasons::HttpHeader | boundaries::HttpHeader | http | src/v2/error/reasons/mod.rs:16 |
+| scimera::v2::error::reasons::HttpOrigin | boundaries::HttpOrigin | http | src/v2/error/reasons/mod.rs:16 |
+| scimera::v2::error::reasons::HttpPhase | boundaries::HttpPhase | http | src/v2/error/reasons/mod.rs:16 |
+| scimera::v2::error::reasons::InternalError | internal::InternalError | core | src/v2/error/reasons/mod.rs:17 |
+| scimera::v2::error::reasons::JsonBoundary | boundaries::JsonBoundary | core | src/v2/error/reasons/mod.rs:13 |
+| scimera::v2::error::reasons::JsonError | boundaries::JsonError | core | src/v2/error/reasons/mod.rs:13 |
+| scimera::v2::error::reasons::JsonOperation | boundaries::JsonOperation | core | src/v2/error/reasons/mod.rs:13 |
+| scimera::v2::error::reasons::JsonValueKind | parser_request::JsonValueKind | core | src/v2/error/reasons/mod.rs:23 |
+| scimera::v2::error::reasons::MutabilityError | validation::MutabilityError | core | src/v2/error/reasons/mod.rs:30 |
+| scimera::v2::error::reasons::MutabilityRule | validation::MutabilityRule | core | src/v2/error/reasons/mod.rs:30 |
+| scimera::v2::error::reasons::OperationContext | operations::OperationContext | core | src/v2/error/reasons/mod.rs:19 |
+| scimera::v2::error::reasons::OperationKind | operations::OperationKind | core | src/v2/error/reasons/mod.rs:19 |
+| scimera::v2::error::reasons::OperationPhase | operations::OperationPhase | core | src/v2/error/reasons/mod.rs:19 |
+| scimera::v2::error::reasons::PatchError | operations::PatchError | core | src/v2/error/reasons/mod.rs:19 |
+| scimera::v2::error::reasons::PatchOperationKind | operations::PatchOperationKind | core | src/v2/error/reasons/mod.rs:20 |
+| scimera::v2::error::reasons::PathBoundary | parser_request::PathBoundary | core | src/v2/error/reasons/mod.rs:23 |
+| scimera::v2::error::reasons::PathError | parser_request::PathError | core | src/v2/error/reasons/mod.rs:23 |
+| scimera::v2::error::reasons::ProjectionError | parser_request::ProjectionError | core | src/v2/error/reasons/mod.rs:23 |
+| scimera::v2::error::reasons::ProjectionSelector | parser_request::ProjectionSelector | core | src/v2/error/reasons/mod.rs:23 |
+| scimera::v2::error::reasons::ProtocolError | protocol::ProtocolError | core | src/v2/error/reasons/mod.rs:26 |
+| scimera::v2::error::reasons::RedactedJsonError | redacted_json::RedactedJsonError | core | src/v2/error/reasons/mod.rs:27 |
+| scimera::v2::error::reasons::ResourceError | validation::ResourceError | core | src/v2/error/reasons/mod.rs:30 |
+| scimera::v2::error::reasons::SchemaError | validation::SchemaError | core | src/v2/error/reasons/mod.rs:30 |
+| scimera::v2::error::reasons::SchemaSetError | validation::SchemaSetError | core | src/v2/error/reasons/mod.rs:31 |
+| scimera::v2::error::reasons::SearchError | parser_request::SearchError | core | src/v2/error/reasons/mod.rs:24 |
+| scimera::v2::error::reasons::SecurityEventError | boundaries::SecurityEventError | core | src/v2/error/reasons/mod.rs:13 |
+| scimera::v2::error::reasons::SecurityEventPayloadKind | boundaries::SecurityEventPayloadKind | core | src/v2/error/reasons/mod.rs:13 |
+| scimera::v2::error::reasons::SensitiveError | validation::SensitiveError | core | src/v2/error/reasons/mod.rs:31 |
+| scimera::v2::error::reasons::SensitiveRule | validation::SensitiveRule | core | src/v2/error/reasons/mod.rs:31 |
+| scimera::v2::error::reasons::ServiceError | service::ServiceError | core | src/v2/error/reasons/mod.rs:28 |
+| scimera::v2::error::reasons::UniquenessScope | service::UniquenessScope | core | src/v2/error/reasons/mod.rs:28 |

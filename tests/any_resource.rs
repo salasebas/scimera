@@ -173,7 +173,7 @@ fn rejects_enterprise_extension_without_user_schema() -> Result<(), Box<dyn std:
 }
 
 #[test]
-fn canonical_json_helper_preserves_decode_source_and_redacts_detail(
+fn canonical_json_helper_preserves_decode_category_and_redacts_detail(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let input =
         r#"{"schemas":["urn:ietf:params:scim:schemas:core:2.0:User"],"userName":"sentinel-secret"#;
@@ -199,7 +199,7 @@ fn canonical_json_helper_preserves_decode_source_and_redacts_detail(
         .as_deref()
         .unwrap_or_default()
         .contains("sentinel-secret"));
-    assert!(source.is_syntax() || source.is_eof());
+    assert_eq!(source.category(), serde_json::error::Category::Eof);
     Ok(())
 }
 

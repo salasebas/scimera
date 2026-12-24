@@ -2,7 +2,7 @@
 
 use crate::v2::{schema::ResourceOperation, ScimError};
 
-use super::JsonValueKind;
+use super::{JsonValueKind, RedactedJsonError};
 
 /// A SCIM schema or request value failed validation.
 #[derive(Debug, thiserror::Error)]
@@ -48,9 +48,9 @@ pub enum SchemaError {
     Serialization {
         /// Stable resource target name.
         target: String,
-        /// Concrete serde diagnostic source.
+        /// Redacted JSON failure without the rejected value.
         #[source]
-        source: serde_json::Error,
+        source: RedactedJsonError,
     },
     /// Server-owned schema or registry state is inconsistent.
     #[error("schema registry fault for {subject}")]
@@ -198,9 +198,9 @@ pub enum ExtensionError {
     Decode {
         /// Extension schema identifier.
         schema: String,
-        /// Concrete serde diagnostic source.
+        /// Redacted JSON failure without the rejected value.
         #[source]
-        source: serde_json::Error,
+        source: RedactedJsonError,
     },
 }
 
@@ -395,18 +395,18 @@ pub enum ResourceError {
     Decode {
         /// Stable resource target name.
         target: String,
-        /// Concrete serde diagnostic source.
+        /// Redacted JSON failure without the rejected value.
         #[source]
-        source: serde_json::Error,
+        source: RedactedJsonError,
     },
     /// Server-owned resource serialization failed.
     #[error("failed to serialize resource {target}: {source}")]
     Serialization {
         /// Stable resource target name.
         target: String,
-        /// Concrete serde diagnostic source.
+        /// Redacted JSON failure without the rejected value.
         #[source]
-        source: serde_json::Error,
+        source: RedactedJsonError,
     },
     /// An operation violates an attribute mutability rule.
     #[error(transparent)]

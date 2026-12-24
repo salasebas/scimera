@@ -502,7 +502,7 @@ struct RawListQuery {
 fn query_json_error(source: serde_json::Error) -> ScimError {
     JsonError::Decode {
         target: "ListQuery".to_owned(),
-        source,
+        source: source.into(),
     }
     .into()
 }

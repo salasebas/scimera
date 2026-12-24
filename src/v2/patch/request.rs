@@ -147,7 +147,7 @@ fn patch_json_error(source: serde_json::Error) -> ScimError {
         source: Box::new(
             JsonError::Decode {
                 target: "PatchRequest".to_owned(),
-                source,
+                source: source.into(),
             }
             .into(),
         ),
