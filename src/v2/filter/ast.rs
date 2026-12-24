@@ -98,6 +98,9 @@ pub(crate) enum ValFilter {
 }
 
 /// SCIM filter expression.
+///
+/// `Debug` redacts comparison literals. `Display` writes the SCIM text with
+/// its literals, so do not log it.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Filter {
     /// Comparison expression.

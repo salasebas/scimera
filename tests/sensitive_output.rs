@@ -1,12 +1,12 @@
 use scimera::v2::{
     error::{SchemaError, SchemaSetError, SensitiveError, SensitiveRule},
     schema::{Mutability, Returned},
-    AnyResource, AttributeType, BulkOperationResponse, BulkRequest, DynamicExtension, Group,
-    PatchRequest, Projection, ResourceOperation, Schema, SchemaAttribute, SchemaRegistry,
-    ScimError, ScimStatus, ScimSubjectId, SecurityEventClaims, SecurityEventPayload, User,
-    ValidationMode, BULK_REQUEST_SCHEMA, CORE_GROUP_SCHEMA, CORE_USER_SCHEMA,
-    ENTERPRISE_USER_SCHEMA, PATCH_OP_SCHEMA, SCIM_EVENT_URI_FEED_ADD,
-    SCIM_EVENT_URI_PROVISIONING_CREATE_FULL,
+    AnyResource, AttributeType, BulkOperationResponse, BulkRequest, DynamicExtension, Filter,
+    Group, MaybeFilter, PatchPath, PatchRequest, Projection, QueryFieldMapping, ResourceOperation,
+    Schema, SchemaAttribute, SchemaRegistry, ScimError, ScimStatus, ScimSubjectId, ScimValue,
+    SecurityEventClaims, SecurityEventPayload, TolerantListQuery, User, ValidationMode,
+    BULK_REQUEST_SCHEMA, CORE_GROUP_SCHEMA, CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA,
+    PATCH_OP_SCHEMA, SCIM_EVENT_URI_FEED_ADD, SCIM_EVENT_URI_PROVISIONING_CREATE_FULL,
 };
 use serde_json::{json, Value};
 
@@ -428,6 +428,16 @@ fn debug_output_redacts_values_that_can_hold_a_password() -> TestResult {
     };
     let claims_extra = claims(json!({}), json!(SECRET))?;
     let claims_events = claims(json!({"urn:example:event": extension}), json!(null))?;
+    let filter = Filter::parse(&format!(r#"password eq "{SECRET}""#))?;
+    let query_expr = filter.compile_to_query_expr()?;
+    let mapped = filter
+        .compile_mapped_filter(&[QueryFieldMapping::new("password", "password_hash")?])?
+        .ok_or("expected a mapped filter")?;
+    let patch_path = PatchPath::parse(&format!(r#"emails[value eq "{SECRET}"].display"#))?;
+    let malformed = format!(r#"password eq "{SECRET}" and"#);
+    let maybe_filter = MaybeFilter::parse(&malformed);
+    let tolerant_query =
+        TolerantListQuery::from_json_value(json!({"filter": malformed, "sortBy": "userName"}))?;
 
     for (output, visible) in [
         (format!("{user:?}"), "ada@example.com"),
@@ -454,10 +464,30 @@ fn debug_output_redacts_values_that_can_hold_a_password() -> TestResult {
         (format!("{claims_extra:?}"), "vendorClaim"),
         (format!("{claims_extra:#?}"), "event-1"),
         (format!("{:?}", claims_events.events), "urn:example:event"),
+        (format!("{filter:?}"), "Eq"),
+        (format!("{filter:#?}"), "password"),
+        (format!("{query_expr:?}"), "password"),
+        (format!("{query_expr:#?}"), "Eq"),
+        (format!("{mapped:?}"), "password_hash"),
+        (format!("{mapped:#?}"), "Eq"),
+        (format!("{patch_path:?}"), "emails"),
+        (format!("{patch_path:#?}"), "display"),
+        (format!("{maybe_filter:?}"), "Grammar"),
+        (format!("{maybe_filter:#?}"), "position"),
+        (format!("{tolerant_query:?}"), "userName"),
     ] {
         assert!(!output.contains(SECRET), "{output}");
         assert!(output.contains("[REDACTED]"), "{output}");
         assert!(output.contains(visible), "{output}");
+    }
+    for (literal, expected) in [
+        (json!(SECRET), "String([REDACTED])"),
+        (json!(90210), "Number([REDACTED])"),
+        (json!(true), "Bool([REDACTED])"),
+        (json!(null), "Null"),
+    ] {
+        let value = ScimValue::from_json(&literal).ok_or("expected a scalar")?;
+        assert_eq!(format!("{value:?}"), expected);
     }
     assert!(format!("{:?}", User::default()).contains("password: None"));
     Ok(())
