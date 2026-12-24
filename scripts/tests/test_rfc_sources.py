@@ -11,6 +11,7 @@ import unittest
 SCRIPTS = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SCRIPTS))
 
+from check_rfc_traceability import candidate_ids, candidates_path  # noqa: E402
 import rfc_sources  # noqa: E402
 
 
@@ -175,6 +176,13 @@ class CheckedInCatalogTests(unittest.TestCase):
                 self.assertEqual(
                     sum(len(part["keywords"]) for part in catalog["parts"].values()), keywords
                 )
+
+    def test_candidates_keep_every_duty_of_the_baseline_audits(self) -> None:
+        payload = candidates_path(rfc_sources.ROOT).read_bytes()
+        self.assertEqual(
+            {rfc: len(candidate_ids(payload, rfc)) for rfc in (7643, 7644)},
+            {7643: 122, 7644: 294},
+        )
 
 
 if __name__ == "__main__":

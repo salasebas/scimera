@@ -35,6 +35,10 @@ these problems. Its last review found four defects.
 4. Store the signature as a signed Git tag or a GitHub review only. This
    authenticates the reviewer, but an offline check cannot read a GitHub review,
    and a tag does not show in the record that readers open.
+5. Review commit A, commit only the review metadata as B directly on top, and
+   keep four approvals in a receipt outside the repository. This separates the
+   code, standards, scope, and final reviews. A squash merge or a later commit
+   invalidates the receipt, and CI cannot tell when signed evidence changes.
 
 ## Decision
 
@@ -43,13 +47,15 @@ Use option 3.
 - `docs/rfcs/sources/rfcNNNN.json` holds the source parts, keyword lines,
   references, updates, and errata. A script derives it from the official files.
 - The record holds the decisions. A closed record accounts for each cataloged
-  part and each uppercase keyword with a card or a reasoned exclusion.
+  part, each uppercase keyword, and each candidate duty from the issue 49 and
+  issue 50 audits with a card or a reasoned exclusion.
 - Active evidence quotes text that occurs once in the linked file.
 - The signature is a metadata change in a later commit. Its digest covers the
-  decisions, the catalog, and the bytes of the evidence files. The checker
-  recomputes it from the audited commit and from the working tree.
-- The `reviewed` inventory stage, the frozen ID list, and digests on unreviewed
-  records are gone. A record is open or closed.
+  decisions, the catalog, the bytes of the evidence files, the audited commit,
+  the reviewer, and the timestamp. The checker recomputes it from the audited
+  commit and compares the signed content with the working tree.
+- The `reviewed` inventory stage, the frozen denominator, and digests on
+  unreviewed records are gone. A record is open or closed.
 
 A person confirms the affected RFC set when a record closes.
 [Pull request 119](https://github.com/salasebas/scimera/pull/119) removed that
@@ -59,8 +65,11 @@ The [method](../rfcs/README.md#close-a-record) has the steps.
 
 ## Consequences
 
-- An omitted section, reference, update, erratum, or keyword blocks closure. An
-  omitted rule without a keyword does not. Only the reviewer can find it.
+- An omitted section, reference, update, erratum, keyword, or audited candidate
+  blocks closure. A rule without a keyword that the audits also missed does not.
+  Only the reviewer can find it.
+- The two audits left 416 candidates. Closing both records means deciding each
+  one, with a card or a reason.
 - A change to any linked evidence file reopens the record until someone reviews
   it again. Code that no card links is not covered.
 - The checker cannot authenticate the reviewer or prove independence. The

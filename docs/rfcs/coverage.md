@@ -55,9 +55,10 @@ invalidates the signature of a closed record.
 |---|---|---|
 | Six published SCIM RFC records exist and use the standard metadata | Yes | `scripts/check_rfc_traceability.py` |
 | Local documentation and evidence links resolve | Yes | Structural checker |
-| Every source part, reference, update, and erratum has an entry | Yes | Source catalogs and `--gaps` |
-| Every uppercase BCP 14 keyword has a card or reasoned exclusion | Yes | `Source lines` and `Excluded keywords` |
-| Every unkeyed rule has a card, and every card states its rule correctly | No | Independent review of the literal text |
+| Every source part, reference, update, and erratum has an entry before closing | Yes | Source catalogs and `--gaps` |
+| Every uppercase BCP 14 keyword has a card or reasoned exclusion before closing | Yes | `Source lines` and `Excluded keywords` |
+| Every audited candidate has a card or reasoned exclusion before closing | Yes | Candidate list and `Excluded candidates` |
+| No unkeyed rule is missing, and every card states its rule correctly | No | Independent review of the literal text |
 | The effect of each erratum is right | No | Per-RFC metadata and notes |
 | Implemented claims link API, code, tests, and applicable fixtures | Partly | Checker plus human review |
 | Adapter/deployment obligations are explicit | Partly | Requirement ownership and boundary review |

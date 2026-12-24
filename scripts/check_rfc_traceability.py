@@ -89,7 +89,7 @@ MANIFEST_FIELDS = (
     "Local treatment",
     "Notes",
 )
-OPTIONAL_MANIFEST_FIELDS = ("Excluded keywords",)
+OPTIONAL_MANIFEST_FIELDS = ("Excluded keywords", "Excluded candidates")
 MANIFEST_KINDS = {
     "document",
     "section",
@@ -276,6 +276,7 @@ class Record:
     manifest: list[SourceManifestEntry]
     cards: list[RequirementCard]
     catalog: dict
+    candidates: frozenset[str]
 
 
 @dataclass(frozen=True)
@@ -521,6 +522,21 @@ def catalog_path(root: Path, rfc: int) -> Path:
     return root / "docs" / "rfcs" / "sources" / f"rfc{rfc}.json"
 
 
+def candidates_path(root: Path) -> Path:
+    return root / "docs" / "rfcs" / "sources" / "candidates.json"
+
+
+def candidate_ids(payload: bytes, rfc: int) -> frozenset[str]:
+    """Expand the numbered duties that the baseline audit found per section."""
+
+    audit = json.loads(payload).get(str(rfc), {"duties": {}})
+    return frozenset(
+        f"rfc{rfc}-{section}-{number:03d}"
+        for section, count in audit["duties"].items()
+        for number in range(1, count + 1)
+    )
+
+
 def reference_locator(rfc: int, tag: str) -> str:
     """Locate a normative reference by its RFC, or by its entry in the source."""
 
@@ -591,6 +607,25 @@ def excluded_keyword_lines(entry: SourceManifestEntry) -> dict[str, set[int]] | 
     return exclusions
 
 
+def excluded_candidates(entry: SourceManifestEntry) -> set[str] | None:
+    """Parse one `rfcNNNN-SECTION-NNN: reason` exclusion per physical line."""
+
+    excluded: set[str] = set()
+    for item in entry.fields.get("Excluded candidates", "").splitlines():
+        identifier, separator, reason = item.partition(":")
+        if not separator or not has_concrete_reason(reason):
+            return None
+        excluded.add(identifier.strip())
+    return excluded
+
+
+def unclaimed_candidates(record: Record) -> list[str]:
+    claimed = {card.identifier for card in record.cards}
+    for entry in record.manifest:
+        claimed |= excluded_candidates(entry) or set()
+    return sorted(record.candidates - claimed)
+
+
 def unclaimed_keywords(record: Record) -> dict[str, list[str]]:
     """Return the BCP 14 keywords per source part that no decision covers.
 
@@ -618,11 +653,11 @@ def unclaimed_keywords(record: Record) -> dict[str, list[str]]:
 
 
 def parse_record(
-    rfc: int, path: Path, text: str, catalog: dict
+    rfc: int, path: Path, text: str, catalog: dict, candidates: frozenset[str]
 ) -> tuple[Record, list[str]]:
     cards, errors = requirement_cards(path, text)
     manifest, manifest_errors = source_manifest_entries(path, text)
-    record = Record(path, rfc, metadata_for(text), manifest, cards, catalog)
+    record = Record(path, rfc, metadata_for(text), manifest, cards, catalog, candidates)
     return record, errors + manifest_errors
 
 
@@ -632,7 +667,8 @@ def audit_content(root: Path, rfc: int, read: Callable[[str], bytes]) -> dict:
     path = root / "docs" / "rfcs" / f"rfc{rfc}.md"
     text = read(path.relative_to(root).as_posix()).decode("utf-8")
     catalog = json.loads(read(catalog_path(root, rfc).relative_to(root).as_posix()))
-    record, _ = parse_record(rfc, path, text, catalog)
+    candidates = candidate_ids(read(candidates_path(root).relative_to(root).as_posix()), rfc)
+    record, _ = parse_record(rfc, path, text, catalog, candidates)
     evidence = {
         link.path.relative_to(root).as_posix()
         for card in record.cards
@@ -643,6 +679,7 @@ def audit_content(root: Path, rfc: int, read: Callable[[str], bytes]) -> dict:
     return {
         "affected RFCs": record.metadata.get("Affected RFCs"),
         "catalog": catalog,
+        "candidates": sorted(candidates),
         "cards": {card.identifier: card.fields for card in record.cards},
         "manifest": {entry.identifier: entry.fields for entry in record.manifest},
         "evidence": {
@@ -651,9 +688,17 @@ def audit_content(root: Path, rfc: int, read: Callable[[str], bytes]) -> dict:
     }
 
 
-def content_digest(content: dict) -> str:
+def content_digest(content: dict, commit: str, reviewer: str, reviewed_at: str) -> str:
+    """Bind the reviewed content to its commit and to who reviewed it, and when."""
+
+    signature = {
+        "commit": commit,
+        "content": content,
+        "reviewed_at": reviewed_at,
+        "reviewer": reviewer,
+    }
     serialized = json.dumps(
-        content, ensure_ascii=False, separators=(",", ":"), sort_keys=True
+        signature, ensure_ascii=False, separators=(",", ":"), sort_keys=True
     )
     return hashlib.sha256(
         f"scimera-rfc-audit-v2\n{serialized}".encode("utf-8")
@@ -671,7 +716,7 @@ def changed_content(audited: dict, current: dict) -> list[str]:
         )
     changes.extend(
         name
-        for name in ("affected RFCs", "catalog")
+        for name in ("affected RFCs", "catalog", "candidates")
         if audited[name] != current[name]
     )
     return changes
@@ -975,7 +1020,7 @@ def local_links(source: Path, text: str) -> list[LocalLink]:
             continue
         links.append(
             LocalLink(
-                path=(source.parent / path_text).resolve(),
+                path=Path(os.path.normpath(source.parent / path_text)),
                 fragment=fragment,
                 label=label,
             )
@@ -1110,6 +1155,9 @@ def validate_evidence_value(
             continue
         if not link.path.exists():
             errors.append(f"{label}: {field} link target does not exist: {link.path}")
+            continue
+        if link.path.resolve() != link.path:
+            errors.append(f"{label}: {field} link target must not use a symlink: {link.path}")
             continue
         line = None
         if require_exact:
@@ -1547,7 +1595,19 @@ def check_public_percentage_claims(
     return errors
 
 
-def validate_sources(record: Record) -> list[str]:
+def unknown_tracked_part(locator: str, catalogs: dict[int, dict]) -> bool:
+    """Report whether a locator names a missing part of an RFC that has a catalog."""
+
+    match = re.fullmatch(
+        r"https://www\.rfc-editor\.org/rfc/rfc(\d{4})\.html#((?:section|appendix)-.+)",
+        locator,
+    )
+    if match is None or int(match[1]) not in catalogs:
+        return False
+    return match[2] not in catalogs[int(match[1])]["parts"]
+
+
+def validate_sources(record: Record, catalogs: dict[int, dict]) -> list[str]:
     """Reject manifest entries and line citations that the source contradicts."""
 
     errors: list[str] = []
@@ -1556,9 +1616,15 @@ def validate_sources(record: Record) -> list[str]:
     locators = catalog_locators(record.catalog)
     recorded_errata: set[str] = set()
     claimed: dict[int, str] = {}
+    card_ids = {card.identifier for card in record.cards}
 
     for card in record.cards:
         label = f"{record.path}: {card.identifier}"
+        for target in re.findall(
+            r"https://[^\s;]+", card.fields.get("Cross-RFC relationships", "")
+        ):
+            if unknown_tracked_part(target, catalogs):
+                errors.append(f"{label}: {target} is not a cataloged part of its RFC")
         value = card.fields.get("Source lines")
         part = parts.get(strip_code(card.fields.get("Source", "")).partition("#")[2])
         if part is None:
@@ -1596,6 +1662,20 @@ def validate_sources(record: Record) -> list[str]:
                 errors.append(f"{label}: EID {eid} has status {errata[eid]}, found {status}")
         elif kind in {"section", "appendix", "update"} and locator not in locators:
             errors.append(f"{label}: {locator} is not a cataloged {kind} of RFC {record.rfc}")
+
+        target = normalized_official_locator(entry.fields.get("Locator", ""))
+        if kind in {"normative-reference", "update"} and unknown_tracked_part(target, catalogs):
+            errors.append(f"{label}: {target} is not a cataloged part of its RFC")
+
+        excluded = excluded_candidates(entry)
+        if excluded is None:
+            errors.append(
+                f"{label}: each Excluded candidates line must use 'rfcNNNN-SECTION-NNN: reason'"
+            )
+        for identifier in sorted((excluded or set()) - record.candidates):
+            errors.append(f"{label}: {identifier} is not an audited candidate")
+        for identifier in sorted((excluded or set()) & card_ids):
+            errors.append(f"{label}: candidate {identifier} is excluded but has a card")
 
         if "Excluded keywords" not in entry.fields:
             continue
@@ -1663,6 +1743,10 @@ def closure_gaps(record: Record) -> list[str]:
             f"{path}: {part} has keywords without a card or exclusion: "
             f"{', '.join(keywords)}"
         )
+    if unclaimed := unclaimed_candidates(record):
+        errors.append(
+            f"{path}: audited candidates without a card or exclusion: {', '.join(unclaimed)}"
+        )
     for card in record.cards:
         if "Source lines" not in card.fields:
             errors.append(f"{path}: {card.identifier}: missing Source lines")
@@ -1692,8 +1776,8 @@ def closure_gaps(record: Record) -> list[str]:
     for rfc in sorted(affected - set(RFC_IDS)):
         errors.append(f"{path}: affected RFC {rfc} has no traceability record")
 
-    if not record.cards:
-        errors.append(f"{path}: a complete inventory must contain requirement cards")
+    if expected_coverage_percentage(record.cards) == "unavailable":
+        errors.append(f"{path}: a complete inventory needs a requirement that applies here")
     for field, expected in (
         ("Source manifest", "exhaustive"),
         ("Errata review", "complete"),
@@ -1748,10 +1832,10 @@ def signature_errors(record: Record, root: Path) -> list[str]:
     except (OSError, ValueError) as error:
         errors.append(f"{path}: cannot read the audited content: {error}")
         return errors
-    if metadata.get("Content digest") != content_digest(audited):
+    if metadata.get("Content digest") != content_digest(audited, commit, reviewer, reviewed_at):
         errors.append(
-            f"{path}: Content digest does not match audited commit {commit}; "
-            f"expected {content_digest(audited)}"
+            f"{path}: Content digest does not match the reviewer, the timestamp, "
+            f"and the content of audited commit {commit}"
         )
     changes = changed_content(audited, current)
     if changes:
@@ -1849,19 +1933,24 @@ def check_repository(root: Path) -> list[str]:
     seen_ids: dict[str, Path] = {}
     seen_manifest_ids: dict[str, Path] = {}
     metadata_by_rfc: dict[int, dict[str, str]] = {}
+    catalogs: dict[int, dict] = {}
+    for rfc in RFC_IDS:
+        try:
+            catalogs[rfc] = json.loads(catalog_path(root, rfc).read_text(encoding="utf-8"))
+        except (OSError, ValueError) as error:
+            errors.append(f"cannot read the RFC {rfc} source catalog: {error}")
+    try:
+        candidates = {rfc: candidate_ids(candidates_path(root).read_bytes(), rfc) for rfc in RFC_IDS}
+    except (OSError, ValueError, KeyError) as error:
+        return [*errors, f"cannot read the audited candidates: {error}"]
 
     for rfc in RFC_IDS:
         path = rfc_dir / f"rfc{rfc}.md"
-        if not path.is_file():
-            continue
-        try:
-            catalog = json.loads(catalog_path(root, rfc).read_text(encoding="utf-8"))
-        except (OSError, ValueError) as error:
-            errors.append(f"cannot read the RFC {rfc} source catalog: {error}")
+        if not path.is_file() or rfc not in catalogs:
             continue
         text = path.read_text(encoding="utf-8")
         entries = metadata_entries(text)
-        record, parse_errors = parse_record(rfc, path, text, catalog)
+        record, parse_errors = parse_record(rfc, path, text, catalogs[rfc], candidates[rfc])
         metadata, manifest, cards = record.metadata, record.manifest, record.cards
         metadata_by_rfc[rfc] = metadata
 
@@ -1943,7 +2032,7 @@ def check_repository(root: Path) -> list[str]:
             else:
                 seen_ids[card.identifier] = path
             errors.extend(validate_card(card, rfc, root))
-        errors.extend(validate_sources(record))
+        errors.extend(validate_sources(record, catalogs))
         errors.extend(validate_stage(record, root))
 
     dashboard_path = rfc_dir / "coverage.md"
@@ -2002,15 +2091,21 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--digest",
         type=int,
         choices=RFC_IDS,
-        help="print the content digest of this RFC record at HEAD",
+        help="print the content digest that signs this RFC record at HEAD",
     )
-    return parser.parse_args(argv)
+    parser.add_argument("--reviewer", help="person who signs, required with --digest")
+    parser.add_argument("--reviewed-at", help="UTC timestamp, required with --digest")
+    args = parser.parse_args(argv)
+    if args.digest and not (args.reviewer and args.reviewed_at):
+        parser.error("--digest requires --reviewer and --reviewed-at")
+    return args
 
 
 def report_gaps(root: Path, rfc: int) -> int:
     path = root / "docs" / "rfcs" / f"rfc{rfc}.md"
     catalog = json.loads(catalog_path(root, rfc).read_text(encoding="utf-8"))
-    record, _ = parse_record(rfc, path, path.read_text(encoding="utf-8"), catalog)
+    candidates = candidate_ids(candidates_path(root).read_bytes(), rfc)
+    record, _ = parse_record(rfc, path, path.read_text(encoding="utf-8"), catalog, candidates)
     gaps = closure_gaps(record)
     print("\n".join(gaps) or "No machine-checkable gap. The human review remains.")
     return 1 if gaps else 0
@@ -2034,8 +2129,12 @@ def main(argv: list[str] | None = None) -> int:
     if args.digest:
         commit = git(root, "rev-parse", "HEAD").stdout.decode().strip()
         content = audit_content(root, args.digest, commit_reader(root, commit))
+        if content != audit_content(root, args.digest, worktree_reader(root)):
+            print(f"The working tree differs from {commit}.", file=sys.stderr)
+            return 1
+        digest = content_digest(content, commit, args.reviewer, args.reviewed_at)
         print(f"Audited implementation commit: {commit}")
-        print(f"Content digest: {content_digest(content)}")
+        print(f"Content digest: {digest}")
         return 0
 
     print("RFC traceability structure is valid.")

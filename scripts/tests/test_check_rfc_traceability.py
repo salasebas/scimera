@@ -186,7 +186,7 @@ class RepositoryFixture:
 
     def __init__(self) -> None:
         self.temp = tempfile.TemporaryDirectory()
-        self.root = Path(self.temp.name)
+        self.root = Path(self.temp.name).resolve()
         self.rfc_dir = self.root / "docs" / "rfcs"
         self.rfc_dir.mkdir(parents=True)
         (self.rfc_dir / "README.md").write_text("# Method\n", encoding="utf-8")
@@ -194,6 +194,7 @@ class RepositoryFixture:
         for rfc in CHECKER.RFC_IDS:
             self.write_record(rfc, record(rfc))
             self.write_catalog(rfc)
+        self.write_candidates({})
         (self.root / "src").mkdir()
         (self.root / "src" / "lib.rs").write_text("// code\n", encoding="utf-8")
         (self.root / "tests").mkdir()
@@ -204,6 +205,11 @@ class RepositoryFixture:
 
     def write_record(self, rfc: int, text: str) -> None:
         (self.rfc_dir / f"rfc{rfc}.md").write_text(text, encoding="utf-8")
+
+    def write_candidates(self, duties: dict[str, int], rfc: int = 7642) -> None:
+        CHECKER.candidates_path(self.root).write_text(
+            json.dumps({str(rfc): {"duties": duties}}), encoding="utf-8"
+        )
 
     def write_catalog(self, rfc: int, **fields: object) -> None:
         catalog = {
@@ -609,18 +615,21 @@ class RfcTraceabilityTests(unittest.TestCase):
         self.repo.write_record(7643, candidate_record(7643) + card(7643, identifier))
         self.assert_error_contains("duplicate requirement ID")
 
-    def test_card_accepts_an_exact_typed_cross_rfc_relationship(self):
+    def test_card_relationship_names_a_part_that_the_target_rfc_has(self):
         text = candidate_record(7642) + card(
             7642,
             "rfc7642-1-001",
             relationships=(
                 "refines | RFC 7643 | "
-                "https://www.rfc-editor.org/rfc/rfc7643.html#section-2"
+                "https://www.rfc-editor.org/rfc/rfc7643.html#section-1"
             ),
         )
         self.repo.write_record(7642, text)
         self.repo.sync_dashboard()
         self.assertEqual(self.repo.errors(), [])
+
+        self.repo.write_record(7642, text.replace("7643.html#section-1", "7643.html#section-2"))
+        self.assert_error_contains("rfc7643.html#section-2 is not a cataloged part of its RFC")
 
     def test_cross_rfc_relationship_requires_matching_exact_locator_and_unique_tuple(self):
         cases = {

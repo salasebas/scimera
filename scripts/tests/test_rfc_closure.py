@@ -50,7 +50,9 @@ def entry(number: int, kind: str, locator: str, disposition: str) -> str:
 SECTION_1 = entry(2, "section", f"{DOCUMENT}#section-1", "inventory").replace(
     "- Notes:", "- Excluded keywords: L14: example text\n- Notes:"
 )
-SECTION_2 = entry(3, "section", f"{DOCUMENT}#section-2", "excluded-informative")
+SECTION_2 = entry(
+    3, "section", f"{DOCUMENT}#section-2", "excluded-informative"
+).replace("- Notes:", "- Excluded candidates: rfc7642-2-001: repeats section 1\n- Notes:")
 REFERENCE = entry(
     4, "normative-reference", "https://www.rfc-editor.org/rfc/rfc2119.html", "reference"
 )
@@ -98,6 +100,9 @@ class ClosureTests(unittest.TestCase):
         self.evidence = self.root / "src" / "lib.rs"
         self.git("init", "--quiet")
         self.repo.write_catalog(RFC, **CATALOG)
+        self.repo.write_catalog(9865, parts={"section-4": {"start": 1, "end": 2, "keywords": []}})
+        self.repo.write_catalog(7644, parts={"section-3": {"start": 1, "end": 2, "keywords": []}})
+        self.repo.write_candidates({"1": 3, "2": 1})
         self.repo.write_record(RFC, ready_record())
         self.repo.sync_dashboard()
 
@@ -119,7 +124,8 @@ class ClosureTests(unittest.TestCase):
 
     def digest(self, commit: str) -> str:
         read = CHECKER.commit_reader(self.root, commit)
-        return CHECKER.content_digest(CHECKER.audit_content(self.root, RFC, read))
+        content = CHECKER.audit_content(self.root, RFC, read)
+        return CHECKER.content_digest(content, commit, REVIEWER, REVIEWED_AT)
 
     def replace(self, old: str, new: str) -> None:
         text = self.path.read_text(encoding="utf-8")
@@ -179,6 +185,17 @@ class ClosureTests(unittest.TestCase):
             (CARDS[0], "", "section-1 has keywords without a card or exclusion: L12 MUST"),
             (CARDS[2], "", "section-1 has keywords without a card or exclusion: L16 MUST"),
             ("- Excluded keywords: L14: example text\n", "", "exclusion: L14 SHOULD"),
+            (CARDS[0], "", "audited candidates without a card or exclusion: rfc7642-1-001"),
+            (
+                "- Excluded candidates: rfc7642-2-001: repeats section 1\n",
+                "",
+                "audited candidates without a card or exclusion: rfc7642-2-001",
+            ),
+            (
+                "- Coverage: `complete`",
+                "- Coverage: `not-applicable`",
+                "needs a requirement that applies here",
+            ),
             ("- Source lines: `L12`\n", "", "rfc7642-1-001: missing Source lines"),
             (
                 "- Disposition: `excluded-informative`",
@@ -223,6 +240,43 @@ class ClosureTests(unittest.TestCase):
                 text = ready_record().replace("L14: example text", value)
                 self.path.write_text(text, encoding="utf-8")
                 self.assert_error_contains(expected)
+
+    def test_candidate_exclusions_name_an_uncarded_candidate_and_a_reason(self):
+        for value, expected in (
+            ("rfc7642-2-001", "each Excluded candidates line must use"),
+            ("rfc7642-2-009: no such duty", "rfc7642-2-009 is not an audited candidate"),
+            ("rfc7642-1-001: hides a card", "rfc7642-1-001 is excluded but has a card"),
+        ):
+            with self.subTest(value=value):
+                text = ready_record().replace("rfc7642-2-001: repeats section 1", value)
+                self.path.write_text(text, encoding="utf-8")
+                self.assert_error_contains(expected)
+
+    def test_updates_must_name_a_part_that_the_updating_rfc_has(self):
+        self.replace("rfc9865.html#section-4", "rfc9865.html#section-999999")
+        self.assert_error_contains("section-999999 is not a cataloged part of its RFC")
+
+    def test_signature_cannot_move_to_another_reviewer_or_commit(self):
+        self.close_record()
+        (self.root / "src" / "unlinked.rs").write_text("// later\n", encoding="utf-8")
+        later = self.commit()
+        original = self.path.read_text(encoding="utf-8")
+        for fields in (
+            {"Audited_implementation_commit": later},
+            {"Reviewer": "Bob Reviewer"},
+            {"Reviewed_at": "2026-07-17T12:00:00Z"},
+        ):
+            with self.subTest(fields=fields):
+                self.path.write_text(original, encoding="utf-8")
+                self.set_metadata(**fields)
+                self.assert_error_contains("Content digest does not match")
+
+    def test_evidence_cannot_be_redirected_with_an_untracked_symlink(self):
+        self.replace("[`// code`](../../src/lib.rs)", "[`// other`](../../src/alias.rs)")
+        (self.root / "src" / "other.rs").write_text("// other\n", encoding="utf-8")
+        self.commit()
+        (self.root / "src" / "alias.rs").symlink_to("other.rs")
+        self.assert_error_contains("must not use a symlink")
 
     def test_complete_inventory_needs_a_full_signature(self):
         commit = self.close_record()
@@ -302,7 +356,7 @@ class ClosureTests(unittest.TestCase):
     def test_command_line_reports_the_gaps_and_the_digest(self):
         def run(*args: str) -> tuple[int, str]:
             output = io.StringIO()
-            with contextlib.redirect_stdout(output):
+            with contextlib.redirect_stdout(output), contextlib.redirect_stderr(io.StringIO()):
                 status = CHECKER.main(["--root", str(self.root), *args])
             return status, output.getvalue()
 
@@ -313,14 +367,17 @@ class ClosureTests(unittest.TestCase):
         self.assertIn("requires Implementation audit: complete", output)
 
         commit = self.commit()
+        sign = ("--digest", str(RFC), "--reviewer", REVIEWER, "--reviewed-at", REVIEWED_AT)
         self.assertEqual(
-            run("--digest", str(RFC)),
+            run(*sign),
             (
                 0,
                 f"Audited implementation commit: {commit}\n"
                 f"Content digest: {self.digest(commit)}\n",
             ),
         )
+        self.evidence.write_text("// code\n// uncommitted\n", encoding="utf-8")
+        self.assertEqual(run(*sign), (1, ""))
 
 
 if __name__ == "__main__":

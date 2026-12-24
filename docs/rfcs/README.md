@@ -95,6 +95,12 @@ explains how to compare them with the RFC Editor.
 A catalog contains facts only. The Markdown record contains the decisions
 about those facts.
 
+[`sources/candidates.json`](sources/candidates.json) is different. It counts
+the duties that the baseline audits found in each section, including rules
+without a keyword. Each count stands for IDs numbered from `001`: three duties
+in section 1.1 are `rfc7643-1.1-001` to `rfc7643-1.1-003`. The linked reports
+hold their wording. People made this list, so it can be incomplete or wrong.
+
 ## Inventory and source-manifest stages
 
 `Normative inventory` and `Overall coverage` are separate. Inventory uses
@@ -126,7 +132,9 @@ manifest has an entry for every source part in the catalog. Each stable
   `rejected-non-change`, or `boundary`;
 - concrete `Notes`;
 - `Excluded keywords`, only for a section or appendix with keywords that state
-  no duty of their own. Write one `L10-L12: reason` line per exclusion.
+  no duty of their own. Write one `L10-L12: reason` line per exclusion;
+- `Excluded candidates`, only for audited candidates that get no card. Write one
+  `rfc7643-1.1-003: reason` line per exclusion.
 
 `unassessed` and `candidate` entries remain `pending`. A `reviewed` entry has a
 terminal disposition and non-WIP provenance. It means that the author compared
@@ -183,8 +191,19 @@ its line with the same `Original keyword`, or an exclusion. If one line repeats
 a keyword, each occurrence needs its own card. A card for a rule without a
 keyword cites the lines of the rule and uses `Original keyword: NONE`.
 
-Keyword accounting finds omitted keywords. It cannot find an omitted unkeyed
-rule, and it cannot tell whether a card states the duty correctly.
+Keyword accounting finds omitted keywords. It cannot tell whether a card states
+the duty correctly.
+
+### Candidate accounting
+
+Before a record can close, each audited candidate needs a card with its ID, or
+an exclusion. To split a candidate, keep its ID on one card and give the others
+unused IDs. To merge candidates, exclude all but one and name the remaining card
+in the reason. A newly found duty gets an unused ID.
+
+This finds an unkeyed rule that the baseline audits listed and the record
+dropped. It cannot find a rule that the audits also missed. The reviewer reads
+the RFC for that.
 
 ## Record shape
 
@@ -295,14 +314,15 @@ These fields stay `unavailable` until the record closes:
 when the record closes. Before that, it may name the commit of the latest
 implementation audit.
 
-The digest covers the affected RFCs, the source catalog, every manifest entry,
-every card, and the bytes of every file that active evidence links. It leaves
-out the review metadata, so the signature can be added without changing the
-content it signs. For a closed record, the checker reads the audited commit
-from Git and requires all of the following:
+The digest covers the affected RFCs, the source catalog, the candidate list,
+every manifest entry, every card, and the bytes of every file that active
+evidence links. It also covers the audited commit, the reviewer, and the
+timestamp, so a signature cannot move to another commit or person. For a closed
+record, the checker reads the audited commit from Git and requires all of the
+following:
 
 - the commit is in the history of `HEAD`;
-- its content produces the recorded digest;
+- its content, reviewer, and timestamp produce the recorded digest;
 - the working tree still has the same content.
 
 A later change to a card, an exclusion, an erratum status, or a linked file
@@ -346,14 +366,15 @@ on `main`.
 4. The reviewer prints the commit and digest to sign:
 
    ```sh
-   python3 scripts/check_rfc_traceability.py --digest 7643
+   python3 scripts/check_rfc_traceability.py --digest 7643 \
+     --reviewer "Reviewer Name" --reviewed-at 2026-07-16T12:00:00Z
    ```
 
 5. Open a second pull request that changes only the metadata of the record and
    its dashboard row. Set `Normative inventory` and `Independent review` to
    `complete`. Set the overall coverage, the signature, the count, and the
-   percentage. If a value is wrong, the checker prints the expected one. The
-   reviewer approves that pull request from their own account.
+   percentage. The checker prints the expected coverage, count, and percentage.
+   The reviewer approves that pull request from their own account.
 
 To reopen a closed record, revert the second pull request. Do this in the same
 pull request as the change that invalidates the signature. Then repeat the
