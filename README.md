@@ -4,10 +4,9 @@ Build SCIM 2.0 integrations in Rust. Scimera parses filters, validates
 resources, applies PATCH in memory, and orders Bulk operations. Your service
 handles HTTP routing, authorization, tenant isolation, and persistence.
 
-- [Support by operation](docs/support-matrix.md) lists tested paths and gaps.
+- [RFC support](docs/support-matrix.md) lists what works, the tests, and the gaps.
 - [Runnable examples](examples/README.md) and [guides](docs/guides/README.md)
   show how to use the engine.
-- [RFC coverage](docs/rfcs/coverage.md) tracks source checks and audit status.
 
 ## Install
 

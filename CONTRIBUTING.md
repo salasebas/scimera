@@ -38,20 +38,16 @@ is stale. Review the generated diff. The generator accepts
 `--input PATH` for existing rustdoc JSON and `--output PATH` for a separate
 output directory.
 
-## Standards traceability
+## Standards support
 
 Before editing a SCIM path, follow the [standards policy](docs/standards-conformance.md).
-Use the [operation index](docs/support-matrix.md) to locate relevant evidence.
-Check every applicable RFC, including updates to the base protocol.
-Update each affected [record](docs/rfcs/README.md) with the change.
-Use the [template](docs/rfcs/TEMPLATE.md) for individual obligations.
-If the inventory cannot accept cards yet, record the evidence and gap in its
-section overview and leave the audit open.
+Check every applicable RFC, including updates to the base protocol. Cite the
+section in the PR and prove the behavior with a test.
 
-When a caller-visible capability changes, update the matrix. Name the actor,
-direction, public call, required feature, result, and remaining owner. Link a
-test and the matching record. Split rows if the answer depends on configuration.
-Include absent operations. Mark unknown behavior as unassessed.
+When a caller-visible capability or a known gap changes, update the
+[support matrix](docs/support-matrix.md). Name the public call and required
+feature, and link the RFC section and a test. Link an issue for each gap you
+plan to fix. Include absent operations.
 
 ## Dependencies and releases
 

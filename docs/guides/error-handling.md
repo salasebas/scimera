@@ -86,4 +86,4 @@ input, so apply the adapter's logging policy to them.
 - [Error-model architecture](../architecture/error-model.md)
 - [Public API reference](../reference/public-api/README.md)
 - [Rustdoc](https://docs.rs/scimera)
-- [Standards traceability](../standards-traceability.md)
+- [RFC support](../support-matrix.md)

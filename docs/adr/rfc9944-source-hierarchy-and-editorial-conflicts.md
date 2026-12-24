@@ -53,7 +53,7 @@ Use option 2, subject to human Gate A approval.
   body wire type rather than importing Appendix A's SCIM `reference` type.
 
 The corresponding local errata candidates are recorded in
-[`rfc9944-errata-proposals.md`](../rfcs/rfc9944-errata-proposals.md).
+[`rfc9944-errata-proposals.md`](https://github.com/salasebas/scimera/blob/69d09e5/docs/rfcs/rfc9944-errata-proposals.md).
 No proposal in this ADR is an accepted wire or API decision.
 
 ## Consequences

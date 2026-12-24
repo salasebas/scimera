@@ -162,4 +162,4 @@ cargo run --example extension_registry
 
 - [Schema API](../reference/public-api/schema.md)
 - [Public API boundaries](../architecture/public-api-boundaries.md)
-- [Standards traceability](../standards-traceability.md)
+- [RFC support](../support-matrix.md)

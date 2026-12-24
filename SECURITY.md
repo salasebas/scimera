@@ -58,10 +58,7 @@ may return its intended signed or encrypted SET to the authorized recipient.
 Authorized `User.password` create, replace, or PATCH input remains valid
 writeOnly SCIM input, but it must never be logged, echoed, or disclosed.
 
-For the public support boundary and standards evidence, see
-[`docs/support-matrix.md`](docs/support-matrix.md) and
-[`docs/rfcs/README.md`](docs/rfcs/README.md). The
+For the public support boundary, see
+[`docs/support-matrix.md`](docs/support-matrix.md). The
 [adapter and deployment contract](docs/guides/adapter-and-deployment-contract.md)
-defines the framework-neutral request and operational boundary. Security
-requirements and adapter/deployment ownership must be recorded in the matching
-per-RFC file.
+defines the framework-neutral request and operational boundary.
