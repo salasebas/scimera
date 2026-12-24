@@ -47,7 +47,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     let cases = cases::timed();
     let batch_count = if smoke { 1 } else { BATCH_COUNT };
     match side {
-        Some(Side::Scimera) => measure(&cases, batch_count, scimera::v2::Filter::parse),
+        Some(Side::Scimera) => measure(&cases, batch_count, str::parse::<scimera::v2::Filter>),
         Some(Side::ScimV2) => measure(&cases, batch_count, str::parse::<scim_v2::filter::Filter>),
         None => compare(&cases, smoke),
     }
@@ -146,7 +146,7 @@ fn report_differences() -> Result<(), Box<dyn Error>> {
 }
 
 fn parse_both(input: &str) -> [(Side, Option<Tree>); 2] {
-    let scimera = scimera::v2::Filter::parse(input);
+    let scimera = input.parse::<scimera::v2::Filter>();
     let scim_v2 = input.parse::<scim_v2::filter::Filter>();
     [
         (Side::Scimera, scimera.ok().as_ref().map(Tree::from)),

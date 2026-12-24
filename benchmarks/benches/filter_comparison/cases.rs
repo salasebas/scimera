@@ -1,7 +1,7 @@
 use crate::tree::Tree;
 use crate::workloads::{COMPOUND_FILTER, USERNAME_LOOKUP};
 
-const SCIMERA_MAX_CHAIN: usize = 32;
+const LONG_CHAIN_TERMS: usize = 32;
 const SCIM_V2_MAX_TERMS: usize = 1024;
 
 pub struct Case {
@@ -98,8 +98,8 @@ pub fn timed() -> Vec<Case> {
         ),
         valid(
             "long_or_chain",
-            or_chain(SCIMERA_MAX_CHAIN),
-            or_chain_tree(SCIMERA_MAX_CHAIN),
+            or_chain(LONG_CHAIN_TERMS),
+            or_chain_tree(LONG_CHAIN_TERMS),
         ),
         valid(
             "long_literal",
@@ -115,20 +115,13 @@ pub fn timed() -> Vec<Case> {
             "value_path_in_value_path",
             r#"emails[type[value eq "work"]]"#,
         ),
-        invalid("late_error", format!("{} or", or_chain(SCIMERA_MAX_CHAIN))),
+        invalid("late_error", format!("{} or", or_chain(LONG_CHAIN_TERMS))),
     ]
 }
 
 pub fn differences() -> Vec<Difference> {
     let long_literal = "a".repeat(8192);
     vec![
-        Difference {
-            name: "33-term or chain",
-            input: or_chain(SCIMERA_MAX_CHAIN + 1),
-            expected: or_chain_tree(SCIMERA_MAX_CHAIN + 1),
-            scimera_accepts: false,
-            scim_v2_accepts: true,
-        },
         Difference {
             name: "1025-term or chain",
             input: or_chain(SCIM_V2_MAX_TERMS + 1),

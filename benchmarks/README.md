@@ -27,8 +27,7 @@ Read these limits before you use the numbers:
 - Each median is under 11 µs. In Scimera, parsing is about 32% of the time for
   parsing and evaluating the compound filter.
 - The libraries accept different filters. By default, `scim_v2` accepts longer
-  chains and deeper nesting than Scimera
-  ([#121](https://github.com/salasebas/scimera/issues/121)).
+  filters and deeper nesting than Scimera.
 
 The [full results](https://github.com/salasebas/scimera/issues/85#issuecomment-8019621612)
 include every input, the ranges, the profile, and the differences in accepted
@@ -91,7 +90,8 @@ thresholds.
 
 ## Compare filter parsing with scim_v2
 
-The `filter_comparison` benchmark compares `Filter::parse` with
+The `filter_comparison` benchmark compares
+`str::parse::<scimera::v2::Filter>()` with
 `str::parse::<scim_v2::filter::Filter>()`. It pins `scim_v2` 1.0.0 with only
 its `filter` feature. The dependency stays out of the published crates.
 

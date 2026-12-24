@@ -63,12 +63,8 @@ impl From<&scimera::Filter> for Tree {
                 sub_attribute: sub_attr.clone(),
             },
             scimera::Filter::Not(inner) => Self::Not(Box::new(inner.as_ref().into())),
-            scimera::Filter::And(left, right) => {
-                Self::and([left.as_ref().into(), right.as_ref().into()])
-            }
-            scimera::Filter::Or(left, right) => {
-                Self::or([left.as_ref().into(), right.as_ref().into()])
-            }
+            scimera::Filter::And(operands) => Self::and(operands.iter().map(Self::from)),
+            scimera::Filter::Or(operands) => Self::or(operands.iter().map(Self::from)),
         }
     }
 }
