@@ -146,10 +146,9 @@ fn ensure_patch_filter_known_attributes(
         Filter::Compare { path, .. } | Filter::Present { path } => {
             ensure_relative_patch_filter_path(attribute, path).map(|_| ())
         }
-        Filter::And(left, right) | Filter::Or(left, right) => {
-            ensure_patch_filter_known_attributes(attribute, left)?;
-            ensure_patch_filter_known_attributes(attribute, right)
-        }
+        Filter::And(operands) | Filter::Or(operands) => operands
+            .iter()
+            .try_for_each(|operand| ensure_patch_filter_known_attributes(attribute, operand)),
         Filter::Not(inner) => ensure_patch_filter_known_attributes(attribute, inner),
         Filter::ValuePath {
             path,

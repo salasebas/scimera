@@ -2,11 +2,8 @@
 
 use crate::v2::{
     error::{FilterError, PathBoundary},
-    filter::{
-        ast::ValFilter,
-        lexer::{lex, Token, TokenKind},
-    },
-    CompareOp, Filter, ScimError, ScimLimits, ScimPath, ScimValue,
+    filter::lexer::{lex, Token, TokenKind},
+    CompareOp, Filter, LogicalOperands, ScimError, ScimLimits, ScimPath, ScimValue,
 };
 
 /// Parses a SCIM filter with the provided limits.
@@ -29,13 +26,6 @@ pub fn parse(input: &str, limits: ScimLimits) -> Result<Filter, ScimError> {
     if parser.peek().is_some() {
         return Err(grammar(parser.index, "end of filter"));
     }
-    if filter_depth(&filter) > limits.max_filter_depth {
-        return Err(FilterError::DepthLimit {
-            actual: filter_depth(&filter),
-            maximum: limits.max_filter_depth,
-        }
-        .into());
-    }
     Ok(filter)
 }
 
@@ -54,16 +44,9 @@ pub(crate) fn parse_value_filter(input: &str, limits: ScimLimits) -> Result<Filt
         depth: 0,
         limits,
     };
-    let filter: Filter = parser.parse_val_or()?.into();
+    let filter = parser.parse_val_or()?;
     if parser.peek().is_some() {
         return Err(grammar(parser.index, "end of value filter"));
-    }
-    if filter_depth(&filter) > limits.max_filter_depth {
-        return Err(FilterError::DepthLimit {
-            actual: filter_depth(&filter),
-            maximum: limits.max_filter_depth,
-        }
-        .into());
     }
     Ok(filter)
 }
@@ -75,38 +58,35 @@ struct Parser {
     limits: ScimLimits,
 }
 
-fn filter_depth(filter: &Filter) -> usize {
-    match filter {
-        Filter::Compare { .. } | Filter::Present { .. } => 1,
-        Filter::And(left, right) | Filter::Or(left, right) => {
-            1 + filter_depth(left).max(filter_depth(right))
-        }
-        Filter::Not(inner) => 1 + filter_depth(inner),
-        Filter::ValuePath { filter, .. } => 1 + filter_depth(filter),
-    }
-}
-
 fn grammar(position: usize, expected: &'static str) -> ScimError {
     FilterError::Grammar { position, expected }.into()
 }
 
 impl Parser {
-    fn parse_or(&mut self) -> Result<Filter, ScimError> {
-        let mut left = self.parse_and()?;
-        while self.consume_logical_operator("or")? {
-            let right = self.parse_and()?;
-            left = Filter::Or(Box::new(left), Box::new(right));
+    fn parse_chain(
+        &mut self,
+        operator: &str,
+        parse_operand: fn(&mut Self) -> Result<Filter, ScimError>,
+        build: fn(LogicalOperands<Filter>) -> Filter,
+    ) -> Result<Filter, ScimError> {
+        let first = parse_operand(self)?;
+        if !self.consume_logical_operator(operator)? {
+            return Ok(first);
         }
-        Ok(left)
+        let second = parse_operand(self)?;
+        let mut rest = Vec::new();
+        while self.consume_logical_operator(operator)? {
+            rest.push(parse_operand(self)?);
+        }
+        Ok(build(LogicalOperands::new(first, second, rest)))
+    }
+
+    fn parse_or(&mut self) -> Result<Filter, ScimError> {
+        self.parse_chain("or", Self::parse_and, Filter::Or)
     }
 
     fn parse_and(&mut self) -> Result<Filter, ScimError> {
-        let mut left = self.parse_not()?;
-        while self.consume_logical_operator("and")? {
-            let right = self.parse_not()?;
-            left = Filter::And(Box::new(left), Box::new(right));
-        }
-        Ok(left)
+        self.parse_chain("and", Self::parse_not, Filter::And)
     }
 
     fn parse_not(&mut self) -> Result<Filter, ScimError> {
@@ -172,7 +152,7 @@ impl Parser {
             }
             return Ok(Filter::ValuePath {
                 path,
-                filter: Box::new(filter.into()),
+                filter: Box::new(filter),
                 sub_attr: None,
             });
         }
@@ -186,25 +166,15 @@ impl Parser {
         Ok(Filter::Compare { path, op, value })
     }
 
-    fn parse_val_or(&mut self) -> Result<ValFilter, ScimError> {
-        let mut left = self.parse_val_and()?;
-        while self.consume_logical_operator("or")? {
-            let right = self.parse_val_and()?;
-            left = ValFilter::Or(Box::new(left), Box::new(right));
-        }
-        Ok(left)
+    fn parse_val_or(&mut self) -> Result<Filter, ScimError> {
+        self.parse_chain("or", Self::parse_val_and, Filter::Or)
     }
 
-    fn parse_val_and(&mut self) -> Result<ValFilter, ScimError> {
-        let mut left = self.parse_val_not()?;
-        while self.consume_logical_operator("and")? {
-            let right = self.parse_val_not()?;
-            left = ValFilter::And(Box::new(left), Box::new(right));
-        }
-        Ok(left)
+    fn parse_val_and(&mut self) -> Result<Filter, ScimError> {
+        self.parse_chain("and", Self::parse_val_not, Filter::And)
     }
 
-    fn parse_val_not(&mut self) -> Result<ValFilter, ScimError> {
+    fn parse_val_not(&mut self) -> Result<Filter, ScimError> {
         if self.consume_not_operator()? {
             self.depth += 1;
             if self.depth > self.limits.max_filter_depth {
@@ -220,7 +190,7 @@ impl Parser {
                 if self.consume_token(&TokenKind::LParen) {
                     let inner = self.parse_val_or()?;
                     self.expect_token(TokenKind::RParen)?;
-                    Ok(ValFilter::Not(Box::new(inner)))
+                    Ok(Filter::Not(Box::new(inner)))
                 } else {
                     Err(grammar(self.index, "parenthesized value filter after not"))
                 }
@@ -231,7 +201,7 @@ impl Parser {
         self.parse_val_primary()
     }
 
-    fn parse_val_primary(&mut self) -> Result<ValFilter, ScimError> {
+    fn parse_val_primary(&mut self) -> Result<Filter, ScimError> {
         self.depth += 1;
         if self.depth > self.limits.max_filter_depth {
             let actual = self.depth;
@@ -254,7 +224,7 @@ impl Parser {
         result
     }
 
-    fn parse_val_path_expression(&mut self) -> Result<ValFilter, ScimError> {
+    fn parse_val_path_expression(&mut self) -> Result<Filter, ScimError> {
         let path = ScimPath::parse_at_boundary(&self.parse_path_text()?, PathBoundary::Filter)
             .map_err(|source| ScimError::from(FilterError::Path { source }))?;
         if self.consume_token(&TokenKind::LBracket) {
@@ -262,12 +232,12 @@ impl Parser {
         }
 
         if self.consume_presence_operator()? {
-            return Ok(ValFilter::Present { path });
+            return Ok(Filter::Present { path });
         }
 
         let op = self.next_compare_operator()?;
         let value = self.parse_value()?;
-        Ok(ValFilter::Compare { path, op, value })
+        Ok(Filter::Compare { path, op, value })
     }
 
     fn parse_path_text(&mut self) -> Result<String, ScimError> {

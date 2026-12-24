@@ -890,7 +890,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 | scimera::v2::error::reasons::parser_request::FilterError | variant | Grammar | { position: usize, expected: &'static str } | The grammar expected a stable token category. |
 | scimera::v2::error::reasons::parser_request::FilterError | variant | LimitExceeded | { actual: usize, maximum: usize } | A configured parser bound was exceeded. |
 | scimera::v2::error::reasons::parser_request::FilterError | variant | LengthLimit | { actual: usize, maximum: usize } | The input exceeded the configured byte-length bound. |
-| scimera::v2::error::reasons::parser_request::FilterError | variant | DepthLimit | { actual: usize, maximum: usize } | The AST exceeded the configured nesting-depth bound. |
+| scimera::v2::error::reasons::parser_request::FilterError | variant | DepthLimit | { actual: usize, maximum: usize } | The filter exceeded the configured nesting-depth bound. |
 | scimera::v2::error::reasons::parser_request::FilterError | variant | Path | { source: PathError } | A path nested in a filter is invalid. |
 | scimera::v2::error::reasons::parser_request::FilterError | variant | UnsupportedOperator | { position: usize } | A comparison operator is unsupported. |
 | scimera::v2::error::reasons::parser_request::FilterError | variant | UnknownAttribute | { path: String } | A schema-aware evaluation cannot resolve an approved path. |

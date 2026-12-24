@@ -1,6 +1,6 @@
 //! Neutral query expression compiler for SCIM filters.
 
-use crate::v2::{CompareOp, Filter, ScimError, ScimPath, ScimValue};
+use crate::v2::{CompareOp, Filter, LogicalOperands, ScimError, ScimPath, ScimValue};
 
 /// Neutral query expression AST.
 #[derive(Debug, Clone, PartialEq)]
@@ -25,10 +25,10 @@ pub enum QueryExpr {
     LessOrEqual { path: ScimPath, value: ScimValue },
     /// Attribute presence.
     Present { path: ScimPath },
-    /// Logical AND.
-    And(Box<QueryExpr>, Box<QueryExpr>),
-    /// Logical OR.
-    Or(Box<QueryExpr>, Box<QueryExpr>),
+    /// Logical AND of every term in one chain.
+    And(LogicalOperands<QueryExpr>),
+    /// Logical OR of every term in one chain.
+    Or(LogicalOperands<QueryExpr>),
     /// Logical NOT.
     Not(Box<QueryExpr>),
     /// Multi-valued value-path expression.
@@ -44,12 +44,8 @@ pub fn compile(filter: &Filter) -> Result<QueryExpr, ScimError> {
     Ok(match filter {
         Filter::Compare { path, op, value } => compile_compare(path.clone(), *op, value.clone()),
         Filter::Present { path } => QueryExpr::Present { path: path.clone() },
-        Filter::And(left, right) => {
-            QueryExpr::And(Box::new(compile(left)?), Box::new(compile(right)?))
-        }
-        Filter::Or(left, right) => {
-            QueryExpr::Or(Box::new(compile(left)?), Box::new(compile(right)?))
-        }
+        Filter::And(operands) => QueryExpr::And(operands.try_map(compile)?),
+        Filter::Or(operands) => QueryExpr::Or(operands.try_map(compile)?),
         Filter::Not(inner) => QueryExpr::Not(Box::new(compile(inner)?)),
         Filter::ValuePath {
             path,

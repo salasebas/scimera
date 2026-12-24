@@ -72,29 +72,80 @@ impl std::fmt::Display for CompareOp {
     }
 }
 
-/// SCIM value filter expression used inside value-path brackets.
+/// Operands of one `and` or `or` chain, in source order.
+///
+/// A chain always holds at least two operands, so an empty chain cannot be
+/// built and read as "match everything".
+///
+/// # Examples
+///
+/// ```
+/// use scimera::v2::{Filter, LogicalOperands};
+///
+/// # fn main() -> Result<(), scimera::v2::ScimError> {
+/// let ids = LogicalOperands::new(
+///     Filter::parse(r#"id eq "a""#)?,
+///     Filter::parse(r#"id eq "b""#)?,
+///     [Filter::parse(r#"id eq "c""#)?],
+/// );
+/// assert_eq!(
+///     Filter::Or(ids).to_string(),
+///     r#"id eq "a" or id eq "b" or id eq "c""#
+/// );
+/// # Ok(())
+/// # }
+/// ```
 #[derive(Debug, Clone, PartialEq)]
-pub(crate) enum ValFilter {
-    /// Comparison expression.
-    Compare {
-        /// Relative sub-attribute path.
-        path: ScimPath,
-        /// Comparison operator.
-        op: CompareOp,
-        /// Comparison value.
-        value: ScimValue,
-    },
-    /// Presence expression.
-    Present {
-        /// Relative sub-attribute path.
-        path: ScimPath,
-    },
-    /// Logical AND.
-    And(Box<ValFilter>, Box<ValFilter>),
-    /// Logical OR.
-    Or(Box<ValFilter>, Box<ValFilter>),
-    /// Logical NOT.
-    Not(Box<ValFilter>),
+pub struct LogicalOperands<T>(Vec<T>);
+
+impl<T> LogicalOperands<T> {
+    /// Creates a chain from its first two operands and any further ones.
+    #[must_use]
+    pub fn new(first: T, second: T, rest: impl IntoIterator<Item = T>) -> Self {
+        let mut operands = vec![first, second];
+        operands.extend(rest);
+        Self(operands)
+    }
+
+    /// Returns the operands as a slice of at least two items.
+    #[must_use]
+    pub fn as_slice(&self) -> &[T] {
+        &self.0
+    }
+
+    /// Iterates over the operands in source order.
+    pub fn iter(&self) -> std::slice::Iter<'_, T> {
+        self.0.iter()
+    }
+
+    pub(crate) fn try_map<U, E>(
+        &self,
+        map: impl FnMut(&T) -> Result<U, E>,
+    ) -> Result<LogicalOperands<U>, E> {
+        self.0
+            .iter()
+            .map(map)
+            .collect::<Result<_, _>>()
+            .map(LogicalOperands)
+    }
+}
+
+impl<T> IntoIterator for LogicalOperands<T> {
+    type Item = T;
+    type IntoIter = std::vec::IntoIter<T>;
+
+    fn into_iter(self) -> Self::IntoIter {
+        self.0.into_iter()
+    }
+}
+
+impl<'a, T> IntoIterator for &'a LogicalOperands<T> {
+    type Item = &'a T;
+    type IntoIter = std::slice::Iter<'a, T>;
+
+    fn into_iter(self) -> Self::IntoIter {
+        self.iter()
+    }
 }
 
 /// SCIM filter expression.
@@ -117,10 +168,10 @@ pub enum Filter {
         /// Attribute path.
         path: ScimPath,
     },
-    /// Logical AND.
-    And(Box<Filter>, Box<Filter>),
-    /// Logical OR.
-    Or(Box<Filter>, Box<Filter>),
+    /// Logical AND of every term in one chain.
+    And(LogicalOperands<Filter>),
+    /// Logical OR of every term in one chain.
+    Or(LogicalOperands<Filter>),
     /// Logical NOT.
     Not(Box<Filter>),
     /// Value-path filter for multi-valued complex attributes.
@@ -258,12 +309,12 @@ impl std::fmt::Display for Filter {
         match self {
             Self::Compare { path, op, value } => write!(formatter, "{path} {op} {value}"),
             Self::Present { path } => write!(formatter, "{path} pr"),
-            Self::And(left, right) => {
-                write_filter_and_operand(left, formatter)?;
-                formatter.write_str(" and ")?;
-                write_filter_and_operand(right, formatter)
-            }
-            Self::Or(left, right) => write!(formatter, "{left} or {right}"),
+            Self::And(operands) => write_chain(formatter, operands, " and ", |operand| {
+                matches!(operand, Self::And(_) | Self::Or(_))
+            }),
+            Self::Or(operands) => write_chain(formatter, operands, " or ", |operand| {
+                matches!(operand, Self::Or(_))
+            }),
             Self::Not(inner) => write!(formatter, "not ({inner})"),
             Self::ValuePath {
                 path,
@@ -280,58 +331,23 @@ impl std::fmt::Display for Filter {
     }
 }
 
-impl std::fmt::Display for ValFilter {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::Compare { path, op, value } => write!(formatter, "{path} {op} {value}"),
-            Self::Present { path } => write!(formatter, "{path} pr"),
-            Self::And(left, right) => {
-                write_val_filter_and_operand(left, formatter)?;
-                formatter.write_str(" and ")?;
-                write_val_filter_and_operand(right, formatter)
-            }
-            Self::Or(left, right) => write!(formatter, "{left} or {right}"),
-            Self::Not(inner) => write!(formatter, "not ({inner})"),
+fn write_chain(
+    formatter: &mut std::fmt::Formatter<'_>,
+    operands: &LogicalOperands<Filter>,
+    separator: &str,
+    needs_group: impl Fn(&Filter) -> bool,
+) -> std::fmt::Result {
+    for (index, operand) in operands.iter().enumerate() {
+        if index > 0 {
+            formatter.write_str(separator)?;
+        }
+        if needs_group(operand) {
+            write!(formatter, "({operand})")?;
+        } else {
+            write!(formatter, "{operand}")?;
         }
     }
-}
-
-impl From<ValFilter> for Filter {
-    fn from(value: ValFilter) -> Self {
-        match value {
-            ValFilter::Compare { path, op, value } => Self::Compare { path, op, value },
-            ValFilter::Present { path } => Self::Present { path },
-            ValFilter::And(left, right) => {
-                Self::And(Box::new((*left).into()), Box::new((*right).into()))
-            }
-            ValFilter::Or(left, right) => {
-                Self::Or(Box::new((*left).into()), Box::new((*right).into()))
-            }
-            ValFilter::Not(inner) => Self::Not(Box::new((*inner).into())),
-        }
-    }
-}
-
-fn write_filter_and_operand(
-    filter: &Filter,
-    formatter: &mut std::fmt::Formatter<'_>,
-) -> std::fmt::Result {
-    if matches!(filter, Filter::Or(_, _)) {
-        write!(formatter, "({filter})")
-    } else {
-        write!(formatter, "{filter}")
-    }
-}
-
-fn write_val_filter_and_operand(
-    filter: &ValFilter,
-    formatter: &mut std::fmt::Formatter<'_>,
-) -> std::fmt::Result {
-    if matches!(filter, ValFilter::Or(_, _)) {
-        write!(formatter, "({filter})")
-    } else {
-        write!(formatter, "{filter}")
-    }
+    Ok(())
 }
 
 impl serde::Serialize for Filter {

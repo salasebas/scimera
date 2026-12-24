@@ -13,7 +13,7 @@ mod tests;
 pub mod tolerant;
 pub mod value;
 
-pub use ast::{CompareOp, Filter};
+pub use ast::{CompareOp, Filter, LogicalOperands};
 pub use compile::QueryExpr;
 pub use mapped::{
     compile_mapped_filter, MappedQueryFilter, QueryFieldMapping, QueryOperator, QueryValueTransform,

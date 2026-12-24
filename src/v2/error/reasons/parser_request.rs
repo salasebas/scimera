@@ -117,10 +117,10 @@ pub enum FilterError {
         /// Configured maximum byte length.
         maximum: usize,
     },
-    /// The AST exceeded the configured nesting-depth bound.
+    /// The filter exceeded the configured nesting-depth bound.
     #[error("filter depth exceeded: actual {actual}, maximum {maximum}")]
     DepthLimit {
-        /// Observed depth.
+        /// Depth at which parsing stopped.
         actual: usize,
         /// Configured maximum depth.
         maximum: usize,
