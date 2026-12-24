@@ -656,6 +656,121 @@ fn clearing_one_extension_does_not_hide_another_without_data() -> TestResult {
 }
 
 #[test]
+fn an_extension_cleared_in_the_request_needs_data_to_return() -> TestResult {
+    let clear = json!({"op": "replace", "path": BADGE_SCHEMA, "value": null});
+    let declare = json!({"op": "add", "path": "schemas", "value": BADGE_SCHEMA});
+    let write = json!({"op": "add", "path": format!("{BADGE_SCHEMA}:label"), "value": "Back"});
+    let mut registry = SchemaRegistry::scim_v2();
+    registry.register_optional_extension(
+        CORE_USER_SCHEMA,
+        badge_registry([])?
+            .get(BADGE_SCHEMA)
+            .ok_or("badge must be registered")?
+            .clone(),
+    )?;
+    let scim = Scim::new(registry);
+    let user = badge_user(&json!({"label": "Front"}));
+
+    let without_data = json!([clear, declare]);
+    assert_scim_type(
+        patched(&scim, &user, &without_data),
+        ScimType::InvalidValue,
+        &without_data,
+    );
+    assert_eq!(
+        patched(&scim, &user, &json!([clear, declare, write]))?,
+        badge_user(&json!({"label": "Back"}))
+    );
+    Ok(())
+}
+
+#[test]
+fn a_group_rejects_a_user_extension_in_every_form() {
+    let group = stored_group();
+    let department = format!("{ENTERPRISE_USER_SCHEMA}:department");
+    for op in ["add", "replace"] {
+        for operation in [
+            json!({"op": op, "path": ENTERPRISE_USER_SCHEMA, "value": {"department": "Sales"}}),
+            json!({"op": op, "path": ENTERPRISE_USER_SCHEMA, "value": {}}),
+            json!({"op": op, "path": ENTERPRISE_USER_SCHEMA, "value": null}),
+            json!({"op": op, "path": department, "value": "Sales"}),
+            json!({"op": op, "value": {ENTERPRISE_USER_SCHEMA: {"department": "Sales"}}}),
+            json!({"op": op, "value": {department.as_str(): "Sales"}}),
+        ] {
+            assert_scim_type(
+                patched(&Scim::default(), &group, &json!([operation])),
+                ScimType::InvalidPath,
+                &operation,
+            );
+        }
+    }
+}
+
+#[test]
+fn an_empty_extension_object_is_stored_and_keeps_stored_data() -> TestResult {
+    let user = json!({"schemas": [CORE_USER_SCHEMA], "userName": "bjensen"});
+    let mut expected = user.clone();
+    expected["schemas"] = json!([CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA]);
+    expected[ENTERPRISE_USER_SCHEMA] = json!({});
+    for op in ["add", "replace"] {
+        for operation in [
+            json!({"op": op, "value": {ENTERPRISE_USER_SCHEMA: {}}}),
+            json!({"op": op, "path": ENTERPRISE_USER_SCHEMA, "value": {}}),
+        ] {
+            let operations = json!([operation]);
+            assert_eq!(
+                patched(&Scim::default(), &user, &operations)?,
+                expected,
+                "{operation}"
+            );
+            assert_eq!(
+                patched(&Scim::default(), &stored_user(), &operations)?,
+                stored_user(),
+                "{operation}"
+            );
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn null_cannot_unassign_schemas() {
+    for op in ["add", "replace"] {
+        for operation in [
+            json!({"op": op, "path": "schemas", "value": null}),
+            json!({"op": op, "value": {"schemas": null}}),
+        ] {
+            assert_scim_type(
+                patched(&Scim::default(), &stored_user(), &json!([operation])),
+                ScimType::Mutability,
+                &operation,
+            );
+        }
+    }
+}
+
+#[test]
+fn replacing_a_list_rejects_two_primary_values() {
+    let operations = json!([{"op": "replace", "path": "emails", "value": [
+        {"value": "a@example.com", "primary": true},
+        {"value": "b@example.com", "primary": true}
+    ]}]);
+    let absent = json!({"schemas": [CORE_USER_SCHEMA], "userName": "bjensen"});
+    for user in [stored_user(), absent] {
+        assert_scim_type(
+            patched(&Scim::default(), &user, &operations),
+            ScimType::InvalidValue,
+            &user,
+        );
+        assert_scim_type(
+            patched_schema_free(&user, &operations),
+            ScimType::InvalidValue,
+            &user,
+        );
+    }
+}
+
+#[test]
 fn replacing_an_absent_list_skips_repeated_values_like_add() -> TestResult {
     let user = json!({"schemas": [CORE_USER_SCHEMA], "userName": "bjensen"});
     let email = json!({"value": "a@example.com", "type": "work"});

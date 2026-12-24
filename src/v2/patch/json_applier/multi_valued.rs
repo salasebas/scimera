@@ -126,7 +126,7 @@ pub(super) fn move_primary(
     Ok(())
 }
 
-fn is_primary(value: &Value) -> bool {
+pub(super) fn is_primary(value: &Value) -> bool {
     value.get("primary").and_then(Value::as_bool) == Some(true)
 }
 

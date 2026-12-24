@@ -69,12 +69,6 @@ pub(super) fn resolve_steps<'a>(
         Some(registry) => {
             attribute_for_patch_path(target, registry, path)?;
             let schemas = resource_schemas_for_patch(target, registry)?;
-            let names_another_resource = path.base.schema_components().first().is_some_and(|urn| {
-                registry.is_top_level_resource_schema(urn) && !schemas.contains(urn)
-            });
-            if names_another_resource {
-                return Err(unknown_path(&path.base));
-            }
             registry
                 .attributes_along_path(&schemas, &path.base)
                 .ok_or_else(|| unknown_path(&path.base))?
@@ -92,6 +86,26 @@ pub(super) fn resolve_steps<'a>(
 
 pub(super) fn is_extension(registry: &SchemaRegistry, urn: &str) -> bool {
     registry.contains(urn) && !registry.is_top_level_resource_schema(urn)
+}
+
+/// An extension that no resource type lists applies to every resource.
+pub(super) fn ensure_schema_applies(
+    target: &Value,
+    registry: &SchemaRegistry,
+    urn: &str,
+) -> Result<(), ScimError> {
+    let schemas = resource_schemas_for_patch(target, registry)?;
+    let allows = |resource: &str| registry.resource_type_allows_extension(resource, urn);
+    let is_unlisted_extension = is_extension(registry, urn)
+        && !registry
+            .resource_types()
+            .any(|resource_type| allows(&resource_type.schema));
+    if is_unlisted_extension || schemas.iter().any(|schema| schema == urn || allows(schema)) {
+        return Ok(());
+    }
+    Err(path_failure(format!(
+        "schema does not apply to the PATCH target: {urn}"
+    )))
 }
 
 fn unknown_path(path: &ScimPath) -> ScimError {

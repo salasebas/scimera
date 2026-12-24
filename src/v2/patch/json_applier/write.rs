@@ -14,9 +14,11 @@ use super::{
         malformed_target, mutability_failure, path_failure, required_failure,
         resource_value_failure, target_absent,
     },
-    multi_valued::{add_values, into_values, move_primary, ValueIdentity},
+    multi_valued::{add_values, into_values, is_primary, move_primary, ValueIdentity},
     mutability::ensure_unprotected_path,
-    schema_lookup::{is_extension, json_components_for_patch_path, resolve_steps, Step},
+    schema_lookup::{
+        ensure_schema_applies, is_extension, json_components_for_patch_path, resolve_steps, Step,
+    },
 };
 
 /// The only difference between add and replace. RFC 7644 section 3.5.2.3 makes
@@ -74,8 +76,18 @@ impl Writer<'_> {
         urn: &str,
         value: Value,
     ) -> Result<(), ScimError> {
+        ensure_schema_applies(document, registry, urn)?;
         match value {
             Value::Object(attributes) => {
+                if attributes.is_empty() && is_extension(registry, urn) {
+                    with_object(document, |document| {
+                        document
+                            .entry(urn.to_owned())
+                            .or_insert_with(|| Value::Object(Map::new()));
+                        Ok(())
+                    })?;
+                    return declare_extension(document, urn);
+                }
                 for (name, value) in attributes {
                     let path = attribute_path(&format!("{urn}:{name}"))?;
                     self.write_path(document, &path, value)?;
@@ -93,6 +105,11 @@ impl Writer<'_> {
         path: &PatchPath,
         value: Value,
     ) -> Result<(), ScimError> {
+        if let (Some(registry), true) = (self.registry, path.base.is_schema_qualified()) {
+            if let Some(urn) = path.base.schema_components().first() {
+                ensure_schema_applies(document, registry, urn)?;
+            }
+        }
         let names = json_components_for_patch_path(document, self.registry, path)?;
         if let (Some(registry), None) = (self.registry, &path.filter) {
             if names == ["schemas"] {
@@ -136,6 +153,9 @@ impl Writer<'_> {
     ) -> Result<(), ScimError> {
         if matches!(self.stored_items, StoredItems::Discard) {
             return Err(mutability_failure("schemas", MutabilityRule::ReadOnly));
+        }
+        if value.is_null() {
+            return Err(required_failure("schemas"));
         }
         let declared = declared_schemas(document)?;
         for schema in into_values(value) {
@@ -285,6 +305,9 @@ impl Writer<'_> {
             }
         }
         if matches!(self.stored_items, StoredItems::Discard) && is_assigned(slot) {
+            if incoming.iter().filter(|item| is_primary(item)).count() > 1 {
+                return Err(resource_value_failure("Operations.value"));
+            }
             *slot = Value::Array(incoming);
             return Ok(());
         }

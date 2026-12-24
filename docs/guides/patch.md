@@ -101,6 +101,10 @@ already contains it. An operation that marks two values as primary returns
 A `path` that is an extension URN needs a last segment that is a valid attribute
 name, such as `User`. For a URN that ends in `2.0`, use the pathless form.
 
+An empty extension object is stored when the resource has none. An add or a
+replace that names an extension of another resource type fails with
+`invalidPath`, for example the Enterprise User extension on a Group.
+
 RFC 7644 does not say whether a filtered replace keeps the sub-attributes you
 omit. Scimera keeps them, so send `null` for each one you want to clear.
 

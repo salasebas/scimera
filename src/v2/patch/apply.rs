@@ -105,12 +105,12 @@ pub(crate) fn apply_document(
     operations: &[PatchOperation],
     registry: Option<&SchemaRegistry>,
 ) -> Result<(), ScimError> {
-    let declared = schemas(document).to_vec();
+    let already_missing = schemas_without_data(document);
     json_applier::apply_operations(document, operations, registry)?;
     if let Some(registry) = registry {
         Validator::tolerant(registry)
             .validate_resource(document)
-            .and_then(|()| ensure_new_extensions_have_data(document, &declared))
+            .and_then(|()| ensure_new_extensions_have_data(document, &already_missing))
             .map_err(|source| PatchError::ResultValidation {
                 source: Box::new(source),
             })?;
@@ -118,17 +118,24 @@ pub(crate) fn apply_document(
     Ok(())
 }
 
-fn ensure_new_extensions_have_data(document: &Value, declared: &[Value]) -> Result<(), ScimError> {
-    let missing = schemas(document)
+fn schemas_without_data(document: &Value) -> Vec<String> {
+    schemas(document)
         .iter()
-        .filter(|schema| !declared.contains(schema))
         .filter_map(Value::as_str)
-        .find(|schema| document.get(schema).is_none());
+        .filter(|schema| document.get(schema).is_none())
+        .map(ToOwned::to_owned)
+        .collect()
+}
+
+fn ensure_new_extensions_have_data(
+    document: &Value,
+    already_missing: &[String],
+) -> Result<(), ScimError> {
+    let missing = schemas_without_data(document)
+        .into_iter()
+        .find(|schema| !already_missing.contains(schema));
     match missing {
-        Some(schema) => Err(SchemaError::from(ExtensionError::MissingObject {
-            schema: schema.to_owned(),
-        })
-        .into()),
+        Some(schema) => Err(SchemaError::from(ExtensionError::MissingObject { schema }).into()),
         None => Ok(()),
     }
 }
