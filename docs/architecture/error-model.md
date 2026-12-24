@@ -146,11 +146,14 @@ policy before recording diagnostic output, because reasons may still name
 attributes, schemas, and other identifiers taken from the input.
 
 Reasons that report a JSON failure store a `RedactedJsonError` instead of the
-`serde_json::Error`. It keeps the failure category and, for JSON text, the line
-and column. Serde messages quote the rejected value, and custom `Deserialize`
-and `Serialize` implementations can put any text in them, so the message is
-dropped from `Display`, `Debug`, and the whole source chain. The expected type
-is dropped with it: serde exposes it only as part of that free-form message.
+`serde_json::Error`. It keeps the failure category and, for malformed or
+truncated JSON, the line and column. Serde messages quote the rejected value,
+and custom `Deserialize` and `Serialize` implementations can put any text in
+them, so the message is dropped from `Display`, `Debug`, and the whole source
+chain. The expected type is dropped with it: serde exposes it only as part of
+that free-form message. Data failures, where valid JSON does not fit the target
+type, also drop the position, because `serde_json` can read it from the end of
+the message.
 `RedactedJsonError` can be built from any `serde_json::Error`, and a new reason
 that reports a JSON failure must use it.
 

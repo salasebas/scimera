@@ -4,22 +4,24 @@ use std::fmt::{self, Display, Formatter};
 
 use serde_json::error::Category;
 
-/// A JSON failure that keeps its category and position but not its message.
+/// A JSON failure without its message, which can quote the rejected value.
 ///
-/// `serde_json` messages can quote the rejected value, and custom
-/// `Deserialize` and `Serialize` implementations can put any text in them, so
-/// neither this type nor its source chain exposes the original error.
+/// Custom `Deserialize` and `Serialize` implementations can put any text in a
+/// `serde_json` message, so neither this type nor its source chain exposes the
+/// original error. The position is kept only for [`Category::Syntax`] and
+/// [`Category::Eof`]: for [`Category::Data`], `serde_json` can read the line
+/// and column from the message text, which can hold rejected input.
 ///
 /// ```
 /// use scimera::v2::error::RedactedJsonError;
 /// use serde_json::error::Category;
 ///
-/// let result = serde_json::from_str::<bool>(r#""secret""#).map_err(RedactedJsonError::from);
+/// let result = serde_json::from_str::<bool>("secret").map_err(RedactedJsonError::from);
 ///
 /// assert!(matches!(
 ///     result,
-///     Err(error) if error.category() == Category::Data
-///         && error.to_string() == "invalid JSON data at line 1 column 8"
+///     Err(error) if error.category() == Category::Syntax
+///         && error.to_string() == "invalid JSON syntax at line 1 column 1"
 /// ));
 /// ```
 #[derive(Debug, Clone, Copy, Eq, PartialEq)]
@@ -41,13 +43,13 @@ impl RedactedJsonError {
         self.category
     }
 
-    /// Returns the one-based input line, when the failure came from JSON text.
+    /// Returns the one-based input line of a syntax or end-of-input failure.
     #[must_use]
     pub fn line(&self) -> Option<usize> {
         self.position.map(|position| position.line)
     }
 
-    /// Returns the input column, when the failure came from JSON text.
+    /// Returns the input column of a syntax or end-of-input failure.
     ///
     /// Column 0 means that the failure is at the start of the line.
     #[must_use]
@@ -58,13 +60,15 @@ impl RedactedJsonError {
 
 impl From<serde_json::Error> for RedactedJsonError {
     fn from(error: serde_json::Error) -> Self {
-        Self {
-            category: error.classify(),
-            position: (error.line() > 0).then(|| Position {
+        let category = error.classify();
+        let position = match category {
+            Category::Syntax | Category::Eof => Some(Position {
                 line: error.line(),
                 column: error.column(),
             }),
-        }
+            Category::Data | Category::Io => None,
+        };
+        Self { category, position }
     }
 }
 

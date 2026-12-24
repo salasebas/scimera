@@ -676,3 +676,36 @@ fn json_errors_omit_rejected_values_from_every_diagnostic() -> TestResult {
     }
     Ok(())
 }
+
+struct PositionShapedSecret;
+
+impl serde::Serialize for PositionShapedSecret {
+    fn serialize<S: serde::Serializer>(&self, _serializer: S) -> Result<S::Ok, S::Error> {
+        Err(serde::ser::Error::custom(
+            "secret at line 731942 column 846215",
+        ))
+    }
+}
+
+#[test]
+fn json_errors_omit_rejected_values_shaped_like_positions() -> TestResult {
+    let bulk = json!({
+        "schemas": [BULK_REQUEST_SCHEMA],
+        "Operations": [{"method": " at line 731942 column 846215", "path": "/Users"}]
+    });
+
+    for error in [
+        failure(BulkRequest::from_json_value(bulk.clone()))?,
+        failure(BulkRequest::from_json_str(&bulk.to_string()))?,
+        failure(ETag::weak_sha256(&PositionShapedSecret))?,
+    ] {
+        let diagnostics = error_chain_diagnostics(&error);
+        assert!(
+            !diagnostics
+                .iter()
+                .any(|text| text.contains("731942") || text.contains("846215")),
+            "{diagnostics:#?}"
+        );
+    }
+    Ok(())
+}

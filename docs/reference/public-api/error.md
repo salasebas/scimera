@@ -47,7 +47,7 @@ Domain key: `error`. See the [global index](README.md) for scope and regeneratio
 | scimera::v2::error::reasons::parser_request::ProjectionSelector | enum | core | Projection request field that owns a path. |
 | scimera::v2::error::reasons::parser_request::SearchError | enum | core | A search, pagination, cursor, or sorting request is invalid. |
 | scimera::v2::error::reasons::protocol::ProtocolError | enum | core | A protocol-level error value is invalid or internally contradictory. |
-| scimera::v2::error::reasons::redacted_json::RedactedJsonError | struct | core | A JSON failure that keeps its category and position but not its message. |
+| scimera::v2::error::reasons::redacted_json::RedactedJsonError | struct | core | A JSON failure without its message, which can quote the rejected value. |
 | scimera::v2::error::reasons::service::ServiceError | enum | core | A service-layer lookup or uniqueness outcome failed. |
 | scimera::v2::error::reasons::service::UniquenessScope | enum | core | Scope at which a service adapter enforces uniqueness. |
 | scimera::v2::error::reasons::validation::AttributeError | enum | core | A schema-owned attribute value is invalid. |
@@ -530,8 +530,8 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `
 <details>
 <summary><code>scimera::v2::error::reasons::redacted_json::RedactedJsonError</code> — struct</summary>
 
-- Summary: A JSON failure that keeps its category and position but not its message.
-- Source: `src/v2/error/reasons/redacted_json.rs:26`
+- Summary: A JSON failure without its message, which can quote the rejected value.
+- Source: `src/v2/error/reasons/redacted_json.rs:28`
 - Feature: `core`
 
 ```rust
@@ -1090,8 +1090,8 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 | scimera::v2::error::reasons::boundaries::JsonError | method | target | self: &Self | &str | Returns the stable DTO or domain target name. |
 | scimera::v2::error::reasons::parser_request::ProjectionSelector | method | as_str | self: Self | &'static str | Returns the SCIM wire field name. |
 | scimera::v2::error::reasons::redacted_json::RedactedJsonError | method | category | self: &Self | Category | Returns the kind of JSON failure. |
-| scimera::v2::error::reasons::redacted_json::RedactedJsonError | method | column | self: &Self | Option<usize> | Returns the input column, when the failure came from JSON text. |
-| scimera::v2::error::reasons::redacted_json::RedactedJsonError | method | line | self: &Self | Option<usize> | Returns the one-based input line, when the failure came from JSON text. |
+| scimera::v2::error::reasons::redacted_json::RedactedJsonError | method | column | self: &Self | Option<usize> | Returns the input column of a syntax or end-of-input failure. |
+| scimera::v2::error::reasons::redacted_json::RedactedJsonError | method | line | self: &Self | Option<usize> | Returns the one-based input line of a syntax or end-of-input failure. |
 | scimera::v2::error::scim_error::ScimError | method | public_detail | self: &Self | Cow<'static, str> | Returns allowlisted, client-safe protocol detail. |
 | scimera::v2::error::scim_error::ScimError | method | scim_type | self: &Self | Option<ScimType> | Returns the centrally classified standard SCIM error type, when any. |
 | scimera::v2::error::scim_error::ScimError | method | status | self: &Self | ScimStatus | Returns the centrally classified HTTP status. |
