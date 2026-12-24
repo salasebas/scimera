@@ -7,6 +7,7 @@ use crate::v2::{
         SchemaError, SchemaSetError, SensitiveError, SensitiveRule,
     },
     group,
+    resource::typed::sealed::Resource as _,
     schema::{protected::protected_values, AttributeType, Mutability, Schema, SchemaAttribute},
     user, ETag, Group, SchemaRegistry, ScimError, User, CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA,
 };
@@ -36,9 +37,13 @@ pub enum ResourceOperation {
     CreateRequest,
     /// Client resource body submitted to replace a resource.
     ReplaceRequest,
-    /// Resource after applying a PATCH request.
+    /// Resource to store after applying a PATCH request.
+    ///
+    /// It may hold a password and other values that [`Self::Response`] rejects.
     PatchResult,
     /// Resource being returned to a SCIM client.
+    ///
+    /// Values that are `writeOnly` or `returned: never` are rejected.
     Response,
 }
 
@@ -99,7 +104,7 @@ impl<'a> Validator<'a> {
                 }));
             }
         }
-        let document = serde_json::to_value(value).map_err(|source| {
+        let document = value.complete_document().map_err(|source| {
             ScimError::from(SchemaError::Serialization {
                 target: "User".to_owned(),
                 source: source.into(),
@@ -313,7 +318,8 @@ impl<'a> Validator<'a> {
             ResourceOperation::CreateRequest | ResourceOperation::ReplaceRequest => {
                 self.reject_read_only_values(value, resource, &schema_ids, operation)
             }
-            ResourceOperation::PatchResult | ResourceOperation::Response => {
+            ResourceOperation::PatchResult => Ok(()),
+            ResourceOperation::Response => {
                 let protected = protected_values(resource, &schema_ids, self.registry)
                     .into_iter()
                     .find(|entry| !entry.value.is_null());
@@ -357,8 +363,10 @@ fn validate_user_operation_constraints(
     operation: ResourceOperation,
 ) -> Result<(), ScimError> {
     match operation {
-        ResourceOperation::CreateRequest | ResourceOperation::ReplaceRequest => Ok(()),
-        ResourceOperation::PatchResult | ResourceOperation::Response => {
+        ResourceOperation::CreateRequest
+        | ResourceOperation::ReplaceRequest
+        | ResourceOperation::PatchResult => Ok(()),
+        ResourceOperation::Response => {
             if value.password.is_some() {
                 return Err(schema_error(SensitiveError::Policy {
                     path: format!("{CORE_USER_SCHEMA}.password"),

@@ -150,7 +150,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::ResourceOperation</code> — enum</summary>
 
 - Summary: Boundary-specific resource validation context.
-- Source: `src/v2/schema/validation.rs:34`
+- Source: `src/v2/schema/validation.rs:35`
 - Feature: `core`
 
 ```rust
@@ -419,7 +419,7 @@ pub fn json_schema_for_schema(schema: &crate::v2::Schema) -> serde_json::Value
 | scimera::v2::PaginationConfig | field | cursor_timeout | Option<usize> | Cursor lifetime in seconds. |
 | scimera::v2::ResourceOperation | variant | CreateRequest | — | Client resource body submitted to create a resource. |
 | scimera::v2::ResourceOperation | variant | ReplaceRequest | — | Client resource body submitted to replace a resource. |
-| scimera::v2::ResourceOperation | variant | PatchResult | — | Resource after applying a PATCH request. |
+| scimera::v2::ResourceOperation | variant | PatchResult | — | Resource to store after applying a PATCH request. |
 | scimera::v2::ResourceOperation | variant | Response | — | Resource being returned to a SCIM client. |
 | scimera::v2::ResourceType | field | schemas | Vec<String> | ResourceType schema URN. |
 | scimera::v2::ResourceType | field | id | String | Resource type id. |

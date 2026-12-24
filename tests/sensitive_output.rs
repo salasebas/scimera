@@ -115,18 +115,16 @@ fn default_output_validation_rejects_every_password_spelling() -> TestResult {
             let user: User = serde_json::from_value(value.clone())?;
             let group: Group = serde_json::from_value(value.clone())?;
 
-            for operation in [ResourceOperation::PatchResult, ResourceOperation::Response] {
-                for result in [
-                    scim.validate_tolerant(&value, operation),
-                    scim.validate_tolerant(&user, operation),
-                    scim.validate_tolerant(&group, operation),
-                ] {
-                    assert_policy(
-                        result,
-                        &format!("{CORE_USER_SCHEMA}.password"),
-                        SensitiveRule::WriteOnly,
-                    );
-                }
+            for result in [
+                scim.validate_tolerant(&value, ResourceOperation::Response),
+                scim.validate_tolerant(&user, ResourceOperation::Response),
+                scim.validate_tolerant(&group, ResourceOperation::Response),
+            ] {
+                assert_policy(
+                    result,
+                    &format!("{CORE_USER_SCHEMA}.password"),
+                    SensitiveRule::WriteOnly,
+                );
             }
         }
     }
@@ -151,13 +149,11 @@ fn extension_password_does_not_allow_a_top_level_password() -> TestResult {
     scim.validate_tolerant(&value, ResourceOperation::Response)?;
 
     value["PASSWORD"] = json!(SECRET);
-    for operation in [ResourceOperation::PatchResult, ResourceOperation::Response] {
-        assert_policy(
-            scim.validate_tolerant(&value, operation),
-            &format!("{CORE_USER_SCHEMA}.password"),
-            SensitiveRule::WriteOnly,
-        );
-    }
+    assert_policy(
+        scim.validate_tolerant(&value, ResourceOperation::Response),
+        &format!("{CORE_USER_SCHEMA}.password"),
+        SensitiveRule::WriteOnly,
+    );
     Ok(())
 }
 
@@ -174,13 +170,11 @@ fn schema_id_that_matches_an_attribute_name_does_not_disable_protection() -> Tes
     ] {
         let mut value = vault_user(json!({"label": "keep"}));
         value[key] = json!(SECRET);
-        for operation in [ResourceOperation::PatchResult, ResourceOperation::Response] {
-            assert_policy(
-                scim.validate_tolerant(&value, operation),
-                &path,
-                SensitiveRule::WriteOnly,
-            );
-        }
+        assert_policy(
+            scim.validate_tolerant(&value, ResourceOperation::Response),
+            &path,
+            SensitiveRule::WriteOnly,
+        );
         let projected = scim.project(&value, &Projection::default())?;
         assert!(!projected.to_string().contains(SECRET), "{key}");
     }

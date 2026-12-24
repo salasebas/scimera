@@ -36,9 +36,10 @@ impl Patch {
     /// can be applied again to a newer revision after a write conflict.
     ///
     /// A [`User`](crate::v2::User) keeps its `password` unless an operation
-    /// changes it. Clear it before you check the user with
-    /// [`ResourceOperation::PatchResult`](crate::v2::ResourceOperation::PatchResult),
-    /// which rejects a password.
+    /// changes it. Check the resource you store with
+    /// [`ResourceOperation::PatchResult`](crate::v2::ResourceOperation::PatchResult)
+    /// and the one you return with
+    /// [`ResourceOperation::Response`](crate::v2::ResourceOperation::Response).
     ///
     /// An `add` skips values that a multi-valued attribute already contains, so
     /// repeating it leaves `resource` equal. Compare the resource before and
@@ -71,17 +72,18 @@ impl Patch {
     /// Returns an error when an operation targets a missing or protected
     /// attribute, or when the result is not a valid resource.
     pub fn apply<T: Resource>(&self, resource: &mut T) -> Result<(), ScimError> {
-        let mut document = resource
-            .patch_document()
-            .map_err(|source| PatchError::TypedEncode {
-                source: Box::new(
-                    JsonError::Encode {
-                        target: T::NAME.to_owned(),
-                        source: source.into(),
-                    }
-                    .into(),
-                ),
-            })?;
+        let mut document =
+            resource
+                .complete_document()
+                .map_err(|source| PatchError::TypedEncode {
+                    source: Box::new(
+                        JsonError::Encode {
+                            target: T::NAME.to_owned(),
+                            source: source.into(),
+                        }
+                        .into(),
+                    ),
+                })?;
         apply_document(&mut document, &self.operations, Some(self.scim.registry()))?;
         *resource = T::from_document(document).map_err(|source| PatchError::ResultValidation {
             source: Box::new(
