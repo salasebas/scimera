@@ -227,11 +227,6 @@ impl Writer<'_> {
         value: Value,
     ) -> Result<(), ScimError> {
         let attribute = identity.attribute();
-        if let Some(attribute) = attribute {
-            if attribute.mutability == Mutability::Immutable && *slot == value {
-                return ensure_no_read_only_members(attribute, &value, label);
-            }
-        }
         let appends = slot.is_array() && matches!(self.stored_items, StoredItems::Keep);
         let is_list = attribute.map_or(appends || value.is_array(), |attribute| {
             attribute.multi_valued
@@ -418,29 +413,6 @@ fn with_object(
     write(object)?;
     if was_null && object.is_empty() {
         *slot = Value::Null;
-    }
-    Ok(())
-}
-
-fn ensure_no_read_only_members(
-    attribute: &SchemaAttribute,
-    value: &Value,
-    label: &str,
-) -> Result<(), ScimError> {
-    if let Value::Array(items) = value {
-        return items
-            .iter()
-            .try_for_each(|item| ensure_no_read_only_members(attribute, item, label));
-    }
-    for sub_attribute in &attribute.sub_attributes {
-        let Some(value) = value.get(&sub_attribute.name) else {
-            continue;
-        };
-        let label = format!("{label}.{}", sub_attribute.name);
-        if sub_attribute.mutability == Mutability::ReadOnly {
-            return Err(mutability_failure(label, MutabilityRule::ReadOnly));
-        }
-        ensure_no_read_only_members(sub_attribute, value, &label)?;
     }
     Ok(())
 }

@@ -677,6 +677,43 @@ fn an_immutable_object_with_a_stored_null_accepts_its_own_state() -> TestResult 
 }
 
 #[test]
+fn repeating_an_immutable_object_follows_the_rules_of_its_members() -> TestResult {
+    let scim = Scim::new(badge_registry([SchemaAttribute::builder(
+        "origin",
+        AttributeType::Complex,
+    )
+    .mutability(Mutability::Immutable)
+    .sub_attribute(SchemaAttribute::builder("value", AttributeType::String).build())
+    .sub_attribute(SchemaAttribute::builder("display", AttributeType::String).build())
+    .sub_attribute(
+        SchemaAttribute::builder("labels", AttributeType::String)
+            .multi_valued(true)
+            .required(true)
+            .build(),
+    )
+    .build()])?);
+    let repeat = |origin: &Value| {
+        patched(
+            &scim,
+            &badge_user(&json!({"origin": origin})),
+            &json!([{"op": "replace", "path": format!("{BADGE_SCHEMA}:origin"), "value": origin}]),
+        )
+    };
+
+    assert_eq!(
+        repeat(&json!({"value": null, "display": "One", "labels": ["a"]}))?,
+        badge_user(&json!({"origin": {"display": "One", "labels": ["a"]}}))
+    );
+    let empty_required = json!({"display": "One", "labels": []});
+    assert_scim_type(
+        repeat(&empty_required),
+        ScimType::Mutability,
+        &empty_required,
+    );
+    Ok(())
+}
+
+#[test]
 fn a_member_display_is_set_once() -> TestResult {
     let mut group = stored_group();
     group["members"] = json!([{"value": "old-1", "type": "User"}]);
