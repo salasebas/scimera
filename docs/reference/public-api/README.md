@@ -29,7 +29,7 @@ The generator follows reachable public crate paths, re-exports, fields, variants
 - [compat](compat.md): 10 public definitions/types
 - [constants](constants.md): 30 public definitions/types
 - [enterprise_user](enterprise-user.md): 8 public definitions/types
-- [error](error.md): 48 public definitions/types
+- [error](error.md): 49 public definitions/types
 - [etag](etag.md): 9 public definitions/types
 - [extension](extension.md): 9 public definitions/types
 - [facade](facade.md): 3 public definitions/types

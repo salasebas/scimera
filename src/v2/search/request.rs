@@ -479,7 +479,7 @@ fn default_search_request_schemas() -> Vec<String> {
 fn search_json_error(source: serde_json::Error) -> ScimError {
     JsonError::Decode {
         target: "SearchRequest".to_owned(),
-        source,
+        source: source.into(),
     }
     .into()
 }

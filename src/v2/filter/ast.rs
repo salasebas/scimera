@@ -191,7 +191,7 @@ impl Filter {
         let raw: String = serde_json::from_str(input).map_err(|source| {
             ScimError::from(JsonError::Decode {
                 target: "Filter".to_owned(),
-                source,
+                source: source.into(),
             })
         })?;
         Self::parse(&raw)
@@ -202,7 +202,7 @@ impl Filter {
         let raw: String = serde_json::from_slice(input).map_err(|source| {
             ScimError::from(JsonError::Decode {
                 target: "Filter".to_owned(),
-                source,
+                source: source.into(),
             })
         })?;
         Self::parse(&raw)
@@ -213,7 +213,7 @@ impl Filter {
         let raw: String = serde_json::from_value(value).map_err(|source| {
             ScimError::from(JsonError::Decode {
                 target: "Filter".to_owned(),
-                source,
+                source: source.into(),
             })
         })?;
         Self::parse(&raw)
@@ -248,8 +248,11 @@ impl Filter {
 
     /// Evaluates the filter against a typed User.
     pub fn evaluate_user(&self, user: &crate::v2::User) -> Result<bool, ScimError> {
-        let value = serde_json::to_value(user)
-            .map_err(|source| ScimError::from(FilterError::Output { source }))?;
+        let value = serde_json::to_value(user).map_err(|source| {
+            ScimError::from(FilterError::Output {
+                source: source.into(),
+            })
+        })?;
         self.evaluate_json(&value)
     }
 
@@ -259,15 +262,21 @@ impl Filter {
         user: &crate::v2::User,
         registry: &crate::v2::SchemaRegistry,
     ) -> Result<bool, ScimError> {
-        let value = serde_json::to_value(user)
-            .map_err(|source| ScimError::from(FilterError::Output { source }))?;
+        let value = serde_json::to_value(user).map_err(|source| {
+            ScimError::from(FilterError::Output {
+                source: source.into(),
+            })
+        })?;
         self.evaluate_json_with_registry(&value, registry)
     }
 
     /// Evaluates the filter against a typed Group.
     pub fn evaluate_group(&self, group: &crate::v2::Group) -> Result<bool, ScimError> {
-        let value = serde_json::to_value(group)
-            .map_err(|source| ScimError::from(FilterError::Output { source }))?;
+        let value = serde_json::to_value(group).map_err(|source| {
+            ScimError::from(FilterError::Output {
+                source: source.into(),
+            })
+        })?;
         self.evaluate_json(&value)
     }
 
@@ -277,8 +286,11 @@ impl Filter {
         group: &crate::v2::Group,
         registry: &crate::v2::SchemaRegistry,
     ) -> Result<bool, ScimError> {
-        let value = serde_json::to_value(group)
-            .map_err(|source| ScimError::from(FilterError::Output { source }))?;
+        let value = serde_json::to_value(group).map_err(|source| {
+            ScimError::from(FilterError::Output {
+                source: source.into(),
+            })
+        })?;
         self.evaluate_json_with_registry(&value, registry)
     }
 

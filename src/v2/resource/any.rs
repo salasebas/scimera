@@ -69,7 +69,7 @@ impl AnyResource {
         serde_json::to_value(self).map_err(|source| {
             ResourceError::Serialization {
                 target: "AnyResource".to_owned(),
-                source,
+                source: source.into(),
             }
             .into()
         })
@@ -234,7 +234,7 @@ where
 {
     let resource = serde_json::from_value::<T>(value).map_err(|source| ResourceError::Decode {
         target: std::any::type_name::<T>().to_owned(),
-        source,
+        source: source.into(),
     })?;
     Ok(variant(Box::new(resource)))
 }

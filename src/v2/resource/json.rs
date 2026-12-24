@@ -25,7 +25,7 @@ where
     serde_json::from_value(value).map_err(|source| {
         JsonError::Decode {
             target: std::any::type_name::<T>().to_owned(),
-            source,
+            source: source.into(),
         }
         .into()
     })
@@ -38,7 +38,7 @@ where
     serde_json::to_string(value).map_err(|source| {
         JsonError::Encode {
             target: std::any::type_name::<T>().to_owned(),
-            source,
+            source: source.into(),
         }
         .into()
     })
@@ -51,7 +51,7 @@ where
     serde_json::to_value(value).map_err(|source| {
         JsonError::Encode {
             target: std::any::type_name::<T>().to_owned(),
-            source,
+            source: source.into(),
         }
         .into()
     })
@@ -64,7 +64,7 @@ where
     serde_json::from_str(input).map_err(|source| {
         JsonError::Decode {
             target: target.to_owned(),
-            source,
+            source: source.into(),
         }
         .into()
     })
@@ -77,7 +77,7 @@ where
     serde_json::from_slice(input).map_err(|source| {
         JsonError::Decode {
             target: target.to_owned(),
-            source,
+            source: source.into(),
         }
         .into()
     })

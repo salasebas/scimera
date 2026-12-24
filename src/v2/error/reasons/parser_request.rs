@@ -1,5 +1,7 @@
 //! Parser and request-query failure reasons.
 
+use super::RedactedJsonError;
+
 /// The request boundary that owns an attribute path.
 #[derive(Debug, Clone, Copy, Eq, PartialEq)]
 #[non_exhaustive]
@@ -89,9 +91,9 @@ pub enum FilterError {
         position: usize,
         /// Stable token category, never the rejected token text.
         token_kind: &'static str,
-        /// Concrete JSON lexer source, when applicable.
+        /// Redacted JSON lexer failure, when applicable.
         #[source]
-        source: Option<serde_json::Error>,
+        source: Option<RedactedJsonError>,
     },
     /// The grammar expected a stable token category.
     #[error("filter grammar error at token {position}: expected {expected}")]
@@ -191,9 +193,9 @@ pub enum FilterError {
     /// A typed resource could not be serialized for evaluation.
     #[error("filter resource serialization failed: {source}")]
     Output {
-        /// Concrete serialization source.
+        /// Redacted JSON failure without the rejected value.
         #[source]
-        source: serde_json::Error,
+        source: RedactedJsonError,
     },
 }
 
@@ -303,9 +305,9 @@ pub enum ProjectionError {
     /// A typed resource could not be serialized for projection.
     #[error("projection resource serialization failed: {source}")]
     Output {
-        /// Concrete serialization source.
+        /// Redacted JSON failure without the rejected value.
         #[source]
-        source: serde_json::Error,
+        source: RedactedJsonError,
     },
 }
 

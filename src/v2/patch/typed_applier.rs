@@ -16,7 +16,7 @@ pub fn apply_to_user(
             source: Box::new(
                 JsonError::Encode {
                     target: "User".to_owned(),
-                    source,
+                    source: source.into(),
                 }
                 .into(),
             ),
@@ -28,7 +28,7 @@ pub fn apply_to_user(
             source: Box::new(
                 ResourceError::Decode {
                     target: "User".to_owned(),
-                    source,
+                    source: source.into(),
                 }
                 .into(),
             ),
@@ -48,7 +48,7 @@ pub fn apply_to_group(
             source: Box::new(
                 JsonError::Encode {
                     target: "Group".to_owned(),
-                    source,
+                    source: source.into(),
                 }
                 .into(),
             ),
@@ -60,7 +60,7 @@ pub fn apply_to_group(
             source: Box::new(
                 ResourceError::Decode {
                     target: "Group".to_owned(),
-                    source,
+                    source: source.into(),
                 }
                 .into(),
             ),

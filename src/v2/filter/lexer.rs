@@ -154,7 +154,7 @@ where
                 FilterError::Lexical {
                     position,
                     token_kind: "string literal",
-                    source: Some(source),
+                    source: Some(source.into()),
                 }
                 .into()
             });
@@ -184,7 +184,7 @@ where
             ScimError::from(FilterError::Lexical {
                 position,
                 token_kind: "number literal",
-                source: Some(source),
+                source: Some(source.into()),
             })
         })?;
         Ok(TokenKind::Number(number))

@@ -5,6 +5,7 @@ mod internal;
 mod operations;
 mod parser_request;
 mod protocol;
+mod redacted_json;
 mod service;
 mod validation;
 
@@ -23,6 +24,7 @@ pub use parser_request::{
     SearchError,
 };
 pub use protocol::ProtocolError;
+pub use redacted_json::RedactedJsonError;
 pub use service::{ServiceError, UniquenessScope};
 pub use validation::{
     AttributeError, ExtensionError, MutabilityError, MutabilityRule, ResourceError, SchemaError,

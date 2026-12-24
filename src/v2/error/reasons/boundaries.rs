@@ -1,5 +1,7 @@
 //! JSON, HTTP, ETag, and security-event boundary reasons.
 
+use super::RedactedJsonError;
+
 /// The operation performed at a JSON boundary.
 #[derive(Debug, Clone, Copy, Eq, PartialEq)]
 #[non_exhaustive]
@@ -29,18 +31,18 @@ pub enum JsonError {
     Decode {
         /// Stable target type or domain name.
         target: String,
-        /// Concrete serde diagnostic source.
+        /// Redacted JSON failure without the rejected value.
         #[source]
-        source: serde_json::Error,
+        source: RedactedJsonError,
     },
     /// A server-owned value cannot be encoded as JSON.
     #[error("failed to encode JSON target {target}: {source}")]
     Encode {
         /// Stable target type or domain name.
         target: String,
-        /// Concrete serde diagnostic source.
+        /// Redacted JSON failure without the rejected value.
         #[source]
-        source: serde_json::Error,
+        source: RedactedJsonError,
     },
 }
 
@@ -267,9 +269,9 @@ pub enum ETagError {
     /// Server-side ETag hashing failed while serializing the source value.
     #[error("failed to serialize value for ETag hashing: {source}")]
     Hash {
-        /// Concrete serialization source.
+        /// Redacted JSON failure without the rejected value.
         #[source]
-        source: serde_json::Error,
+        source: RedactedJsonError,
     },
     /// A server-generated ETag cannot be emitted as an HTTP header value.
     #[cfg(feature = "http")]
@@ -308,15 +310,15 @@ pub enum SecurityEventError {
     PayloadDecode {
         /// Stable payload category that does not expose the event URI.
         kind: SecurityEventPayloadKind,
-        /// Concrete payload deserialization source.
+        /// Redacted JSON failure without the rejected value.
         #[source]
-        source: serde_json::Error,
+        source: RedactedJsonError,
     },
     /// Event output serialization failed.
     #[error("failed to serialize security event: {source}")]
     Output {
-        /// Concrete serialization source.
+        /// Redacted JSON failure without the rejected value.
         #[source]
-        source: serde_json::Error,
+        source: RedactedJsonError,
     },
 }

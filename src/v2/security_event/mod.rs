@@ -126,7 +126,7 @@ impl SecurityEventClaims {
         let raw: RawSecurityEventClaims = serde_json::from_value(value).map_err(|source| {
             crate::v2::error::JsonError::Decode {
                 target: "SecurityEventClaims".to_owned(),
-                source,
+                source: source.into(),
             }
         })?;
         Self::try_from(raw)
@@ -134,12 +134,22 @@ impl SecurityEventClaims {
 
     /// Serializes decoded event claims to a JSON string.
     pub fn to_json_string(&self) -> Result<String, ScimError> {
-        serde_json::to_string(self).map_err(|source| SecurityEventError::Output { source }.into())
+        serde_json::to_string(self).map_err(|source| {
+            SecurityEventError::Output {
+                source: source.into(),
+            }
+            .into()
+        })
     }
 
     /// Serializes decoded event claims to a JSON value.
     pub fn to_json_value(&self) -> Result<Value, ScimError> {
-        serde_json::to_value(self).map_err(|source| SecurityEventError::Output { source }.into())
+        serde_json::to_value(self).map_err(|source| {
+            SecurityEventError::Output {
+                source: source.into(),
+            }
+            .into()
+        })
     }
 
     /// Validates RFC 9967 decoded claim and payload invariants.
@@ -675,8 +685,13 @@ fn decode_payload<T>(value: Value, kind: SecurityEventPayloadKind) -> Result<T, 
 where
     T: for<'de> Deserialize<'de>,
 {
-    serde_json::from_value(value)
-        .map_err(|source| SecurityEventError::PayloadDecode { kind, source }.into())
+    serde_json::from_value(value).map_err(|source| {
+        SecurityEventError::PayloadDecode {
+            kind,
+            source: source.into(),
+        }
+        .into()
+    })
 }
 
 fn invalid_value(field: &'static str) -> ScimError {

@@ -1,12 +1,13 @@
 use scimera::v2::{
     error::{SchemaError, SchemaSetError, SensitiveError, SensitiveRule},
     schema::{Mutability, Returned},
-    AnyResource, AttributeType, BulkOperationResponse, BulkRequest, DynamicExtension, Filter,
-    Group, MaybeFilter, PatchPath, PatchRequest, Projection, QueryFieldMapping, ResourceOperation,
-    Schema, SchemaAttribute, SchemaRegistry, ScimError, ScimStatus, ScimSubjectId, ScimValue,
-    SecurityEventClaims, SecurityEventPayload, TolerantListQuery, User, ValidationMode,
-    BULK_REQUEST_SCHEMA, CORE_GROUP_SCHEMA, CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA,
-    PATCH_OP_SCHEMA, SCIM_EVENT_URI_FEED_ADD, SCIM_EVENT_URI_PROVISIONING_CREATE_FULL,
+    AnyResource, AttributeType, BulkOperationResponse, BulkRequest, DynamicExtension, ETag, Filter,
+    Group, ListQuery, MaybeFilter, PatchApplier, PatchPath, PatchRequest, Projection,
+    QueryFieldMapping, ResourceOperation, Schema, SchemaAttribute, SchemaRegistry, ScimError,
+    ScimStatus, ScimSubjectId, ScimType, ScimValue, SearchRequest, SecurityEventClaims,
+    SecurityEventPayload, TolerantListQuery, User, ValidationMode, BULK_REQUEST_SCHEMA,
+    CORE_GROUP_SCHEMA, CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA, PATCH_OP_SCHEMA,
+    SCIM_EVENT_URI_FEED_ADD, SCIM_EVENT_URI_PROVISIONING_CREATE_FULL, SEARCH_REQUEST_SCHEMA,
 };
 use serde_json::{json, Value};
 
@@ -490,5 +491,221 @@ fn debug_output_redacts_values_that_can_hold_a_password() -> TestResult {
         assert_eq!(format!("{value:?}"), expected);
     }
     assert!(format!("{:?}", User::default()).contains("password: None"));
+    Ok(())
+}
+
+fn error_chain_diagnostics(error: &dyn std::error::Error) -> Vec<String> {
+    std::iter::successors(Some(error), |current| current.source())
+        .flat_map(|current| {
+            [
+                format!("{current}"),
+                format!("{current:?}"),
+                format!("{current:#?}"),
+            ]
+        })
+        .collect()
+}
+
+fn failure<T>(result: Result<T, ScimError>) -> Result<ScimError, std::io::Error> {
+    result
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected a rejected value"))
+}
+
+struct UnserializableSecret;
+
+impl serde::Serialize for UnserializableSecret {
+    fn serialize<S: serde::Serializer>(&self, _serializer: S) -> Result<S::Ok, S::Error> {
+        Err(serde::ser::Error::custom(SECRET))
+    }
+}
+
+#[test]
+fn json_errors_omit_rejected_values_from_every_diagnostic() -> TestResult {
+    const MALFORMED: &str = "The request document is malformed.";
+    const INVALID: &str = "The request contains an invalid value.";
+    const INTERNAL: &str = "An internal server error occurred.";
+    let syntax = Some(ScimType::InvalidSyntax);
+    let value = Some(ScimType::InvalidValue);
+
+    let user_active = json!({"schemas": [CORE_USER_SCHEMA], "active": SECRET});
+    let patch_active = PatchRequest::from_json_value(json!({
+        "schemas": [PATCH_OP_SCHEMA],
+        "Operations": [{"op": "replace", "path": "active", "value": SECRET}]
+    }))?;
+    let mut typed_user = User::builder().user_name("ada@example.com").build();
+    let mut typed_group = Group::builder().display_name("Guests").build();
+
+    let cases = [
+        (
+            "user value",
+            failure(User::from_json_value(user_active.clone()))?,
+            400,
+            syntax,
+            MALFORMED,
+        ),
+        (
+            "user text",
+            failure(User::from_json_str(&user_active.to_string()))?,
+            400,
+            syntax,
+            MALFORMED,
+        ),
+        (
+            "group",
+            failure(Group::from_json_value(
+                json!({"schemas": [CORE_GROUP_SCHEMA], "members": SECRET}),
+            ))?,
+            400,
+            syntax,
+            MALFORMED,
+        ),
+        (
+            "any resource",
+            failure(AnyResource::from_value(user_active))?,
+            400,
+            syntax,
+            MALFORMED,
+        ),
+        (
+            "typed extension",
+            failure(typed_user.set_extension(ENTERPRISE_USER_SCHEMA, json!(SECRET)))?,
+            400,
+            value,
+            INVALID,
+        ),
+        (
+            "patch request",
+            failure(PatchRequest::from_json_value(
+                json!({"schemas": [PATCH_OP_SCHEMA], "Operations": SECRET}),
+            ))?,
+            400,
+            syntax,
+            MALFORMED,
+        ),
+        (
+            "patched user",
+            failure(PatchApplier::schema_free().apply_to_user(&mut typed_user, patch_active))?,
+            400,
+            syntax,
+            MALFORMED,
+        ),
+        (
+            "patched group",
+            failure(PatchApplier::schema_free().apply_to_group(
+                &mut typed_group,
+                PatchRequest::from_json_value(json!({
+                    "schemas": [PATCH_OP_SCHEMA],
+                    "Operations": [{"op": "replace", "path": "members", "value": SECRET}]
+                }))?,
+            ))?,
+            400,
+            syntax,
+            MALFORMED,
+        ),
+        (
+            "bulk request",
+            failure(BulkRequest::from_json_value(
+                json!({"schemas": [BULK_REQUEST_SCHEMA], "Operations": SECRET}),
+            ))?,
+            400,
+            syntax,
+            MALFORMED,
+        ),
+        (
+            "bulk operation method",
+            failure(BulkRequest::from_json_value(json!({
+                "schemas": [BULK_REQUEST_SCHEMA],
+                "Operations": [{"method": SECRET, "path": "/Users"}]
+            })))?,
+            400,
+            syntax,
+            MALFORMED,
+        ),
+        (
+            "search request",
+            failure(SearchRequest::from_json_value(
+                json!({"schemas": [SEARCH_REQUEST_SCHEMA], "attributes": SECRET}),
+            ))?,
+            400,
+            syntax,
+            MALFORMED,
+        ),
+        (
+            "list query",
+            failure(ListQuery::from_json_value(json!(SECRET)))?,
+            400,
+            syntax,
+            MALFORMED,
+        ),
+        (
+            "security event claims",
+            failure(SecurityEventClaims::from_json_value(json!({"iat": SECRET})))?,
+            400,
+            syntax,
+            MALFORMED,
+        ),
+        (
+            "security event payload",
+            failure(SecurityEventPayload::from_uri_value(
+                SCIM_EVENT_URI_PROVISIONING_CREATE_FULL,
+                json!({"attributes": SECRET}),
+            ))?,
+            400,
+            value,
+            INVALID,
+        ),
+        (
+            "etag hash",
+            failure(ETag::weak_sha256(&UnserializableSecret))?,
+            500,
+            None,
+            INTERNAL,
+        ),
+    ];
+
+    for (name, error, status, scim_type, detail) in cases {
+        assert_eq!(error.status().as_u16(), status, "{name}");
+        assert_eq!(error.scim_type(), scim_type, "{name}");
+        assert_eq!(error.public_detail(), detail, "{name}");
+        let diagnostics = error_chain_diagnostics(&error);
+        assert!(
+            !diagnostics.iter().any(|text| text.contains(SECRET)),
+            "{name}: {diagnostics:#?}"
+        );
+    }
+    Ok(())
+}
+
+struct PositionShapedSecret;
+
+impl serde::Serialize for PositionShapedSecret {
+    fn serialize<S: serde::Serializer>(&self, _serializer: S) -> Result<S::Ok, S::Error> {
+        Err(serde::ser::Error::custom(
+            "secret at line 731942 column 846215",
+        ))
+    }
+}
+
+#[test]
+fn json_errors_omit_rejected_values_shaped_like_positions() -> TestResult {
+    let bulk = json!({
+        "schemas": [BULK_REQUEST_SCHEMA],
+        "Operations": [{"method": " at line 731942 column 846215", "path": "/Users"}]
+    });
+
+    for error in [
+        failure(BulkRequest::from_json_value(bulk.clone()))?,
+        failure(BulkRequest::from_json_str(&bulk.to_string()))?,
+        failure(ETag::weak_sha256(&PositionShapedSecret))?,
+    ] {
+        let diagnostics = error_chain_diagnostics(&error);
+        assert!(
+            !diagnostics
+                .iter()
+                .any(|text| text.contains("731942") || text.contains("846215")),
+            "{diagnostics:#?}"
+        );
+    }
     Ok(())
 }

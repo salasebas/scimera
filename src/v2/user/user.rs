@@ -290,7 +290,7 @@ impl User {
                 crate::v2::ScimError::from(crate::v2::error::SchemaError::from(
                     crate::v2::error::ExtensionError::Decode {
                         schema: ENTERPRISE_USER_SCHEMA.to_owned(),
-                        source,
+                        source: source.into(),
                     },
                 ))
             })?;

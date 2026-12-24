@@ -114,7 +114,7 @@ impl<'a> Validator<'a> {
         let value = serde_json::to_value(value).map_err(|source| {
             ScimError::from(SchemaError::Serialization {
                 target: "User".to_owned(),
-                source,
+                source: source.into(),
             })
         })?;
         self.validate_resource(&value)
@@ -136,7 +136,7 @@ impl<'a> Validator<'a> {
         let value = serde_json::to_value(value).map_err(|source| {
             ScimError::from(SchemaError::Serialization {
                 target: "User".to_owned(),
-                source,
+                source: source.into(),
             })
         })?;
         self.validate_operation_constraints(&value, operation)
@@ -159,7 +159,7 @@ impl<'a> Validator<'a> {
         let value = serde_json::to_value(value).map_err(|source| {
             ScimError::from(SchemaError::Serialization {
                 target: "Group".to_owned(),
-                source,
+                source: source.into(),
             })
         })?;
         self.validate_resource(&value)
@@ -180,7 +180,7 @@ impl<'a> Validator<'a> {
         let value = serde_json::to_value(value).map_err(|source| {
             ScimError::from(SchemaError::Serialization {
                 target: "Group".to_owned(),
-                source,
+                source: source.into(),
             })
         })?;
         self.validate_operation_constraints(&value, operation)

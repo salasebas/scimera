@@ -1022,14 +1022,14 @@ fn date_time_validation_preserves_parse_source_and_redacts_value(
 }
 
 #[test]
-fn schema_serialization_preserves_serde_source_and_redacts_diagnostic(
+fn schema_serialization_preserves_category_and_redacts_diagnostic(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let source = serde_json::to_value(FailingSerialize)
         .err()
         .ok_or_else(|| std::io::Error::other("expected serde serialization error"))?;
     let error = ScimError::from(SchemaError::Serialization {
         target: "validation-sentinel-target".to_owned(),
-        source,
+        source: source.into(),
     });
 
     assert_eq!(error.status(), ScimStatus::INTERNAL_SERVER_ERROR);
@@ -1038,7 +1038,7 @@ fn schema_serialization_preserves_serde_source_and_redacts_diagnostic(
         &error,
         ScimError::Schema(SchemaError::Serialization { target, source })
             if target == "validation-sentinel-target"
-                && source.classify() == serde_json::error::Category::Data
+                && source.category() == serde_json::error::Category::Data
     ));
     assert_eq!(error.public_detail(), "An internal server error occurred.");
     let wire = serde_json::to_string(&error.to_error_response())?;
@@ -1073,7 +1073,7 @@ fn canonical_value_reason_redacts_rejected_value() -> Result<(), Box<dyn std::er
 }
 
 #[test]
-fn enterprise_extension_decode_preserves_serde_source_and_redacts_data(
+fn enterprise_extension_decode_preserves_typed_reason_and_redacts_data(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let sentinel = "extension-data-sentinel";
     let mut user = User::builder().user_name("sebas@example.com").build();

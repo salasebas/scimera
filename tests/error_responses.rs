@@ -4,8 +4,8 @@ use std::error::Error as _;
 use scimera::v2::error::HttpError;
 use scimera::v2::error::{
     BulkError, FilterError, InternalError, JsonError, MutabilityError, OperationContext,
-    PatchError, PathError, ProtocolError, ResourceError, SchemaError, SearchError, SensitiveError,
-    ServiceError, UniquenessScope,
+    PatchError, PathError, ProtocolError, RedactedJsonError, ResourceError, SchemaError,
+    SearchError, SensitiveError, ServiceError, UniquenessScope,
 };
 use scimera::v2::{ErrorResponse, ScimError, ScimStatus, ScimType, ERROR_SCHEMA};
 use serde_json::json;
@@ -74,7 +74,7 @@ fn core_semantic_errors_follow_the_protocol_matrix() -> Result<(), Box<dyn std::
             "malformed JSON",
             JsonError::Decode {
                 target: "SearchRequest".to_owned(),
-                source: decode_source,
+                source: decode_source.into(),
             }
             .into(),
             400,
@@ -254,30 +254,32 @@ fn protocol_reason_preserves_structure_but_redacts_wire_detail() {
 }
 
 #[test]
-fn concrete_source_is_reachable_but_not_public() -> Result<(), Box<dyn std::error::Error>> {
+fn json_source_keeps_category_and_position_but_not_the_serde_error(
+) -> Result<(), Box<dyn std::error::Error>> {
     let source = serde_json::from_str::<serde_json::Value>("{source-sentinel")
         .err()
         .ok_or_else(|| std::io::Error::other("expected malformed JSON"))?;
+    let (line, column) = (source.line(), source.column());
     let error = ScimError::from(JsonError::Decode {
         target: "Resource".to_owned(),
-        source,
+        source: source.into(),
     });
 
     let mut source = error.source();
-    let mut found_serde_source = false;
+    let mut found_redacted_source = false;
     while let Some(current) = source {
-        found_serde_source |= current.is::<serde_json::Error>();
+        assert!(!current.is::<serde_json::Error>());
+        found_redacted_source |= current.is::<RedactedJsonError>();
         source = current.source();
     }
-    assert!(found_serde_source);
+    assert!(found_redacted_source);
     assert!(matches!(
         &error,
         ScimError::Json(JsonError::Decode { target, source })
             if target == "Resource"
-                && matches!(
-                    source.classify(),
-                    serde_json::error::Category::Syntax | serde_json::error::Category::Eof
-                )
+                && source.category() == serde_json::error::Category::Syntax
+                && source.line() == Some(line)
+                && source.column() == Some(column)
     ));
     assert_eq!(error.public_detail(), "The request document is malformed.");
     let wire = serde_json::to_string(&ErrorResponse::from(&error))?;
@@ -358,7 +360,7 @@ fn patch_typed_encode_and_invariant_failures_are_internal_and_redacted(
         source: Box::new(
             JsonError::Decode {
                 target: "typed-encode-sentinel".to_owned(),
-                source: serde_source,
+                source: serde_source.into(),
             }
             .into(),
         ),

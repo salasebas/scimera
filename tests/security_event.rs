@@ -1,8 +1,8 @@
 use scimera::v2::{
-    ProvisioningEventPayload, ScimError, ScimStatus, ScimType, SecurityEventAudience,
-    SecurityEventClaims, SecurityEventMap, SecurityEventPayload, SCIM_EVENT_URI_FEED_ADD,
-    SCIM_EVENT_URI_MISC_ASYNC_RESPONSE, SCIM_EVENT_URI_PROVISIONING_CREATE_FULL,
-    SCIM_EVENT_URI_PROVISIONING_PATCH_NOTICE,
+    error::RedactedJsonError, ProvisioningEventPayload, ScimError, ScimStatus, ScimType,
+    SecurityEventAudience, SecurityEventClaims, SecurityEventMap, SecurityEventPayload,
+    SCIM_EVENT_URI_FEED_ADD, SCIM_EVENT_URI_MISC_ASYNC_RESPONSE,
+    SCIM_EVENT_URI_PROVISIONING_CREATE_FULL, SCIM_EVENT_URI_PROVISIONING_PATCH_NOTICE,
 };
 use serde_json::json;
 use std::error::Error as _;
@@ -417,9 +417,12 @@ fn security_event_known_payload_decode_preserves_typed_source(
         &error,
         ScimError::SecurityEvent(scimera::v2::error::SecurityEventError::PayloadDecode { .. })
     ));
-    assert!(error
+    let source = error
         .source()
-        .is_some_and(|source| source.is::<serde_json::Error>()));
+        .and_then(|source| source.downcast_ref::<RedactedJsonError>())
+        .ok_or_else(|| std::io::Error::other("expected redacted JSON source"))?;
+    assert_eq!(source.category(), serde_json::error::Category::Data);
+    assert_eq!((source.line(), source.column()), (None, None));
     Ok(())
 }
 
@@ -452,7 +455,10 @@ fn security_event_output_failure_is_internal() -> Result<(), Box<dyn std::error:
     let source = serde_json::from_str::<serde_json::Value>("{")
         .err()
         .ok_or_else(|| std::io::Error::other("expected a serde error source"))?;
-    let error: ScimError = scimera::v2::error::SecurityEventError::Output { source }.into();
+    let error: ScimError = scimera::v2::error::SecurityEventError::Output {
+        source: source.into(),
+    }
+    .into();
 
     assert_eq!(error.status(), ScimStatus::INTERNAL_SERVER_ERROR);
     assert_eq!(error.scim_type(), None);
