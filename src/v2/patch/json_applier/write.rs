@@ -14,7 +14,7 @@ use super::{
         malformed_target, mutability_failure, path_failure, required_failure,
         resource_value_failure, target_absent,
     },
-    multi_valued::{add_values, into_values, is_primary, move_primary, ValueIdentity},
+    multi_valued::{add_values, into_values, is_primary, move_primary, same_state, ValueIdentity},
     mutability::ensure_unprotected_path,
     schema_lookup::{
         ensure_schema_applies, is_extension, json_components_for_patch_path, resolve_steps, Step,
@@ -392,7 +392,7 @@ pub(super) fn write_guarded(
     let slot = object.entry(name.to_owned()).or_insert(Value::Null);
     let fixed = (rule.is_some() && is_assigned(slot)).then(|| slot.clone());
     write(slot)?;
-    if fixed.is_some_and(|fixed| fixed != *slot) {
+    if fixed.is_some_and(|fixed| !same_state(&fixed, slot)) {
         return Err(mutability_failure(label, MutabilityRule::Immutable));
     }
     if !is_assigned(slot) {

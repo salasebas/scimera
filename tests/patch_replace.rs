@@ -630,6 +630,95 @@ fn repeating_an_immutable_object_still_rejects_read_only_members() -> TestResult
 }
 
 #[test]
+fn an_immutable_object_with_a_stored_null_accepts_its_own_state() -> TestResult {
+    let origin = |name: &str, multi_valued| {
+        SchemaAttribute::builder(name, AttributeType::Complex)
+            .multi_valued(multi_valued)
+            .mutability(Mutability::Immutable)
+            .sub_attribute(SchemaAttribute::builder("value", AttributeType::String).build())
+            .sub_attribute(SchemaAttribute::builder("display", AttributeType::String).build())
+            .build()
+    };
+    let scim = Scim::new(badge_registry([
+        origin("origin", false),
+        origin("origins", true),
+    ])?);
+    let stored = json!({"value": null, "display": "One"});
+    let user = badge_user(&json!({"origin": stored, "origins": [stored]}));
+    let operations = |origin: Value, origins: Value| {
+        json!([
+            {"op": "replace", "path": format!("{BADGE_SCHEMA}:origin"), "value": origin},
+            {"op": "replace", "path": format!("{BADGE_SCHEMA}:origins"), "value": origins}
+        ])
+    };
+
+    let same = json!({"display": "One"});
+    assert_eq!(
+        patched(
+            &scim,
+            &user,
+            &operations(json!({"value": null}), json!([same]))
+        )?[BADGE_SCHEMA],
+        json!({"origin": same, "origins": [same]})
+    );
+    for (name, value) in [
+        ("origin", json!({"value": "1"})),
+        ("origins", json!([{"value": "1", "display": "One"}])),
+    ] {
+        let path = format!("{BADGE_SCHEMA}:{name}");
+        let operations = json!([{"op": "replace", "path": path, "value": value}]);
+        assert_scim_type(
+            patched(&scim, &user, &operations),
+            ScimType::Mutability,
+            &operations,
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn a_member_display_is_set_once() -> TestResult {
+    let mut group = stored_group();
+    group["members"] = json!([{"value": "old-1", "type": "User"}]);
+    let mut named = group.clone();
+    named["members"][0]["display"] = json!("One");
+    let writes = |display: &str| {
+        ["add", "replace"].map(|op| {
+            [
+                json!([{"op": op, "path": "members[value eq \"old-1\"]", "value": {"display": display}}]),
+                json!([{"op": op, "path": "members[value eq \"old-1\"].display", "value": display}]),
+            ]
+        })
+    };
+    for operations in writes("One").as_flattened() {
+        assert_eq!(patched(&Scim::default(), &group, operations)?, named);
+        assert_eq!(patched(&Scim::default(), &named, operations)?, named);
+    }
+    for operations in writes("Two").as_flattened() {
+        assert_scim_type(
+            patched(&Scim::default(), &named, operations),
+            ScimType::Mutability,
+            operations,
+        );
+    }
+
+    let mut cleared = named.clone();
+    cleared
+        .as_object_mut()
+        .ok_or("group must be an object")?
+        .remove("members");
+    for value in [json!(null), json!([])] {
+        for operations in [
+            json!([{"op": "replace", "path": "members", "value": value}]),
+            json!([{"op": "replace", "value": {"members": value}}]),
+        ] {
+            assert_eq!(patched(&Scim::default(), &named, &operations)?, cleared);
+        }
+    }
+    Ok(())
+}
+
+#[test]
 fn clearing_one_extension_does_not_hide_another_without_data() -> TestResult {
     let mut registry = SchemaRegistry::scim_v2();
     registry.register_optional_extension(

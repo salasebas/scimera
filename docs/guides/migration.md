@@ -32,6 +32,7 @@ Check these before you replace names.
 | Every validation names a `ResourceOperation`, so it checks read-only and write-only attributes. | Pass the operation that matches the message. Remove `id` and other read-only values from a request before you validate it. |
 | `Patch::apply` always runs on a checked message. `apply_json`, `apply_to_user`, and `apply_to_group` accepted a message without `schemas` or with empty `Operations`. They returned `invalidValue` for `remove` without `path`. `scim.patch` returns `invalidPath`. | Send a valid PatchOp message |
 | PATCH `replace` keeps the sub-attributes that a complex value omits. It used to delete them. | Send `null` for each sub-attribute you want to clear |
+| `display` in group `members` is `immutable`. | Remove the member and add it again to change its `display` |
 | `null` in a PATCH add or replace removes the key, and fails with `mutability` on a required attribute. | Do not expect `null` in the stored JSON |
 | `schema_free::apply_patch` takes only JSON. | For a typed resource, convert it with `to_json_value` first |
 | `Patch::apply` keeps `User.password`, and `PatchResult` accepts passwords and other values that must not be returned. | Validate with `Response`, not `PatchResult`, before you return a resource |

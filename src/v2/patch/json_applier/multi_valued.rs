@@ -200,6 +200,11 @@ fn same_content(
     }
 }
 
+/// RFC 7643 section 2.5: null, an empty list and an absent member are one state.
+pub(super) fn same_state(left: &Value, right: &Value) -> bool {
+    same_content(None, left, right, &[])
+}
+
 fn compared_fields<'a>(
     object: &'a Map<String, Value>,
     ignored: &'a [&str],

@@ -81,8 +81,10 @@ the attribute already contains, so repeating it changes nothing:
 | Other objects | every assigned field except `primary` is equal |
 | Strings | the text is equal, following `caseExact`. Only ASCII letters ignore case |
 
-A skipped value does not edit the stored one. To change the `display` of a
-member, use a filtered path such as `members[value eq "id"].display`.
+A skipped value does not edit the stored one. To edit it, use a filtered path
+such as `emails[value eq "a@example.com"].display`. The sub-attributes of a group
+member are `immutable`: a filtered path can set a missing `display` once. To
+change it, remove the member and add it again.
 
 A value with `primary: true` becomes the only primary, also when the attribute
 already contains it. An operation that marks two values as primary returns

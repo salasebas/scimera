@@ -213,7 +213,7 @@ fn schema_aware_filtered_group_member_parent_replace_rejects_immutable_descendan
         {
             "op": "replace",
             "path": "members[value eq \"s3cret-sentinel\"]",
-            "value": {"value": "new", "type": "User", "display": "New User"}
+            "value": {"value": "new", "type": "User", "display": "Old User"}
         }
     ]));
 
@@ -261,34 +261,6 @@ fn schema_aware_group_members_add_allows_new_immutable_descendants(
     assert_eq!(group["members"][0]["value"], "old");
     assert_eq!(group["members"][1]["value"], "new");
     assert_eq!(group["members"][1]["display"], "New User");
-    Ok(())
-}
-
-#[test]
-fn schema_aware_filtered_group_member_parent_add_allows_mutable_descendant_merge(
-) -> Result<(), Box<dyn std::error::Error>> {
-    let mut group = json!({
-        "schemas": [CORE_GROUP_SCHEMA],
-        "displayName": "Admins",
-        "members": [
-            {"value": "old", "type": "User", "display": "Old User"}
-        ]
-    });
-    let body = patch_body(json!([
-        {
-            "op": "add",
-            "path": "members[value eq \"old\"]",
-            "value": {"display": "New User"}
-        }
-    ]));
-
-    Scim::new(SchemaRegistry::scim_v2())
-        .patch(&body)?
-        .apply(&mut group)?;
-
-    assert_eq!(group["members"][0]["value"], "old");
-    assert_eq!(group["members"][0]["type"], "User");
-    assert_eq!(group["members"][0]["display"], "New User");
     Ok(())
 }
 

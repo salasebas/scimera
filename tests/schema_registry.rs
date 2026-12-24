@@ -416,10 +416,13 @@ fn standard_registry_preserves_key_schema_characteristics() -> Result<(), Box<dy
     let members = attribute(group, "members")?;
     assert!(members.multi_valued);
     assert!(sub_attribute(members, "value")?.case_exact);
-    assert_eq!(
-        sub_attribute(members, "value")?.mutability,
-        Mutability::Immutable
-    );
+    for name in ["value", "$ref", "display", "type"] {
+        assert_eq!(
+            sub_attribute(members, name)?.mutability,
+            Mutability::Immutable,
+            "{name}"
+        );
+    }
     assert_eq!(
         sub_attribute(members, "type")?.canonical_values,
         ["User", "Group"]
