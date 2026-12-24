@@ -17,7 +17,7 @@ related paths, tests, and gaps. Read the sections that govern the change.
    extension rules together. For example, cursor behavior spans RFC 7644
    search, RFC 7643 discovery, and RFC 9865.
 3. Add a newly applicable RFC to the
-   [support matrix](support-matrix.md#rfcs) before you rely on it. RFC 7642 is
+   [support matrix](support-matrix.md) before you rely on it. RFC 7642 is
    Informational and gives context.
 
 ## Requirement vocabulary
@@ -146,7 +146,7 @@ claims require their own evidence.
 ## Record support with the change
 
 Cite the RFC section in the PR and add a test. When a capability or a gap
-changes, update the [support matrix](support-matrix.md) in the same PR. Track
+changes, update its page in [RFC support](support-matrix.md) in the same PR. Track
 each gap you plan to fix in an issue. Do not claim full conformance or publish
 a coverage percentage.
 

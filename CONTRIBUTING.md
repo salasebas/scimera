@@ -44,10 +44,9 @@ Before editing a SCIM path, follow the [standards policy](docs/standards-conform
 Check every applicable RFC, including updates to the base protocol. Cite the
 section in the PR and prove the behavior with a test.
 
-When a caller-visible capability or a known gap changes, update the
-[support matrix](docs/support-matrix.md). Name the public call and required
-feature, and link the RFC section and a test. Link an issue for each gap you
-plan to fix. Include absent operations.
+When a caller-visible capability or a known gap changes, update the page of that
+RFC in [RFC support](docs/support-matrix.md). Use one row per feature, one short
+note, and a link to the issue for each gap you plan to fix.
 
 ## Dependencies and releases
 

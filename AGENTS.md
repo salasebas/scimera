@@ -23,8 +23,8 @@ API. `crates/scim-rs` reexports it and forwards features. Check both packages.
 ## Before handoff
 
 - For SCIM changes, cite the RFC section in the PR and add a test. If a
-  capability or gap changes, update the
-  [support matrix](docs/support-matrix.md) in the same PR.
+  capability or gap changes, update its page in
+  [RFC support](docs/support-matrix.md) in the same PR.
 - When a public claim changes, check the README, guides, examples, generated reference, and security policy.
   Leave future version numbers to release-plz.
 - Run focused tests, then `scripts/check`. See [Contributing](CONTRIBUTING.md)

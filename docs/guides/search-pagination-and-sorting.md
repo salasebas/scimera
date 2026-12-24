@@ -122,7 +122,7 @@ pages over 200 resources, whatever limit you configure ([#106](https://github.co
 index pages may start beyond `totalResults`. Cursor responses may omit
 `totalResults` and `startIndex`, and may carry next and previous cursors. The
 current validator only identifies some first/final-page shapes. See the
-[known cursor gaps](../support-matrix.md#search-and-pagination) before you rely
+[known cursor gaps](../support/rfc9865.md) before you rely
 on it to check cursor responses.
 
 `ListResponse<AnyResource>` dispatches heterogeneous built-in resources by
