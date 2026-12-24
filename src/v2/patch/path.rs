@@ -9,6 +9,9 @@ use crate::v2::{
 };
 
 /// Parsed PATCH path.
+///
+/// `Debug` redacts the literals in `filter`. `Display` writes the SCIM text
+/// with its literals, so do not log it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct PatchPath {
     /// Base path.

@@ -1,7 +1,13 @@
 //! SCIM filter literal values.
 
+use crate::v2::redaction::Redacted;
+
 /// SCIM filter literal value.
-#[derive(Debug, Clone, PartialEq)]
+///
+/// `Debug` shows the JSON kind and redacts the literal, which can be a
+/// password or personal data. `Display` writes the literal as SCIM text, so do
+/// not log it.
+#[derive(Clone, PartialEq)]
 pub enum ScimValue {
     /// String literal.
     String(String),
@@ -24,6 +30,18 @@ impl ScimValue {
             serde_json::Value::Null => Some(Self::Null),
             serde_json::Value::Array(_) | serde_json::Value::Object(_) => None,
         }
+    }
+}
+
+impl std::fmt::Debug for ScimValue {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let kind = match self {
+            Self::String(_) => "String",
+            Self::Bool(_) => "Bool",
+            Self::Number(_) => "Number",
+            Self::Null => return formatter.write_str("Null"),
+        };
+        formatter.debug_tuple(kind).field(&Redacted).finish()
     }
 }
 

@@ -89,7 +89,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::filter::ast::Filter</code> — enum</summary>
 
 - Summary: SCIM filter expression.
-- Source: `src/v2/filter/ast.rs:102`
+- Source: `src/v2/filter/ast.rs:105`
 - Feature: `core`
 
 ```rust
@@ -324,7 +324,7 @@ pub mod tolerant
 <summary><code>scimera::v2::filter::tolerant::InvalidFilter</code> — struct</summary>
 
 - Summary: Captures an invalid filter without discarding the surrounding request.
-- Source: `src/v2/filter/tolerant.rs:7`
+- Source: `src/v2/filter/tolerant.rs:9`
 - Feature: `core`
 
 ```rust
@@ -339,7 +339,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `
 <summary><code>scimera::v2::filter::tolerant::MaybeFilter</code> — enum</summary>
 
 - Summary: Deserialize-side wrapper that keeps malformed filters as data.
-- Source: `src/v2/filter/tolerant.rs:59`
+- Source: `src/v2/filter/tolerant.rs:72`
 - Feature: `core`
 
 ```rust
@@ -367,7 +367,7 @@ pub mod value
 <summary><code>scimera::v2::filter::value::ScimValue</code> — enum</summary>
 
 - Summary: SCIM filter literal value.
-- Source: `src/v2/filter/value.rs:5`
+- Source: `src/v2/filter/value.rs:11`
 - Feature: `core`
 
 ```rust

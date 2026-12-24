@@ -250,7 +250,7 @@ pub mod request
 <summary><code>scimera::v2::http::request::ScimHttpMethod</code> — enum</summary>
 
 - Summary: HTTP methods relevant to SCIM request classification.
-- Source: `src/v2/http/request.rs:10`
+- Source: `src/v2/http/request.rs:11`
 - Feature: `http`
 
 ```rust
@@ -265,7 +265,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::http::request::ScimHttpRequest</code> — struct</summary>
 
 - Summary: Normalized SCIM HTTP request data.
-- Source: `src/v2/http/request.rs:89`
+- Source: `src/v2/http/request.rs:92`
 - Feature: `http`
 
 ```rust
@@ -280,7 +280,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::http::request::ScimRequestTarget</code> — enum</summary>
 
 - Summary: Parsed SCIM request target.
-- Source: `src/v2/http/request.rs:66`
+- Source: `src/v2/http/request.rs:67`
 - Feature: `http`
 
 ```rust
@@ -295,7 +295,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::http::request::ScimResourceEndpoint</code> — enum</summary>
 
 - Summary: Known SCIM resource or discovery endpoint.
-- Source: `src/v2/http/request.rs:33`
+- Source: `src/v2/http/request.rs:34`
 - Feature: `http`
 
 ```rust
@@ -310,7 +310,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::http::request::validate_request_content_type</code> — function</summary>
 
 - Summary: Validates a request `Content-Type` header for methods with JSON bodies.
-- Source: `src/v2/http/request.rs:143`
+- Source: `src/v2/http/request.rs:166`
 - Feature: `http`
 
 ```rust
@@ -323,7 +323,7 @@ pub fn validate_request_content_type(method: ScimHttpMethod, content_type: Optio
 <summary><code>scimera::v2::http::request::validate_scim_accept</code> — function</summary>
 
 - Summary: Validates that an Accept header allows a SCIM JSON response.
-- Source: `src/v2/http/request.rs:194`
+- Source: `src/v2/http/request.rs:217`
 - Feature: `http`
 
 ```rust
@@ -336,7 +336,7 @@ pub fn validate_scim_accept(value: &str) -> Result<(), crate::v2::ScimError>
 <summary><code>scimera::v2::http::request::validate_scim_json_content_type</code> — function</summary>
 
 - Summary: Validates an `application/scim+json` content type.
-- Source: `src/v2/http/request.rs:159`
+- Source: `src/v2/http/request.rs:182`
 - Feature: `http`
 
 ```rust

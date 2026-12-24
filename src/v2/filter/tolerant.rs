@@ -1,9 +1,11 @@
 //! Tolerant filter parsing helpers for server request handling.
 
-use crate::v2::{error::FilterError, Filter, ScimError};
+use crate::v2::{error::FilterError, redaction::Redacted, Filter, ScimError};
 
 /// Captures an invalid filter without discarding the surrounding request.
-#[derive(Debug)]
+///
+/// `Debug` redacts `raw`, which can hold a password or personal data.
+/// `Display` includes `raw`, so do not log it.
 pub struct InvalidFilter {
     /// Original filter string as received from the wire.
     pub raw: String,
@@ -25,6 +27,17 @@ impl InvalidFilter {
     #[must_use]
     pub fn into_scim_error(self) -> ScimError {
         self.error.into()
+    }
+}
+
+impl std::fmt::Debug for InvalidFilter {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let Self { raw: _, error } = self;
+        formatter
+            .debug_struct("InvalidFilter")
+            .field("raw", &Redacted)
+            .field("error", error)
+            .finish()
     }
 }
 

@@ -130,7 +130,7 @@ pub mod path
 <summary><code>scimera::v2::patch::path::PatchPath</code> — struct</summary>
 
 - Summary: Parsed PATCH path.
-- Source: `src/v2/patch/path.rs:13`
+- Source: `src/v2/patch/path.rs:16`
 - Feature: `core`
 
 ```rust

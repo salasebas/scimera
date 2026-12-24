@@ -2,6 +2,7 @@
 
 use crate::v2::{
     error::{HttpError, HttpField, HttpHeader, HttpOrigin, HttpPhase, PathError},
+    redaction::Redacted,
     ListQuery, ScimError, ScimLimits,
 };
 
@@ -85,7 +86,9 @@ pub enum ScimRequestTarget {
 }
 
 /// Normalized SCIM HTTP request data.
-#[derive(Debug, Clone, PartialEq)]
+///
+/// `Debug` redacts `query`, which can hold filter literals.
+#[derive(Clone, PartialEq)]
 pub struct ScimHttpRequest {
     /// Request method.
     pub method: ScimHttpMethod,
@@ -97,6 +100,26 @@ pub struct ScimHttpRequest {
     pub target: ScimRequestTarget,
     /// Parsed list query for GET collection requests.
     pub list_query: Option<ListQuery>,
+}
+
+impl std::fmt::Debug for ScimHttpRequest {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let Self {
+            method,
+            path,
+            query,
+            target,
+            list_query,
+        } = self;
+        formatter
+            .debug_struct("ScimHttpRequest")
+            .field("method", method)
+            .field("path", path)
+            .field("query", &query.as_ref().map(|_| Redacted))
+            .field("target", target)
+            .field("list_query", list_query)
+            .finish()
+    }
 }
 
 impl ScimHttpRequest {

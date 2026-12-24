@@ -73,6 +73,11 @@ retain the raw text in `InvalidFilter` for trusted diagnostics and later
 `into_strict` conversion, but public `ErrorResponse` detail is redacted and
 never echoes the rejected filter.
 
+`Debug` output redacts filter literals, the raw text in `InvalidFilter`, and
+`ScimHttpRequest::query`. Paths, operators, and the JSON kind of each parsed
+literal stay visible. `Display` for `Filter`, `ScimValue`, `PatchPath`, and
+`InvalidFilter` includes the literals, so do not log it.
+
 The neutral query compiler does not generate SQL. Conservative pushdown through
 `compile_mapped_filter` is limited to a single comparison and succeeds only
 when the caller explicitly allowlists both the SCIM path and operator.

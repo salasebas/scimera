@@ -34,6 +34,24 @@ fn parses_collection_get_with_list_query() -> Result<(), Box<dyn std::error::Err
 }
 
 #[test]
+fn debug_output_redacts_the_raw_query() -> Result<(), Box<dyn std::error::Error>> {
+    let secret = "s3cret-sentinel";
+    let request = ScimHttpRequest::from_parts(
+        ScimHttpMethod::Get,
+        "/Users",
+        Some(format!(r#"filter=password eq "{secret}""#)),
+    )?;
+
+    for output in [format!("{request:?}"), format!("{request:#?}")] {
+        assert!(!output.contains(secret), "{output}");
+        assert!(output.contains("[REDACTED]"), "{output}");
+        assert!(output.contains("/Users"), "{output}");
+        assert!(output.contains("password"), "{output}");
+    }
+    Ok(())
+}
+
+#[test]
 fn rejects_too_many_projection_paths_during_collection_get_parse(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let attributes = (0..=ScimLimits::default().max_projection_paths)
