@@ -1,6 +1,4 @@
-mod patch_support;
-
-use patch_support::registry_with_license_extension;
+use crate::patch_support::registry_with_license_extension;
 use scimera::v2::{
     error::PatchError, Email, Group, SchemaRegistry, Scim, ScimError, ScimType, User,
     PATCH_OP_SCHEMA,

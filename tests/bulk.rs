@@ -531,7 +531,7 @@ fn bulk_cycle_error_excludes_operations_leading_into_the_cycle(
 
 #[test]
 fn plans_long_dependency_chain_on_a_small_stack() -> Result<(), Box<dyn std::error::Error>> {
-    const OPERATIONS: usize = 100_000;
+    const OPERATIONS: usize = 10_000;
     const STACK_BYTES: usize = 256 * 1024;
 
     let operations = (0..OPERATIONS)

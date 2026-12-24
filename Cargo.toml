@@ -8,6 +8,7 @@ description = "Framework-agnostic SCIM 2.0 protocol engine for Rust."
 repository = "https://github.com/salasebas/scimera"
 documentation = "https://docs.rs/scimera"
 readme = "README.md"
+autotests = false
 keywords = ["scim", "identity", "provisioning", "iam"]
 categories = ["authentication", "web-programming", "data-structures"]
 include = [
@@ -46,6 +47,10 @@ time = { version = "0.3", features = ["formatting", "macros", "parsing", "serde"
 [dev-dependencies]
 pretty_assertions = "1"
 proptest = "1"
+
+[[test]]
+name = "integration"
+path = "tests/main.rs"
 
 [lints]
 workspace = true
