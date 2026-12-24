@@ -82,30 +82,38 @@ The enforcement field uses one or more of `compile-time`, `parse`,
 These states describe individual requirements. An RFC cannot be declared
 complete merely because its section-level overview looks strong.
 
+## Source catalogs
+
+[`sources/rfcNNNN.json`](sources) lists what each official RFC contains. It
+holds the SHA-256 of the published text, the line range of every numbered
+section and appendix, and the line of every uppercase BCP 14 keyword. It also
+lists the normative references, the updating RFCs, and every erratum with its
+status. [`rfc_sources.py`](../../scripts/rfc_sources.py) derives these files.
+Do not edit them by hand. [Source freshness](coverage.md#source-freshness)
+explains how to compare them with the RFC Editor.
+
+A catalog contains facts only. The Markdown record contains the decisions
+about those facts.
+
 ## Inventory and source-manifest stages
 
 `Normative inventory` and `Overall coverage` are separate. Inventory uses
 exactly these stages:
 
-- `not-assessed`: only an honest, non-exhaustive placeholder manifest exists;
-  no requirement cards are allowed.
-- `candidate`: source entries or cards are audit candidates and have not been
-  independently accepted.
-- `reviewed`: every recorded manifest entry has a terminal disposition,
-  independent review is complete, and the recorded structured content has
-  review metadata plus a reproducible digest; the manifest may still be
-  explicitly non-exhaustive.
-- `complete`: the manifest is exhaustive, every entry is reviewed and
-  terminally dispositioned, and all `inventory` locators reconcile exactly to
-  requirement-card `Source` locators.
+- `not-assessed`: only a non-exhaustive placeholder manifest exists. No
+  requirement cards are allowed.
+- `candidate`: audit work is in progress or waits for independent review.
+- `complete`: the record is closed. A reviewer signed its content at an exact
+  commit, and nothing they signed has changed.
 
-`Source manifest` is `non-exhaustive` or `exhaustive`. Each stable
+`Source manifest` is `non-exhaustive` or `exhaustive`. An `exhaustive`
+manifest has an entry for every source part in the catalog. Each stable
 `source-rfcNNNN-NNN` entry has:
 
-- `Kind`: `document`, `front-matter`, `section`, `appendix`, `back-matter`,
-  `erratum`, `normative-reference`, `informative-reference`, or `update`;
-- `Locator`: the exact official RFC Editor document, section, appendix,
-  named-part, or erratum URL appropriate for the kind;
+- `Kind`: `document`, `section`, `appendix`, `erratum`,
+  `normative-reference`, `informative-reference`, or `update`;
+- `Locator`: the exact official RFC Editor document, section, appendix, or
+  erratum URL appropriate for the kind;
 - `Assessment`: `unassessed`, `candidate`, or `reviewed`;
 - `Disposition`: `pending`, `inventory`, `metadata`, `excluded-legal`,
   `excluded-informative`, or `reference`;
@@ -116,22 +124,28 @@ exactly these stages:
 - `Local treatment`: `pending`, `base`,
   `document-update-compatibility`, `reported-hypothesis`,
   `rejected-non-change`, or `boundary`;
-- concrete `Notes`.
+- concrete `Notes`;
+- `Excluded keywords`, only for a section or appendix with keywords that state
+  no duty of their own. Write one `L10-L12: reason` line per exclusion.
 
-`unassessed` and `candidate` entries remain `pending`. A `reviewed` entry must
-have a terminal disposition and non-WIP provenance; it cannot use Upstream
-status `unassessed` or Local treatment `pending`. Candidate entries may record
-known terminal provenance while their disposition remains pending. Normalized
-locators are unique within a record. Cards may share a source locator because
-one RFC paragraph can contain several independently testable duties.
+`unassessed` and `candidate` entries remain `pending`. A `reviewed` entry has a
+terminal disposition and non-WIP provenance. It means that the author compared
+the entry with the source. Only the record-level signature means independent
+review. Candidate entries may record known provenance while their disposition
+remains pending. Normalized locators are unique within a record. Cards may
+share a source locator because one RFC paragraph can contain several
+independently testable duties.
 
-Erratum entries use exact RFC Editor `eidNNNN` URLs. The checker binds each EID
-to the [offline snapshot](coverage.md#source-freshness). Compare IDs and
-statuses with the RFC Editor when review resumes or completes. Keep source IDs
-stable as entries arrive. Assign a new unused ID instead of renumbering records.
-`Errata review: complete` means every cataloged EID is present exactly once, no other EID is
-present, and every erratum entry is reviewed. RFCs whose catalog is empty must
-not invent placeholder errata entries.
+The `document` entry covers the front matter and the unnumbered back matter,
+which have no stable fragment in older RFCs. A normative reference that is not
+an RFC uses its own entry in the source, such as `rfc9944.html#BLE54`. Add
+further `normative-reference` entries when binding prose incorporates a
+document that the formal reference list omits.
+
+Every cataloged erratum needs a manifest entry with the cataloged status at
+every stage. `Errata review: complete` also requires each entry to be reviewed.
+Keep source IDs stable as entries arrive. Assign a new unused ID instead of
+renumbering records.
 
 `Upstream status` records source provenance, while `Local treatment` records
 how the project uses it. The checker permits `unassessed` / `pending` as the
@@ -140,7 +154,7 @@ kind/status/treatment combinations:
 
 | Kind | Upstream status | Local treatment |
 |---|---|---|
-| `document`, `front-matter`, `section`, `appendix`, `back-matter` | `base-rfc` | `base` |
+| `document`, `section`, `appendix` | `base-rfc` | `base` |
 | `normative-reference` | `incorporated-normative` | `boundary` |
 | `informative-reference` | `cited-informative` | `boundary` |
 | `update` | `standards-track-update` | `boundary` |
@@ -156,29 +170,21 @@ candidate` and `Disposition: pending` until an independent semantic review
 accepts them, even when their upstream status and planned local treatment are
 known.
 
-An RFC may also have a checked-in expected-inventory catalog in the structural
-checker. Such a catalog can bind stable source IDs to exact source semantics,
-bind present requirement cards to exact semantic contracts, and freeze a
-separate completion denominator. Candidate records need satisfy only the
-present-card and source contracts. A `complete` inventory additionally needs
-exact card-ID equality and exact-contract coverage for the entire denominator;
-neither a matching count nor invented replacement IDs can establish
-completion. These mechanical catalogs do not promote a candidate inventory to
-reviewed or replace the section-by-section human audit.
+### Keyword accounting
 
-Some legacy official HTML documents do not expose distinct stable fragments
-for named front- or back-matter parts. Never invent a `#name-*` fragment in
-that case. For legacy non-inventory parts, one `Kind: document` entry with the
-exact document locator may act as a grouped surrogate. While it is a candidate,
-enumerate every grouped part and its proposed disposition in `Notes`, keep the
-entry at `Assessment: candidate` and `Disposition: pending`, and keep the
-source manifest non-exhaustive. After independent review verifies that the
-enumeration is exhaustive and every part has a terminal non-inventory
-disposition, the surrogate may become `Assessment: reviewed` with terminal
-container `Disposition: metadata`, and the manifest may become exhaustive.
-Unanchored normative or inventory prose still requires a distinct
-source-locator design; the grouped surrogate does not make such prose eligible
-for an exhaustive manifest.
+A card cites the lines of the published text that state its duty in
+`Source lines`, for example `L871` or `L871-L874, L880`. Use the line numbers
+of `https://www.rfc-editor.org/rfc/rfcNNNN.txt`. The checker rejects lines
+outside the card's section, and a keyword that the cited lines do not contain.
+Cite only the lines that state the duty.
+
+Before a record can close, each keyword in the catalog needs a card that cites
+its line with the same `Original keyword`, or an exclusion. If one line repeats
+a keyword, each occurrence needs its own card. A card for a rule without a
+keyword cites the lines of the rule and uses `Original keyword: NONE`.
+
+Keyword accounting finds omitted keywords. It cannot find an omitted unkeyed
+rule, and it cannot tell whether a card states the duty correctly.
 
 ## Record shape
 
@@ -230,19 +236,26 @@ directory are not evidence.
 Every card also records `Evidence status: planned|active`. `planned` links are
 navigation only and can never support `partial` or `complete` coverage.
 Active Public API, implementation, test, and fixture links must resolve to an
-allowed local file and carry `#L<positive-line>`; line locators are range
-checked and traversal or category escapes fail closed. `partial` and `complete`
-require exact active implementation and test evidence. When fixture evidence
-is present, at least one active `Tests` locator must point to the line where a
-Rust `include_str!("literal/path")` or `include_bytes!("literal/path")`
-invocation begins, and that literal must resolve to the exact linked fixture.
-The invocation may wrap onto following lines. Comments, plain path strings, and
-a consumer elsewhere in the same test file do not establish a pair. This is a
-fail-closed structural check, not proof that the test executes at runtime.
-Line ranges are counted from bytes, so `include_bytes!` fixtures need not be
-UTF-8. Macro-shaped text inside Rust strings, raw strings, byte strings,
-character literals, line comments, or nested block comments is not a
-consumer.
+allowed local file. The label quotes text that occurs exactly once in that
+file, in one pair of backticks:
+
+```text
+[`fn plans_bulk_dependencies(`](../../tests/bulk.rs)
+[limits, `pub fn validate_with_limits(`](../../src/v2/bulk/request.rs)
+```
+
+The quoted text finds its line wherever it moves. A deleted, renamed, or
+duplicated target fails the check. Line locators such as `#L42` are rejected
+because they keep passing after the code moves away.
+
+`partial` and `complete` require active implementation and test evidence. When
+fixture evidence is present, at least one active `Tests` anchor must be on the
+line where a Rust `include_str!("literal/path")` or
+`include_bytes!("literal/path")` invocation begins, and that literal must
+resolve to the linked fixture. The invocation may wrap onto following lines.
+Comments, plain path strings, macro-shaped text inside Rust literals, and a
+consumer elsewhere in the same file do not establish a pair. The check does not
+prove that the test executes.
 
 Local evidence and documentation links are extracted only from live Markdown.
 Link-looking text inside fenced code, HTML comments, or matching-backtick code
@@ -263,61 +276,93 @@ RFC number must match the exact official section/appendix locator, and duplicate
 tuples are rejected. A relationship does not require the target RFC's cards to
 exist yet.
 
-## Review metadata and canonical digest
+## Review signature
 
-Before independent review, `Reviewer` and `Reviewed at` are `unavailable`.
-Pre-review records may also leave both digest fields `unavailable`, or use a
-valid candidate snapshot. `reviewed` and `complete` require:
+`Affected RFCs` lists the tracked RFCs whose text or updates this record had to
+consider, for example `RFC 7643, RFC 7644, RFC 9865, RFC 9967`. The author
+proposes the set and the reviewer confirms it. The checker requires the record's
+own RFC, its updating RFCs, its tracked normative references, and every tracked
+RFC that a card relates to. Only a person can tell whether another one belongs.
 
-- a non-placeholder reviewer identity;
-- `Reviewed at` in strict UTC RFC 3339 form such as
-  `2026-07-16T12:00:00Z`;
-- `Audited implementation commit` containing the full 40-character lowercase
-  Git SHA inspected by that reviewer;
-- `Digest algorithm: sha256`;
-- a 64-character lowercase hexadecimal `Content digest`.
+These fields stay `unavailable` until the record closes:
 
-Canonical serialization version 1 is reproducible and dependency-free:
+- `Reviewer`: the person who signed;
+- `Reviewed at`: a UTC timestamp such as `2026-07-16T12:00:00Z`;
+- `Content digest`: the SHA-256 that the checker prints for the audited commit;
+- `Requirement count` and `Coverage percentage`: both calculated from the cards.
 
-1. Parse the record metadata, source-manifest entries, and requirement cards,
-   including normalized list-item continuation lines.
-2. Build one JSON object with keys `version` (`1`), `rfc`, `metadata`,
-   `manifest`, and `cards`. Exclude only metadata keys `Digest algorithm` and
-   `Content digest`. Keep every other parsed metadata value and every parsed
-   manifest/card field, including relationships and evidence.
-3. Sort manifest entries and cards by stable ID, sort each field map, then
-   encode the whole object with Python-compatible UTF-8 JSON using
-   `ensure_ascii=False`, `sort_keys=True`, and separators `(",", ":")`.
-4. Prefix the JSON bytes with the UTF-8 bytes
-   `scimera-rfc-traceability-v1\n`, then calculate SHA-256.
+`Audited implementation commit` must be the full SHA of the reviewed commit
+when the record closes. Before that, it may name the commit of the latest
+implementation audit.
 
-Any semantic metadata, manifest, card, relationship, or evidence mutation
-after review invalidates the digest and requires recalculation and review.
+The digest covers the affected RFCs, the source catalog, every manifest entry,
+every card, and the bytes of every file that active evidence links. It leaves
+out the review metadata, so the signature can be added without changing the
+content it signs. For a closed record, the checker reads the audited commit
+from Git and requires all of the following:
+
+- the commit is in the history of `HEAD`;
+- its content produces the recorded digest;
+- the working tree still has the same content.
+
+A later change to a card, an exclusion, an erratum status, or a linked file
+fails the check and names what changed.
 
 ## Audit workflow
 
 1. Read every section, appendix, normative reference incorporated by the RFC,
    and the RFC Editor errata record.
-2. Inventory uppercase BCP 14 statements and then manually inspect definitions,
-   ABNF, tables, schema metadata, security requirements, and normative prose
-   without a keyword.
+2. Inventory uppercase BCP 14 statements. Then inspect definitions, ABNF,
+   tables, schema metadata, security requirements, and normative prose without
+   a keyword.
 3. Create or update requirement cards. Preserve the RFC's original keyword,
-   applicability condition, and a concise paraphrase; link to the exact source
+   applicability condition, and a concise paraphrase. Link to the exact source
    section instead of copying long RFC passages.
 4. Assign ownership and enforcement before judging implementation coverage.
 5. Record exact cross-RFC relationships and link exact public API,
    implementation, tests, and fixtures. Use structured none reasons and keep
    planned work distinct from active evidence.
-6. Have a reviewer independently compare the inventory with the RFC and
-   complete errata catalog at the exact implementation commit. Record the
-   reviewer identity, UTC timestamp, full Git SHA, and all other review
-   metadata.
-7. Recalculate the canonical digest last, after every reviewed semantic field
-   and review-metadata value is final; any later mutation must make the old
-   digest fail.
-8. Run `python3 scripts/check_rfc_traceability.py`, its Python tests, and the
-   tests required by [CONTRIBUTING.md](../../CONTRIBUTING.md) after the final
-   digest calculation.
+6. List the remaining machine-checkable gaps:
+
+   ```sh
+   python3 scripts/check_rfc_traceability.py --gaps 7643
+   ```
+
+## Close a record
+
+Closing takes two pull requests because a commit cannot contain its own SHA.
+Squash merges also discard the commits of a pull request, so review the commit
+on `main`.
+
+1. Merge the content with every entry reviewed, every gate except the
+   signature met, and the inventory still at `candidate`. `--gaps` must report
+   nothing.
+2. The reviewer checks out that commit on `main`, refreshes the official files,
+   and runs the [catalog comparison](coverage.md#source-freshness).
+3. The reviewer is a person who did not write the inventory. They confirm the
+   affected RFC set, compare the inventory with the literal RFC text and
+   errata, and check that the evidence proves each claim. Reports from
+   automated reviewers are input. They do not replace the signature.
+4. The reviewer prints the commit and digest to sign:
+
+   ```sh
+   python3 scripts/check_rfc_traceability.py --digest 7643
+   ```
+
+5. Open a second pull request that changes only the metadata of the record and
+   its dashboard row. Set `Normative inventory` and `Independent review` to
+   `complete`. Set the overall coverage, the signature, the count, and the
+   percentage. If a value is wrong, the checker prints the expected one. The
+   reviewer approves that pull request from their own account.
+
+To reopen a closed record, revert the second pull request. Do this in the same
+pull request as the change that invalidates the signature. Then repeat the
+steps for a new commit. The diff between both audited commits shows what to
+review again.
+
+A regular SCIM change does not need a separate confirmation of its RFC set.
+Pull request review covers it. The confirmation in step 3 belongs to closing a
+record.
 
 Keyword extraction may generate audit candidates, but it cannot prove the
 inventory complete: requirements also live in tables, ABNF, definitions,
@@ -327,21 +372,18 @@ examples with normative surrounding text, and unkeyed security prose.
 
 An RFC may be marked complete only when all of these gates are satisfied:
 
-- `Source manifest` is `exhaustive`; all entries are reviewed, terminally
-  dispositioned, unique by normalized locator, and reconciled to cards.
-- `Normative inventory` is `complete` after a section-by-section audit.
-- `Errata review` is `complete`; the dated EID catalog has been refreshed,
-  reconciles exactly to reviewed manifest entries, and every applicable
-  erratum is reflected or explained.
+- `Source manifest` is `exhaustive`. All entries are reviewed, terminally
+  dispositioned, and reconciled to cards.
+- Every keyword in the source catalog has a card or a reasoned exclusion.
+- `Errata review` and `Implementation audit` are `complete`.
 - Every applicable requirement has an owner, enforcement point, and coverage.
-- Every `complete` requirement has active exact implementation plus test
-  evidence; wire behavior also links a fixture consumed by a linked test or
-  gives a structured reason why no fixture applies.
+- Every `complete` requirement has active implementation and test evidence.
+  Wire behavior also links a fixture consumed by a linked test, or gives a
+  structured reason why no fixture applies.
 - Every `partial`, `missing`, and `not-applicable` card explains the gap or
   boundary without hiding it from the public support matrix.
-- `Independent review` is `complete`.
-- Review identity, UTC timestamp, audited implementation commit, SHA-256
-  algorithm, and canonical content digest are present and valid.
+- `Independent review` is `complete`, with a valid signature over the audited
+  commit.
 - The structural checker and all relevant all-feature Rust tests pass.
 
 Until the normative inventory stage is `complete`, no percentage is published. A
@@ -360,11 +402,9 @@ percentage claims.
 
 ## Automation boundary
 
-`scripts/check_rfc_traceability.py` validates the shape of this documentation:
-the six RFC records, official source manifests, audit and review metadata,
-canonical digest, allowed values, unique requirement IDs and locators,
-cross-RFC relationships, exact active evidence, fixture consumption, and local
-links. Errors are aggregated in deterministic record/field order so one run
-gives maintainers an actionable repair list. It deliberately does not declare
-semantic RFC conformance. That conclusion requires the human audit and
+[`check_rfc_traceability.py`](../../scripts/check_rfc_traceability.py) works
+offline. It validates the shape of the records and compares them with the source
+catalogs, the evidence files, and Git. It reports all errors in one run. It
+cannot tell whether a paraphrase is right, whether an unkeyed rule is missing,
+whether a test proves its card, or who the reviewer is. Those answers need the
 independent review described above.

@@ -31,19 +31,23 @@ The other ID sets and statuses matched. A catalog comparison does not complete
 semantic review. All six inventories still need independent review. Until then,
 requirement counts and percentages remain unavailable.
 
-Before release or when resuming review, run from the repository root:
+Before a release, or when resuming or signing a review, compare every
+[source catalog](README.md#source-catalogs) with the official files. Run these
+commands from the repository root:
 
 ```sh
-snapshot=$(mktemp) &&
-  curl -fsSL https://www.rfc-editor.org/errata.json -o "$snapshot" &&
-  python3 scripts/check_errata.py "$snapshot"
+official=$(mktemp -d) &&
+  curl -fsSL --remote-name-all --output-dir "$official" \
+    "https://www.rfc-editor.org/rfc/rfc{7642,7643,7644,9865,9944,9967}.{txt,json}" \
+    https://www.rfc-editor.org/errata.json &&
+  python3 scripts/rfc_sources.py "$official"
 ```
 
-Investigate each difference on the official erratum page. Update the
-[offline catalog](../../scripts/check_rfc_traceability.py), affected manifests,
-tests, and comparison date together. Apply the [treatment rules](README.md#inventory-and-source-manifest-stages).
-Keep the previous date if retrieval or comparison fails. Audit sign-off remains
-bound to the reviewed implementation commit and digest.
+Investigate each difference on the official page. Then add `--write` to update
+the catalogs. Update the affected manifests and the comparison date in the same
+pull request. Apply the [treatment rules](README.md#inventory-and-source-manifest-stages).
+Keep the previous date if retrieval or comparison fails. A changed catalog
+invalidates the signature of a closed record.
 
 ## Completion gates
 
@@ -51,11 +55,15 @@ bound to the reviewed implementation commit and digest.
 |---|---|---|
 | Six published SCIM RFC records exist and use the standard metadata | Yes | `scripts/check_rfc_traceability.py` |
 | Local documentation and evidence links resolve | Yes | Structural checker |
-| Every normative statement has a stable card or reviewed exclusion | No | Completed per-RFC inventory |
-| Errata have been reviewed and dispositioned | No | Per-RFC metadata and notes |
+| Every source part, reference, update, and erratum has an entry | Yes | Source catalogs and `--gaps` |
+| Every uppercase BCP 14 keyword has a card or reasoned exclusion | Yes | `Source lines` and `Excluded keywords` |
+| Every unkeyed rule has a card, and every card states its rule correctly | No | Independent review of the literal text |
+| The effect of each erratum is right | No | Per-RFC metadata and notes |
 | Implemented claims link API, code, tests, and applicable fixtures | Partly | Checker plus human review |
 | Adapter/deployment obligations are explicit | Partly | Requirement ownership and boundary review |
-| A second reviewer compares the inventory with the source | No | `Independent review: complete` |
+| The affected RFC set is right | Partly | Checker minimum plus human confirmation |
+| A person signs the inventory and evidence at an exact commit | No | `Independent review: complete` |
+| Nothing signed has changed since that commit | Yes | Content digest and audited commit |
 | Relevant Rust conformance and all-feature checks pass | Yes | CI and contributor checks |
 
 The structural checker prevents drift. It cannot understand RFC semantics or

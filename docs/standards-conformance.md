@@ -151,8 +151,9 @@ tests, fixtures or explicit reasons, and cross-RFC relationships. For an
 unassessed inventory, record the observation in the overview. Leave the
 obligation open until its card and supporting evidence pass review.
 
-Closing a record requires independent review of the literal inventory and
-evidence at an exact commit.
+[Closing a record](rfcs/README.md#close-a-record) requires a person to confirm
+the affected RFC set and to review the literal inventory and evidence at an
+exact commit.
 The [dashboard](rfcs/coverage.md) separates structural checks from review.
 Publish no percentage while the inventory is incomplete.
 

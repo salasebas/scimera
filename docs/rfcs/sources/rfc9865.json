@@ -1,0 +1,30 @@
+{
+  "rfc": 9865,
+  "text_sha256": "ed56d0cf69e82c757480a42df4c68f3c636647493cfb3e9f8f12ceea158edc6d",
+  "updated_by": [],
+  "normative_references": ["RFC2119", "RFC3986", "RFC6585", "RFC7643", "RFC7644", "RFC8174"],
+  "errata": {
+    "9171": "reported"
+  },
+  "parts": {
+    "section-1": {"start": 80, "end": 111, "keywords": []},
+    "section-1.1": {"start": 113, "end": 119, "keywords": [[115, "MUST"], [115, "MUST NOT"], [115, "REQUIRED"], [115, "SHALL"], [115, "SHALL NOT"], [116, "SHOULD"], [116, "SHOULD NOT"], [116, "RECOMMENDED"], [116, "NOT RECOMMENDED"], [116, "MAY"], [117, "OPTIONAL"]]},
+    "section-1.2": {"start": 121, "end": 123, "keywords": []},
+    "section-2": {"start": 125, "end": 241, "keywords": [[134, "MUST"], [141, "SHALL"], [145, "MUST NOT"], [145, "MAY"], [158, "MAY"], [161, "MUST"], [163, "MUST"], [167, "MAY"], [170, "OPTIONAL"], [170, "MUST NOT"], [177, "MUST"], [180, "SHOULD"], [240, "MAY"]]},
+    "section-2.1": {"start": 243, "end": 277, "keywords": [[247, "SHOULD"], [260, "SHOULD"]]},
+    "section-2.2": {"start": 279, "end": 282, "keywords": []},
+    "section-2.3": {"start": 284, "end": 311, "keywords": [[286, "MAY"]]},
+    "section-2.4": {"start": 313, "end": 330, "keywords": [[318, "MUST"]]},
+    "section-3": {"start": 332, "end": 369, "keywords": []},
+    "section-4": {"start": 371, "end": 460, "keywords": [[375, "SHOULD"], [380, "OPTIONAL"], [385, "REQUIRED"], [388, "REQUIRED"], [393, "OPTIONAL"], [397, "OPTIONAL"], [402, "OPTIONAL"], [409, "OPTIONAL"], [413, "MUST NOT"], [427, "MAY"]]},
+    "section-5": {"start": 462, "end": 470, "keywords": []},
+    "section-5.1": {"start": 472, "end": 488, "keywords": []},
+    "section-5.2": {"start": 490, "end": 529, "keywords": [[494, "MUST"], [500, "MUST"], [505, "SHOULD"], [521, "MUST"]]},
+    "section-5.3": {"start": 531, "end": 561, "keywords": []},
+    "section-5.4": {"start": 563, "end": 569, "keywords": []},
+    "section-6": {"start": 571, "end": 594, "keywords": []},
+    "section-7": {"start": 596, "end": 596, "keywords": []},
+    "section-7.1": {"start": 598, "end": 626, "keywords": []},
+    "section-7.2": {"start": 628, "end": 647, "keywords": []}
+  }
+}

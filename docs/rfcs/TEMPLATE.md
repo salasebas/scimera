@@ -12,7 +12,7 @@
 - Independent review: `not-started`
 - Reviewer: `unavailable`
 - Reviewed at: `unavailable`
-- Digest algorithm: `unavailable`
+- Affected RFCs: `unavailable`
 - Content digest: `unavailable`
 - Audited implementation commit: `unavailable`
 - Overall coverage: `not-assessed`
@@ -44,18 +44,11 @@ for an example of the same rule on two paths.
 
 ## Source manifest
 
-Declare this metadata `exhaustive` only after every source part and erratum has
-a stable entry and a reviewed terminal disposition. Each source part must have
-a stable entry directly or, for eligible legacy non-inventory parts without
-distinct official fragments, through the reviewed grouped-document surrogate
-defined in [the method](README.md). Locators must be exact official URLs and
-unique after normalization.
-
-For `erratum` entries, use only the exact RFC Editor `eidNNNN` URLs assigned to
-this RFC in the checker's dated catalog. Refresh that catalog from the official
-RFC Editor errata page whenever review resumes or completes. A complete errata
-review contains the exact cataloged set, all marked reviewed; an RFC with an
-empty catalog has no erratum entries.
+Add one entry for every source part, normative reference, update, and erratum in
+the [source catalog](README.md#source-catalogs). Declare the manifest
+`exhaustive` when none is missing. Locators must be exact official URLs and
+unique after normalization. Every cataloged erratum needs an entry from the
+start.
 
 ### source-rfcNNNN-001
 
@@ -80,6 +73,7 @@ needed for identification.
 ### rfcNNNN-X.Y-001
 
 - Source: https://www.rfc-editor.org/rfc/rfcNNNN.html#section-X.Y
+- Source lines: `L10-L12`
 - Original keyword: `MUST`
 - Canonical level: `must`
 - Actor: SCIM resource producer
@@ -91,22 +85,18 @@ needed for identification.
 - Summary: concise paraphrase of the independently testable duty
 - Cross-RFC relationships: none [no-cross-rfc]: no direct cross-RFC relationship applies
 - Evidence status: `active`
-- Public API: [public item or guide](../../src/lib.rs#L1)
-- Implementation: [implementation evidence](../../src/lib.rs#L1)
-- Tests: [test assertion](../../tests/validation.rs#L1)
+- Public API: [`pub mod v2;`](../../src/lib.rs)
+- Implementation: [`pub mod v2;`](../../src/lib.rs)
+- Tests: [`fn strict_validation_requires_user_name(`](../../tests/validation.rs)
 - Fixtures: none [no-wire-format]: this duty has no material wire representation
 - Notes: state the remaining gap, deviation rationale, errata impact, or `none`
 
 For `not-applicable`, the Notes field must contain a concrete reason. For
-`complete` or `partial`, implementation and test evidence must be `active`,
-category-correct, and exact. Every active local evidence link identifies a
-file plus `#L<positive-line>`; directories and broad links are invalid. For a
-linked fixture, an active `Tests` line locator must point exactly where a Rust
-`include_str!("literal/path")` or `include_bytes!("literal/path")` invocation
-begins, and the literal must resolve to that fixture. A comment, plain string,
-or consumer elsewhere in the file does not count. Planned links never satisfy
-a coverage claim. Evidence categories without a link use
-`none [reason-code]: concrete prose`.
+`complete` or `partial`, implementation and test evidence must be `active`.
+Active evidence quotes text that occurs exactly once in the linked file. The
+[method](README.md#record-shape) explains evidence anchors, fixture consumers,
+and `Source lines`. Planned links never satisfy a coverage claim. Evidence
+categories without a link use `none [reason-code]: concrete prose`.
 
 Cards count only as live ATX level-three headings directly under the exact
 `## Normative requirement inventory` heading; source entries have the same
@@ -117,12 +107,6 @@ whitespace and joins physical values with LF. Blank separator lines are
 preserved only when followed by a valid continuation; blanks before another
 field or heading are not joined. The full normalized value participates in
 validation and the digest.
-
-Link-looking text in fenced code, HTML comments, or matching-backtick code
-spans is not evidence, and neither is a link opener escaped by an odd number
-of backslashes. Exact line bounds are counted from bytes so binary fixtures are
-supported. Macro-shaped text in Rust strings, raw strings, byte strings,
-character literals, or nested comments does not prove fixture consumption.
 
 Cross-RFC relationships use structured none as above or semicolon-separated
 `type | RFC NNNN | exact official section/appendix URL` tuples. The target RFC

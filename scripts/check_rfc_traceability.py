@@ -1,21 +1,24 @@
 #!/usr/bin/env python3
-"""Validate the structure of the checked-in SCIM RFC traceability records.
+"""Validate the checked-in SCIM RFC traceability records.
 
-This checker prevents documentation drift. It does not determine semantic RFC
-conformance; that requires the human inventory and review documented in
-docs/rfcs/README.md.
+The checker compares each record with the official source catalog, its evidence
+files, and, once closed, the audited commit. It cannot determine semantic RFC
+conformance; that requires the human review documented in docs/rfcs/README.md.
 """
 
 from __future__ import annotations
 
 import argparse
 from collections import Counter
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
+import subprocess
 import sys
 from urllib.parse import unquote, urlsplit
 
@@ -44,7 +47,7 @@ REQUIRED_METADATA = (
     "Independent review",
     "Reviewer",
     "Reviewed at",
-    "Digest algorithm",
+    "Affected RFCs",
     "Content digest",
     "Audited implementation commit",
     "Overall coverage",
@@ -71,7 +74,7 @@ ENCODED_URL_DELIMITER_RE = re.compile(
 
 AUDIT_VALUES = {
     "Source manifest": {"non-exhaustive", "exhaustive"},
-    "Normative inventory": {"not-assessed", "candidate", "reviewed", "complete"},
+    "Normative inventory": {"not-assessed", "candidate", "complete"},
     "Errata review": {"not-started", "in-progress", "complete"},
     "Implementation audit": {"not-started", "initial", "in-progress", "complete"},
     "Independent review": {"not-started", "in-progress", "complete"},
@@ -86,12 +89,11 @@ MANIFEST_FIELDS = (
     "Local treatment",
     "Notes",
 )
+OPTIONAL_MANIFEST_FIELDS = ("Excluded keywords",)
 MANIFEST_KINDS = {
     "document",
-    "front-matter",
     "section",
     "appendix",
-    "back-matter",
     "erratum",
     "normative-reference",
     "informative-reference",
@@ -137,10 +139,8 @@ UPSTREAM_LOCAL_TREATMENTS = {
 }
 KIND_UPSTREAM_STATUSES = {
     "document": frozenset({"base-rfc"}),
-    "front-matter": frozenset({"base-rfc"}),
     "section": frozenset({"base-rfc"}),
     "appendix": frozenset({"base-rfc"}),
-    "back-matter": frozenset({"base-rfc"}),
     "erratum": frozenset(
         {
             "verified",
@@ -172,6 +172,7 @@ CARD_FIELDS = (
     "Fixtures",
     "Notes",
 )
+OPTIONAL_CARD_FIELDS = ("Source lines",)
 KEYWORD_LEVELS = {
     "MUST": {"must"},
     "REQUIRED": {"must"},
@@ -198,6 +199,12 @@ ENFORCEMENT = {
 }
 COVERAGE = {"complete", "partial", "missing", "not-applicable"}
 EVIDENCE_STATUS = {"planned", "active"}
+EVIDENCE_FIELDS = {
+    "Public API": ("src", "docs/reference/public-api", "docs/guides", "docs/rfcs"),
+    "Implementation": ("src", "scripts"),
+    "Tests": ("tests", "scripts/tests"),
+    "Fixtures": ("fixtures",),
+}
 REQUIREMENT_CATEGORIES = {
     "bcp14",
     "unkeyed-prose",
@@ -232,372 +239,6 @@ PLACEHOLDER_REVIEW_VALUES = {
     "unknown",
 }
 
-RFC_ERRATA_STATUS = {
-    7642: {
-        7696: "verified",
-        8326: "held-for-document-update",
-        8470: "held-for-document-update",
-    },
-    7643: {
-        4979: "rejected",
-        5368: "verified",
-        5606: "verified",
-        5607: "verified",
-        5990: "verified",
-        5991: "verified",
-        5999: "reported",
-        6000: "reported",
-        6001: "held-for-document-update",
-        6004: "verified",
-        6005: "held-for-document-update",
-        6007: "reported",
-        6011: "reported",
-        6403: "held-for-document-update",
-        6438: "rejected",
-        6727: "verified",
-        7522: "verified",
-        7921: "rejected",
-        8011: "reported",
-        8279: "held-for-document-update",
-        8280: "held-for-document-update",
-        8281: "held-for-document-update",
-        8358: "held-for-document-update",
-        8359: "held-for-document-update",
-        8360: "rejected",
-        8361: "verified",
-        8362: "rejected",
-        8363: "held-for-document-update",
-        8366: "held-for-document-update",
-        8415: "verified",
-        8417: "verified",
-        8418: "held-for-document-update",
-        8419: "held-for-document-update",
-        8435: "verified",
-        8450: "verified",
-        8471: "verified",
-        8472: "verified",
-        8475: "verified",
-        8924: "held-for-document-update",
-        9018: "reported",
-        9190: "reported",
-        9292: "reported",
-        9293: "reported",
-    },
-    7644: {
-        4670: "held-for-document-update",
-        4690: "held-for-document-update",
-        4978: "reported",
-        5050: "reported",
-        5295: "reported",
-        6010: "reported",
-        6893: "verified",
-        7122: "held-for-document-update",
-        7319: "reported",
-        7322: "reported",
-        7898: "verified",
-        7916: "verified",
-        8057: "reported",
-        8084: "held-for-document-update",
-        8096: "verified",
-        8097: "held-for-document-update",
-        8365: "verified",
-        8367: "held-for-document-update",
-        9309: "reported",
-        9310: "reported",
-    },
-    9865: {
-        9171: "reported",
-    },
-    9944: {},
-    9967: {},
-}
-RFC_ERRATA = {rfc: frozenset(entries) for rfc, entries in RFC_ERRATA_STATUS.items()}
-RFC7643_ERRATA_SOURCE_IDS = {
-    4979: 31,
-    5368: 32,
-    5606: 33,
-    5607: 34,
-    5990: 35,
-    5991: 36,
-    5999: 37,
-    6000: 38,
-    6001: 39,
-    6004: 40,
-    6005: 41,
-    6007: 42,
-    6011: 43,
-    6403: 44,
-    6438: 45,
-    6727: 46,
-    7522: 47,
-    7921: 48,
-    8011: 49,
-    8279: 50,
-    8280: 51,
-    8281: 52,
-    8358: 53,
-    8359: 54,
-    8360: 55,
-    8361: 56,
-    8362: 57,
-    8363: 58,
-    8366: 59,
-    8415: 60,
-    8417: 61,
-    8418: 62,
-    8419: 63,
-    8435: 64,
-    8450: 65,
-    8471: 66,
-    8472: 67,
-    8475: 68,
-    8924: 69,
-    9018: 70,
-    9190: 73,
-    9292: 74,
-    9293: 75,
-}
-RFC7643_NORMATIVE_REFERENCE_LOCATORS = tuple(
-    f"https://www.rfc-editor.org/rfc/rfc{rfc}.html"
-    for rfc in (
-        2119, 2141, 3553, 3629, 3966, 3986, 4647, 4648, 5234,
-        5280, 5321, 5646, 6557, 7159, 7231, 7232, 7644,
-    )
-) + (
-    "https://www.w3.org/TR/xmlschema11-2/#dateTime",
-)
-RFC7643_UPDATE_LOCATORS = (
-    "https://www.rfc-editor.org/rfc/rfc9865.html#section-4",
-    "https://www.rfc-editor.org/rfc/rfc9967.html#section-4",
-)
-RFC7643_SOURCE_CONTRACTS = {
-    "source-rfc7643-001": {
-        "Locator": "https://www.rfc-editor.org/rfc/rfc7643.html",
-        "Kind": "document",
-        "Upstream status": "base-rfc",
-        "Local treatment": "base",
-    },
-    **{
-        f"source-rfc7643-{index:03d}": {
-            "Locator": (
-                "https://www.rfc-editor.org/rfc/"
-                f"rfc7643.html#section-{section}"
-            ),
-            "Kind": "section",
-            "Upstream status": "base-rfc",
-            "Local treatment": "base",
-        }
-        for index, section in enumerate(range(1, 12), start=2)
-    },
-    **{
-        f"source-rfc7643-{index:03d}": {
-            "Locator": locator,
-            "Kind": "normative-reference",
-            "Upstream status": "incorporated-normative",
-            "Local treatment": "boundary",
-        }
-        for index, locator in enumerate(
-            RFC7643_NORMATIVE_REFERENCE_LOCATORS, start=13
-        )
-    },
-    **{
-        f"source-rfc7643-{index:03d}": {
-            "Locator": f"https://www.rfc-editor.org/errata/eid{eid}",
-            "Kind": "erratum",
-            "Upstream status": RFC_ERRATA_STATUS[7643][eid],
-            "Local treatment": UPSTREAM_LOCAL_TREATMENTS[RFC_ERRATA_STATUS[7643][eid]],
-        }
-        for eid, index in RFC7643_ERRATA_SOURCE_IDS.items()
-    },
-    **{
-        f"source-rfc7643-{index:03d}": {
-            "Locator": locator,
-            "Kind": "update",
-            "Upstream status": "standards-track-update",
-            "Local treatment": "boundary",
-        }
-        for index, locator in enumerate(RFC7643_UPDATE_LOCATORS, start=71)
-    },
-}
-RFC7643_PRESENT_CARD_CONTRACTS = {
-    "rfc7643-1.1-001": {
-        "Source": "https://www.rfc-editor.org/rfc/rfc7643.html#section-1.1",
-        "Original keyword": "NONE",
-        "Canonical level": "unkeyed-normative",
-        "Requirement categories": frozenset({"unkeyed-prose"}),
-        "Cross-RFC relationships": "; ".join(
-            f"depends-on | RFC 2119 | "
-            f"https://www.rfc-editor.org/rfc/rfc2119.html#section-{section}"
-            for section in range(1, 6)
-        ),
-    },
-    "rfc7643-1.1-002": {
-        "Source": "https://www.rfc-editor.org/rfc/rfc7643.html#section-1.1",
-        "Original keyword": "NONE",
-        "Canonical level": "unkeyed-normative",
-        "Requirement categories": frozenset(
-            {
-                "unkeyed-prose",
-                "abnf",
-                "datatype-definition",
-                "schema-metadata",
-                "cardinality",
-                "cross-field-invariant",
-                "discovery-shape",
-            }
-        ),
-    },
-    "rfc7643-1.1-003": {
-        "Source": "https://www.rfc-editor.org/rfc/rfc7643.html#section-1.1",
-        "Original keyword": "NONE",
-        "Canonical level": "unkeyed-normative",
-        "Requirement categories": frozenset({"project-evidence"}),
-    },
-    "rfc7643-8-004": {
-        "Source": "https://www.rfc-editor.org/rfc/rfc7643.html#section-8",
-        "Original keyword": "NONE",
-        "Canonical level": "unkeyed-normative",
-        "Requirement categories": frozenset({"project-evidence"}),
-    },
-}
-RFC7643_COMPLETION_REQUIREMENT_IDS = frozenset(
-    {
-        "rfc7643-1.1-001",
-        "rfc7643-1.1-002",
-        "rfc7643-1.1-003",
-        "rfc7643-1.2-001",
-        "rfc7643-1.2-002",
-        "rfc7643-2-001",
-        "rfc7643-2-002",
-        "rfc7643-2.1-001",
-        "rfc7643-2.1-002",
-        "rfc7643-2.2-001",
-        "rfc7643-2.2-002",
-        "rfc7643-2.2-003",
-        "rfc7643-2.2-004",
-        "rfc7643-2.3.1-001",
-        "rfc7643-2.3.2-001",
-        "rfc7643-2.3.3-001",
-        "rfc7643-2.3.4-001",
-        "rfc7643-2.3.5-001",
-        "rfc7643-2.3.5-002",
-        "rfc7643-2.3.6-001",
-        "rfc7643-2.3.6-002",
-        "rfc7643-2.3.7-001",
-        "rfc7643-2.3.7-002",
-        "rfc7643-2.3.7-003",
-        "rfc7643-2.3.8-001",
-        "rfc7643-2.3.8-002",
-        "rfc7643-2.4-001",
-        "rfc7643-2.4-002",
-        "rfc7643-2.4-003",
-        "rfc7643-2.4-004",
-        "rfc7643-2.4-005",
-        "rfc7643-2.5-001",
-        "rfc7643-2.5-002",
-        "rfc7643-3-001",
-        "rfc7643-3-002",
-        "rfc7643-3-003",
-        "rfc7643-3-004",
-        "rfc7643-3-005",
-        "rfc7643-3-006",
-        "rfc7643-3.1-001",
-        "rfc7643-3.1-002",
-        "rfc7643-3.1-003",
-        "rfc7643-3.1-004",
-        "rfc7643-3.1-005",
-        "rfc7643-3.1-006",
-        "rfc7643-3.1-007",
-        "rfc7643-3.1-008",
-        "rfc7643-3.1-009",
-        "rfc7643-3.2-001",
-        "rfc7643-3.3-001",
-        "rfc7643-3.3-002",
-        "rfc7643-3.3-003",
-        "rfc7643-4.1.1-001",
-        "rfc7643-4.1.1-002",
-        "rfc7643-4.1.1-003",
-        "rfc7643-4.1.1-004",
-        "rfc7643-4.1.1-005",
-        "rfc7643-4.1.1-006",
-        "rfc7643-4.1.1-007",
-        "rfc7643-4.1.1-008",
-        "rfc7643-4.1.1-009",
-        "rfc7643-4.1.1-010",
-        "rfc7643-4.1.1-011",
-        "rfc7643-4.1.1-012",
-        "rfc7643-4.1.1-013",
-        "rfc7643-4.1.2-001",
-        "rfc7643-4.1.2-002",
-        "rfc7643-4.1.2-003",
-        "rfc7643-4.1.2-004",
-        "rfc7643-4.1.2-005",
-        "rfc7643-4.1.2-006",
-        "rfc7643-4.1.2-007",
-        "rfc7643-4.1.2-008",
-        "rfc7643-4.2-001",
-        "rfc7643-4.2-002",
-        "rfc7643-4.2-003",
-        "rfc7643-4.2-004",
-        "rfc7643-4.3-001",
-        "rfc7643-4.3-002",
-        "rfc7643-4.3-003",
-        "rfc7643-4.3-004",
-        "rfc7643-5-001",
-        "rfc7643-5-002",
-        "rfc7643-5-003",
-        "rfc7643-5-004",
-        "rfc7643-6-001",
-        "rfc7643-6-002",
-        "rfc7643-6-003",
-        "rfc7643-6-004",
-        "rfc7643-7-001",
-        "rfc7643-7-002",
-        "rfc7643-7-003",
-        "rfc7643-7-004",
-        "rfc7643-7-005",
-        "rfc7643-7-006",
-        "rfc7643-7-007",
-        "rfc7643-7-008",
-        "rfc7643-7-009",
-        "rfc7643-7-010",
-        "rfc7643-7-011",
-        "rfc7643-7-012",
-        "rfc7643-7-013",
-        "rfc7643-7-014",
-        "rfc7643-7-015",
-        "rfc7643-8-001",
-        "rfc7643-8-002",
-        "rfc7643-8-003",
-        "rfc7643-8-004",
-        "rfc7643-9.1-001",
-        "rfc7643-9.1-002",
-        "rfc7643-9.2-001",
-        "rfc7643-9.2-002",
-        "rfc7643-9.2-003",
-        "rfc7643-9.3-001",
-        "rfc7643-9.3-002",
-        "rfc7643-10.2.1-001",
-        "rfc7643-10.2.1-002",
-        "rfc7643-10.3.1-001",
-        "rfc7643-10.3.1-002",
-        "rfc7643-10.4-001",
-        "rfc7643-11.1-001",
-        "rfc7643-11.1-002",
-    }
-)
-
-# Per-RFC expected inventories are data, not procedural completion claims.
-# Add another catalog when a source audit reaches the same S00 baseline.
-RFC_EXPECTED_INVENTORIES = {
-    7643: {
-        "sources": RFC7643_SOURCE_CONTRACTS,
-        "present_card_contracts": RFC7643_PRESENT_CARD_CONTRACTS,
-        "completion_requirement_ids": RFC7643_COMPLETION_REQUIREMENT_IDS,
-    }
-}
-
-
 @dataclass(frozen=True)
 class RequirementCard:
     identifier: str
@@ -618,6 +259,23 @@ class SourceManifestEntry:
 class LocalLink:
     path: Path
     fragment: str
+    label: str
+
+
+@dataclass(frozen=True)
+class Evidence:
+    path: Path
+    line: int | None
+
+
+@dataclass(frozen=True)
+class Record:
+    path: Path
+    rfc: int
+    metadata: dict[str, str]
+    manifest: list[SourceManifestEntry]
+    cards: list[RequirementCard]
+    catalog: dict
 
 
 @dataclass(frozen=True)
@@ -801,7 +459,10 @@ def requirement_cards(path: Path, text: str) -> tuple[list[RequirementCard], lis
 
         end = headings[index + 1].start if index + 1 < len(headings) else len(live)
         fields, field_errors = parsed_fields(
-            path, title, live[heading.end : end], CARD_FIELDS
+            path,
+            title,
+            live[heading.end : end],
+            CARD_FIELDS + OPTIONAL_CARD_FIELDS,
         )
         errors.extend(field_errors)
         cards.append(
@@ -839,7 +500,10 @@ def source_manifest_entries(
             continue
         end = headings[index + 1].start if index + 1 < len(headings) else len(live)
         fields, field_errors = parsed_fields(
-            path, title, live[heading.end : end], MANIFEST_FIELDS
+            path,
+            title,
+            live[heading.end : end],
+            MANIFEST_FIELDS + OPTIONAL_MANIFEST_FIELDS,
         )
         errors.extend(field_errors)
         entries_out.append(
@@ -853,52 +517,188 @@ def source_manifest_entries(
     return entries_out, errors
 
 
-def canonical_semantic_content(
-    rfc: int,
-    metadata: dict[str, str],
-    manifest: list[SourceManifestEntry],
-    cards: list[RequirementCard],
-) -> bytes:
-    """Serialize parsed v1 traceability semantics reproducibly for review."""
+def catalog_path(root: Path, rfc: int) -> Path:
+    return root / "docs" / "rfcs" / "sources" / f"rfc{rfc}.json"
 
-    payload = {
-        "cards": [
-            {
-                "fields": dict(sorted(card.fields.items())),
-                "id": card.identifier,
-                "rfc": card.rfc,
-            }
-            for card in sorted(cards, key=lambda item: item.identifier)
-        ],
-        "manifest": [
-            {
-                "fields": dict(sorted(entry.fields.items())),
-                "id": entry.identifier,
-                "rfc": entry.rfc,
-            }
-            for entry in sorted(manifest, key=lambda item: item.identifier)
-        ],
-        "metadata": {
-            key: value
-            for key, value in sorted(metadata.items())
-            if key not in {"Digest algorithm", "Content digest"}
-        },
-        "rfc": rfc,
-        "version": 1,
+
+def reference_locator(rfc: int, tag: str) -> str:
+    """Locate a normative reference by its RFC, or by its entry in the source."""
+
+    match = re.fullmatch(r"RFC(\d{4})", tag)
+    if match is not None:
+        return f"https://www.rfc-editor.org/rfc/rfc{match[1]}.html"
+    return f"https://www.rfc-editor.org/rfc/rfc{rfc}.html#{tag}"
+
+
+def catalog_locators(catalog: dict) -> set[str]:
+    """Return every source part that an exhaustive manifest must contain."""
+
+    rfc = catalog["rfc"]
+    document = f"https://www.rfc-editor.org/rfc/rfc{rfc}.html"
+    return {
+        document,
+        *(f"{document}#{part}" for part in catalog["parts"]),
+        *(reference_locator(rfc, tag) for tag in catalog["normative_references"]),
+        *(
+            f"https://www.rfc-editor.org/rfc/rfc{update}.html"
+            for update in catalog["updated_by"]
+        ),
+        *(
+            f"https://www.rfc-editor.org/errata/eid{eid}"
+            for eid in catalog["errata"]
+        ),
     }
+
+
+def cataloged_locator(entry: SourceManifestEntry) -> str:
+    """Return the catalog locator that an entry accounts for.
+
+    References and updates can point at the applicable section of their target.
+    """
+
+    locator = normalized_official_locator(entry.fields.get("Locator", ""))
+    document, _, _ = locator.partition("#")
+    own_document = f"https://www.rfc-editor.org/rfc/rfc{entry.rfc}.html"
+    kind = strip_code(entry.fields.get("Kind", "")).lower()
+    if kind in {"normative-reference", "update"} and document != own_document:
+        return document
+    return locator
+
+
+def source_lines(value: str) -> set[int] | None:
+    lines: set[int] = set()
+    for item in strip_code(value).split(","):
+        match = re.fullmatch(r"L([1-9]\d*)(?:-L([1-9]\d*))?", item.strip())
+        if match is None:
+            return None
+        start, end = int(match[1]), int(match[2] or match[1])
+        if end < start:
+            return None
+        lines.update(range(start, end + 1))
+    return lines
+
+
+def excluded_keyword_lines(entry: SourceManifestEntry) -> dict[str, set[int]] | None:
+    """Parse one `Lnn[-Lnn][, ...]: reason` exclusion per physical line."""
+
+    exclusions: dict[str, set[int]] = {}
+    for item in entry.fields.get("Excluded keywords", "").splitlines():
+        locator, separator, reason = item.partition(":")
+        lines = source_lines(locator)
+        if not separator or lines is None or not has_concrete_reason(reason):
+            return None
+        exclusions[locator] = lines
+    return exclusions
+
+
+def unclaimed_keywords(record: Record) -> dict[str, list[str]]:
+    """Return the BCP 14 keywords per source part that no decision covers.
+
+    A repeated keyword on one line needs one card per occurrence.
+    """
+
+    claims: Counter[tuple[int, str]] = Counter()
+    for card in record.cards:
+        keyword = strip_code(card.fields.get("Original keyword", "")).upper()
+        for line in source_lines(card.fields.get("Source lines", "")) or ():
+            claims[line, keyword] += 1
+    excluded = {
+        line
+        for entry in record.manifest
+        for lines in (excluded_keyword_lines(entry) or {}).values()
+        for line in lines
+    }
+    unclaimed: dict[str, list[str]] = {}
+    for part, details in record.catalog["parts"].items():
+        occurrences = Counter((line, word) for line, word in details["keywords"])
+        for (line, word), count in occurrences.items():
+            if line not in excluded and claims[line, word] < count:
+                unclaimed.setdefault(part, []).append(f"L{line} {word}")
+    return unclaimed
+
+
+def parse_record(
+    rfc: int, path: Path, text: str, catalog: dict
+) -> tuple[Record, list[str]]:
+    cards, errors = requirement_cards(path, text)
+    manifest, manifest_errors = source_manifest_entries(path, text)
+    record = Record(path, rfc, metadata_for(text), manifest, cards, catalog)
+    return record, errors + manifest_errors
+
+
+def audit_content(root: Path, rfc: int, read: Callable[[str], bytes]) -> dict:
+    """Collect everything a reviewer signs, read from one version of the tree."""
+
+    path = root / "docs" / "rfcs" / f"rfc{rfc}.md"
+    text = read(path.relative_to(root).as_posix()).decode("utf-8")
+    catalog = json.loads(read(catalog_path(root, rfc).relative_to(root).as_posix()))
+    record, _ = parse_record(rfc, path, text, catalog)
+    evidence = {
+        link.path.relative_to(root).as_posix()
+        for card in record.cards
+        if strip_code(card.fields.get("Evidence status", "")).lower() == "active"
+        for field in EVIDENCE_FIELDS
+        for link in local_links(path, card.fields.get(field, ""))
+    }
+    return {
+        "affected RFCs": record.metadata.get("Affected RFCs"),
+        "catalog": catalog,
+        "cards": {card.identifier: card.fields for card in record.cards},
+        "manifest": {entry.identifier: entry.fields for entry in record.manifest},
+        "evidence": {
+            name: hashlib.sha256(read(name)).hexdigest() for name in evidence
+        },
+    }
+
+
+def content_digest(content: dict) -> str:
     serialized = json.dumps(
-        payload, ensure_ascii=False, separators=(",", ":"), sort_keys=True
+        content, ensure_ascii=False, separators=(",", ":"), sort_keys=True
     )
-    return f"scimera-rfc-traceability-v1\n{serialized}".encode("utf-8")
-
-
-def content_digest_for_text(path: Path, text: str, rfc: int) -> str:
-    metadata = metadata_for(text)
-    manifest, _ = source_manifest_entries(path, text)
-    cards, _ = requirement_cards(path, text)
     return hashlib.sha256(
-        canonical_semantic_content(rfc, metadata, manifest, cards)
+        f"scimera-rfc-audit-v2\n{serialized}".encode("utf-8")
     ).hexdigest()
+
+
+def changed_content(audited: dict, current: dict) -> list[str]:
+    changes = []
+    for name in ("cards", "manifest", "evidence"):
+        before, after = audited[name], current[name]
+        changes.extend(
+            key
+            for key in sorted(before.keys() | after.keys())
+            if before.get(key) != after.get(key)
+        )
+    changes.extend(
+        name
+        for name in ("affected RFCs", "catalog")
+        if audited[name] != current[name]
+    )
+    return changes
+
+
+def git(root: Path, *args: str) -> subprocess.CompletedProcess[bytes]:
+    """Run Git on the objects of this repository, ignoring local overrides."""
+
+    return subprocess.run(
+        ["git", "--no-replace-objects", "-C", str(root), *args],
+        capture_output=True,
+        env={k: v for k, v in os.environ.items() if not k.startswith("GIT_")},
+    )
+
+
+def worktree_reader(root: Path) -> Callable[[str], bytes]:
+    return lambda name: (root / name).read_bytes()
+
+
+def commit_reader(root: Path, commit: str) -> Callable[[str], bytes]:
+    def read(name: str) -> bytes:
+        result = git(root, "cat-file", "blob", f"{commit}:{name}")
+        if result.returncode:
+            raise FileNotFoundError(f"{name} is not a file in commit {commit}")
+        return result.stdout
+
+    return read
 
 
 def validate_manifest_entry(entry: SourceManifestEntry, expected_rfc: int) -> list[str]:
@@ -931,12 +731,6 @@ def validate_manifest_entry(entry: SourceManifestEntry, expected_rfc: int) -> li
         errors.append(
             f"{label}: Locator must be an exact official RFC {expected_rfc} locator for Kind {kind!r}"
         )
-    elif kind == "erratum":
-        erratum_id = erratum_id_from_locator(locator)
-        if erratum_id not in RFC_ERRATA[expected_rfc]:
-            errors.append(
-                f"{label}: erratum EID {erratum_id} is not cataloged for RFC {expected_rfc}"
-            )
     assessment = strip_code(entry.fields["Assessment"]).lower()
     if assessment not in MANIFEST_ASSESSMENTS:
         errors.append(
@@ -1039,28 +833,14 @@ def is_exact_manifest_locator(locator: str, rfc: int, kind: str) -> bool:
     if kind in {"normative-reference", "informative-reference"}:
         if normalized == "https://www.w3.org/TR/xmlschema11-2#dateTime":
             return True
+        if re.fullmatch(re.escape(document) + r"#[A-Za-z0-9-]+", normalized):
+            return True
         return re.fullmatch(
             r"https://www\.rfc-editor\.org/rfc/rfc\d{4}\.html"
             r"(?:#(?:name-[a-z0-9.-]+|section-[A-Za-z0-9.]+|appendix-[A-Za-z0-9.]+))?",
             normalized,
         ) is not None
-    if kind in {
-        "front-matter",
-        "back-matter",
-    }:
-        return re.fullmatch(
-            re.escape(document) + r"#(?:name-[a-z0-9.-]+|section-[A-Za-z0-9.]+|appendix-[A-Za-z0-9.]+)",
-            normalized,
-        ) is not None
     return False
-
-
-def erratum_id_from_locator(locator: str) -> int | None:
-    match = re.fullmatch(
-        r"https://www\.rfc-editor\.org/errata/eid([1-9]\d*)",
-        normalized_official_locator(locator),
-    )
-    return int(match.group(1)) if match is not None else None
 
 
 def _mask_inline_code(text: str) -> str:
@@ -1127,11 +907,11 @@ def _link_destination(payload: str) -> str | None:
     return payload[:index] or None
 
 
-def markdown_link_destinations(text: str) -> list[str]:
-    """Extract live inline-link destinations from dependency-free Markdown."""
+def markdown_links(text: str) -> list[tuple[str, str]]:
+    """Extract live inline-link labels and destinations without a dependency."""
 
     visible = _mask_inline_code(live_markdown_text(text))
-    destinations: list[str] = []
+    links: list[tuple[str, str]] = []
     index = 0
     while index < len(visible):
         if visible[index] != "[" or _is_escaped(visible, index):
@@ -1162,14 +942,14 @@ def markdown_link_destinations(text: str) -> list[str]:
                 if depth == 0:
                     destination = _link_destination(visible[payload_start:cursor])
                     if destination is not None:
-                        destinations.append(destination)
+                        links.append((text[index + 1 : label_end], destination))
                     index = cursor + 1
                     break
                 depth -= 1
             cursor += 1
         else:
             index += 1
-    return destinations
+    return links
 
 
 def _local_link_parts(raw: str) -> tuple[str, str]:
@@ -1179,7 +959,7 @@ def _local_link_parts(raw: str) -> tuple[str, str]:
 
 def local_link_targets(source: Path, text: str) -> list[Path]:
     targets: list[Path] = []
-    for raw in markdown_link_destinations(text):
+    for _, raw in markdown_links(text):
         target, _ = _local_link_parts(raw)
         if not target or re.match(r"^[A-Za-z][A-Za-z0-9+.-]*:", target):
             continue
@@ -1189,7 +969,7 @@ def local_link_targets(source: Path, text: str) -> list[Path]:
 
 def local_links(source: Path, text: str) -> list[LocalLink]:
     links: list[LocalLink] = []
-    for raw in markdown_link_destinations(text):
+    for label, raw in markdown_links(text):
         path_text, fragment = _local_link_parts(raw)
         if not path_text or re.match(r"^[A-Za-z][A-Za-z0-9+.-]*:", path_text):
             continue
@@ -1197,6 +977,7 @@ def local_links(source: Path, text: str) -> list[LocalLink]:
             LocalLink(
                 path=(source.parent / path_text).resolve(),
                 fragment=fragment,
+                label=label,
             )
         )
     return links
@@ -1280,17 +1061,22 @@ def validate_cross_rfc_relationships(
     return errors
 
 
-def exact_locator_error(path: Path, fragment: str) -> str | None:
-    if not path.is_file():
-        return "target must be an existing file, not a directory"
-    line_match = re.fullmatch(r"L([1-9]\d*)", fragment)
-    if line_match is not None:
-        requested = int(line_match.group(1))
-        line_count = len(path.read_bytes().splitlines())
-        if requested > line_count:
-            return f"line locator #{fragment} is out of range for {line_count} lines"
-        return None
-    return "requires a file plus #Lline locator"
+def anchor_line(link: LocalLink) -> tuple[int | None, str | None]:
+    """Find the one line that the backticked anchor in an evidence label quotes."""
+
+    if link.fragment:
+        return None, "must quote its target in backticks instead of using a line locator"
+    if not link.path.is_file():
+        return None, "target must be an existing file, not a directory"
+    anchors = re.findall(r"`([^`]+)`", link.label)
+    if len(anchors) != 1:
+        return None, "label must contain exactly one backticked anchor"
+    content = link.path.read_bytes()
+    anchor = anchors[0].encode("utf-8")
+    count = content.count(anchor)
+    if count != 1:
+        return None, f"anchor {anchors[0]!r} occurs {count} times in {link.path.name}"
+    return content.count(b"\n", 0, content.index(anchor)) + 1, None
 
 
 def validate_evidence_value(
@@ -1298,7 +1084,7 @@ def validate_evidence_value(
     field: str,
     allowed_directories: tuple[Path, ...],
     require_exact: bool,
-) -> tuple[list[LocalLink], list[str]]:
+) -> tuple[list[Evidence], list[str]]:
     value = card.fields[field]
     label = f"{card.source_file}: {card.identifier}"
     if is_structured_none(value):
@@ -1313,7 +1099,7 @@ def validate_evidence_value(
             f"{label}: {field} must contain a category-correct local link or structured none reason"
         ]
 
-    valid_links: list[LocalLink] = []
+    valid_links: list[Evidence] = []
     errors: list[str] = []
     resolved_directories = tuple(directory.resolve() for directory in allowed_directories)
     for link in links:
@@ -1325,17 +1111,18 @@ def validate_evidence_value(
         if not link.path.exists():
             errors.append(f"{label}: {field} link target does not exist: {link.path}")
             continue
+        line = None
         if require_exact:
-            locator_error = exact_locator_error(link.path, link.fragment)
-            if locator_error is not None:
-                errors.append(f"{label}: active {field} evidence {locator_error}")
+            line, anchor_error = anchor_line(link)
+            if anchor_error is not None:
+                errors.append(f"{label}: active {field} evidence {anchor_error}")
                 continue
         elif not link.path.is_file():
             errors.append(
                 f"{label}: {field} link target must be a file, not a directory: {link.path}"
             )
             continue
-        valid_links.append(link)
+        valid_links.append(Evidence(link.path, line))
     return valid_links, errors
 
 
@@ -1515,10 +1302,7 @@ def rust_tokens(text: str) -> tuple[list[RustToken], bool]:
     return tokens, True
 
 
-def test_locator_consumes_fixture(test: LocalLink, fixture: LocalLink) -> bool:
-    line_match = re.fullmatch(r"L([1-9]\d*)", test.fragment)
-    if line_match is None:
-        return False
+def test_anchor_consumes_fixture(test: Evidence, fixture: Evidence) -> bool:
     try:
         text = test.path.read_text(encoding="utf-8")
     except UnicodeDecodeError:
@@ -1526,12 +1310,11 @@ def test_locator_consumes_fixture(test: LocalLink, fixture: LocalLink) -> bool:
     tokens, valid = rust_tokens(text)
     if not valid:
         return False
-    linked_line = int(line_match.group(1))
     for index, token in enumerate(tokens):
         if (
             token.kind != "identifier"
             or token.value not in {"include_str", "include_bytes"}
-            or token.line != linked_line
+            or token.line != test.line
         ):
             continue
         candidate = tokens[index : index + 5]
@@ -1638,21 +1421,13 @@ def validate_card(card: RequirementCard, expected_rfc: int, root: Path) -> list[
         )
 
     require_exact = evidence_status == "active"
-    evidence_rules = {
-        "Public API": (
-            root / "src",
-            root / "docs" / "reference" / "public-api",
-            root / "docs" / "guides",
-            root / "docs" / "rfcs",
-        ),
-        "Implementation": (root / "src", root / "scripts"),
-        "Tests": (root / "tests", root / "scripts" / "tests"),
-        "Fixtures": (root / "fixtures",),
-    }
-    validated_evidence: dict[str, list[LocalLink]] = {}
-    for field, directories in evidence_rules.items():
+    validated_evidence: dict[str, list[Evidence]] = {}
+    for field, directories in EVIDENCE_FIELDS.items():
         paths, evidence_errors = validate_evidence_value(
-            card, field, directories, require_exact
+            card,
+            field,
+            tuple(root / directory for directory in directories),
+            require_exact,
         )
         validated_evidence[field] = paths
         errors.extend(evidence_errors)
@@ -1665,11 +1440,11 @@ def validate_card(card: RequirementCard, expected_rfc: int, root: Path) -> list[
                 )
         for fixture in validated_evidence["Fixtures"]:
             if not any(
-                test_locator_consumes_fixture(test, fixture)
+                test_anchor_consumes_fixture(test, fixture)
                 for test in validated_evidence["Tests"]
             ):
                 errors.append(
-                    f"{label}: active Tests evidence does not consume fixture {fixture.path.relative_to(root)} at an exact linked Tests locator"
+                    f"{label}: active Tests evidence does not consume fixture {fixture.path.relative_to(root)} at an exact Tests anchor"
                 )
 
     return errors
@@ -1688,6 +1463,15 @@ def expected_coverage_percentage(cards: list[RequirementCard]) -> str:
         return "unavailable"
     complete = sum(coverage == "complete" for coverage in applicable)
     return f"{100 * complete / len(applicable):.1f}%"
+
+
+def expected_overall_coverage(cards: list[RequirementCard]) -> str:
+    applicable = {
+        strip_code(card.fields.get("Coverage", "")).lower() for card in cards
+    } - {"not-applicable"}
+    if applicable <= {"complete"}:
+        return "complete"
+    return "missing" if applicable == {"missing"} else "partial"
 
 
 def dashboard_rows(path: Path) -> tuple[dict[int, list[str]], list[str]]:
@@ -1763,110 +1547,283 @@ def check_public_percentage_claims(
     return errors
 
 
-def validate_expected_inventory(
-    path: Path,
-    rfc: int,
-    manifest: list[SourceManifestEntry],
-    cards: list[RequirementCard],
-) -> list[str]:
-    """Reconcile a tracked record with its frozen, per-RFC S00 catalog."""
-
-    expected = RFC_EXPECTED_INVENTORIES.get(rfc)
-    if expected is None:
-        return []
+def validate_sources(record: Record) -> list[str]:
+    """Reject manifest entries and line citations that the source contradicts."""
 
     errors: list[str] = []
-    by_source_id = {entry.identifier: entry for entry in manifest}
-    for identifier, contract in expected["sources"].items():
-        entry = by_source_id.get(identifier)
-        if entry is None:
-            errors.append(
-                f"{path}: RFC {rfc} expected source ID is missing: "
-                f"{identifier} (Locator {contract['Locator']!r})"
-            )
-            continue
-        for field, expected_value in contract.items():
-            actual = strip_code(entry.fields.get(field, ""))
-            if field == "Locator":
-                actual = normalized_official_locator(actual)
-                expected_value = normalized_official_locator(expected_value)
-            else:
-                actual = actual.lower()
-            if actual != expected_value:
-                errors.append(
-                    f"{path}: RFC {rfc} source contract {identifier} field "
-                    f"{field} must be {expected_value!r}, found {actual!r}"
-                )
+    parts = record.catalog["parts"]
+    errata = record.catalog["errata"]
+    locators = catalog_locators(record.catalog)
+    recorded_errata: set[str] = set()
+    claimed: dict[int, str] = {}
 
-    by_card_id = {card.identifier: card for card in cards}
-    for identifier, contract in expected["present_card_contracts"].items():
-        card = by_card_id.get(identifier)
-        if card is None:
-            errors.append(
-                f"{path}: RFC {rfc} expected present requirement ID is "
-                f"missing: {identifier}"
-            )
+    for card in record.cards:
+        label = f"{record.path}: {card.identifier}"
+        value = card.fields.get("Source lines")
+        part = parts.get(strip_code(card.fields.get("Source", "")).partition("#")[2])
+        if part is None:
+            errors.append(f"{label}: Source is not a cataloged part of RFC {record.rfc}")
             continue
-        label = f"{path}: RFC {rfc} requirement contract {identifier}"
-        for field in ("Source", "Original keyword", "Canonical level"):
-            expected_value = contract[field]
-            actual = strip_code(card.fields.get(field, ""))
-            if field == "Source":
-                actual = normalized_official_locator(actual)
-                expected_value = normalized_official_locator(expected_value)
-            if actual != expected_value:
-                errors.append(
-                    f"{label} field {field} must be {expected_value!r}, "
-                    f"found {actual!r}"
-                )
-        actual_categories = frozenset(
-            category.strip().lower()
-            for category in re.split(
-                r"\s*,\s*",
-                strip_code(card.fields.get("Requirement categories", "")),
-            )
-            if category.strip()
-        )
-        expected_categories = contract["Requirement categories"]
-        if actual_categories != expected_categories:
+        if value is None:
+            continue
+        lines = source_lines(value)
+        if lines is None:
+            errors.append(f"{label}: Source lines must use 'L10' or 'L10-L12', comma-separated")
+            continue
+        if min(lines) < part["start"] or max(lines) > part["end"]:
             errors.append(
-                f"{label} field Requirement categories must be exactly "
-                f"{sorted(expected_categories)!r}, found "
-                f"{sorted(actual_categories)!r}"
+                f"{label}: Source lines must stay within L{part['start']}-L{part['end']}"
             )
-        expected_relationships = contract.get("Cross-RFC relationships")
-        if (
-            expected_relationships is not None
-            and card.fields.get("Cross-RFC relationships", "").strip()
-            != expected_relationships
-        ):
-            errors.append(
-                f"{label} field Cross-RFC relationships must be "
-                f"{expected_relationships!r}, found "
-                f"{card.fields.get('Cross-RFC relationships', '').strip()!r}"
-            )
+        keyword = strip_code(card.fields.get("Original keyword", "")).upper()
+        cited = {line for line, word in part["keywords"] if word == keyword} & lines
+        if keyword != "NONE" and not cited:
+            errors.append(f"{label}: no cited Source line contains the keyword {keyword}")
+        claimed.update((line, card.identifier) for line in cited)
 
+    for entry in record.manifest:
+        label = f"{record.path}: {entry.identifier}"
+        kind = strip_code(entry.fields.get("Kind", "")).lower()
+        locator = cataloged_locator(entry)
+        if kind == "erratum":
+            eid = locator.rpartition("/eid")[2]
+            recorded_errata.add(eid)
+            status = strip_code(entry.fields.get("Upstream status", "")).lower()
+            if eid not in errata:
+                errors.append(
+                    f"{label}: erratum EID {eid} is not cataloged for RFC {record.rfc}"
+                )
+            elif status != errata[eid]:
+                errors.append(f"{label}: EID {eid} has status {errata[eid]}, found {status}")
+        elif kind in {"section", "appendix", "update"} and locator not in locators:
+            errors.append(f"{label}: {locator} is not a cataloged {kind} of RFC {record.rfc}")
+
+        if "Excluded keywords" not in entry.fields:
+            continue
+        exclusions = excluded_keyword_lines(entry)
+        if exclusions is None:
+            errors.append(f"{label}: each Excluded keywords line must use 'L10-L12: reason'")
+            continue
+        part = parts.get(locator.partition("#")[2])
+        if part is None:
+            errors.append(f"{label}: only a cataloged section or appendix can exclude keywords")
+            continue
+        keyword_lines = {line for line, _ in part["keywords"]}
+        for text, lines in exclusions.items():
+            if min(lines) < part["start"] or max(lines) > part["end"]:
+                errors.append(
+                    f"{label}: Excluded keywords must stay within L{part['start']}-L{part['end']}"
+                )
+            if not lines & keyword_lines:
+                errors.append(f"{label}: Excluded keywords {text} contains no keyword")
+            for line in sorted(lines & claimed.keys()):
+                errors.append(f"{label}: L{line} is excluded but claimed by {claimed[line]}")
+
+    for eid in sorted(errata.keys() - recorded_errata, key=int):
+        errors.append(f"{record.path}: missing source-manifest entry for EID {eid}")
     return errors
 
 
-def validate_completion_requirement_ids(
-    path: Path,
-    rfc: int,
-    card_ids: set[str],
-    denominator: frozenset[str],
-) -> list[str]:
-    """Require exact card membership in a frozen completion denominator."""
-
-    errors = [
-        f"{path}: RFC {rfc} complete normative inventory is missing "
-        f"denominator requirement ID: {identifier}"
-        for identifier in sorted(denominator - card_ids)
+def missing_sources(record: Record) -> list[str]:
+    recorded = {
+        cataloged_locator(entry)
+        for entry in record.manifest
+        if strip_code(entry.fields.get("Kind", "")).lower() != "informative-reference"
+    }
+    return [
+        f"{record.path}: the source manifest has no entry for {locator}"
+        for locator in sorted(catalog_locators(record.catalog) - recorded)
     ]
-    errors.extend(
-        f"{path}: RFC {rfc} complete normative inventory contains requirement "
-        f"ID outside the frozen denominator: {identifier}"
-        for identifier in sorted(card_ids - denominator)
+
+
+def required_affected_rfcs(record: Record) -> set[int]:
+    """Return the tracked RFCs that the source or a card already ties to it."""
+
+    related = {
+        int(target)
+        for card in record.cards
+        for target in re.findall(
+            r"\| RFC (\d{4}) \|", card.fields.get("Cross-RFC relationships", "")
+        )
+    }
+    related.update(
+        int(tag[3:])
+        for tag in record.catalog["normative_references"]
+        if re.fullmatch(r"RFC\d{4}", tag)
     )
+    return {record.rfc, *record.catalog["updated_by"], *(related & set(RFC_IDS))}
+
+
+def closure_gaps(record: Record) -> list[str]:
+    """List what a record still needs before a reviewer can sign it."""
+
+    path, metadata = record.path, record.metadata
+    errors = missing_sources(record)
+    for part, keywords in unclaimed_keywords(record).items():
+        errors.append(
+            f"{path}: {part} has keywords without a card or exclusion: "
+            f"{', '.join(keywords)}"
+        )
+    for card in record.cards:
+        if "Source lines" not in card.fields:
+            errors.append(f"{path}: {card.identifier}: missing Source lines")
+    for entry in record.manifest:
+        if strip_code(entry.fields.get("Assessment", "")).lower() != "reviewed":
+            errors.append(f"{path}: {entry.identifier}: Assessment is not reviewed")
+
+    inventory_locators = {
+        normalized_official_locator(entry.fields.get("Locator", ""))
+        for entry in record.manifest
+        if strip_code(entry.fields.get("Disposition", "")).lower() == "inventory"
+    }
+    card_locators = {
+        normalized_official_locator(card.fields.get("Source", ""))
+        for card in record.cards
+    }
+    for locator in sorted(card_locators - inventory_locators):
+        errors.append(f"{path}: {locator} has cards but is not dispositioned as inventory")
+    for locator in sorted(inventory_locators - card_locators):
+        errors.append(f"{path}: {locator} is dispositioned as inventory but has no cards")
+
+    affected = {
+        int(rfc) for rfc in re.findall(r"RFC (\d{4})", metadata.get("Affected RFCs", ""))
+    }
+    for rfc in sorted(required_affected_rfcs(record) - affected):
+        errors.append(f"{path}: Affected RFCs must include RFC {rfc}")
+    for rfc in sorted(affected - set(RFC_IDS)):
+        errors.append(f"{path}: affected RFC {rfc} has no traceability record")
+
+    if not record.cards:
+        errors.append(f"{path}: a complete inventory must contain requirement cards")
+    for field, expected in (
+        ("Source manifest", "exhaustive"),
+        ("Errata review", "complete"),
+        ("Implementation audit", "complete"),
+    ):
+        if metadata.get(field) != expected:
+            errors.append(f"{path}: a complete inventory requires {field}: {expected}")
+    return errors
+
+
+def signature_errors(record: Record, root: Path) -> list[str]:
+    """Check that a closed record still matches what its reviewer signed."""
+
+    path, metadata = record.path, record.metadata
+    errors: list[str] = []
+    for field, expected in (
+        ("Independent review", "complete"),
+        ("Overall coverage", expected_overall_coverage(record.cards)),
+        ("Requirement count", str(len(record.cards))),
+        ("Coverage percentage", expected_coverage_percentage(record.cards)),
+    ):
+        if metadata.get(field) != expected:
+            errors.append(f"{path}: a complete inventory requires {field}: {expected}")
+
+    reviewer = metadata.get("Reviewer", "").strip()
+    if reviewer.lower() in PLACEHOLDER_REVIEW_VALUES or len(reviewer) < 3:
+        errors.append(f"{path}: Reviewer must identify the person who signed the review")
+    reviewed_at = metadata.get("Reviewed at", "")
+    try:
+        datetime.strptime(reviewed_at, "%Y-%m-%dT%H:%M:%SZ")
+        valid_timestamp = len(reviewed_at) == len("2026-07-16T12:00:00Z")
+    except ValueError:
+        valid_timestamp = False
+    if not valid_timestamp:
+        errors.append(
+            f"{path}: Reviewed at must be a UTC timestamp like 2026-07-16T12:00:00Z"
+        )
+
+    commit = metadata.get("Audited implementation commit", "")
+    if re.fullmatch(r"[0-9a-f]{40}", commit) is None:
+        errors.append(f"{path}: a complete inventory requires the full audited commit SHA")
+        return errors
+    if git(root, "merge-base", "--is-ancestor", commit, "HEAD").returncode:
+        errors.append(
+            f"{path}: audited commit {commit} is not in the history of HEAD; "
+            "a shallow clone needs the full history"
+        )
+        return errors
+    try:
+        audited = audit_content(root, record.rfc, commit_reader(root, commit))
+        current = audit_content(root, record.rfc, worktree_reader(root))
+    except (OSError, ValueError) as error:
+        errors.append(f"{path}: cannot read the audited content: {error}")
+        return errors
+    if metadata.get("Content digest") != content_digest(audited):
+        errors.append(
+            f"{path}: Content digest does not match audited commit {commit}; "
+            f"expected {content_digest(audited)}"
+        )
+    changes = changed_content(audited, current)
+    if changes:
+        errors.append(
+            f"{path}: changed since audited commit {commit}: {', '.join(changes)}; "
+            "reopen the record and review it again"
+        )
+    return errors
+
+
+def validate_stage(record: Record, root: Path) -> list[str]:
+    path, metadata = record.path, record.metadata
+    errors: list[str] = []
+    for entry in record.manifest:
+        reviewed = strip_code(entry.fields.get("Assessment", "")).lower() == "reviewed"
+        pending = strip_code(entry.fields.get("Disposition", "")).lower() == "pending"
+        if reviewed and pending:
+            errors.append(
+                f"{path}: {entry.identifier}: reviewed Assessment requires a terminal Disposition"
+            )
+        elif not reviewed and not pending:
+            errors.append(
+                f"{path}: {entry.identifier}: only a reviewed Assessment can have a terminal Disposition"
+            )
+
+    if metadata.get("Source manifest") == "exhaustive":
+        errors.extend(missing_sources(record))
+    if metadata.get("Errata review") == "complete":
+        errors.extend(
+            f"{path}: {entry.identifier}: complete Errata review requires a reviewed Assessment"
+            for entry in record.manifest
+            if strip_code(entry.fields.get("Kind", "")).lower() == "erratum"
+            and strip_code(entry.fields.get("Assessment", "")).lower() != "reviewed"
+        )
+
+    inventory = metadata.get("Normative inventory")
+    if inventory == "complete":
+        return list(
+            dict.fromkeys(
+                errors + closure_gaps(record) + signature_errors(record, root)
+            )
+        )
+
+    if inventory == "not-assessed":
+        if record.cards:
+            errors.append(
+                f"{path}: not-assessed inventory must not contain requirement "
+                "cards; promote it to candidate before adding the first card"
+            )
+        if metadata.get("Source manifest") != "non-exhaustive":
+            errors.append(
+                f"{path}: not-assessed inventory requires Source manifest: non-exhaustive"
+            )
+        if any(
+            strip_code(entry.fields.get("Assessment", "")).lower() != "unassessed"
+            for entry in record.manifest
+        ):
+            errors.append(
+                f"{path}: not-assessed inventory requires every manifest Assessment to be unassessed"
+            )
+    for field in (
+        "Reviewer",
+        "Reviewed at",
+        "Content digest",
+        "Requirement count",
+        "Coverage percentage",
+    ):
+        if metadata.get(field) != "unavailable":
+            errors.append(f"{path}: {field} must be 'unavailable' until the inventory is complete")
+    for field in ("Independent review", "Overall coverage"):
+        if metadata.get(field) == "complete":
+            errors.append(f"{path}: {field}: complete requires Normative inventory: complete")
     return errors
 
 
@@ -1897,9 +1854,15 @@ def check_repository(root: Path) -> list[str]:
         path = rfc_dir / f"rfc{rfc}.md"
         if not path.is_file():
             continue
+        try:
+            catalog = json.loads(catalog_path(root, rfc).read_text(encoding="utf-8"))
+        except (OSError, ValueError) as error:
+            errors.append(f"cannot read the RFC {rfc} source catalog: {error}")
+            continue
         text = path.read_text(encoding="utf-8")
         entries = metadata_entries(text)
-        metadata = dict(entries)
+        record, parse_errors = parse_record(rfc, path, text, catalog)
+        metadata, manifest, cards = record.metadata, record.manifest, record.cards
         metadata_by_rfc[rfc] = metadata
 
         counts = Counter(key for key, _ in entries)
@@ -1939,10 +1902,16 @@ def check_repository(root: Path) -> list[str]:
             if value is not None and value not in allowed:
                 errors.append(f"{path}: invalid {key} value {value!r}; expected one of {sorted(allowed)}")
 
-        cards, card_parse_errors = requirement_cards(path, text)
-        errors.extend(card_parse_errors)
-        manifest, manifest_parse_errors = source_manifest_entries(path, text)
-        errors.extend(manifest_parse_errors)
+        affected = metadata.get("Affected RFCs", "unavailable")
+        if (
+            affected != "unavailable"
+            and re.fullmatch(r"RFC \d{4}(?:, RFC \d{4})*", affected) is None
+        ):
+            errors.append(
+                f"{path}: Affected RFCs must be 'unavailable' or a list like 'RFC 7643, RFC 7644'"
+            )
+
+        errors.extend(parse_errors)
         if not manifest:
             errors.append(f"{path}: source manifest must contain at least one entry")
         manifest_locators: dict[str, str] = {}
@@ -1957,12 +1926,6 @@ def check_repository(root: Path) -> list[str]:
             errors.extend(validate_manifest_entry(entry, rfc))
             locator = entry.fields.get("Locator")
             if locator:
-                eid = erratum_id_from_locator(strip_code(locator))
-                status = strip_code(entry.fields.get("Upstream status", "")).lower()
-                if eid in RFC_ERRATA[rfc] and status != "unassessed":
-                    expected = RFC_ERRATA_STATUS[rfc][eid]
-                    if status != expected:
-                        errors.append(f"{path}: EID {eid} has status {expected}, found {status}")
                 normalized = normalized_official_locator(locator)
                 previous = manifest_locators.get(normalized)
                 if previous is not None:
@@ -1980,292 +1943,8 @@ def check_repository(root: Path) -> list[str]:
             else:
                 seen_ids[card.identifier] = path
             errors.extend(validate_card(card, rfc, root))
-        errors.extend(validate_expected_inventory(path, rfc, manifest, cards))
-
-        inventory = metadata.get("Normative inventory")
-        requirement_count = metadata.get("Requirement count")
-        percentage = metadata.get("Coverage percentage")
-        manifest_assessments = [
-            strip_code(entry.fields.get("Assessment", "")).lower()
-            for entry in manifest
-        ]
-        manifest_dispositions = [
-            strip_code(entry.fields.get("Disposition", "")).lower()
-            for entry in manifest
-        ]
-        if metadata.get("Errata review") == "complete":
-            erratum_entries = [
-                entry
-                for entry in manifest
-                if strip_code(entry.fields.get("Kind", "")).lower() == "erratum"
-            ]
-            recorded_errata = {
-                erratum_id
-                for entry in erratum_entries
-                if (
-                    erratum_id := erratum_id_from_locator(
-                        entry.fields.get("Locator", "")
-                    )
-                )
-                is not None
-            }
-            non_reviewed_errata = [
-                entry.identifier
-                for entry in erratum_entries
-                if strip_code(entry.fields.get("Assessment", "")).lower() != "reviewed"
-            ]
-            if non_reviewed_errata:
-                errors.append(
-                    f"{path}: complete Errata review requires every erratum manifest "
-                    f"entry to be reviewed: {', '.join(non_reviewed_errata)}"
-                )
-            missing_errata = sorted(RFC_ERRATA[rfc] - recorded_errata)
-            extra_errata = sorted(recorded_errata - RFC_ERRATA[rfc])
-            if missing_errata:
-                errors.append(
-                    f"{path}: complete Errata review is missing cataloged RFC {rfc} "
-                    f"EIDs: {', '.join(str(item) for item in missing_errata)}"
-                )
-            if extra_errata:
-                errors.append(
-                    f"{path}: complete Errata review contains EIDs not cataloged for "
-                    f"RFC {rfc}: {', '.join(str(item) for item in extra_errata)}"
-                )
-        if inventory == "not-assessed":
-            if cards:
-                errors.append(
-                    f"{path}: not-assessed inventory must not contain requirement "
-                    "cards; promote it to candidate before adding the first card"
-                )
-            if metadata.get("Source manifest") != "non-exhaustive":
-                errors.append(
-                    f"{path}: not-assessed inventory requires Source manifest: non-exhaustive"
-                )
-            if any(value != "unassessed" for value in manifest_assessments):
-                errors.append(
-                    f"{path}: not-assessed inventory requires every manifest Assessment to be unassessed"
-                )
-        elif inventory == "candidate":
-            if manifest and "candidate" not in manifest_assessments:
-                errors.append(
-                    f"{path}: candidate inventory requires at least one candidate manifest Assessment"
-                )
-        elif inventory == "reviewed":
-            if any(value != "reviewed" for value in manifest_assessments):
-                errors.append(
-                    f"{path}: reviewed inventory requires every manifest entry to be reviewed"
-                )
-            if any(value == "pending" for value in manifest_dispositions):
-                errors.append(
-                    f"{path}: reviewed inventory requires terminal manifest dispositions"
-                )
-            if metadata.get("Independent review") != "complete":
-                errors.append(
-                    f"{path}: reviewed normative inventory requires Independent review: complete"
-                )
-
-        for entry, assessment, disposition in zip(
-            manifest, manifest_assessments, manifest_dispositions
-        ):
-            if assessment in {"unassessed", "candidate"} and disposition != "pending":
-                errors.append(
-                    f"{path}: {entry.identifier}: {assessment} Assessment requires Disposition pending"
-                )
-            if assessment == "reviewed" and disposition == "pending":
-                errors.append(
-                    f"{path}: {entry.identifier}: reviewed Assessment requires a terminal Disposition"
-                )
-
-        if inventory in {"not-assessed", "candidate"}:
-            for field in ("Reviewer", "Reviewed at"):
-                if metadata.get(field) != "unavailable":
-                    errors.append(
-                        f"{path}: {inventory} inventory requires {field}: unavailable before review"
-                    )
-            algorithm = metadata.get("Digest algorithm")
-            digest = metadata.get("Content digest")
-            if (algorithm, digest) != ("unavailable", "unavailable"):
-                if algorithm != "sha256":
-                    errors.append(
-                        f"{path}: pre-review candidate digest must use Digest algorithm sha256 or unavailable"
-                    )
-                if digest is None or re.fullmatch(r"[0-9a-f]{64}", digest) is None:
-                    errors.append(
-                        f"{path}: pre-review Content digest must be 64 lowercase hexadecimal characters or unavailable"
-                    )
-                elif algorithm == "sha256":
-                    expected_digest = content_digest_for_text(path, text, rfc)
-                    if digest != expected_digest:
-                        errors.append(
-                            f"{path}: Content digest does not match canonical v1 semantic content; recalculate after every manifest, card, relationship, or evidence change"
-                        )
-        if inventory in {"reviewed", "complete"}:
-            review_requirements = {
-                "Reviewer": metadata.get("Reviewer", ""),
-                "Reviewed at": metadata.get("Reviewed at", ""),
-                "Digest algorithm": metadata.get("Digest algorithm", ""),
-                "Content digest": metadata.get("Content digest", ""),
-                "Audited implementation commit": metadata.get(
-                    "Audited implementation commit", ""
-                ),
-            }
-            for field, value in review_requirements.items():
-                if value.strip().lower() in PLACEHOLDER_REVIEW_VALUES:
-                    errors.append(
-                        f"{path}: {inventory} normative inventory requires {field} with a non-placeholder value"
-                    )
-            reviewer = metadata.get("Reviewer", "").strip()
-            if (
-                reviewer.lower() not in PLACEHOLDER_REVIEW_VALUES
-                and len(reviewer) < 3
-            ):
-                errors.append(f"{path}: Reviewer must identify a real reviewer")
-            reviewed_at = metadata.get("Reviewed at", "").strip()
-            if reviewed_at.lower() not in PLACEHOLDER_REVIEW_VALUES:
-                try:
-                    if re.fullmatch(
-                        r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z", reviewed_at
-                    ) is None:
-                        raise ValueError
-                    datetime.strptime(reviewed_at, "%Y-%m-%dT%H:%M:%SZ")
-                except ValueError:
-                    errors.append(
-                        f"{path}: Reviewed at must be a strict UTC RFC3339 timestamp like 2026-07-16T12:00:00Z"
-                    )
-            algorithm = metadata.get("Digest algorithm", "").strip()
-            if (
-                algorithm.lower() not in PLACEHOLDER_REVIEW_VALUES
-                and algorithm != "sha256"
-            ):
-                errors.append(f"{path}: Digest algorithm must be 'sha256'")
-            digest = metadata.get("Content digest", "").strip()
-            if (
-                digest.lower() not in PLACEHOLDER_REVIEW_VALUES
-                and re.fullmatch(r"[0-9a-f]{64}", digest) is None
-            ):
-                errors.append(
-                    f"{path}: Content digest must be 64 lowercase hexadecimal characters"
-                )
-            elif (
-                algorithm == "sha256"
-                and re.fullmatch(r"[0-9a-f]{64}", digest) is not None
-            ):
-                expected_digest = content_digest_for_text(path, text, rfc)
-                if digest != expected_digest:
-                    errors.append(
-                        f"{path}: Content digest does not match canonical v1 semantic content; recalculate after every manifest, card, relationship, or evidence change"
-                    )
-        if inventory in {"not-assessed", "candidate", "reviewed"}:
-            if requirement_count is not None and requirement_count != "unavailable":
-                errors.append(
-                    f"{path}: requirement count must be 'unavailable' until the normative inventory is complete"
-                )
-            if percentage is not None and percentage != "unavailable":
-                errors.append(
-                    f"{path}: coverage percentage must be 'unavailable' until the normative inventory is complete"
-                )
-        elif inventory == "complete":
-            expected_inventory = RFC_EXPECTED_INVENTORIES.get(rfc)
-            if expected_inventory is not None:
-                denominator = expected_inventory["completion_requirement_ids"]
-                card_ids = {card.identifier for card in cards}
-                errors.extend(
-                    validate_completion_requirement_ids(
-                        path, rfc, card_ids, denominator
-                    )
-                )
-                contract_ids = frozenset(
-                    expected_inventory["present_card_contracts"]
-                )
-                for identifier in sorted(denominator - contract_ids):
-                    errors.append(
-                        f"{path}: RFC {rfc} complete normative inventory "
-                        f"has no exact semantic contract for denominator "
-                        f"requirement ID: {identifier}"
-                    )
-                for identifier in sorted(contract_ids - denominator):
-                    errors.append(
-                        f"{path}: RFC {rfc} exact semantic contract is outside "
-                        f"the frozen completion denominator: {identifier}"
-                    )
-            if metadata.get("Source manifest") != "exhaustive":
-                errors.append(
-                    f"{path}: complete normative inventory requires Source manifest: exhaustive"
-                )
-            non_reviewed_manifest = [
-                entry.identifier
-                for entry in manifest
-                if strip_code(entry.fields.get("Assessment", "")).lower() != "reviewed"
-            ]
-            if non_reviewed_manifest:
-                errors.append(
-                    f"{path}: complete normative inventory requires every manifest entry to be reviewed: {', '.join(non_reviewed_manifest)}"
-                )
-            pending_manifest = [
-                entry.identifier
-                for entry in manifest
-                if strip_code(entry.fields.get("Disposition", "")).lower() == "pending"
-            ]
-            if pending_manifest:
-                errors.append(
-                    f"{path}: complete normative inventory requires terminal manifest dispositions: {', '.join(pending_manifest)}"
-                )
-            if not cards:
-                errors.append(f"{path}: a complete normative inventory must contain requirement cards")
-            inventory_locators = {
-                normalized_official_locator(entry.fields["Locator"])
-                for entry in manifest
-                if strip_code(entry.fields.get("Disposition", "")).lower() == "inventory"
-                and entry.fields.get("Locator")
-            }
-            card_locators = {
-                normalized_official_locator(card.fields["Source"])
-                for card in cards
-                if card.fields.get("Source")
-            }
-            missing_from_manifest = sorted(card_locators - inventory_locators)
-            if missing_from_manifest:
-                errors.append(
-                    f"{path}: complete normative inventory has requirement-card Sources not dispositioned as inventory: {', '.join(missing_from_manifest)}"
-                )
-            missing_cards = sorted(inventory_locators - card_locators)
-            if missing_cards:
-                errors.append(
-                    f"{path}: complete normative inventory has manifest inventory locators without requirement cards: {', '.join(missing_cards)}"
-                )
-            for gate in ("Errata review", "Implementation audit", "Independent review"):
-                if metadata.get(gate) != "complete":
-                    errors.append(f"{path}: a complete normative inventory requires {gate}: complete")
-            if requirement_count != str(len(cards)):
-                errors.append(
-                    f"{path}: Requirement count must equal the {len(cards)} parsed requirement cards"
-                )
-            expected_percentage = expected_coverage_percentage(cards)
-            if percentage != expected_percentage:
-                errors.append(
-                    f"{path}: Coverage percentage must be calculated as {expected_percentage!r}, found {percentage!r}"
-                )
-
-        if metadata.get("Overall coverage") == "complete":
-            for gate in (
-                "Normative inventory",
-                "Errata review",
-                "Implementation audit",
-                "Independent review",
-            ):
-                if metadata.get(gate) != "complete":
-                    errors.append(f"{path}: overall complete coverage requires {gate}: complete")
-            non_complete = [
-                card.identifier
-                for card in cards
-                if strip_code(card.fields.get("Canonical level", "")).lower() != "definition"
-                and strip_code(card.fields.get("Coverage", "")).lower()
-                not in {"complete", "not-applicable"}
-            ]
-            if non_complete:
-                errors.append(
-                    f"{path}: overall complete coverage has non-complete requirements: {', '.join(non_complete)}"
-                )
+        errors.extend(validate_sources(record))
+        errors.extend(validate_stage(record, root))
 
     dashboard_path = rfc_dir / "coverage.md"
     dashboard, dashboard_errors = dashboard_rows(dashboard_path)
@@ -2312,12 +1991,35 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         default=Path(__file__).resolve().parents[1],
         help="repository root (default: parent of scripts/)",
     )
+    report = parser.add_mutually_exclusive_group()
+    report.add_argument(
+        "--gaps",
+        type=int,
+        choices=RFC_IDS,
+        help="list what this RFC record needs before a reviewer can sign it",
+    )
+    report.add_argument(
+        "--digest",
+        type=int,
+        choices=RFC_IDS,
+        help="print the content digest of this RFC record at HEAD",
+    )
     return parser.parse_args(argv)
+
+
+def report_gaps(root: Path, rfc: int) -> int:
+    path = root / "docs" / "rfcs" / f"rfc{rfc}.md"
+    catalog = json.loads(catalog_path(root, rfc).read_text(encoding="utf-8"))
+    record, _ = parse_record(rfc, path, path.read_text(encoding="utf-8"), catalog)
+    gaps = closure_gaps(record)
+    print("\n".join(gaps) or "No machine-checkable gap. The human review remains.")
+    return 1 if gaps else 0
 
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
-    errors = check_repository(args.root)
+    root = args.root.resolve()
+    errors = check_repository(root)
     if errors:
         print("RFC traceability structure is invalid:", file=sys.stderr)
         for error in errors:
@@ -2327,6 +2029,14 @@ def main(argv: list[str] | None = None) -> int:
             file=sys.stderr,
         )
         return 1
+    if args.gaps:
+        return report_gaps(root, args.gaps)
+    if args.digest:
+        commit = git(root, "rev-parse", "HEAD").stdout.decode().strip()
+        content = audit_content(root, args.digest, commit_reader(root, commit))
+        print(f"Audited implementation commit: {commit}")
+        print(f"Content digest: {content_digest(content)}")
+        return 0
 
     print("RFC traceability structure is valid.")
     print("Structural validation only; semantic RFC conformance still requires human audit.")
