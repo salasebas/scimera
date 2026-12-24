@@ -5,9 +5,9 @@ use serde::Deserialize;
 use crate::v2::{
     error::{JsonError, JsonValueKind, ProjectionSelector, SearchError},
     resource::schemas::validate_message_schema,
-    search::pagination::validate_optional_cursor,
-    Filter, InvalidFilter, MaybeFilter, Pagination, Projection, ScimError, ScimLimits, SortOrder,
-    SortSpec, SEARCH_REQUEST_SCHEMA,
+    search::pagination::PageFields,
+    Filter, InvalidFilter, MaybeFilter, PageRequest, Pagination, PaginationMethod, Projection,
+    ScimError, ScimLimits, SortOrder, SortSpec, SEARCH_REQUEST_SCHEMA,
 };
 
 /// Standard SCIM SearchRequest body.
@@ -16,6 +16,10 @@ use crate::v2::{
 /// serde's text-only error channel. Use [`SearchRequest::from_json_str`],
 /// [`SearchRequest::from_json_slice`], or [`SearchRequest::from_json_value`]
 /// when callers need a structured [`ScimError`].
+///
+/// Parsing accepts a body without `schemas` and fills in the SearchRequest URN,
+/// because the `/.search` route already identifies the operation. A wrong,
+/// extra, or empty `schemas` fails validation.
 #[derive(Debug, Clone, PartialEq, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SearchRequest {
@@ -40,10 +44,10 @@ pub struct SearchRequest {
     /// One-based start index.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub start_index: Option<usize>,
-    /// Requested count.
+    /// Requested count, before the provider's maximum applies.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub count: Option<usize>,
-    /// Opaque cursor token for RFC 9865 cursor pagination.
+    /// Opaque RFC 9865 cursor, unchecked until `page` resolves it.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub cursor: Option<String>,
 }
@@ -97,7 +101,7 @@ impl SearchRequest {
             filter,
             sort_by: raw.sort_by,
             sort_order,
-            start_index: normalized_start_index(start_index, count, raw.cursor.as_deref()),
+            start_index,
             count,
             cursor: raw.cursor,
         };
@@ -123,10 +127,6 @@ impl SearchRequest {
     /// Validates protocol-level SearchRequest invariants with explicit limits.
     pub fn validate_with_limits(&self, limits: ScimLimits) -> Result<(), ScimError> {
         validate_message_schema(&self.schemas, SEARCH_REQUEST_SCHEMA, "SearchRequest")?;
-        crate::v2::projection::parser::validate_strict_projection_lists(
-            &self.attributes,
-            &self.excluded_attributes,
-        )?;
         crate::v2::projection::parser::validate_projection_list(
             &self.attributes,
             ProjectionSelector::Attributes,
@@ -137,54 +137,64 @@ impl SearchRequest {
             ProjectionSelector::ExcludedAttributes,
             limits,
         )?;
-        validate_pagination_fields(
-            self.start_index,
-            self.count,
-            self.cursor.as_deref(),
-            limits.max_search_results,
+        crate::v2::projection::parser::reject_conflicting_selectors(
+            &self.attributes,
+            &self.excluded_attributes,
         )?;
         self.sort_spec()?;
         Ok(())
     }
 
-    /// Returns a validated pagination helper when either pagination field is present.
-    pub fn pagination(&self, default_count: usize) -> Result<Option<Pagination>, ScimError> {
-        self.pagination_with_max_count(default_count, ScimLimits::default().max_search_results)
+    /// Returns the page for a provider that supports only `startIndex`.
+    ///
+    /// Ignores `cursor`. A missing `count` becomes `default_count`, and the
+    /// result never exceeds [`ScimLimits::max_search_results`].
+    #[must_use]
+    pub fn index_page(&self, default_count: usize, limits: ScimLimits) -> Pagination {
+        self.page_fields().index_page(default_count, limits)
     }
 
-    /// Returns a validated pagination helper using an explicit maximum count.
-    pub fn pagination_with_max_count(
+    /// Returns the page for a provider that supports cursors.
+    ///
+    /// `default_method` applies when the request has neither `startIndex` nor
+    /// `cursor`. A missing `count` becomes `default_count`, and the result never
+    /// exceeds [`ScimLimits::max_search_results`]. To check that `count` stays
+    /// the same between cursor pages, compare the `count` field. It holds the
+    /// requested value before this reduction, with a negative value read as `0`.
+    ///
+    /// # Errors
+    ///
+    /// Returns `invalidCursor` when `cursor` has characters that RFC 9865 does
+    /// not allow, or when it comes with `startIndex`.
+    pub fn page(
         &self,
-        default_count: usize,
-        max_count: usize,
-    ) -> Result<Option<Pagination>, ScimError> {
-        validate_pagination_fields(
-            self.start_index,
-            self.count,
-            self.cursor.as_deref(),
-            max_count,
-        )?;
-        if self.cursor.is_some() {
-            return Ok(None);
-        }
-        if self.start_index.is_none() && self.count.is_none() {
-            return Ok(None);
-        }
-        Pagination::with_max_count(
-            self.start_index.unwrap_or(1),
-            self.count.unwrap_or(default_count),
-            max_count,
-        )
-        .map(Some)
-    }
-
-    /// Returns a validated pagination helper using [`ScimLimits`].
-    pub fn pagination_with_limits(
-        &self,
+        default_method: PaginationMethod,
         default_count: usize,
         limits: ScimLimits,
-    ) -> Result<Option<Pagination>, ScimError> {
-        self.pagination_with_max_count(default_count, limits.max_search_results)
+    ) -> Result<PageRequest<'_>, ScimError> {
+        self.page_fields()
+            .page(default_method, default_count, limits)
+    }
+
+    /// Rejects a `count` above the maximum page size.
+    ///
+    /// Call this before [`Self::index_page`] or [`Self::page`] to refuse such a
+    /// request. Without it, those methods reduce `count` to the maximum.
+    ///
+    /// # Errors
+    ///
+    /// Returns `invalidCount` when `count` exceeds
+    /// [`ScimLimits::max_search_results`].
+    pub fn reject_excess_count(&self, limits: ScimLimits) -> Result<(), ScimError> {
+        self.page_fields().reject_excess_count(limits)
+    }
+
+    fn page_fields(&self) -> PageFields<'_> {
+        PageFields {
+            start_index: self.start_index,
+            count: self.count,
+            cursor: self.cursor.as_deref(),
+        }
     }
 
     /// Returns a projection built from SearchRequest attributes.
@@ -232,7 +242,7 @@ impl<'de> serde::Deserialize<'de> for SearchRequest {
             filter: raw.filter,
             sort_by: raw.sort_by,
             sort_order: raw.sort_order,
-            start_index: normalized_start_index(raw.start_index, raw.count, raw.cursor.as_deref()),
+            start_index: raw.start_index,
             count: raw.count,
             cursor: raw.cursor,
         })
@@ -244,9 +254,15 @@ impl<'de> serde::Deserialize<'de> for SearchRequest {
 struct SerdeSearchRequest {
     #[serde(default = "default_search_request_schemas")]
     schemas: Vec<String>,
-    #[serde(default)]
+    #[serde(
+        default,
+        deserialize_with = "crate::v2::projection::parser::deserialize_path_list"
+    )]
     attributes: Vec<String>,
-    #[serde(default)]
+    #[serde(
+        default,
+        deserialize_with = "crate::v2::projection::parser::deserialize_path_list"
+    )]
     excluded_attributes: Vec<String>,
     filter: Option<Filter>,
     sort_by: Option<String>,
@@ -263,9 +279,15 @@ struct SerdeSearchRequest {
 struct RawSearchRequest {
     #[serde(default = "default_search_request_schemas")]
     schemas: Vec<String>,
-    #[serde(default)]
+    #[serde(
+        default,
+        deserialize_with = "crate::v2::projection::parser::deserialize_path_list"
+    )]
     attributes: Vec<String>,
-    #[serde(default)]
+    #[serde(
+        default,
+        deserialize_with = "crate::v2::projection::parser::deserialize_path_list"
+    )]
     excluded_attributes: Vec<String>,
     filter: Option<String>,
     sort_by: Option<String>,
@@ -292,9 +314,9 @@ pub struct TolerantSearchRequest {
     pub sort_order: Option<SortOrder>,
     /// One-based start index.
     pub start_index: Option<usize>,
-    /// Requested count.
+    /// Requested count, before the provider's maximum applies.
     pub count: Option<usize>,
-    /// Opaque cursor token for RFC 9865 cursor pagination.
+    /// Opaque RFC 9865 cursor, unchecked until `page` resolves it.
     pub cursor: Option<String>,
 }
 
@@ -309,10 +331,6 @@ impl TolerantSearchRequest {
     /// without rejecting an invalid filter captured in [`MaybeFilter`].
     pub fn validate_with_limits(&self, limits: ScimLimits) -> Result<(), ScimError> {
         validate_message_schema(&self.schemas, SEARCH_REQUEST_SCHEMA, "SearchRequest")?;
-        crate::v2::projection::parser::validate_strict_projection_lists(
-            &self.attributes,
-            &self.excluded_attributes,
-        )?;
         crate::v2::projection::parser::validate_projection_list(
             &self.attributes,
             ProjectionSelector::Attributes,
@@ -323,11 +341,9 @@ impl TolerantSearchRequest {
             ProjectionSelector::ExcludedAttributes,
             limits,
         )?;
-        validate_pagination_fields(
-            self.start_index,
-            self.count,
-            self.cursor.as_deref(),
-            limits.max_search_results,
+        crate::v2::projection::parser::reject_conflicting_selectors(
+            &self.attributes,
+            &self.excluded_attributes,
         )?;
         self.sort_spec()?;
         Ok(())
@@ -338,44 +354,56 @@ impl TolerantSearchRequest {
         SearchRequest::try_from(self)
     }
 
-    /// Returns a validated pagination helper when either pagination field is present.
-    pub fn pagination(&self, default_count: usize) -> Result<Option<Pagination>, ScimError> {
-        self.pagination_with_max_count(default_count, ScimLimits::default().max_search_results)
+    /// Returns the page for a provider that supports only `startIndex`.
+    ///
+    /// Ignores `cursor`. A missing `count` becomes `default_count`, and the
+    /// result never exceeds [`ScimLimits::max_search_results`].
+    #[must_use]
+    pub fn index_page(&self, default_count: usize, limits: ScimLimits) -> Pagination {
+        self.page_fields().index_page(default_count, limits)
     }
 
-    /// Returns a validated pagination helper using an explicit maximum count.
-    pub fn pagination_with_max_count(
+    /// Returns the page for a provider that supports cursors.
+    ///
+    /// `default_method` applies when the request has neither `startIndex` nor
+    /// `cursor`. A missing `count` becomes `default_count`, and the result never
+    /// exceeds [`ScimLimits::max_search_results`]. To check that `count` stays
+    /// the same between cursor pages, compare the `count` field. It holds the
+    /// requested value before this reduction, with a negative value read as `0`.
+    ///
+    /// # Errors
+    ///
+    /// Returns `invalidCursor` when `cursor` has characters that RFC 9865 does
+    /// not allow, or when it comes with `startIndex`.
+    pub fn page(
         &self,
-        default_count: usize,
-        max_count: usize,
-    ) -> Result<Option<Pagination>, ScimError> {
-        validate_pagination_fields(
-            self.start_index,
-            self.count,
-            self.cursor.as_deref(),
-            max_count,
-        )?;
-        if self.cursor.is_some() {
-            return Ok(None);
-        }
-        if self.start_index.is_none() && self.count.is_none() {
-            return Ok(None);
-        }
-        Pagination::with_max_count(
-            self.start_index.unwrap_or(1),
-            self.count.unwrap_or(default_count),
-            max_count,
-        )
-        .map(Some)
-    }
-
-    /// Returns a validated pagination helper using [`ScimLimits`].
-    pub fn pagination_with_limits(
-        &self,
+        default_method: PaginationMethod,
         default_count: usize,
         limits: ScimLimits,
-    ) -> Result<Option<Pagination>, ScimError> {
-        self.pagination_with_max_count(default_count, limits.max_search_results)
+    ) -> Result<PageRequest<'_>, ScimError> {
+        self.page_fields()
+            .page(default_method, default_count, limits)
+    }
+
+    /// Rejects a `count` above the maximum page size.
+    ///
+    /// Call this before [`Self::index_page`] or [`Self::page`] to refuse such a
+    /// request. Without it, those methods reduce `count` to the maximum.
+    ///
+    /// # Errors
+    ///
+    /// Returns `invalidCount` when `count` exceeds
+    /// [`ScimLimits::max_search_results`].
+    pub fn reject_excess_count(&self, limits: ScimLimits) -> Result<(), ScimError> {
+        self.page_fields().reject_excess_count(limits)
+    }
+
+    fn page_fields(&self) -> PageFields<'_> {
+        PageFields {
+            start_index: self.start_index,
+            count: self.count,
+            cursor: self.cursor.as_deref(),
+        }
     }
 
     /// Returns a projection built from SearchRequest attributes.
@@ -423,7 +451,7 @@ impl<'de> serde::Deserialize<'de> for TolerantSearchRequest {
             filter: raw.filter,
             sort_by: raw.sort_by,
             sort_order: raw.sort_order,
-            start_index: normalized_start_index(raw.start_index, raw.count, raw.cursor.as_deref()),
+            start_index: raw.start_index,
             count: raw.count,
             cursor: raw.cursor,
         })
@@ -435,9 +463,15 @@ impl<'de> serde::Deserialize<'de> for TolerantSearchRequest {
 struct RawTolerantSearchRequest {
     #[serde(default = "default_search_request_schemas")]
     schemas: Vec<String>,
-    #[serde(default)]
+    #[serde(
+        default,
+        deserialize_with = "crate::v2::projection::parser::deserialize_path_list"
+    )]
     attributes: Vec<String>,
-    #[serde(default)]
+    #[serde(
+        default,
+        deserialize_with = "crate::v2::projection::parser::deserialize_path_list"
+    )]
     excluded_attributes: Vec<String>,
     filter: Option<MaybeFilter>,
     sort_by: Option<String>,
@@ -510,40 +544,6 @@ fn projection_from_lists(
         excluded_attributes.as_deref(),
         limits,
     )
-}
-
-fn validate_pagination_fields(
-    start_index: Option<usize>,
-    count: Option<usize>,
-    cursor: Option<&str>,
-    max_count: usize,
-) -> Result<(), ScimError> {
-    validate_optional_cursor(cursor)?;
-    if cursor.is_some() && start_index.is_some() {
-        return Err(SearchError::InvalidCursor.into());
-    }
-    if cursor.is_some() && start_index.is_none() {
-        if let Some(count) = count {
-            Pagination::with_max_count(1, count, max_count)?;
-        }
-        return Ok(());
-    }
-    if start_index.is_none() && count.is_none() {
-        return Ok(());
-    }
-    Pagination::with_max_count(start_index.unwrap_or(1), count.unwrap_or(0), max_count)?;
-    Ok(())
-}
-
-fn normalized_start_index(
-    start_index: Option<usize>,
-    count: Option<usize>,
-    cursor: Option<&str>,
-) -> Option<usize> {
-    if start_index.is_none() && count.is_some() && cursor.is_none() {
-        return Some(1);
-    }
-    start_index
 }
 
 fn deserialize_start_index<'de, D>(deserializer: D) -> Result<Option<usize>, D::Error>

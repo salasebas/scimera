@@ -104,7 +104,7 @@ fn parsers_are_available_from_public_facade() -> Result<(), Box<dyn std::error::
 }
 
 #[test]
-fn projection_limits_and_strict_conflicts_are_public() -> Result<(), Box<dyn std::error::Error>> {
+fn projection_limits_and_conflicts_are_public() -> Result<(), Box<dyn std::error::Error>> {
     let projection = Projection::from_query_with_limits(
         Some("userName,displayName"),
         None,
@@ -114,7 +114,7 @@ fn projection_limits_and_strict_conflicts_are_public() -> Result<(), Box<dyn std
     assert_eq!(projection.attributes().len(), 2);
     assert_eq!(projection.attributes()[0], "userName");
     assert_eq!(projection.attributes()[1], "displayName");
-    assert!(Projection::from_query_strict_with_limits(
+    assert!(Projection::from_query_with_limits(
         Some("userName"),
         Some("displayName"),
         ScimLimits::default(),

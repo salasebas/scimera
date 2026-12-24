@@ -10,7 +10,7 @@ Domain key: `facade`. See the [global index](README.md) for scope and regenerati
 | Kind | Count |
 |---|---|
 | module | 2 |
-| re-export | 127 |
+| re-export | 128 |
 | struct | 1 |
 
 | Public path | Kind | Feature | Summary |
@@ -51,7 +51,7 @@ pub mod v2
 <summary><code>scimera::v2::ScimLimits</code> — struct</summary>
 
 - Summary: Limits used to keep untrusted SCIM inputs bounded.
-- Source: `src/v2/mod.rs:81`
+- Source: `src/v2/mod.rs:82`
 - Feature: `core`
 
 ```rust
@@ -68,7 +68,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 |---|---|---|---|---|
 | scimera::v2::ScimLimits | field | max_filter_depth | usize | Maximum filter nesting depth. A comparison or presence test is one level, and each enclosing group, `not`, or value path adds one. The number of terms in an `and` or `or` chain does not count. |
 | scimera::v2::ScimLimits | field | max_filter_length | usize | Maximum filter input length in bytes. This also bounds the number of terms, which has no separate limit. |
-| scimera::v2::ScimLimits | field | max_search_results | usize | Maximum list/search results a request may ask for in one page. |
+| scimera::v2::ScimLimits | field | max_search_results | usize | Maximum list/search results in one page. A larger requested `count` is reduced to this value. |
 | scimera::v2::ScimLimits | field | max_patch_operations | usize | Maximum operations allowed in one PATCH request. |
 | scimera::v2::ScimLimits | field | max_bulk_operations | usize | Maximum operations allowed in one Bulk request. |
 | scimera::v2::ScimLimits | field | max_bulk_payload_size | usize | Maximum Bulk request payload size in bytes. |
@@ -115,15 +115,15 @@ _None._
 | scimera::v2::CORE_USER_SCHEMA | constants::CORE_USER_SCHEMA | core | src/v2/mod.rs:31 |
 | scimera::v2::CompareOp | filter::CompareOp | core | src/v2/mod.rs:47 |
 | scimera::v2::CompatibilityProfile | compat::CompatibilityProfile | core | src/v2/mod.rs:29 |
-| scimera::v2::ConformanceCase | testkit::ConformanceCase | testkit | src/v2/mod.rs:73 |
-| scimera::v2::ConformanceCaseKind | testkit::ConformanceCaseKind | testkit | src/v2/mod.rs:73 |
+| scimera::v2::ConformanceCase | testkit::ConformanceCase | testkit | src/v2/mod.rs:74 |
+| scimera::v2::ConformanceCaseKind | testkit::ConformanceCaseKind | testkit | src/v2/mod.rs:74 |
 | scimera::v2::DynamicExtension | extension::DynamicExtension | core | src/v2/mod.rs:45 |
 | scimera::v2::ENTERPRISE_USER_SCHEMA | constants::ENTERPRISE_USER_SCHEMA | core | src/v2/mod.rs:32 |
 | scimera::v2::ERROR_SCHEMA | constants::ERROR_SCHEMA | core | src/v2/mod.rs:32 |
 | scimera::v2::ETag | etag::ETag | core | src/v2/mod.rs:44 |
 | scimera::v2::ETagStrength | etag::ETagStrength | core | src/v2/mod.rs:44 |
-| scimera::v2::EmptyEventPayload | security_event::EmptyEventPayload | core | src/v2/mod.rs:69 |
-| scimera::v2::EnterpriseUser | user::EnterpriseUser | core | src/v2/mod.rs:76 |
+| scimera::v2::EmptyEventPayload | security_event::EmptyEventPayload | core | src/v2/mod.rs:70 |
+| scimera::v2::EnterpriseUser | user::EnterpriseUser | core | src/v2/mod.rs:77 |
 | scimera::v2::ErrorResponse | error::ErrorResponse | core | src/v2/mod.rs:43 |
 | scimera::v2::ExtensionRegistry | extension::ExtensionRegistry | core | src/v2/mod.rs:45 |
 | scimera::v2::ExternalId | resource::ExternalId | core | src/v2/mod.rs:54 |
@@ -140,7 +140,8 @@ _None._
 | scimera::v2::MaybeFilter | filter::MaybeFilter | core | src/v2/mod.rs:47 |
 | scimera::v2::Meta | resource::Meta | core | src/v2/mod.rs:54 |
 | scimera::v2::PATCH_OP_SCHEMA | constants::PATCH_OP_SCHEMA | core | src/v2/mod.rs:32 |
-| scimera::v2::Pagination | search::Pagination | core | src/v2/mod.rs:65 |
+| scimera::v2::PageRequest | search::PageRequest | core | src/v2/mod.rs:65 |
+| scimera::v2::Pagination | search::Pagination | core | src/v2/mod.rs:66 |
 | scimera::v2::PaginationConfig | schema::PaginationConfig | core | src/v2/mod.rs:59 |
 | scimera::v2::PaginationMethod | search::PaginationMethod | core | src/v2/mod.rs:66 |
 | scimera::v2::PatchApplier | patch::PatchApplier | core | src/v2/mod.rs:51 |
@@ -149,7 +150,7 @@ _None._
 | scimera::v2::PatchPath | patch::PatchPath | core | src/v2/mod.rs:51 |
 | scimera::v2::PatchRequest | patch::PatchRequest | core | src/v2/mod.rs:51 |
 | scimera::v2::Projection | projection::Projection | core | src/v2/mod.rs:52 |
-| scimera::v2::ProvisioningEventPayload | security_event::ProvisioningEventPayload | core | src/v2/mod.rs:69 |
+| scimera::v2::ProvisioningEventPayload | security_event::ProvisioningEventPayload | core | src/v2/mod.rs:70 |
 | scimera::v2::QueryExpr | filter::QueryExpr | core | src/v2/mod.rs:47 |
 | scimera::v2::QueryFieldMapping | filter::QueryFieldMapping | core | src/v2/mod.rs:48 |
 | scimera::v2::QueryOperator | filter::QueryOperator | core | src/v2/mod.rs:48 |
@@ -190,14 +191,14 @@ _None._
 | scimera::v2::ScimId | resource::ScimId | core | src/v2/mod.rs:54 |
 | scimera::v2::ScimPath | filter::ScimPath | core | src/v2/mod.rs:48 |
 | scimera::v2::ScimStatus | error::ScimStatus | core | src/v2/mod.rs:43 |
-| scimera::v2::ScimSubjectId | security_event::ScimSubjectId | core | src/v2/mod.rs:69 |
+| scimera::v2::ScimSubjectId | security_event::ScimSubjectId | core | src/v2/mod.rs:70 |
 | scimera::v2::ScimType | error::ScimType | core | src/v2/mod.rs:43 |
 | scimera::v2::ScimValue | filter::ScimValue | core | src/v2/mod.rs:48 |
 | scimera::v2::SearchRequest | search::SearchRequest | core | src/v2/mod.rs:66 |
-| scimera::v2::SecurityEventAudience | security_event::SecurityEventAudience | core | src/v2/mod.rs:69 |
-| scimera::v2::SecurityEventClaims | security_event::SecurityEventClaims | core | src/v2/mod.rs:70 |
-| scimera::v2::SecurityEventMap | security_event::SecurityEventMap | core | src/v2/mod.rs:70 |
-| scimera::v2::SecurityEventPayload | security_event::SecurityEventPayload | core | src/v2/mod.rs:70 |
+| scimera::v2::SecurityEventAudience | security_event::SecurityEventAudience | core | src/v2/mod.rs:70 |
+| scimera::v2::SecurityEventClaims | security_event::SecurityEventClaims | core | src/v2/mod.rs:71 |
+| scimera::v2::SecurityEventMap | security_event::SecurityEventMap | core | src/v2/mod.rs:71 |
+| scimera::v2::SecurityEventPayload | security_event::SecurityEventPayload | core | src/v2/mod.rs:71 |
 | scimera::v2::SecurityEventsAsyncRequest | schema::SecurityEventsAsyncRequest | core | src/v2/mod.rs:61 |
 | scimera::v2::SecurityEventsConfig | schema::SecurityEventsConfig | core | src/v2/mod.rs:61 |
 | scimera::v2::ServiceProviderConfig | schema::ServiceProviderConfig | core | src/v2/mod.rs:61 |
@@ -206,14 +207,14 @@ _None._
 | scimera::v2::SortSpec | search::SortSpec | core | src/v2/mod.rs:66 |
 | scimera::v2::Supported | schema::Supported | core | src/v2/mod.rs:62 |
 | scimera::v2::TolerantListQuery | search::TolerantListQuery | core | src/v2/mod.rs:66 |
-| scimera::v2::TolerantSearchRequest | search::TolerantSearchRequest | core | src/v2/mod.rs:66 |
-| scimera::v2::User | user::User | core | src/v2/mod.rs:76 |
+| scimera::v2::TolerantSearchRequest | search::TolerantSearchRequest | core | src/v2/mod.rs:67 |
+| scimera::v2::User | user::User | core | src/v2/mod.rs:77 |
 | scimera::v2::ValidationMode | schema::ValidationMode | core | src/v2/mod.rs:62 |
-| scimera::v2::canonical_email_identity | user::canonical_email_identity | core | src/v2/mod.rs:75 |
-| scimera::v2::is_usable_email_address | user::is_usable_email_address | core | src/v2/mod.rs:75 |
+| scimera::v2::canonical_email_identity | user::canonical_email_identity | core | src/v2/mod.rs:76 |
+| scimera::v2::is_usable_email_address | user::is_usable_email_address | core | src/v2/mod.rs:76 |
 | scimera::v2::json_schema_for_schema | schema::json_schema_for_schema | json-schema | src/v2/mod.rs:57 |
 | scimera::v2::normalize_resource_for_profile | compat::normalize_resource_for_profile | core | src/v2/mod.rs:29 |
 | scimera::v2::sort_json_values | search::sort_json_values | core | src/v2/mod.rs:65 |
 | scimera::v2::sort_json_values_with_registry | search::sort_json_values_with_registry | core | src/v2/mod.rs:65 |
-| scimera::v2::validate_email_identity | user::validate_email_identity | core | src/v2/mod.rs:75 |
-| scimera::v2::validate_email_values | user::validate_email_values | core | src/v2/mod.rs:76 |
+| scimera::v2::validate_email_identity | user::validate_email_identity | core | src/v2/mod.rs:76 |
+| scimera::v2::validate_email_values | user::validate_email_values | core | src/v2/mod.rs:77 |

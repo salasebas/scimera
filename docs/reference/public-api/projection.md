@@ -130,8 +130,6 @@ _None._
 | scimera::v2::projection::apply | free function | apply_json | projection: &crate::v2::Projection, value: &serde_json::Value | Result<serde_json::Value, crate::v2::ScimError> | Applies projection to JSON. |
 | scimera::v2::projection::apply | free function | apply_json_with_registry | projection: &crate::v2::Projection, value: &serde_json::Value, registry: &crate::v2::SchemaRegistry | Result<serde_json::Value, crate::v2::ScimError> | Applies projection to JSON using schema `returned` and `mutability` metadata. |
 | scimera::v2::projection::projection::Projection | associated function | from_query | attributes: Option<&str>, excluded_attributes: Option<&str> | Result<Self, ScimError> | Parses projection query values with default protocol limits. |
-| scimera::v2::projection::projection::Projection | associated function | from_query_strict | attributes: Option<&str>, excluded_attributes: Option<&str> | Result<Self, ScimError> | Parses projection query values with default limits and rejects ambiguous SCIM requests. |
-| scimera::v2::projection::projection::Projection | associated function | from_query_strict_with_limits | attributes: Option<&str>, excluded_attributes: Option<&str>, limits: ScimLimits | Result<Self, ScimError> | Parses projection query values with explicit limits and rejects ambiguous SCIM requests. |
 | scimera::v2::projection::projection::Projection | associated function | from_query_with_limits | attributes: Option<&str>, excluded_attributes: Option<&str>, limits: ScimLimits | Result<Self, ScimError> | Parses projection query values with explicit protocol limits. |
 
 ## Chainable builder methods

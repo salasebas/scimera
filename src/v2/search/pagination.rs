@@ -1,6 +1,8 @@
 //! SCIM pagination helpers.
 
-use crate::v2::{error::SearchError, ScimError, ScimLimits};
+use std::fmt;
+
+use crate::v2::{error::SearchError, redaction::Redacted, ScimError, ScimLimits};
 
 /// SCIM pagination method advertised by ServiceProviderConfig.
 #[derive(Debug, Clone, Copy, Eq, PartialEq, serde::Deserialize, serde::Serialize)]
@@ -58,9 +60,10 @@ impl Pagination {
             return Ok(0);
         }
         usize::try_from(value).map_err(|_| {
-            SearchError::InvalidCount {
-                actual: usize::MAX,
-                maximum: usize::MAX,
+            SearchError::FieldParse {
+                field: "count",
+                expected: "integer",
+                actual: None,
             }
             .into()
         })
@@ -70,6 +73,89 @@ impl Pagination {
     #[must_use]
     pub const fn offset(self) -> usize {
         self.start_index - 1
+    }
+}
+
+/// The page that a provider with cursor support must serve.
+///
+/// `Debug` output redacts the cursor.
+#[derive(Clone, Copy, Eq, PartialEq)]
+pub enum PageRequest<'a> {
+    /// Serve a window that starts at `startIndex`.
+    Index(Pagination),
+    /// Serve a page by RFC 9865 cursor.
+    Cursor {
+        /// Cursor from an earlier page, or `None` for the first page.
+        cursor: Option<&'a str>,
+        /// Maximum number of resources to return.
+        count: usize,
+    },
+}
+
+impl fmt::Debug for PageRequest<'_> {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Index(page) => formatter.debug_tuple("Index").field(page).finish(),
+            Self::Cursor { cursor, count } => formatter
+                .debug_struct("Cursor")
+                .field("cursor", &cursor.map(|_| Redacted))
+                .field("count", count)
+                .finish(),
+        }
+    }
+}
+
+#[derive(Clone, Copy)]
+pub(crate) struct PageFields<'a> {
+    pub(crate) start_index: Option<usize>,
+    pub(crate) count: Option<usize>,
+    pub(crate) cursor: Option<&'a str>,
+}
+
+impl<'a> PageFields<'a> {
+    pub(crate) fn index_page(self, default_count: usize, limits: ScimLimits) -> Pagination {
+        Pagination {
+            start_index: self.start_index.unwrap_or(1).max(1),
+            count: self.effective_count(default_count, limits),
+        }
+    }
+
+    pub(crate) fn page(
+        self,
+        default_method: PaginationMethod,
+        default_count: usize,
+        limits: ScimLimits,
+    ) -> Result<PageRequest<'a>, ScimError> {
+        validate_optional_cursor(self.cursor)?;
+        let method = match (self.start_index, self.cursor) {
+            (Some(_), Some(_)) => return Err(SearchError::InvalidCursor.into()),
+            (Some(_), None) => PaginationMethod::Index,
+            (None, Some(_)) => PaginationMethod::Cursor,
+            (None, None) => default_method,
+        };
+        Ok(match method {
+            PaginationMethod::Index => PageRequest::Index(self.index_page(default_count, limits)),
+            PaginationMethod::Cursor => PageRequest::Cursor {
+                cursor: self.cursor.filter(|cursor| !cursor.is_empty()),
+                count: self.effective_count(default_count, limits),
+            },
+        })
+    }
+
+    pub(crate) fn reject_excess_count(self, limits: ScimLimits) -> Result<(), ScimError> {
+        let maximum = limits.max_search_results;
+        match self.count {
+            Some(actual) if actual > maximum => {
+                Err(SearchError::InvalidCount { actual, maximum }.into())
+            }
+            _ => Ok(()),
+        }
+    }
+
+    fn effective_count(self, default_count: usize, limits: ScimLimits) -> usize {
+        self.count
+            .unwrap_or(default_count)
+            .min(limits.max_search_results)
     }
 }
 

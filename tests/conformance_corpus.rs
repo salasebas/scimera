@@ -151,7 +151,7 @@ fn run_projection_strict(input: &Value, expect: &Value) -> Result<(), Box<dyn st
     }
 
     let input: Input = serde_json::from_value(input.clone())?;
-    let result = Projection::from_query_strict(
+    let result = Projection::from_query(
         input.attributes.as_deref(),
         input.excluded_attributes.as_deref(),
     )
