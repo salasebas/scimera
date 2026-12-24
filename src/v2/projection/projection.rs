@@ -34,18 +34,6 @@ impl Projection {
     pub fn excluded_attributes(&self) -> &[String] {
         &self.excluded_attributes
     }
-
-    /// Rejects a request that uses both selectors.
-    ///
-    /// Without this check, exclusions win over requested attributes.
-    ///
-    /// # Errors
-    ///
-    /// Returns an error when both selectors have values.
-    pub fn deny_conflicting_selectors(self) -> Result<Self, ScimError> {
-        parser::validate_strict_projection_lists(&self.attributes, &self.excluded_attributes)?;
-        Ok(self)
-    }
 }
 
 impl Scim {
@@ -56,7 +44,8 @@ impl Scim {
     ///
     /// # Errors
     ///
-    /// Returns an error when a selector has an invalid path or too many paths.
+    /// Returns an error when a selector has an invalid path or too many paths,
+    /// or when both selectors have values.
     pub fn projection<K, V>(
         &self,
         pairs: impl IntoIterator<Item = (K, V)>,
@@ -85,6 +74,10 @@ impl Scim {
                 _ => {}
             }
         }
+        parser::reject_conflicting_selectors(
+            &projection.attributes,
+            &projection.excluded_attributes,
+        )?;
         Ok(projection)
     }
 

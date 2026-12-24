@@ -1,13 +1,11 @@
 //! Projection query parser.
 
-use serde::Deserialize;
-
 use crate::v2::{
     error::{PathBoundary, ProjectionError, ProjectionSelector},
     ScimError, ScimLimits, ScimPath,
 };
 
-pub(crate) fn validate_strict_projection_lists(
+pub(crate) fn reject_conflicting_selectors(
     attributes: &[String],
     excluded_attributes: &[String],
 ) -> Result<(), ScimError> {
@@ -15,13 +13,6 @@ pub(crate) fn validate_strict_projection_lists(
         return Err(ProjectionError::ConflictingSelectors.into());
     }
     Ok(())
-}
-
-pub(crate) fn deserialize_path_list<'de, D>(deserializer: D) -> Result<Vec<String>, D::Error>
-where
-    D: serde::Deserializer<'de>,
-{
-    Option::deserialize(deserializer).map(Option::unwrap_or_default)
 }
 
 pub(crate) fn validate_projection_list(

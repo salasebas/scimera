@@ -32,8 +32,7 @@ Check these before you replace names.
 | Every validation names a `ResourceOperation`, so it checks read-only and write-only attributes. | Pass the operation that matches the message |
 | `Patch::apply` always runs on a checked message. `apply_json`, `apply_to_user`, and `apply_to_group` accepted a message without `schemas`. | Add `schemas` to the message |
 | `schema_free::apply_patch` takes only JSON. | For a typed resource, convert it with `to_json_value` first |
-| `Query::page` projects every resource, so each one needs `schemas`. `ListResponse::page` did not read them. | Keep `schemas` on stored resources |
-| `Query::paging` returns `Paging::Unspecified` when the client asks for no page. | Decide how many resources to send |
+| `Query::index_response` projects every resource, so each one needs `schemas`. `ListResponse::page` did not read them. | Keep `schemas` on stored resources |
 | `query_tolerant` and `search_tolerant` accept only a malformed filter. Every other error is a structured `ScimError`. | Remove separate validation calls |
 | `Bulk::finish` fails with 500 when a step has no recorded outcome. | Record every step |
 | `Filter`, `PatchPath`, `PatchRequest`, `BulkRequest`, and `SearchRequest` no longer implement `Deserialize`. | Parse them with `Scim`, or a `Filter` or `PatchPath` with `str::parse` |
@@ -81,15 +80,17 @@ the schema URNs, and paths such as `v2::filter::ast::Filter` or
 | `ListQuery::from_pairs(pairs)?` | `scim.query(pairs)?` |
 | `SearchRequest::from_json_slice(body)?` | `scim.search(body)?` |
 | `TolerantListQuery`, `TolerantSearchRequest`, `MaybeFilter` | `scim.query_tolerant(pairs)?`, `scim.search_tolerant(body)?` |
-| `query.pagination(25)?` | `query.paging(25)?` |
+| `query.index_page(25, limits)` | `query.index_page(25)` |
+| `query.page(method, 25, limits)?` | `query.page(method, 25)?` |
+| `query.reject_excess_count(limits)?` | `query.reject_excess_count()?` |
+| `query.count`, `query.cursor` | `query.count()`, `query.cursor()` |
+| `page.start_index`, `page.count` | `page.start_index()`, `page.count()` |
 | `query.sort_spec()?`, `query.projection()?` | `query.sort()`, `query.projection()` |
-| `query.validate_strict_projection()?` | `query.deny_conflicting_selectors()?` |
 | `sort.sort_json_values_with_registry(&mut values, &registry)?` | `query.select(values)?` |
 | `sort_json_values(&mut values, &sort)?` | `schema_free::sort(&mut values, &sort)?` |
-| `ListResponse::page(items, total, start)?` | `query.page(&items, total)?` |
-| `ListResponse::new(items)` with cursor setters | `query.cursor_page(&items, PageCursors { .. })?` |
+| `ListResponse::page(items, total, start)?` | `query.index_response(&items, total)?` |
+| `ListResponse::new(items)` with cursor setters | `query.cursor_response(&items, PageCursors { .. })?` |
 | `Projection::from_query(attributes, excluded)?` | `scim.projection(pairs)?` |
-| `Projection::from_query_strict(attributes, excluded)?` | `scim.projection(pairs)?.deny_conflicting_selectors()?` |
 | `projection.apply_to_user_with_registry(&user, &registry)?` | `scim.project(&user, &projection)?` |
 | `projection.apply_json(&value)?` | `schema_free::project(&value, &projection)?` |
 

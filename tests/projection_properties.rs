@@ -2,7 +2,7 @@ use proptest::prelude::*;
 use proptest::test_runner::TestCaseError;
 use scimera::v2::{
     error::{PathBoundary, PathError, ProjectionError, ProjectionSelector},
-    Projection, Scim, ScimError, ScimLimits, ScimPath, ScimType,
+    Scim, ScimError, ScimLimits, ScimPath, ScimType,
 };
 
 fn projection_path() -> impl Strategy<Value = &'static str> {
@@ -152,7 +152,6 @@ fn projection_rejects_non_empty_attributes_and_excluded_attributes(
             ("attributes", " userName "),
             ("excludedAttributes", " emails.value "),
         ])
-        .and_then(Projection::deny_conflicting_selectors)
         .err()
         .ok_or_else(|| std::io::Error::other("expected strict projection error"))?;
 
@@ -176,21 +175,5 @@ fn scim_path_from_str_rejects_invalid_path() -> Result<(), Box<dyn std::error::E
         .ok_or_else(|| std::io::Error::other("expected invalid SCIM path error"))?;
 
     assert_eq!(error.scim_type(), Some(ScimType::InvalidPath));
-    Ok(())
-}
-
-#[test]
-fn list_query_strict_projection_rejects_non_empty_both_lists(
-) -> Result<(), Box<dyn std::error::Error>> {
-    let query = Scim::default().query([
-        ("attributes", " userName ,, displayName "),
-        ("excludedAttributes", " emails.value "),
-    ])?;
-    let error = query
-        .deny_conflicting_selectors()
-        .err()
-        .ok_or_else(|| std::io::Error::other("expected strict projection error"))?;
-
-    assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
     Ok(())
 }

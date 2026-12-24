@@ -68,7 +68,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 |---|---|---|---|---|
 | scimera::v2::ScimLimits | field | max_filter_depth | usize | Maximum filter nesting depth. A comparison or presence test is one level, and each enclosing group, `not`, or value path adds one. The number of terms in an `and` or `or` chain does not count. |
 | scimera::v2::ScimLimits | field | max_filter_length | usize | Maximum filter input length in bytes. This also bounds the number of terms, which has no separate limit. |
-| scimera::v2::ScimLimits | field | max_search_results | usize | Maximum list/search results in one page. A larger requested `count` is reduced to this value. |
+| scimera::v2::ScimLimits | field | max_search_results | usize | Maximum list/search results a request may ask for in one page. |
 | scimera::v2::ScimLimits | field | max_patch_operations | usize | Maximum operations allowed in one PATCH request. |
 | scimera::v2::ScimLimits | field | max_bulk_operations | usize | Maximum operations allowed in one Bulk request. |
 | scimera::v2::ScimLimits | field | max_bulk_payload_size | usize | Maximum Bulk request payload size in bytes. |
@@ -140,10 +140,10 @@ _None._
 | scimera::v2::Name | user::Name | core | src/v2/mod.rs:80 |
 | scimera::v2::PATCH_OP_SCHEMA | constants::PATCH_OP_SCHEMA | core | src/v2/mod.rs:46 |
 | scimera::v2::PageCursors | search::PageCursors | core | src/v2/mod.rs:75 |
+| scimera::v2::PageRequest | search::PageRequest | core | src/v2/mod.rs:75 |
 | scimera::v2::Pagination | search::Pagination | core | src/v2/mod.rs:75 |
 | scimera::v2::PaginationConfig | schema::PaginationConfig | core | src/v2/mod.rs:67 |
 | scimera::v2::PaginationMethod | search::PaginationMethod | core | src/v2/mod.rs:75 |
-| scimera::v2::Paging | search::Paging | core | src/v2/mod.rs:75 |
 | scimera::v2::Patch | patch::Patch | core | src/v2/mod.rs:58 |
 | scimera::v2::PatchOp | patch::PatchOp | core | src/v2/mod.rs:58 |
 | scimera::v2::PatchOperation | patch::PatchOperation | core | src/v2/mod.rs:58 |

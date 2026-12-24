@@ -18,13 +18,13 @@ let user = User::builder().user_name("ada@example.com").build();
 let body = scim.project(&user, &projection)?;
 ```
 
-`Query::page` and `Query::cursor_page` project list responses for you.
+`Query::index_response` and `Query::cursor_response` project list responses for you.
 
 ## Primary entry points
 
 - `Scim::projection` parses the `attributes` and `excludedAttributes` pairs of a
-  request for one resource. It ignores other pairs.
-- `Projection::deny_conflicting_selectors` rejects a request that uses both.
+  request for one resource and rejects a request that uses both. It ignores
+  other pairs.
 - `Projection::attributes` and `excluded_attributes` expose the parsed paths.
 - `Scim::project` applies the projection to a `User`, a `Group`, or a JSON value
   with schema metadata and returns the response body.
@@ -41,9 +41,9 @@ projection.
 
 Structural `schemas` and `id` are retained when available and cannot be
 removed through exclusions. Projection removes `password` in any letter case.
-When a request has both selectors, `Scim::projection` applies the requested
-attributes first and the exclusions second. `deny_conflicting_selectors` and
-`Scim::search` reject that conflict with `invalidValue`.
+A request with values in both lists fails with `invalidValue`, because
+[RFC 7644 §3.9](https://www.rfc-editor.org/rfc/rfc7644.html#section-3.9) calls the
+two parameters mutually exclusive. GET and POST search follow the same rule.
 
 Projection preserves multi-valued complex shape. Selecting
 `emails.value,emails.type` returns an array of objects, and excluding
@@ -94,11 +94,10 @@ cargo run --example project_resource
 ## Workflow
 
 1. Parse the selectors with `Scim::projection`.
-2. Call `deny_conflicting_selectors` when both controls must be rejected together.
-3. Authorize the full resource before projection.
-4. Apply with `Scim::project`.
-5. Check the exact response that you will send.
-6. Serialize only the checked response.
+2. Authorize the full resource before projection.
+3. Apply with `Scim::project`.
+4. Check the exact response that you will send.
+5. Serialize only the checked response.
 
 Strict validation rejects a legal partial response, because required
 attributes are absent ([#97](https://github.com/salasebas/scimera/issues/97)). Until that changes, run Strict
@@ -112,7 +111,7 @@ caller may read. Follow the
 | Condition | Crate behavior |
 |---|---|
 | Malformed or over-limit selector | Structured projection/path error |
-| Both controls with `deny_conflicting_selectors` | Rejected as ambiguous |
+| Both controls with values | `invalidValue` |
 | `returned = never` output | Projection filters it by registry metadata. Check the final output |
 | `writeOnly` output | Projection filters it by registry metadata, and response validation rejects it. Check the final output |
 | Unauthorized field | Adapter must remove/deny before serialization |

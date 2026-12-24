@@ -3,8 +3,7 @@
 use scimera::v2::testkit::{ConformanceCase, ConformanceCaseKind};
 use scimera::v2::{
     schema_free, BulkFailure, BulkOperationResponse, BulkSuccess, CompatibilityProfile,
-    ErrorResponse, Filter, PatchPath, Projection, ResourceOperation, Scim, ScimError, ScimStatus,
-    ScimType,
+    ErrorResponse, Filter, PatchPath, ResourceOperation, Scim, ScimError, ScimStatus, ScimType,
 };
 use serde::Deserialize;
 use serde_json::Value;
@@ -159,7 +158,6 @@ fn run_projection_strict(input: &Value, expect: &Value) -> Result<(), Box<dyn st
         .map(|selected| ("excludedAttributes", selected));
     let result = Scim::default()
         .projection(attributes.into_iter().chain(excluded))
-        .and_then(Projection::deny_conflicting_selectors)
         .map(|_| ());
     assert_scim_result(result, expect)
 }

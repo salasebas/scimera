@@ -1,8 +1,7 @@
 use scimera::v2::{
     error::{PathBoundary, PathError, ProjectionError, ProjectionSelector},
-    schema_free, AttributeType, Group, Projection, Returned, Schema, SchemaAttribute,
-    SchemaRegistry, Scim, ScimError, ScimStatus, ScimType, User, CORE_USER_SCHEMA,
-    ENTERPRISE_USER_SCHEMA,
+    schema_free, AttributeType, Group, Returned, Schema, SchemaAttribute, SchemaRegistry, Scim,
+    ScimError, ScimStatus, ScimType, User, CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA,
 };
 
 #[test]
@@ -84,60 +83,14 @@ fn excluded_attributes_removes_multi_valued_sub_attribute() -> Result<(), Box<dy
 }
 
 #[test]
-fn excluded_attributes_take_precedence_over_requested_attributes(
-) -> Result<(), Box<dyn std::error::Error>> {
-    let value = serde_json::json!({
-        "schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
-        "id": "usr_123",
-        "userName": "sebas@example.com",
-        "emails": [
-            {"value": "work@example.com", "type": "work", "primary": true}
-        ]
-    });
-    let projection = Scim::default().projection([
-        ("attributes", "userName,emails.value,emails.type"),
-        ("excludedAttributes", "emails.value"),
-    ])?;
-    let projected = schema_free::project(&value, &projection)?;
-
-    assert_eq!(projected["userName"], "sebas@example.com");
-    assert!(projected["emails"][0].get("value").is_none());
-    assert_eq!(projected["emails"][0]["type"], "work");
-    assert!(projected["emails"][0].get("primary").is_none());
-    Ok(())
-}
-
-#[test]
-fn strict_projection_rejects_attributes_and_excluded_attributes(
-) -> Result<(), Box<dyn std::error::Error>> {
+fn projection_rejects_attributes_and_excluded_attributes() -> Result<(), Box<dyn std::error::Error>>
+{
     let error = Scim::default()
         .projection([("attributes", "userName"), ("excludedAttributes", "emails")])
-        .and_then(Projection::deny_conflicting_selectors)
         .err()
         .ok_or_else(|| std::io::Error::other("expected strict projection error"))?;
 
     assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
-    Ok(())
-}
-
-#[test]
-fn compatibility_projection_allows_attributes_and_excluded_attributes(
-) -> Result<(), Box<dyn std::error::Error>> {
-    let value = serde_json::json!({
-        "schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
-        "userName": "sebas@example.com",
-        "password": "secret"
-    });
-    let projection = Scim::default().projection([
-        ("attributes", "userName"),
-        ("excludedAttributes", "password"),
-    ])?;
-    let projected = schema_free::project(&value, &projection)?;
-
-    assert_eq!(projection.attributes(), ["userName"]);
-    assert_eq!(projection.excluded_attributes(), ["password"]);
-    assert_eq!(projected["userName"], "sebas@example.com");
-    assert!(projected.get("password").is_none());
     Ok(())
 }
 
@@ -150,10 +103,8 @@ fn registry_projection_handles_rfc_user_and_group_fixtures(
     let group: serde_json::Value =
         serde_json::from_str(include_str!("../fixtures/rfc7643/group.json"))?;
 
-    let user_projection = scim.projection([
-        ("attributes", "userName,name.givenName,emails.value"),
-        ("excludedAttributes", "active,emails.type"),
-    ])?;
+    let user_projection =
+        scim.projection([("attributes", "userName,name.givenName,emails.value")])?;
     let projected_user = scim.project(&user, &user_projection)?;
     assert_eq!(projected_user["userName"], "bjensen@example.com");
     assert_eq!(projected_user["name"]["givenName"], "Barbara");
@@ -163,10 +114,7 @@ fn registry_projection_handles_rfc_user_and_group_fixtures(
     assert!(projected_user["emails"][0].get("primary").is_none());
     assert!(projected_user.get("active").is_none());
 
-    let group_projection = scim.projection([
-        ("attributes", "displayName,members.value"),
-        ("excludedAttributes", "members.display"),
-    ])?;
+    let group_projection = scim.projection([("attributes", "displayName,members.value")])?;
     let projected_group = scim.project(&group, &group_projection)?;
     assert_eq!(projected_group["displayName"], "Tour Guides");
     assert_eq!(
@@ -184,13 +132,10 @@ fn registry_projection_handles_vendor_extension_payload() -> Result<(), Box<dyn 
     let value: serde_json::Value = serde_json::from_str(include_str!(
         "../fixtures/vendors/jumpcloud_put_user_full.json"
     ))?;
-    let projection = scim.projection([
-        (
-            "attributes",
-            format!("userName,photos.value,{ENTERPRISE_USER_SCHEMA}:department"),
-        ),
-        ("excludedAttributes", "addresses,phoneNumbers".to_owned()),
-    ])?;
+    let projection = scim.projection([(
+        "attributes",
+        format!("userName,photos.value,{ENTERPRISE_USER_SCHEMA}:department"),
+    )])?;
 
     let projected = scim.project(&value, &projection)?;
 
@@ -214,10 +159,7 @@ fn schema_free_projection_keeps_structural_id_and_schemas_when_excluded(
         "userName": "sebas@example.com",
         "password": "secret"
     });
-    let projection = Scim::default().projection([
-        ("attributes", "userName"),
-        ("excludedAttributes", "id,schemas,password"),
-    ])?;
+    let projection = Scim::default().projection([("excludedAttributes", "id,schemas,password")])?;
     let projected = schema_free::project(&value, &projection)?;
 
     assert_eq!(
@@ -273,13 +215,10 @@ fn registry_projection_keeps_returned_always_when_excluded(
             "debugCode": "debug_123"
         }
     });
-    let projection = Scim::default().projection([
-        ("attributes", format!("{urn}:tenantId,{urn}:debugCode")),
-        (
-            "excludedAttributes",
-            format!("{urn}:tenantId,{urn}:debugCode"),
-        ),
-    ])?;
+    let projection = Scim::default().projection([(
+        "excludedAttributes",
+        format!("{urn}:tenantId,{urn}:debugCode"),
+    )])?;
     let projected = Scim::new(registry).project(&value, &projection)?;
 
     assert_eq!(projected[urn]["tenantId"], "tenant_123");
@@ -791,10 +730,8 @@ fn registry_projection_restores_returned_always_custom_attribute(
             "tenantId": "tenant_123"
         }
     });
-    let projection = Scim::default().projection([
-        ("attributes", "userName".to_owned()),
-        ("excludedAttributes", format!("{urn}:tenantId,id,schemas")),
-    ])?;
+    let projection = Scim::default()
+        .projection([("excludedAttributes", format!("{urn}:tenantId,id,schemas"))])?;
     let projected = Scim::new(registry).project(&value, &projection)?;
 
     assert_eq!(projected["schemas"][1], urn);

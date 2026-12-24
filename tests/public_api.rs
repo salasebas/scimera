@@ -1,6 +1,6 @@
 use scimera::v2::{
-    ErrorResponse, Filter, Group, PatchPath, Projection, Scim, ScimError, ScimPath, ScimStatus,
-    ScimType, User, ENTERPRISE_USER_SCHEMA, PATCH_OP_SCHEMA,
+    ErrorResponse, Filter, Group, PatchPath, Scim, ScimError, ScimPath, ScimStatus, ScimType, User,
+    ENTERPRISE_USER_SCHEMA, PATCH_OP_SCHEMA,
 };
 
 /// Compile check: every public item at its one path. The crate root exports
@@ -15,17 +15,18 @@ mod public_paths {
         EnterpriseUser, EnterpriseUserBuilder, Entitlement, ErrorResponse, ExternalId, Filter,
         FilterConfig, Group, GroupBuilder, GroupMembership, Im, InvalidFilter, ListResponse,
         LogicalOperands, Manager, MappedQueryFilter, Member, Meta, Mutability, Name, PageCursors,
-        Pagination, PaginationConfig, PaginationMethod, Paging, Patch, PatchOp, PatchOperation,
-        PatchPath, PatchRequest, PhoneNumber, Photo, Projection, Query, QueryFieldMapping,
-        Resource, ResourceKind, ResourceOperation, ResourceType, ResourceTypeExtension, Returned,
-        Role, Schema, SchemaAttribute, SchemaAttributeBuilder, SchemaBuilder, SchemaRegistry, Scim,
-        ScimDateTime, ScimError, ScimId, ScimLimits, ScimPath, ScimStatus, ScimType, ScimValue,
-        SearchRequest, SecurityEventsAsyncRequest, SecurityEventsConfig, ServiceProviderConfig,
-        ServiceProviderConfigBuilder, SortOrder, SortSpec, Supported, TolerantQuery, Uniqueness,
-        User, UserBuilder, X509Certificate, BULK_REQUEST_SCHEMA, BULK_RESPONSE_SCHEMA,
-        CORE_GROUP_SCHEMA, CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA, ERROR_SCHEMA,
-        LIST_RESPONSE_SCHEMA, PATCH_OP_SCHEMA, RESOURCE_TYPE_SCHEMA, SCHEMA_SCHEMA,
-        SCIM_JSON_CONTENT_TYPE, SEARCH_REQUEST_SCHEMA, SERVICE_PROVIDER_CONFIG_SCHEMA,
+        PageRequest, Pagination, PaginationConfig, PaginationMethod, Patch, PatchOp,
+        PatchOperation, PatchPath, PatchRequest, PhoneNumber, Photo, Projection, Query,
+        QueryFieldMapping, Resource, ResourceKind, ResourceOperation, ResourceType,
+        ResourceTypeExtension, Returned, Role, Schema, SchemaAttribute, SchemaAttributeBuilder,
+        SchemaBuilder, SchemaRegistry, Scim, ScimDateTime, ScimError, ScimId, ScimLimits, ScimPath,
+        ScimStatus, ScimType, ScimValue, SearchRequest, SecurityEventsAsyncRequest,
+        SecurityEventsConfig, ServiceProviderConfig, ServiceProviderConfigBuilder, SortOrder,
+        SortSpec, Supported, TolerantQuery, Uniqueness, User, UserBuilder, X509Certificate,
+        BULK_REQUEST_SCHEMA, BULK_RESPONSE_SCHEMA, CORE_GROUP_SCHEMA, CORE_USER_SCHEMA,
+        ENTERPRISE_USER_SCHEMA, ERROR_SCHEMA, LIST_RESPONSE_SCHEMA, PATCH_OP_SCHEMA,
+        RESOURCE_TYPE_SCHEMA, SCHEMA_SCHEMA, SCIM_JSON_CONTENT_TYPE, SEARCH_REQUEST_SCHEMA,
+        SERVICE_PROVIDER_CONFIG_SCHEMA,
     };
     #[cfg(feature = "json-schema")]
     use scimera::v2::{json_schema_for_schema, JSON_SCHEMA_DIALECT};
@@ -168,7 +169,7 @@ fn parsers_are_available_from_public_facade() -> Result<(), Box<dyn std::error::
 }
 
 #[test]
-fn projection_limits_and_strict_conflicts_are_public() -> Result<(), Box<dyn std::error::Error>> {
+fn projection_limits_and_conflicts_are_public() -> Result<(), Box<dyn std::error::Error>> {
     let scim = Scim::default();
     let projection = scim.projection([("attributes", "userName,displayName")])?;
 
@@ -180,7 +181,6 @@ fn projection_limits_and_strict_conflicts_are_public() -> Result<(), Box<dyn std
             ("attributes", "userName"),
             ("excludedAttributes", "displayName")
         ])
-        .and_then(Projection::deny_conflicting_selectors)
         .is_err());
 
     Ok(())

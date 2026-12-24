@@ -38,7 +38,7 @@ replaces the target only after all operations and any configured validation succ
 - With the standard registry, a [failed write to meta.created](../tests/patch_schema_extensions.rs#L427-L462)
   leaves the original display name intact.
 - With `schema_free::apply_patch`, a [missing removal target](../fixtures/conformance/patch_rollback_after_failure.json)
-  leaves the original value intact. The [testkit runner](../tests/conformance_corpus.rs#L235-L260)
+  leaves the original value intact. The [testkit runner](../tests/conformance_corpus.rs#L234-L259)
   checks this case without schema validation.
 
 Neither path rolls back external database writes.
@@ -50,8 +50,8 @@ Neither path rolls back external database writes.
 | Read GET or POST search input | [Scim::query and Scim::search](../tests/list_query.rs) handle filters, paging, and sorting. | The HTTP helper does not decode queries ([#105](https://github.com/salasebas/scimera/issues/105)). The adapter detects sensitive filters and runs the query. |
 | Filter results | [Parse](../tests/filter_parser.rs), [evaluate](../tests/filter_evaluator.rs), or [map expressions](../tests/query_mapping.rs). | With a registry, a query across resource types fails when one type does not define the path ([#92](https://github.com/salasebas/scimera/issues/92)). Comparison has [known limits](rfcs/rfc7644.md), including non-ASCII text ([#95](https://github.com/salasebas/scimera/issues/95)). |
 | Select or order attributes | [Projection](../tests/projection.rs) covers requested and excluded paths. [Protected output](../tests/sensitive_output.rs) covers `password` and `writeOnly` removal. [Sorting](../tests/sorting.rs) orders local values. | Authorize attributes before projection. The adapter owns stable backend order and result windows. |
-| Request a cursor page | [Query tests](../tests/list_query.rs#L113-L159) cover an empty initial cursor and conflicts with `startIndex`. | The client preserves query context. The service secures cursors, tracks expiry, and rechecks authorization. |
-| Produce a page | [Query::page](../src/v2/search/query.rs) builds the response. [ListResponse::validate](../src/v2/search/list_response.rs#L88-L117) checks counts and cursor syntax. | [RFC 9865 §2](https://www.rfc-editor.org/rfc/rfc9865.html#section-2) forbids first-page `previousCursor`. The guard checks `start_index == Some(1)`. Without an index, the caller must supply page context. See [final-page and discovery gaps](rfcs/rfc9865.md). |
+| Request a cursor page | [Query tests](../tests/list_query.rs#L121-L187) cover an empty initial cursor and conflicts with `startIndex`. | The client preserves query context. The service secures cursors, tracks expiry, and rechecks authorization. |
+| Produce a page | [Query::index_response](../src/v2/search/query.rs) builds the response. [ListResponse::validate](../src/v2/search/list_response.rs#L88-L117) checks counts and cursor syntax. | [RFC 9865 §2](https://www.rfc-editor.org/rfc/rfc9865.html#section-2) forbids first-page `previousCursor`. The guard checks `start_index == Some(1)`. Without an index, the caller must supply page context. See [final-page and discovery gaps](rfcs/rfc9865.md). |
 
 ## Builds and providers
 

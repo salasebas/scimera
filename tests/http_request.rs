@@ -10,7 +10,7 @@ use scimera::v2::{
         ScimAsyncAcceptedResponse, ScimAsyncPreference, ScimHttpMethod, ScimHttpRequest,
         ScimRequestTarget, ScimResourceEndpoint,
     },
-    Paging, Scim, ScimError, ScimLimits, ScimType,
+    Scim, ScimError, ScimLimits, ScimType,
 };
 
 fn request(
@@ -39,9 +39,7 @@ fn parses_collection_get_with_list_query() -> Result<(), Box<dyn std::error::Err
     );
     let list_query = parsed.list_query.ok_or("missing list query")?;
     assert_eq!(list_query.projection().attributes(), ["userName", "emails"]);
-    let Paging::Index(page) = list_query.paging(100)? else {
-        return Err("expected index paging".into());
-    };
+    let page = list_query.index_page(100);
     assert_eq!(page.start_index(), 2);
     assert_eq!(page.count(), 10);
     Ok(())

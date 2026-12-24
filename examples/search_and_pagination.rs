@@ -1,4 +1,4 @@
-use scimera::v2::{Paging, Scim, User};
+use scimera::v2::{Scim, User};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let users = ["grace", "ada", "edsger"].map(|name| {
@@ -17,11 +17,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         ("count", "1"),
     ])?;
     let matches = query.select(users)?;
-    let page = match query.paging(25)? {
-        Paging::Index(page) => page.slice(&matches),
-        _ => &matches,
-    };
-    let response = query.page(page, matches.len())?;
+    let page = query.index_page(25);
+    let response = query.index_response(page.slice(&matches), matches.len())?;
 
     assert_eq!(response.total_results, Some(3));
     assert_eq!(response.resources.len(), 1);

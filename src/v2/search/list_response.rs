@@ -7,8 +7,8 @@ use crate::v2::{
 
 /// Standard SCIM ListResponse.
 ///
-/// A server gets one from [`Query::page`](crate::v2::Query::page) or
-/// [`Query::cursor_page`](crate::v2::Query::cursor_page). A client decodes one
+/// A server gets one from [`Query::index_response`](crate::v2::Query::index_response) or
+/// [`Query::cursor_response`](crate::v2::Query::cursor_response). A client decodes one
 /// with [`decode_unvalidated`](crate::v2::decode_unvalidated) and then calls
 /// [`Self::validate`].
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]

@@ -2,9 +2,8 @@
 
 use crate::v2::{
     error::ProjectionSelector,
-    projection::parser::{validate_projection_list, validate_strict_projection_lists},
+    projection::parser::{reject_conflicting_selectors, validate_projection_list},
     resource::schemas::validate_message_schema,
-    search::pagination::validate_page_request,
     Filter, ScimError, ScimLimits, SortOrder, SortSpec, SEARCH_REQUEST_SCHEMA,
 };
 
@@ -36,10 +35,10 @@ pub struct SearchRequest {
     /// One-based start index.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub start_index: Option<usize>,
-    /// Requested count, before the provider's maximum applies.
+    /// Requested count.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub count: Option<usize>,
-    /// Opaque RFC 9865 cursor, unchecked until `page` resolves it.
+    /// Opaque cursor token for RFC 9865 cursor pagination.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub cursor: Option<String>,
 }
@@ -62,23 +61,13 @@ impl SearchRequest {
 
     pub(super) fn validate_with_limits(&self, limits: ScimLimits) -> Result<(), ScimError> {
         validate_message_schema(&self.schemas, SEARCH_REQUEST_SCHEMA, "SearchRequest")?;
-        validate_strict_projection_lists(&self.attributes, &self.excluded_attributes)?;
         validate_projection_list(&self.attributes, ProjectionSelector::Attributes, limits)?;
         validate_projection_list(
             &self.excluded_attributes,
             ProjectionSelector::ExcludedAttributes,
             limits,
         )?;
-        self.validate_page_and_sort(limits)
-    }
-
-    pub(super) fn validate_page_and_sort(&self, limits: ScimLimits) -> Result<(), ScimError> {
-        validate_page_request(
-            self.start_index,
-            self.count,
-            self.cursor.as_deref(),
-            limits.max_search_results,
-        )?;
+        reject_conflicting_selectors(&self.attributes, &self.excluded_attributes)?;
         self.sort_spec()?;
         Ok(())
     }

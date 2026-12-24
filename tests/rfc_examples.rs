@@ -5,11 +5,11 @@ use scimera::v2::security_event::{
 };
 use scimera::v2::{
     decode_unvalidated, AttributeType, AuthenticationScheme, BulkConfig, ErrorResponse,
-    FilterConfig, Group, ListResponse, Meta, PaginationConfig, PaginationMethod, Paging,
-    ResourceKind, ResourceOperation, ResourceType, Schema, SchemaRegistry, Scim, ScimError,
-    ScimLimits, SecurityEventsAsyncRequest, SecurityEventsConfig, ServiceProviderConfig, Supported,
-    User, CORE_GROUP_SCHEMA, CORE_USER_SCHEMA, LIST_RESPONSE_SCHEMA, RESOURCE_TYPE_SCHEMA,
-    SCHEMA_SCHEMA, SERVICE_PROVIDER_CONFIG_SCHEMA,
+    FilterConfig, Group, ListResponse, Meta, PaginationConfig, PaginationMethod, ResourceKind,
+    ResourceOperation, ResourceType, Schema, SchemaRegistry, Scim, ScimError, ScimLimits,
+    SecurityEventsAsyncRequest, SecurityEventsConfig, ServiceProviderConfig, Supported, User,
+    CORE_GROUP_SCHEMA, CORE_USER_SCHEMA, LIST_RESPONSE_SCHEMA, RESOURCE_TYPE_SCHEMA, SCHEMA_SCHEMA,
+    SERVICE_PROVIDER_CONFIG_SCHEMA,
 };
 use serde_json::json;
 
@@ -43,9 +43,7 @@ fn search_request_parses() -> Result<(), Box<dyn std::error::Error>> {
     )?;
 
     assert_eq!(search.projection().attributes(), ["userName"]);
-    let Paging::Index(page) = search.paging(25)? else {
-        return Err(std::io::Error::other("expected index paging").into());
-    };
+    let page = search.index_page(25);
     assert_eq!((page.start_index(), page.count()), (1, 10));
     assert_eq!(
         search.filter().map(ToString::to_string),

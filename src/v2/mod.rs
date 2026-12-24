@@ -72,7 +72,7 @@ pub use schema::{
 };
 pub use scim::Scim;
 pub use search::{
-    ListResponse, PageCursors, Pagination, PaginationMethod, Paging, Query, SearchRequest,
+    ListResponse, PageCursors, PageRequest, Pagination, PaginationMethod, Query, SearchRequest,
     SortOrder, SortSpec, TolerantQuery,
 };
 pub use user::{
@@ -90,8 +90,7 @@ pub struct ScimLimits {
     /// Maximum filter input length in bytes. This also bounds the number of
     /// terms, which has no separate limit.
     pub max_filter_length: usize,
-    /// Maximum list/search results in one page. A larger requested `count` is
-    /// reduced to this value.
+    /// Maximum list/search results a request may ask for in one page.
     pub max_search_results: usize,
     /// Maximum operations allowed in one PATCH request.
     pub max_patch_operations: usize,

@@ -50,7 +50,6 @@ _None._
 | Owner | Kind | Name | Parameters | Returns | Role |
 |---|---|---|---|---|---|
 | scimera::v2::projection::projection::Projection | method | attributes | self: &Self | &[String] | Returns requested attributes. |
-| scimera::v2::projection::projection::Projection | method | deny_conflicting_selectors | self: Self | Result<Self, ScimError> | Rejects a request that uses both selectors. |
 | scimera::v2::projection::projection::Projection | method | excluded_attributes | self: &Self | &[String] | Returns excluded attributes. |
 
 ### Re-exports

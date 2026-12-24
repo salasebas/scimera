@@ -1,7 +1,7 @@
 use scimera::v2::{
     decode_unvalidated, schema_free, AnyResource, AttributeType, BulkFailure, BulkSuccess, Group,
-    Mutability, PageCursors, Paging, Projection, Returned, Schema, SchemaAttribute, SchemaRegistry,
-    Scim, ScimError, ScimLimits, ScimType, User, CORE_USER_SCHEMA,
+    Mutability, PageCursors, PageRequest, PaginationMethod, Projection, Returned, Schema,
+    SchemaAttribute, SchemaRegistry, Scim, ScimError, ScimLimits, ScimType, User, CORE_USER_SCHEMA,
 };
 use serde_json::{json, Value};
 
@@ -61,13 +61,13 @@ fn every_operation_uses_the_configured_registry() -> TestResult {
     assert_eq!(open.project(&stored, &all)?[TENANT]["code"], "a");
     assert_eq!(closed.project(&stored, &all)?[TENANT].get("code"), None);
     let users = [stored.clone()];
-    let shown = open.query([("count", "1")])?.page(&users, 1)?;
-    let hidden = closed.query([("count", "1")])?.page(&users, 1)?;
+    let shown = open.query([("count", "1")])?.index_response(&users, 1)?;
+    let hidden = closed.query([("count", "1")])?.index_response(&users, 1)?;
     assert_eq!(shown.resources[0][TENANT]["code"], "a");
     assert_eq!(hidden.resources[0][TENANT].get("code"), None);
     let hidden = closed
         .search(json!({"attributes": [code]}).to_string())?
-        .cursor_page(&users, PageCursors::default())?;
+        .cursor_response(&users, PageCursors::default())?;
     assert_eq!(
         hidden.resources[0].get(TENANT).and_then(|t| t.get("code")),
         None
@@ -191,13 +191,14 @@ fn every_parser_uses_the_configured_limits() -> TestResult {
         let tolerant = scim.query_tolerant([("filter", &filter)])?;
         assert_eq!(tolerant.invalid_filter().is_none(), accepts);
 
-        assert_eq!(scim.query([("count", "2")]).is_ok(), accepts);
-        assert_eq!(scim.search(r#"{"count": 2}"#).is_ok(), accepts);
-        assert_eq!(
-            scim.query([("startIndex", "1")])?.paging(2).is_ok(),
-            accepts
-        );
-        assert_eq!(scim.query([("cursor", "")])?.paging(2).is_ok(), accepts);
+        for query in [
+            scim.query([("count", "2")])?,
+            scim.search(r#"{"count": 2}"#)?,
+        ] {
+            assert_eq!(query.reject_excess_count().is_ok(), accepts);
+        }
+        let default_page = scim.query([("", ""); 0])?.index_page(2);
+        assert_eq!(default_page.count() == 2, accepts);
         let selectors = [("attributes", "id,name")];
         assert_eq!(scim.query(selectors).is_ok(), accepts);
         assert_eq!(scim.projection(selectors).is_ok(), accepts);
@@ -234,52 +235,54 @@ fn raised_limits_reach_patch_filters_and_pages() -> TestResult {
     assert!(Scim::default().patch(&body).is_err());
 
     let users = vec![User::builder().user_name("ada").build(); 300];
-    let response = raised.query([("count", "300")])?.page(&users, 300)?;
+    let response = raised
+        .query([("count", "300")])?
+        .index_response(&users, 300)?;
     assert_eq!(response.items_per_page, 300);
     Ok(())
 }
 
 #[test]
-fn bare_request_does_not_ask_for_a_page() -> TestResult {
+fn index_response_caps_only_a_requested_page() -> TestResult {
     let scim = Scim::default();
     let users = vec![User::builder().user_name("ada").build(); 201];
     let bare = scim.query([("", ""); 0])?;
+    assert_eq!(bare.index_response(&users, 201)?.items_per_page, 201);
+    assert!(bare.index_response(&users, 0).is_err());
 
-    assert_eq!(bare.paging(25)?, Paging::Unspecified);
-    assert_eq!(bare.page(&users, 201)?.items_per_page, 201);
+    for pair in [("startIndex", "2"), ("count", "300")] {
+        let paged = scim.query([pair])?;
+        let error = paged
+            .index_response(&users, 201)
+            .err()
+            .ok_or("oversized page")?;
+        assert_eq!(error.status().as_u16(), 500);
+    }
 
-    let paged = scim.query([("startIndex", "2")])?;
-    let Paging::Index(page) = paged.paging(25)? else {
-        return Err("expected an index page".into());
-    };
-    assert_eq!(
-        (page.start_index(), page.count(), page.offset()),
-        (2, 25, 1)
-    );
+    let page = scim.query([("startIndex", "2")])?.index_page(25);
+    assert_eq!(page.offset(), 1);
     assert_eq!(page.slice(&users).len(), 25);
     assert!(page.slice::<User>(&[]).is_empty());
-    let error = paged.page(&users, 201).err().ok_or("oversized page")?;
-    assert_eq!(error.status().as_u16(), 500);
     Ok(())
 }
 
 #[test]
-fn page_methods_reject_a_response_the_request_cannot_have() -> TestResult {
+fn cursor_request_gets_the_page_that_the_provider_supports() -> TestResult {
     let scim = Scim::default();
     let users = [User::builder().user_name("ada").build()];
-    let cursor = scim.query([("cursor", "abc"), ("count", "1")])?;
+    let query = scim.query([("cursor", "abc"), ("count", "1")])?;
 
+    let index_only = query.index_response(query.index_page(25).slice(&users), 1)?;
+    assert_eq!(index_only.start_index, Some(1));
     assert_eq!(
-        cursor.paging(25)?,
-        Paging::Cursor {
-            cursor: "abc",
+        query.page(PaginationMethod::Index, 25)?,
+        PageRequest::Cursor {
+            cursor: Some("abc"),
             count: 1
         }
     );
-    let index_page = cursor.page(&users, 1).err().ok_or("cursor request")?;
-    assert_eq!(index_page.status().as_u16(), 500);
-    let bad_token = cursor
-        .cursor_page(
+    let bad_token = query
+        .cursor_response(
             &users,
             PageCursors {
                 next: Some("not a token".to_owned()),
@@ -289,8 +292,6 @@ fn page_methods_reject_a_response_the_request_cannot_have() -> TestResult {
         .err()
         .ok_or("invalid token")?;
     assert_eq!(bad_token.status().as_u16(), 500);
-    let bare = scim.query([("", ""); 0])?;
-    assert!(bare.page(&users, 0).is_err());
     Ok(())
 }
 

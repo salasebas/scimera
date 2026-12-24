@@ -7,7 +7,7 @@ mod request;
 mod sort;
 
 pub use list_response::ListResponse;
-pub use pagination::{Pagination, PaginationMethod, Paging};
+pub use pagination::{PageRequest, Pagination, PaginationMethod};
 pub use query::{PageCursors, Query, TolerantQuery};
 pub use request::SearchRequest;
 pub(crate) use sort::sort_values;
