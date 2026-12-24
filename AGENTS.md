@@ -16,6 +16,8 @@ API. `crates/scim-rs` reexports it and forwards features. Check both packages.
   [RFC records](docs/standards-traceability.md). Identify the actor, direction,
   condition, required outcome, owner, and enforcement point before coding.
   A producer rule alone cannot justify rejecting input.
+  For ambiguous rules or interoperability decisions, follow the
+  [implementation comparison policy](docs/standards-conformance.md#implementation-comparisons).
 - For security-sensitive paths, read [Security](SECURITY.md#scope).
   Keep validation fail-closed and add regression tests for security fixes.
 

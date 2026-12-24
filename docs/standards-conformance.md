@@ -15,9 +15,10 @@ their evidence. Read the sections that govern the change.
    incorporated by the governing text. Use the cited version. Check base and
    extension rules together. For example, cursor behavior spans RFC 7644
    search, RFC 7643 discovery, and RFC 9865.
-3. Check the [source catalog](rfcs/coverage.md#source-freshness) when resuming
-   an audit. Add a record and index entry before relying on a newly applicable
-   RFC. Assess RFC 7642 in context even though its status is Informational.
+3. Compare the [full errata catalog](rfcs/coverage.md#source-freshness) before
+   a release or when resuming an audit. Add a record and index entry before
+   relying on a newly applicable RFC. Assess RFC 7642 in context even though its
+   status is Informational.
 
 ## Requirement vocabulary
 
@@ -54,6 +55,20 @@ A producer obligation alone cannot justify a consumer rejection. Check for an
 applicable consumer, processing, schema, profile, or security rule. Document
 local limits and fail-closed controls as library policy. If the text remains
 ambiguous, record the question and its impact before changing behavior.
+
+## Implementation comparisons
+
+When the governing text leaves a choice that affects interoperability,
+compare two independent implementations of the same operation, role, and
+direction. Cite the versions and relevant code or tests in the PR. If only
+one implementation covers the case, document that gap. Neither a majority
+nor a single implementation can override a requirement or justify a new
+rejection on its own.
+
+For a specific integration, reproduce the exchange with a sanitized fixture.
+For example, check whether [Microsoft Entra ID](https://learn.microsoft.com/entra/identity/app-provisioning/scim-support-in-entra-id)
+acts as the client or service provider. Record the configuration and source
+date. Test the default behavior separately from any opt-in accommodation.
 
 ## Policy by requirement level
 
