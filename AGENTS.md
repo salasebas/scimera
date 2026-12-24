@@ -30,6 +30,16 @@ API. `crates/scim-rs` reexports it and forwards features. Check both packages.
 - Run focused tests, then `scripts/check`. See [Contributing](CONTRIBUTING.md)
   for prerequisites, optional checks, and the nextest fallback. Report gaps.
 
-For issue work, see the [tracker](docs/agents/issue-tracker.md) and
-[triage labels](docs/agents/triage-labels.md). For domain decisions, see
-[domain docs](docs/agents/domain.md).
+## Agent skills
+
+### Issue tracker
+
+Use [GitHub Issues](docs/agents/issue-tracker.md) for tickets and specs.
+
+### Triage labels
+
+Use the [five default states](docs/agents/triage-labels.md) for triage.
+
+### Domain docs
+
+Scimera has [one domain context](docs/agents/domain.md).
