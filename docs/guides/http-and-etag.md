@@ -55,15 +55,14 @@ protocol layer does not accidentally reinterpret identifier boundaries.
 Pass a path relative to the service root. Strip a prefix such as `/v2` first:
 the helper reads `/v2/Users` as a resource named `Users` under `/v2`. The
 helper does not decode the query. For an encoded query, split the raw string,
-decode each name and value once, and call `Scim::query`. [#105](https://github.com/salasebas/scimera/issues/105)
-tracks both limits.
+decode each name and value once, and call `Scim::query`.
 
 `If-Match` uses strong comparison, as RFC 7232 requires, so a weak tag never
 matches. `ETag::weak_sha256` creates weak tags. `ETag::strong` checks only the
 syntax of the tag. Use it only when your version changes with every change that
 a client can see in a GET response body. If you hash the resource, leave out
 `meta.version`, because adding the version changes the hash. Include every
-other returned value, also those that you compute, such as `groups`. See [#110](https://github.com/salasebas/scimera/issues/110).
+other returned value, also those that you compute, such as `groups`.
 
 An RFC 9967 `Location`, transaction ID, or job ID is correlation data, not a
 bearer credential. Every completion or result-retrieval request independently

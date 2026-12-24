@@ -58,7 +58,7 @@ collection paths for POST, resource paths for PUT/PATCH/DELETE, data for
 POST/PUT/PATCH but not DELETE, and versions only for PUT/PATCH/DELETE. Supplied
 versions must parse as SCIM ETags. The validator accepts `/Users`, `/Groups`,
 `/Schemas`, and `/ResourceTypes` paths. It rejects search,
-`/ServiceProviderConfig`, and custom resource endpoints ([#103](https://github.com/salasebas/scimera/issues/103)).
+`/ServiceProviderConfig`, and custom resource endpoints.
 
 Operation-count and payload-byte limit failures are HTTP 413 errors without a
 `scimType`; they are not SCIM `tooMany` errors. Diagnostic errors retain the
@@ -75,7 +75,7 @@ detail.
 
 After `failOnErrors` failures, `next_step` returns `None` and `finish` builds a
 response with the operations that ran. Entries follow the execution order, which
-can differ from the request order ([#104](https://github.com/salasebas/scimera/issues/104)).
+can differ from the request order.
 
 ## Related docs
 
@@ -103,7 +103,7 @@ cargo run --example run_bulk
 ## Workflow
 
 1. Parse the raw body with `Scim::bulk`. Cycles are rejected, although the RFC
-   requires an attempt to resolve them ([#103](https://github.com/salasebas/scimera/issues/103)).
+   requires an attempt to resolve them.
 2. Take each step and authorize it.
 3. Replace each `bulkId:` reference with the permanent id after its POST
    succeeds. The crate does not substitute ids.

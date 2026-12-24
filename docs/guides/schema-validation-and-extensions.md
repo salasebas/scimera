@@ -48,8 +48,7 @@ schema metadata such as mutability, returned, and writeOnly behavior. The
 result, and response boundaries.
 
 Operation-aware create and replace validation rejects supplied `readOnly`
-attributes such as `id`, `meta`, and `groups`. The RFC says to ignore them
-([#98](https://github.com/salasebas/scimera/issues/98)). Until that changes, remove them before validation. Response and PATCH-result
+attributes such as `id`, `meta`, and `groups`. The RFC says to ignore them. Remove them before validation. Response and PATCH-result
 validation rejects `writeOnly` or `returned: never` attributes such as
 `password` before output, in any letter case. `validate` and `validate_tolerant`
 both require a registered top-level resource schema in `schemas`. An

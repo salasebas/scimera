@@ -47,8 +47,7 @@ and schema-qualified paths inside the brackets are rejected.
 
 A message requires exactly the PatchOp schema, a non-empty `Operations` array,
 required values, and a path for each remove. The final check on the resource
-runs in tolerant mode, so removing a required attribute succeeds
-([#100](https://github.com/salasebas/scimera/issues/100)).
+runs in tolerant mode, so removing a required attribute succeeds.
 
 `Patch::apply` requires registered resource schemas and paths.
 Filtered paths are checked against multi-valued complex metadata, extension
@@ -61,8 +60,8 @@ merges and schema-qualified core paths.
 Adding a value to an absent multi-valued attribute wraps it in an array;
 pathless adds append to existing multi-valued values. When an incoming complex
 value sets `primary: true`, `Patch::apply` clears the other primary flags.
-Repeating an add appends a duplicate ([#101](https://github.com/salasebas/scimera/issues/101)). Replacing a complex value
-removes the members you omit, although the RFC keeps them ([#99](https://github.com/salasebas/scimera/issues/99)).
+Repeating an add appends a duplicate. Replacing a complex value
+removes the members you omit, although the RFC keeps them.
 
 Application is atomic. If any operation, schema check, or final validation
 fails, the original JSON remains unchanged. Typed User and Group application
@@ -75,7 +74,7 @@ Error classifications remain safe and specific: absent targets use
 `noTarget`, malformed or unknown paths use `invalidPath`, immutable writes use
 `mutability`, and invalid filter content uses `invalidFilter`. An unknown schema on
 the stored resource is a server fault: HTTP 500 without a `scimType`. A remove
-without `path` returns `invalidPath`. The RFC requires `noTarget` ([#100](https://github.com/salasebas/scimera/issues/100)). Public details do not expose rejected values.
+without `path` returns `invalidPath`. The RFC requires `noTarget`. Public details do not expose rejected values.
 
 Patch application transforms a provided value; it does not create a storage
 transaction, enforce authorization, or resolve references in a datastore.

@@ -61,7 +61,7 @@ Booleans and null use lowercase JSON forms, numbers are valid JSON numbers, and
 strings use JSON escape and Unicode rules. The parser requires whitespace
 between `not` and the parenthesis: `not (...)`. The published RFC grammar has no space there (`not(...)`), but the RFC examples
 do. [EID 7319](https://www.rfc-editor.org/errata/eid7319), still Reported,
-proposes to add it. The parser rejects `not(...)` ([#93](https://github.com/salasebas/scimera/issues/93)). Attribute paths allow at
+proposes to add it. The parser rejects `not(...)`. Attribute paths allow at
 most one sub-attribute segment; PATCH-style suffixes after a value path belong
 to `PatchPath` and are rejected here.
 
@@ -81,7 +81,7 @@ validation. Unknown attributes, invalid sub-attributes, and incompatible
 literals produce `invalidFilter` when evaluation reaches them. `and` and `or`
 stop early, so an error in the other operand can go unreported. An attribute
 that only another resource type defines also fails, although the RFC treats it
-as having no value ([#92](https://github.com/salasebas/scimera/issues/92)). An unregistered resource schema is a server
+as having no value. An unregistered resource schema is a server
 fault: HTTP 500 without a `scimType`. `schema_free::matches` is best-effort.
 
 ### Bare multi-valued attributes
@@ -120,7 +120,7 @@ matches paths as written, so a mapping for `emails.value` does not cover
 Presence checks treat `null`, empty arrays, and empty objects as absent; scalar
 values, including `false` and an empty string, are present. Attribute names
 are case-insensitive. Schema URNs match by exact case, although the RFC makes
-them case-insensitive ([#91](https://github.com/salasebas/scimera/issues/91)).
+them case-insensitive.
 
 `Scim::query` and `Scim::search` reject malformed filters. `TolerantQuery` keeps
 the raw text in `InvalidFilter` for trusted diagnostics, and `into_strict`

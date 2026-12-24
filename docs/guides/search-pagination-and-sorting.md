@@ -118,7 +118,7 @@ needs `schemas` on each resource.
 
 `ListResponse::validate` requires exactly the ListResponse schema, validates
 `itemsPerPage` against `Resources`, and checks index-page consistency. It rejects
-pages over 200 resources, whatever limit you configure ([#106](https://github.com/salasebas/scimera/issues/106)). Empty
+pages over 200 resources, whatever limit you configure. Empty
 index pages may start beyond `totalResults`. Cursor responses may omit
 `totalResults` and `startIndex`, and may carry next and previous cursors. The
 current validator only identifies some first/final-page shapes. See the
