@@ -82,7 +82,7 @@ equivalent controls elsewhere.
 ## Project status
 
 The API is experimental. See [Contributing](CONTRIBUTING.md) for local checks,
-[benchmarks](benchmarks/README.md) for performance workloads, and
+[benchmarks](benchmarks/README.md) for performance results and workloads, and
 [Security](SECURITY.md) for disclosure and deployment boundaries.
 
 ## License

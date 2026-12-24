@@ -1,4 +1,40 @@
-# Run the Scimera benchmarks
+# Scimera benchmarks
+
+The `scim` benchmark measures Scimera's filter, validation, and PATCH
+workloads. The `filter_comparison` benchmark compares filter parsing with
+[scim_v2](https://crates.io/crates/scim_v2).
+
+## Results
+
+Scimera parsed all 15 tested filters faster than `scim_v2` 1.0.0, by 1.5 to 30
+times. The table shows median times per parse.
+
+| Filter | Scimera | scim_v2 | Ratio |
+|---|---:|---:|---:|
+| Username lookup | 263 ns | 4,009 ns | 15.3 |
+| Compound filter with a value path | 829 ns | 8,414 ns | 10.1 |
+| 32-term `or` chain | 7,036 ns | 10,353 ns | 1.5 |
+| 4 KiB string literal | 3,331 ns | 6,878 ns | 2.1 |
+| Unterminated string, rejected | 120 ns | 3,658 ns | 30.4 |
+
+Read these limits before you use the numbers:
+
+- They come from one run on December 23, 2026, on an Apple M5 Pro with rustc
+  1.100.1. Scimera was at commit `a65d79d`. The machine was running other
+  programs.
+- They compare two public APIs as published. They do not show which parser
+  algorithm is faster.
+- Each median is under 11 µs. In Scimera, parsing is about 32% of the time for
+  parsing and evaluating the compound filter.
+- The libraries accept different filters. By default, `scim_v2` accepts longer
+  chains and deeper nesting than Scimera
+  ([#121](https://github.com/salasebas/scimera/issues/121)).
+
+The [full results](https://github.com/salasebas/scimera/issues/85#issuecomment-8019621612)
+include every input, the ranges, the profile, and the differences in accepted
+syntax.
+
+## Run the benchmarks
 
 From the repository root, run the Scimera workloads with the optimized Cargo bench profile.
 
