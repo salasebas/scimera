@@ -15,7 +15,7 @@ for open rules and the test link for executable examples. The
 | --- | --- | --- |
 | Decode a resource | [User, Group, EnterpriseUser](../tests/serde_roundtrip.rs), [AnyResource](../tests/any_resource.rs), typed IDs, and [custom extensions](../tests/extension_registry.rs) | Call validation separately. The application coordinates [provisioning workflows](rfcs/rfc7642.md). |
 | Validate incoming or outgoing values | [SchemaRegistry](../tests/schema_registry.rs) checks required attributes, types, and extensions. [Operation checks](../tests/validation.rs) include mutability and returned attributes. | [RFC 7643](rfcs/rfc7643.md) has gaps in attribute identity, references, and metadata. Storage enforces global uniqueness and referential integrity. |
-| Publish discovery | [Schema, ResourceType, and ServiceProviderConfig](../tests/rfc_examples.rs) model discovery responses. | [Defaults](../src/v2/schema/service_provider_config.rs#L529-L545) enable PATCH, Bulk, filtering, sorting, and ETags. Set flags and URLs from real deployment capabilities before publishing. `dateTime` appears as `datetime` ([#111](https://github.com/salasebas/scimera/issues/111)). |
+| Publish discovery | [Schema, ResourceType, and ServiceProviderConfig](../tests/rfc_examples.rs) model discovery responses. | [Defaults](../src/v2/schema/service_provider_config.rs#L529-L545) enable PATCH, Bulk, filtering, sorting, and ETags. Set flags and URLs from real deployment capabilities before publishing. |
 | Provision devices | [RFC 9944](rfcs/rfc9944.md) has design records and [pending inputs](../fixtures/conformance/rfc9944_device_minimal_pending.json). | Device, EndpointApp, and device extension schemas are unavailable. |
 
 ## Requests and responses
