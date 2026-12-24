@@ -1,7 +1,8 @@
 use scimera::v2::{
-    decode_unvalidated, schema_free, AnyResource, AttributeType, BulkFailure, BulkSuccess, Group,
-    Mutability, PageCursors, PageRequest, PaginationMethod, Projection, Returned, Schema,
-    SchemaAttribute, SchemaRegistry, Scim, ScimError, ScimLimits, ScimType, User, CORE_USER_SCHEMA,
+    decode_unvalidated, schema_free, AnyResource, AttributeType, BulkFailure, BulkSuccess, ETag,
+    ErrorResponse, Group, Mutability, PageCursors, PageRequest, PaginationMethod, Projection,
+    Returned, Schema, SchemaAttribute, SchemaRegistry, Scim, ScimError, ScimLimits, ScimStatus,
+    ScimType, User, CORE_USER_SCHEMA,
 };
 use serde_json::{json, Value};
 
@@ -272,6 +273,23 @@ fn index_response_caps_only_a_requested_page() -> TestResult {
 }
 
 #[test]
+fn responses_cannot_hold_more_resources_than_requested() -> TestResult {
+    let scim = Scim::default();
+    let users = vec![User::builder().user_name("ada").build(); 2];
+    for (count, accepted) in [("0", 0), ("1", 1)] {
+        let query = scim.query([("count", count)])?;
+        for size in 0..=2 {
+            let page = &users[..size];
+            let index = query.index_response(page, 2);
+            let cursor = query.cursor_response(page, PageCursors::default());
+            assert_eq!(index.is_ok(), size <= accepted, "count {count}, {size}");
+            assert_eq!(cursor.is_ok(), size <= accepted, "count {count}, {size}");
+        }
+    }
+    Ok(())
+}
+
+#[test]
 fn cursor_request_gets_the_page_that_the_provider_supports() -> TestResult {
     let scim = Scim::default();
     let users = [User::builder().user_name("ada").build()];
@@ -380,6 +398,46 @@ fn bulk_steps_keep_their_own_method_and_bulk_id() -> TestResult {
             }}
         ])
     );
+    Ok(())
+}
+
+#[test]
+fn bulk_step_reads_data_only_as_its_own_method() -> TestResult {
+    let user = json!({"schemas": [CORE_USER_SCHEMA], "userName": "ada"});
+    let patch_op: Value = serde_json::from_str(&patch(json!([
+        {"op": "replace", "path": "active", "value": false}
+    ])))?;
+    let mut session = Scim::default().bulk(bulk(json!([
+        {"method": "PUT", "path": "/Users/1", "data": user},
+        {"method": "POST", "path": "/Users", "bulkId": "a", "data": user},
+        {"method": "POST", "path": "/Users", "bulkId": "b", "data": patch_op}
+    ])))?;
+    let status = |error: Option<ScimError>| error.map(|e| e.status().as_u16());
+
+    let put = session.next_step().ok_or("PUT step")?;
+    assert_eq!(status(put.create::<User>().err()), Some(500));
+    assert!(put.replace::<User>().is_ok());
+    let version = ETag::weak("current")?;
+    put.record(Err(BulkFailure::from(ErrorResponse::new(
+        ScimStatus::try_from(412)?,
+        None,
+        "The version does not match.",
+    ))
+    .location("/Users/1")
+    .version(version)));
+
+    let post = session.next_step().ok_or("POST step")?;
+    assert_eq!(status(post.replace::<User>().err()), Some(500));
+    assert!(post.create::<User>().is_ok());
+    post.record(Ok(BulkSuccess::created("/Users/2")));
+
+    let post = session.next_step().ok_or("second POST step")?;
+    assert_eq!(status(post.patch().err()), Some(500));
+    post.record(Ok(BulkSuccess::created("/Users/3")));
+
+    let response = session.finish()?.to_json_value()?;
+    assert_eq!(response["Operations"][0]["status"], "412");
+    assert_eq!(response["Operations"][0]["version"], "W/\"current\"");
     Ok(())
 }
 

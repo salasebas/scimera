@@ -86,9 +86,10 @@ matching top-level object, and extensions marked required must be present.
 Registering schema metadata alone does not allow that extension for every
 resource type.
 
-`Scim::validate_tolerant` skips required attributes, unknown attributes,
-canonical values, and extension declarations. It keeps the structural and
-response-protection rules. Validation is not authorization, global
+`Scim::validate_tolerant` accepts missing required attributes, unknown
+attributes, and declared extensions without an object. It keeps data types,
+canonical values, sub-attribute rules, and response protection, and it rejects
+extension data that `schemas` does not declare. Validation is not authorization, global
 uniqueness, tenancy isolation, persistence, or provider-specific policy.
 Uniqueness metadata is represented, but global uniqueness requires
 caller-provided storage policy.

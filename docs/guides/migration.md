@@ -75,12 +75,16 @@ the schema URNs, and paths such as `v2::filter::ast::Filter` or
 |---|---|
 | `Filter::parse_with_limits(text, limits)?` | `scim.filter(text)?` |
 | `Filter::parse(text)?` | `text.parse::<Filter>()?` |
+| `Filter::from_json_*` | Decode the JSON string, then `scim.filter(&text)?` |
+| `invalid_filter.raw`, `invalid_filter.error` | `invalid_filter.raw()`, `invalid_filter.error()` |
 | `filter.evaluate_user_with_registry(&user, &registry)?` | `scim.matches(&filter, &user)?` |
+| `filter.evaluate_json_with_registry(&value, &registry)?` | `scim.matches(&filter, &value)?` |
 | `filter.evaluate_json(&value)?` | `schema_free::matches(&filter, &value)?` |
 | `filter.compile_to_query_expr()`, `QueryExpr` | Match on `Filter`. One `Filter::Compare { path, op, value }` replaces the variant for each comparison |
 | `QueryOperator` | `CompareOp` |
 | Free `compile_mapped_filter(&filter, mappings)` | `filter.compile_mapped_filter(mappings)` |
-| `ListQuery::from_pairs(pairs)?`, `ListQuery::from_json_*` | `scim.query(pairs)?` |
+| `ListQuery::from_pairs(pairs)?` | `scim.query(pairs)?` |
+| `ListQuery::from_json_*` | `scim.search(body)?`, which also checks the SearchRequest schema when `schemas` is present |
 | `SearchRequest::from_json_slice(body)?` | `scim.search(body)?` |
 | `TolerantListQuery`, `TolerantSearchRequest`, `MaybeFilter` | `scim.query_tolerant(pairs)?`, `scim.search_tolerant(body)?` |
 | `query.index_page(25, limits)` | `query.index_page(25)` |
@@ -93,11 +97,12 @@ the schema URNs, and paths such as `v2::filter::ast::Filter` or
 | `sort_json_values(&mut values, &sort)?` | `schema_free::sort(&mut values, &sort)?` |
 | `ListResponse::page(items, total, start)?` | `query.index_response(&items, total)?` |
 | `ListResponse::new(items)` with cursor setters | `query.cursor_response(&items, PageCursors { .. })?` |
-| `Pagination::new`, `Pagination::with_max_count` | `query.index_page(default)` |
+| `Pagination::new`, `Pagination::with_max_count` | `query.index_page(default)`. It raises `startIndex` to 1 and reduces `count`, where the constructors failed. Call `query.reject_excess_count()?` first to refuse a large `count`; check a zero index before you call `scim.query` |
 | `SortSpec::from_options` | `query.sort()`, from the `sortBy` and `sortOrder` that the client sent |
 | `Projection::from_query(attributes, excluded)?` | `scim.projection(pairs)?` |
 | `projection.apply_to_user_with_registry(&user, &registry)?` | `scim.project(&user, &projection)?` |
-| `projection.apply_json(&value)?` | `schema_free::project(&value, &projection)?` |
+| `projection.apply_json_with_registry(&value, &registry)?` | `scim.project(&value, &projection)?` |
+| `projection.apply_json(&value)?` | `schema_free::project(&value, &projection)?`. It cannot see the `returned` rules of your extensions |
 
 ## PATCH and Bulk
 
@@ -109,6 +114,8 @@ the schema URNs, and paths such as `v2::filter::ast::Filter` or
 | `path.base`, `path.filter`, `path.sub_attr` | `path.base()`, `path.filter()`, `path.sub_attribute()` |
 | `BulkRequest::from_json_slice_with_limits(body, limits)?`, then `BulkPlanner` | `scim.bulk(body)?` |
 | `BulkRequest::from_json_str_tolerant(body)?` | `scim.bulk_tolerant(body)?` |
+| `BulkPlanner` setters `max_operations` and `max_payload_size` | `ScimLimits::max_bulk_operations` and `max_bulk_payload_size` |
+| `BulkPlanner::payload_size_bytes(size)` | `scim.bulk(body)` measures the original request bytes |
 | `plan.operations()`, `plan.dependencies()` | `bulk.next_step()`, `step.operation()`, `step.references()` |
 | `BulkOperationResponse { .. }` for a success | `BulkSuccess::created(url)`, `ok(url)`, or `no_content(url)` |
 | `BulkOperationResponse { .. }` for a failure | `BulkFailure::from(error)`, or `?` in a function that returns it |
@@ -116,7 +123,9 @@ the schema URNs, and paths such as `v2::filter::ast::Filter` or
 | `plan.try_build_response(responses)?` | `bulk.finish()?` |
 
 `PatchRequest`, `BulkRequest`, and `SearchRequest` stay as messages that a
-client builds and sends.
+client builds and sends. `SearchRequest::validate` stays. To check one of the
+others before you send it, replace `message.validate()?` with
+`scim.patch(message.to_json_string()?)?` or `scim.bulk(..)`.
 
 ## Errors, HTTP, and events
 
@@ -141,16 +150,19 @@ client builds and sends.
 
 ## Other removals
 
-A `_with_limits`, `_with_registry`, `_to_user`, `_to_group`, or `_tolerant`
-variant of a call in the tables moves to the same replacement, because `Scim`
-holds the limits and the registry and accepts every resource type.
+`Scim` holds the limits and the registry and accepts every resource type. A
+`_with_limits`, `_with_registry`, `_to_user`, or `_to_group` variant of a call
+in the tables therefore moves to the `Scim` replacement. Never move a
+`_with_registry` call to `schema_free`: that module does not know which
+extension attributes must stay out of a response.
 
 | Removed | Reason or replacement |
 |---|---|
 | `ResourceTypeName`, `SchemaUrn`, `DynamicExtension`, `ExtensionContainer`, `canonical_values::contains`, `validate_extension_urns` | No API accepted them, or they only called another public item |
 | `ResourceType::user_with_required_enterprise_extension` | Call `register_required_extension` on the registry |
 | `SchemaRegistry::attribute_for_path` | Internal path resolution. `registry.get(urn)` still returns the schema |
-| `QueryValueTransform`, `InvalidFilter::new` | A caller could not use them |
+| `QueryValueTransform` | No API accepted it |
+| `InvalidFilter::new` | `scim.query_tolerant` and `scim.search_tolerant` create it |
 | `validate_primary_count` | Schema validation checks it, and so does `validate_email_values` for emails |
 | `SCIM_EVENT_URI_PREFIX` and its `FEED`, `PROVISIONING`, and `MISC` variants | No API used them. The URI of each event stays |
 | `v2::ConformanceCase`, `v2::ConformanceCaseKind` | Import them from `v2::testkit` |

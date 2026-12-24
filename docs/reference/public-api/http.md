@@ -49,7 +49,7 @@ pub mod http
 <summary><code>scimera::v2::http::ConditionalHeaders</code> — struct</summary>
 
 - Summary: Conditional request headers, as the client sent them.
-- Source: `src/v2/http/conditional.rs:55`
+- Source: `src/v2/http/conditional.rs:58`
 - Feature: `http`
 
 ```rust
@@ -64,7 +64,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::http::ConditionalRequestDecision</code> — enum</summary>
 
 - Summary: Decision produced by evaluating HTTP conditional request headers.
-- Source: `src/v2/http/conditional.rs:12`
+- Source: `src/v2/http/conditional.rs:13`
 - Feature: `http`
 
 ```rust

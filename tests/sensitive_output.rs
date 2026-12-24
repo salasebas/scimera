@@ -1,4 +1,6 @@
-use scimera::v2::error::{SchemaError, SchemaSetError, SensitiveError, SensitiveRule};
+use scimera::v2::error::{
+    PatchError, ResourceError, SchemaError, SchemaSetError, SensitiveError, SensitiveRule,
+};
 use scimera::v2::security_event::{
     ScimSubjectId, SecurityEventClaims, SecurityEventPayload, SCIM_EVENT_URI_FEED_ADD,
     SCIM_EVENT_URI_PROVISIONING_CREATE_FULL,
@@ -531,6 +533,51 @@ impl serde::Serialize for UnserializableSecret {
     fn serialize<S: serde::Serializer>(&self, _serializer: S) -> Result<S::Ok, S::Error> {
         Err(serde::ser::Error::custom(SECRET))
     }
+}
+
+#[test]
+fn typed_patch_that_fails_to_decode_keeps_the_user_and_redacts_the_value() -> TestResult {
+    let mut registry = SchemaRegistry::empty();
+    registry.register_schema(
+        Schema::builder(CORE_USER_SCHEMA)
+            .attribute("userName", AttributeType::String)
+            .attribute("displayName", AttributeType::String)
+            .attribute("active", AttributeType::String)
+            .build()?,
+    )?;
+    let mut resource_type = ResourceType::user();
+    resource_type.schema_extensions.clear();
+    registry.register_resource_type(resource_type)?;
+    let patch = Scim::new(registry).patch(
+        json!({
+            "schemas": [PATCH_OP_SCHEMA],
+            "Operations": [
+                {"op": "replace", "path": "displayName", "value": "Ada"},
+                {"op": "replace", "path": "active", "value": SECRET}
+            ]
+        })
+        .to_string(),
+    )?;
+    let mut user = User::builder().user_name("ada@example.com").build();
+    let original = user.clone();
+
+    let error = failure(patch.apply(&mut user))?;
+
+    assert_eq!(user, original);
+    assert_eq!(error.scim_type(), Some(ScimType::InvalidSyntax));
+    let ScimError::Patch(PatchError::ResultValidation { source }) = &error else {
+        return Err("expected a result validation error".into());
+    };
+    assert!(matches!(
+        **source,
+        ScimError::Resource(ResourceError::Decode { .. })
+    ));
+    for diagnostic in error_chain_diagnostics(&error) {
+        assert!(!diagnostic.contains(SECRET), "{diagnostic}");
+    }
+    let wire = error.to_error_response().to_json_string()?;
+    assert!(!wire.contains(SECRET), "{wire}");
+    Ok(())
 }
 
 #[test]

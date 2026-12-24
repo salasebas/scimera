@@ -47,7 +47,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::PageCursors</code> — struct</summary>
 
 - Summary: Continuation tokens and total for [`Query::cursor_response`].
-- Source: `src/v2/search/query.rs:314`
+- Source: `src/v2/search/query.rs:316`
 - Feature: `core`
 
 ```rust
@@ -167,7 +167,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::TolerantQuery</code> — struct</summary>
 
 - Summary: A list or search request whose filter may be malformed.
-- Source: `src/v2/search/query.rs:346`
+- Source: `src/v2/search/query.rs:348`
 - Feature: `core`
 
 ```rust

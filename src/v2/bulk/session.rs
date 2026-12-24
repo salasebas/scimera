@@ -162,33 +162,36 @@ impl BulkStep<'_> {
         self.bulk.operations[self.index].data.as_mut()
     }
 
-    /// Reads the data like [`Scim::create`].
+    /// Reads the data of a POST operation like [`Scim::create`].
     ///
     /// # Errors
     ///
     /// Returns an error when there is no data or it is not a valid new
-    /// resource.
+    /// resource, and a server error when the operation has another method.
     pub fn create<T: Resource>(&self) -> Result<T, ScimError> {
-        self.resource(ResourceOperation::CreateRequest)
+        self.resource(BulkMethod::Post, ResourceOperation::CreateRequest)
     }
 
-    /// Reads the data like [`Scim::replace`].
+    /// Reads the data of a PUT operation like [`Scim::replace`].
     ///
     /// # Errors
     ///
-    /// Returns an error when there is no data or it is not a valid replacement.
+    /// Returns an error when there is no data or it is not a valid replacement,
+    /// and a server error when the operation has another method.
     pub fn replace<T: Resource>(&self) -> Result<T, ScimError> {
-        self.resource(ResourceOperation::ReplaceRequest)
+        self.resource(BulkMethod::Put, ResourceOperation::ReplaceRequest)
     }
 
-    /// Reads the data like [`Scim::patch`].
+    /// Reads the data of a PATCH operation like [`Scim::patch`].
     ///
     /// # Errors
     ///
     /// Returns an error when there is no data or it is not a valid PatchOp
-    /// message.
+    /// message, and a server error when the operation has another method.
     pub fn patch(&self) -> Result<Patch, ScimError> {
-        self.bulk.scim.patch_document(self.data()?.clone())
+        self.bulk
+            .scim
+            .patch_document(self.data(BulkMethod::Patch)?.clone())
     }
 
     /// Records the outcome and ends the step.
@@ -207,7 +210,14 @@ impl BulkStep<'_> {
         }
     }
 
-    fn data(&self) -> Result<&Value, ScimError> {
+    fn data(&self, expected: BulkMethod) -> Result<&Value, ScimError> {
+        if self.method() != expected {
+            return Err(response_fault(
+                self.bulk.outcomes.len(),
+                self.method().as_str(),
+                "the adapter read a Bulk operation as another method",
+            ));
+        }
         self.operation().data.as_ref().ok_or_else(|| {
             SchemaError::InvalidValue {
                 path: "Operations.data".to_owned(),
@@ -216,8 +226,12 @@ impl BulkStep<'_> {
         })
     }
 
-    fn resource<T: Resource>(&self, operation: ResourceOperation) -> Result<T, ScimError> {
-        let resource = json::from_json_value(self.data()?.clone())?;
+    fn resource<T: Resource>(
+        &self,
+        method: BulkMethod,
+        operation: ResourceOperation,
+    ) -> Result<T, ScimError> {
+        let resource = json::from_json_value(self.data(method)?.clone())?;
         self.bulk.scim.validate(&resource, operation)?;
         Ok(resource)
     }
@@ -313,8 +327,9 @@ impl std::fmt::Debug for BulkSuccess {
 /// failure of one operation without ending the request.
 #[derive(Debug, Clone, PartialEq)]
 pub struct BulkFailure {
-    error: ErrorResponse,
+    error: Box<ErrorResponse>,
     location: Option<String>,
+    version: Option<ETag>,
 }
 
 impl BulkFailure {
@@ -324,13 +339,22 @@ impl BulkFailure {
         self.location = Some(location.into());
         self
     }
+
+    /// Sets the current version of an existing resource, for example after a
+    /// failed precondition.
+    #[must_use]
+    pub fn version(mut self, version: ETag) -> Self {
+        self.version = Some(version);
+        self
+    }
 }
 
 impl From<ErrorResponse> for BulkFailure {
     fn from(error: ErrorResponse) -> Self {
         Self {
-            error,
+            error: Box::new(error),
             location: None,
+            version: None,
         }
     }
 }
@@ -357,7 +381,7 @@ fn response(
         Err(failure) => (
             failure.error.status.clone(),
             failure.location,
-            None,
+            failure.version.map(|version| version.to_string()),
             Some(failure.error.to_json_value()?),
         ),
     };

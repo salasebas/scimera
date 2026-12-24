@@ -150,6 +150,14 @@ fn malformed_conditional_header_is_rejected() -> Result<(), Box<dyn std::error::
     );
 
     assert!(result.is_err());
+    let headers = ConditionalHeaders {
+        if_match: Some("not-an-etag"),
+        if_none_match: None,
+    };
+    assert_eq!(
+        format!("{headers:?}"),
+        "ConditionalHeaders { if_match: Some([REDACTED]), if_none_match: None }"
+    );
     Ok(())
 }
 

@@ -246,7 +246,8 @@ impl Query {
     /// # Errors
     ///
     /// Returns an error when projection fails, when the page is larger than
-    /// `total_results`, or when it exceeds [`ScimLimits::max_search_results`].
+    /// `total_results`, or when it exceeds the requested `count` or
+    /// [`ScimLimits::max_search_results`].
     /// Only a complete result for a request without `startIndex` and `count`
     /// can exceed that limit.
     pub fn index_response<T: Resource>(
@@ -271,8 +272,8 @@ impl Query {
     ///
     /// Returns an error when projection fails, when a cursor has characters
     /// outside the URI unreserved set, when the first page has a previous
-    /// cursor, or when the page exceeds
-    /// [`ScimLimits::max_search_results`] or the known total.
+    /// cursor, or when the page exceeds the requested `count`,
+    /// [`ScimLimits::max_search_results`], or the known total.
     pub fn cursor_response<T: Resource>(
         &self,
         page: &[T],
@@ -290,7 +291,8 @@ impl Query {
     }
 
     fn check_page_size(&self, actual: usize) -> Result<(), ScimError> {
-        let maximum = self.scim.limits().max_search_results;
+        let limit = self.scim.limits().max_search_results;
+        let maximum = self.count.map_or(limit, |count| count.min(limit));
         if actual > maximum {
             return Err(SearchError::OutputInvariant {
                 diagnostic: format!("page has {actual} resources, the maximum is {maximum}"),

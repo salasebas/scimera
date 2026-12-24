@@ -4,6 +4,7 @@ use super::request::ScimHttpMethod;
 
 use crate::v2::{
     error::{HttpError, HttpField, HttpHeader, HttpOrigin, HttpPhase},
+    redaction::Redacted,
     ETag, ScimError,
 };
 
@@ -51,12 +52,28 @@ impl ConditionalRequestDecision {
 /// # Ok(())
 /// # }
 /// ```
-#[derive(Debug, Clone, Copy, Default, Eq, PartialEq)]
+///
+/// `Debug` redacts both values.
+#[derive(Clone, Copy, Default, Eq, PartialEq)]
 pub struct ConditionalHeaders<'a> {
     /// `If-Match` value.
     pub if_match: Option<&'a str>,
     /// `If-None-Match` value.
     pub if_none_match: Option<&'a str>,
+}
+
+impl std::fmt::Debug for ConditionalHeaders<'_> {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let Self {
+            if_match,
+            if_none_match,
+        } = self;
+        formatter
+            .debug_struct("ConditionalHeaders")
+            .field("if_match", &if_match.map(|_| Redacted))
+            .field("if_none_match", &if_none_match.map(|_| Redacted))
+            .finish()
+    }
 }
 
 impl ConditionalHeaders<'_> {
