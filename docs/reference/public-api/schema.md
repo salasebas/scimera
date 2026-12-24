@@ -240,7 +240,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::SchemaAttributeBuilder</code> — struct</summary>
 
 - Summary: Builder for [`SchemaAttribute`].
-- Source: `src/v2/schema/attribute.rs:100`
+- Source: `src/v2/schema/attribute.rs:106`
 - Feature: `core`
 
 ```rust

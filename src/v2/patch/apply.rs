@@ -70,7 +70,8 @@ impl Patch {
     /// # Errors
     ///
     /// Returns an error when an operation targets a missing or protected
-    /// attribute, or when the result is not a valid resource.
+    /// attribute, when an add or a replace clears a required attribute, or when
+    /// the result is not a valid resource.
     pub fn apply<T: Resource>(&self, resource: &mut T) -> Result<(), ScimError> {
         let mut document =
             resource
@@ -104,12 +105,12 @@ pub(crate) fn apply_document(
     operations: &[PatchOperation],
     registry: Option<&SchemaRegistry>,
 ) -> Result<(), ScimError> {
-    let declared = schemas(document).len();
+    let declared = schemas(document).to_vec();
     json_applier::apply_operations(document, operations, registry)?;
     if let Some(registry) = registry {
         Validator::tolerant(registry)
             .validate_resource(document)
-            .and_then(|()| ensure_new_extensions_have_data(document, declared))
+            .and_then(|()| ensure_new_extensions_have_data(document, &declared))
             .map_err(|source| PatchError::ResultValidation {
                 source: Box::new(source),
             })?;
@@ -117,11 +118,10 @@ pub(crate) fn apply_document(
     Ok(())
 }
 
-/// Checks the schemas that PATCH appended after the first `declared` entries.
-fn ensure_new_extensions_have_data(document: &Value, declared: usize) -> Result<(), ScimError> {
+fn ensure_new_extensions_have_data(document: &Value, declared: &[Value]) -> Result<(), ScimError> {
     let missing = schemas(document)
         .iter()
-        .skip(declared)
+        .filter(|schema| !declared.contains(schema))
         .filter_map(Value::as_str)
         .find(|schema| document.get(schema).is_none());
     match missing {

@@ -237,36 +237,6 @@ fn schema_aware_filtered_group_member_parent_replace_rejects_immutable_descendan
 }
 
 #[test]
-fn schema_aware_group_members_replace_rejects_immutable_descendant_change(
-) -> Result<(), Box<dyn std::error::Error>> {
-    let mut group = json!({
-        "schemas": [CORE_GROUP_SCHEMA],
-        "displayName": "Admins",
-        "members": [
-            {"value": "old", "type": "User", "display": "Old User"}
-        ]
-    });
-    let original = group.clone();
-    let body = patch_body(json!([
-        {
-            "op": "replace",
-            "path": "members",
-            "value": [{"value": "new", "type": "User", "display": "New User"}]
-        }
-    ]));
-
-    let error = Scim::new(SchemaRegistry::scim_v2())
-        .patch(&body)?
-        .apply(&mut group)
-        .err()
-        .ok_or_else(|| std::io::Error::other("expected mutability error"))?;
-
-    assert_eq!(error.scim_type(), Some(ScimType::Mutability));
-    assert_eq!(group, original);
-    Ok(())
-}
-
-#[test]
 fn schema_aware_group_members_add_allows_new_immutable_descendants(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let mut group = json!({

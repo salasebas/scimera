@@ -1,4 +1,4 @@
-//! Filtered multi-valued PATCH path helpers.
+//! Filtered multi-valued PATCH removal.
 
 use serde_json::Value;
 
@@ -8,102 +8,10 @@ use crate::v2::{
 };
 
 use super::{
-    super::error::{
-        approved_path_metadata, malformed_target, resource_value_failure, target_absent,
-    },
-    json_value::{merge_value_object, value_at_components_mut},
-    multi_valued::{filtered_update_sets_primary_true, move_primary},
-    mutability::{
-        ensure_mutable_added_value, ensure_mutable_merged_value, ensure_mutable_replaced_value,
-    },
-    schema_lookup::{
-        attribute_for_patch_path, attribute_for_scim_path, json_components_for_patch_path,
-    },
-    SetMode,
+    super::error::{malformed_target, target_absent},
+    json_value::value_at_components_mut,
+    schema_lookup::{attribute_for_scim_path, json_components_for_patch_path},
 };
-
-pub(super) fn set_filtered_path(
-    target: &mut Value,
-    path: &PatchPath,
-    filter: &Filter,
-    value: Value,
-    mode: SetMode,
-    registry: Option<&SchemaRegistry>,
-    context: &OperationContext,
-) -> Result<(), ScimError> {
-    let attribute = match registry {
-        Some(registry) => Some(attribute_for_scim_path(target, registry, &path.base)?),
-        None => None,
-    };
-    let patch_attribute = match registry {
-        Some(registry) => Some(attribute_for_patch_path(target, registry, path)?),
-        None => None,
-    };
-    let sets_primary = filtered_update_sets_primary_true(path, &value);
-    let components = json_components_for_patch_path(target, registry, path)?;
-    let base =
-        value_at_components_mut(target, &components).ok_or_else(|| target_absent(context))?;
-    let items = base
-        .as_array_mut()
-        .ok_or_else(|| malformed_target("filtered PATCH path target must be an array"))?;
-
-    let mut matched = Vec::new();
-    for (index, item) in items.iter().enumerate() {
-        if evaluate_item(filter, item, attribute)? {
-            matched.push(index);
-        }
-    }
-
-    if matched.is_empty() {
-        return Err(target_absent(context));
-    }
-
-    let path_label = approved_path_metadata(path);
-    for index in &matched {
-        let item = &items[*index];
-        if let Some(sub_attr) = &path.sub_attribute {
-            let existing = item
-                .as_object()
-                .and_then(|object| object.get(sub_attr))
-                .filter(|value| !value.is_null());
-            if matches!(mode, SetMode::Add) && existing.is_none() {
-                ensure_mutable_added_value(patch_attribute, &value, &path_label)?;
-            } else {
-                ensure_mutable_replaced_value(patch_attribute, existing, &value, &path_label)?;
-            }
-        } else if matches!(mode, SetMode::Replace) {
-            ensure_mutable_replaced_value(attribute, Some(item), &value, &path_label)?;
-        } else if item.is_object() && value.is_object() {
-            ensure_mutable_merged_value(attribute, item, &value, &path_label)?;
-        } else {
-            ensure_mutable_replaced_value(attribute, Some(item), &value, &path_label)?;
-        }
-    }
-
-    if sets_primary && matched.len() > 1 {
-        return Err(resource_value_failure("Operations.value"));
-    }
-
-    for &index in &matched {
-        let item = &mut items[index];
-        if let Some(sub_attr) = &path.sub_attribute {
-            let object = item
-                .as_object_mut()
-                .ok_or_else(|| malformed_target("filtered PATCH item must be an object"))?;
-            object.insert(sub_attr.clone(), value.clone());
-        } else if matches!(mode, SetMode::Replace) {
-            *item = value.clone();
-        } else if item.is_object() && value.is_object() {
-            merge_value_object(item, &value)?;
-        } else {
-            *item = value.clone();
-        }
-    }
-    if sets_primary {
-        move_primary(items, matched[0], attribute, &path_label)?;
-    }
-    Ok(())
-}
 
 pub(super) fn remove_filtered_path(
     target: &mut Value,

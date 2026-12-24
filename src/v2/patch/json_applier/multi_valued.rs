@@ -2,15 +2,15 @@
 
 use std::collections::HashMap;
 
-use serde_json::{json, Map, Value};
+use serde_json::{Map, Value};
 
 use crate::v2::{
     patch::error::resource_value_failure,
     schema::{validation::validate_single_attribute, AttributeType, SchemaAttribute},
-    PatchPath, ScimError,
+    ScimError,
 };
 
-use super::mutability::ensure_mutable_merged_value;
+use super::write::{is_assigned, write_guarded};
 
 pub(super) fn into_values(value: Value) -> Vec<Value> {
     match value {
@@ -29,7 +29,7 @@ pub(super) enum ValueIdentity<'a> {
 }
 
 impl<'a> ValueIdentity<'a> {
-    const fn attribute(self) -> Option<&'a SchemaAttribute> {
+    pub(super) const fn attribute(self) -> Option<&'a SchemaAttribute> {
         match self {
             Self::GroupMember(attribute) | Self::Content(attribute) => attribute,
         }
@@ -114,20 +114,16 @@ pub(super) fn move_primary(
         if is_primary(item) == primary {
             continue;
         }
-        ensure_mutable_merged_value(attribute, item, &json!({"primary": primary}), path)?;
         if let Some(object) = item.as_object_mut() {
-            object.insert("primary".to_owned(), Value::Bool(primary));
+            let definition = attribute.and_then(|attribute| attribute.sub_attribute("primary"));
+            let path = format!("{path}.primary");
+            write_guarded(object, "primary", definition, &path, |slot| {
+                *slot = Value::Bool(primary);
+                Ok(())
+            })?;
         }
     }
     Ok(())
-}
-
-pub(super) fn filtered_update_sets_primary_true(path: &PatchPath, value: &Value) -> bool {
-    match path.sub_attribute.as_deref() {
-        Some("primary") => value.as_bool() == Some(true),
-        Some(_) => false,
-        None => is_primary(value),
-    }
 }
 
 fn is_primary(value: &Value) -> bool {
@@ -202,10 +198,6 @@ fn same_content(
         }
         _ => left == right,
     }
-}
-
-fn is_assigned(value: &Value) -> bool {
-    !value.is_null() && value.as_array().is_none_or(|values| !values.is_empty())
 }
 
 fn compared_fields<'a>(

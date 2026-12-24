@@ -3243,6 +3243,8 @@ enum MutabilityError {
     ReadOnly { path: String },
     /// Compatibility form retained for callers created before operation-aware validation.
     Immutable { path: String },
+    /// A PATCH operation leaves a required attribute without a value.
+    Required { path: String },
     /// A concrete operation violates a mutability rule.
     Operation { path: String, rule: MutabilityRule, operation: ResourceOperation },
 }

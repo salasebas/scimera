@@ -205,6 +205,20 @@ impl SchemaRegistry {
             })
     }
 
+    pub(crate) fn resource_type_requires_extension(
+        &self,
+        core_schema: &str,
+        extension_schema: &str,
+    ) -> bool {
+        self.resource_type_for_schema(core_schema)
+            .is_some_and(|resource_type| {
+                resource_type
+                    .schema_extensions
+                    .iter()
+                    .any(|extension| extension.required && extension.schema == extension_schema)
+            })
+    }
+
     pub(crate) fn json_components_for_path(
         &self,
         resource_schemas: &[String],
@@ -262,6 +276,14 @@ impl SchemaRegistry {
         resource_schemas: &[String],
         path: &ScimPath,
     ) -> Option<&'a SchemaAttribute> {
+        self.attributes_along_path(resource_schemas, path)?.pop()
+    }
+
+    pub(crate) fn attributes_along_path<'a>(
+        &'a self,
+        resource_schemas: &[String],
+        path: &ScimPath,
+    ) -> Option<Vec<&'a SchemaAttribute>> {
         let components = path.schema_components();
         let (schema_ids, attribute_components): (Vec<&str>, &[String]) = if components
             .first()
@@ -284,7 +306,11 @@ impl SchemaRegistry {
             let Some(attribute) = find_attribute(&schema.attributes, attribute_name) else {
                 continue;
             };
-            return find_sub_attribute(attribute, &attribute_components[1..]);
+            let mut attributes = vec![attribute];
+            for name in &attribute_components[1..] {
+                attributes.push(attributes.last()?.sub_attribute(name)?);
+            }
+            return Some(attributes);
         }
         None
     }
@@ -304,17 +330,6 @@ fn find_attribute<'a>(
     name: &str,
 ) -> Option<&'a SchemaAttribute> {
     attributes.iter().find(|attribute| attribute.name == name)
-}
-
-fn find_sub_attribute<'a>(
-    attribute: &'a SchemaAttribute,
-    components: &[String],
-) -> Option<&'a SchemaAttribute> {
-    let Some((first, rest)) = components.split_first() else {
-        return Some(attribute);
-    };
-    let attribute = find_attribute(&attribute.sub_attributes, first)?;
-    find_sub_attribute(attribute, rest)
 }
 
 impl Default for SchemaRegistry {

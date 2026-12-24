@@ -322,6 +322,12 @@ pub enum MutabilityError {
         /// Public attribute path.
         path: String,
     },
+    /// A PATCH operation leaves a required attribute without a value.
+    #[error("required attribute {path} cannot be unassigned")]
+    Required {
+        /// Public attribute path.
+        path: String,
+    },
     /// A concrete operation violates a mutability rule.
     #[error("attribute {path} violates {rule:?} during {operation:?}")]
     Operation {
