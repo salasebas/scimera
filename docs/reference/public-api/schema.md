@@ -133,7 +133,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::schema::attribute::SchemaAttribute</code> — struct</summary>
 
 - Summary: SCIM schema attribute definition.
-- Source: `src/v2/schema/attribute.rs:30`
+- Source: `src/v2/schema/attribute.rs:34`
 - Feature: `core`
 
 ```rust
@@ -148,7 +148,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::schema::attribute::SchemaAttributeBuilder</code> — struct</summary>
 
 - Summary: Builder for [`SchemaAttribute`].
-- Source: `src/v2/schema/attribute.rs:90`
+- Source: `src/v2/schema/attribute.rs:94`
 - Feature: `core`
 
 ```rust

@@ -4,7 +4,7 @@ use crate::v2::schema::{Mutability, Returned, Uniqueness};
 
 /// SCIM schema attribute type.
 #[derive(Debug, Clone, Copy, Eq, PartialEq, Hash, serde::Deserialize, serde::Serialize)]
-#[serde(rename_all = "lowercase")]
+#[serde(rename_all = "camelCase")]
 pub enum AttributeType {
     /// String attribute.
     String,
@@ -15,6 +15,10 @@ pub enum AttributeType {
     /// Integer number.
     Integer,
     /// DateTime string.
+    ///
+    /// Serializes as `dateTime`. Deserialization also accepts `datetime`, which
+    /// `scimera` 0.1.0 and `scim-rs` 0.2.0 wrote.
+    #[serde(alias = "datetime")]
     DateTime,
     /// Binary string.
     Binary,

@@ -5,128 +5,56 @@ use scimera::v2::{
     ScimError, ScimStatus, ScimType, ServiceProviderConfig, CORE_GROUP_SCHEMA, CORE_USER_SCHEMA,
     ENTERPRISE_USER_SCHEMA, RESOURCE_TYPE_SCHEMA, SCHEMA_SCHEMA, SERVICE_PROVIDER_CONFIG_SCHEMA,
 };
-use serde_json::json;
+use serde_json::{json, Value};
 use std::collections::BTreeMap;
-
-#[derive(Debug, Clone, Eq, PartialEq)]
-struct AttributeMetadata {
-    schema_id: String,
-    path: String,
-    attribute_type: &'static str,
-    multi_valued: bool,
-    required: bool,
-    case_exact: bool,
-    mutability: &'static str,
-    returned: &'static str,
-    uniqueness: &'static str,
-    canonical_values: Vec<String>,
-    reference_types: Vec<String>,
-}
-
-impl AttributeMetadata {
-    fn from_attribute(schema_id: &str, path: String, attribute: &SchemaAttribute) -> Self {
-        Self {
-            schema_id: schema_id.to_owned(),
-            path,
-            attribute_type: attribute_type_name(attribute.attribute_type),
-            multi_valued: attribute.multi_valued,
-            required: attribute.required,
-            case_exact: attribute.case_exact,
-            mutability: mutability_name(attribute.mutability),
-            returned: returned_name(attribute.returned),
-            uniqueness: uniqueness_name(attribute.uniqueness),
-            canonical_values: attribute.canonical_values.clone(),
-            reference_types: attribute.reference_types.clone(),
-        }
-    }
-}
-
-fn attribute_type_name(attribute_type: AttributeType) -> &'static str {
-    match attribute_type {
-        AttributeType::String => "string",
-        AttributeType::Boolean => "boolean",
-        AttributeType::Decimal => "decimal",
-        AttributeType::Integer => "integer",
-        AttributeType::DateTime => "dateTime",
-        AttributeType::Binary => "binary",
-        AttributeType::Reference => "reference",
-        AttributeType::Complex => "complex",
-    }
-}
-
-fn mutability_name(mutability: Mutability) -> &'static str {
-    match mutability {
-        Mutability::ReadOnly => "readOnly",
-        Mutability::ReadWrite => "readWrite",
-        Mutability::Immutable => "immutable",
-        Mutability::WriteOnly => "writeOnly",
-    }
-}
-
-fn returned_name(returned: Returned) -> &'static str {
-    match returned {
-        Returned::Always => "always",
-        Returned::Never => "never",
-        Returned::Default => "default",
-        Returned::Request => "request",
-    }
-}
-
-fn uniqueness_name(uniqueness: Uniqueness) -> &'static str {
-    match uniqueness {
-        Uniqueness::None => "none",
-        Uniqueness::Server => "server",
-        Uniqueness::Global => "global",
-    }
-}
-
-fn flatten_schema_metadata(schema: &Schema) -> Vec<AttributeMetadata> {
-    let mut records = Vec::new();
-    for attribute in &schema.attributes {
-        flatten_attribute_metadata(&schema.id, attribute.name.clone(), attribute, &mut records);
-    }
-    records
-}
 
 fn flatten_attribute_metadata(
     schema_id: &str,
-    path: String,
-    attribute: &SchemaAttribute,
-    records: &mut Vec<AttributeMetadata>,
-) {
-    records.push(AttributeMetadata::from_attribute(
-        schema_id,
-        path.clone(),
-        attribute,
-    ));
-    for sub_attribute in &attribute.sub_attributes {
-        flatten_attribute_metadata(
-            schema_id,
-            format!("{path}.{}", sub_attribute.name),
-            sub_attribute,
-            records,
-        );
+    parent_path: Option<&str>,
+    attributes: &Value,
+    records: &mut BTreeMap<(String, String), Value>,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let attributes = attributes
+        .as_array()
+        .ok_or_else(|| std::io::Error::other(format!("{schema_id} attributes not an array")))?;
+    for attribute in attributes {
+        let name = attribute["name"]
+            .as_str()
+            .ok_or_else(|| std::io::Error::other(format!("unnamed attribute in {schema_id}")))?;
+        let path = parent_path.map_or_else(|| name.to_owned(), |parent| format!("{parent}.{name}"));
+        if let Some(sub_attributes) = attribute.get("subAttributes") {
+            flatten_attribute_metadata(schema_id, Some(&path), sub_attributes, records)?;
+        }
+        let metadata = json!({
+            "type": attribute["type"],
+            "multiValued": attribute["multiValued"],
+            "required": attribute["required"],
+            "caseExact": attribute["caseExact"],
+            "mutability": attribute["mutability"],
+            "returned": attribute["returned"],
+            "uniqueness": attribute["uniqueness"],
+            "canonicalValues": attribute.get("canonicalValues").unwrap_or(&json!([])),
+            "referenceTypes": attribute.get("referenceTypes").unwrap_or(&json!([])),
+        });
+        records.insert((schema_id.to_owned(), path), metadata);
     }
+    Ok(())
 }
 
 fn metadata_by_key(
-    schemas: impl IntoIterator<Item = Schema>,
-) -> BTreeMap<(String, String), AttributeMetadata> {
-    schemas
-        .into_iter()
-        .flat_map(|schema| flatten_schema_metadata(&schema))
-        .map(|record| ((record.schema_id.clone(), record.path.clone()), record))
-        .collect()
-}
-
-fn borrowed_metadata_by_key<'a>(
-    schemas: impl IntoIterator<Item = &'a Schema>,
-) -> BTreeMap<(String, String), AttributeMetadata> {
-    schemas
-        .into_iter()
-        .flat_map(flatten_schema_metadata)
-        .map(|record| ((record.schema_id.clone(), record.path.clone()), record))
-        .collect()
+    schemas: &Value,
+) -> Result<BTreeMap<(String, String), Value>, Box<dyn std::error::Error>> {
+    let schemas = schemas
+        .as_array()
+        .ok_or_else(|| std::io::Error::other("schemas not an array"))?;
+    let mut records = BTreeMap::new();
+    for schema in schemas {
+        let id = schema["id"]
+            .as_str()
+            .ok_or_else(|| std::io::Error::other("schema without id"))?;
+        flatten_attribute_metadata(id, None, &schema["attributes"], &mut records)?;
+    }
+    Ok(records)
 }
 
 fn schema<'a>(
@@ -551,11 +479,12 @@ fn standard_registry_includes_security_events_metadata() -> Result<(), Box<dyn s
 
 #[test]
 fn standard_registry_matches_rfc7643_metadata_fixture() -> Result<(), Box<dyn std::error::Error>> {
-    let fixture_schemas: Vec<Schema> = serde_json::from_str(include_str!(
+    let fixture: Value = serde_json::from_str(include_str!(
         "../fixtures/rfc7643/schema_metadata_parity.json"
     ))?;
-    let expected = metadata_by_key(fixture_schemas);
-    let actual = borrowed_metadata_by_key(SchemaRegistry::scim_v2().schemas());
+    let response = serde_json::to_value(SchemaRegistry::scim_v2().schemas_list_response())?;
+    let expected = metadata_by_key(&fixture)?;
+    let actual = metadata_by_key(&response["Resources"])?;
 
     for (key, expected_record) in expected {
         let actual_record = actual.get(&key).ok_or_else(|| {
@@ -567,6 +496,37 @@ fn standard_registry_matches_rfc7643_metadata_fixture() -> Result<(), Box<dyn st
             key.0, key.1
         );
     }
+    Ok(())
+}
+
+#[test]
+fn attribute_types_round_trip_with_rfc7643_names() -> Result<(), Box<dyn std::error::Error>> {
+    for (attribute_type, name) in [
+        (AttributeType::String, "string"),
+        (AttributeType::Boolean, "boolean"),
+        (AttributeType::Decimal, "decimal"),
+        (AttributeType::Integer, "integer"),
+        (AttributeType::DateTime, "dateTime"),
+        (AttributeType::Binary, "binary"),
+        (AttributeType::Reference, "reference"),
+        (AttributeType::Complex, "complex"),
+    ] {
+        assert_eq!(serde_json::to_value(attribute_type)?, name);
+        assert_eq!(
+            serde_json::from_value::<AttributeType>(json!(name))?,
+            attribute_type
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn legacy_datetime_attribute_type_is_accepted_and_rewritten(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let attribute_type: AttributeType = serde_json::from_value(json!("datetime"))?;
+
+    assert_eq!(attribute_type, AttributeType::DateTime);
+    assert_eq!(serde_json::to_value(attribute_type)?, "dateTime");
     Ok(())
 }
 
