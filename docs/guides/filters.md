@@ -43,24 +43,27 @@ authorization rule or an approved backend query. Map paths to storage fields
 with an allowlist and apply tenant and attribute authorization outside this
 crate.
 
-`Filter::parse` follows the strict RFC 7644 grammar. Operators require the
-specified whitespace, booleans and null use lowercase JSON forms, numbers are
+`Filter::parse` follows the RFC 7644 grammar with some whitespace tolerance.
+Operators need surrounding whitespace, booleans and null use lowercase JSON forms, numbers are
 valid JSON numbers, and strings use JSON escape and Unicode rules. `not` must
-be followed by a parenthesized filter (`not (...)`). Attribute paths allow at
+be followed by whitespace and a parenthesized filter (`not (...)`). The RFC
+grammar also allows `not(...)`, which the parser rejects ([#93](https://github.com/salasebas/scimera/issues/93)). Attribute paths allow at
 most one sub-attribute segment; PATCH-style suffixes after a value path belong
 to `PatchPath` and are rejected here.
 
 Registry-aware evaluation uses `SchemaRegistry` metadata for `caseExact`,
 date-time comparison, nested value-path attributes, and literal/operator type
-validation. It fails closed before looking up the resource value: unknown
-attributes or extension URNs, unregistered resource schemas, invalid
-sub-attributes, value paths on the wrong shape, and literals incompatible with
-boolean, numeric, binary, reference, or date-time attributes produce
-`invalidFilter`. Plain JSON evaluation remains best-effort for compatibility.
+validation. Unknown attributes, invalid sub-attributes, and incompatible
+literals produce `invalidFilter` when evaluation reaches them. `and` and `or`
+stop early, so an error in the other operand can go unreported. An attribute
+that belongs to another resource type also fails, although the RFC treats it
+as having no value ([#92](https://github.com/salasebas/scimera/issues/92)). An unregistered resource schema is a server
+fault: HTTP 500 without a `scimType`. Plain JSON evaluation is best-effort.
 
 Presence checks treat `null`, empty arrays, and empty objects as absent; scalar
-values, including `false`, are present. Attribute names are case-insensitive
-where the protocol requires it, while schema URNs remain exact.
+values, including `false` and an empty string, are present. Attribute names
+are case-insensitive. Schema URNs match by exact case, although the RFC makes
+them case-insensitive ([#91](https://github.com/salasebas/scimera/issues/91)).
 
 Strict request models reject malformed filters immediately. Tolerant wrappers
 retain the raw text in `InvalidFilter` for trusted diagnostics and later
@@ -89,15 +92,14 @@ cargo run --example parse_filter
 | Type | Role | Main construction or parsing entry point |
 |---|---|---|
 | `Filter` | Strict parsed filter AST | `Filter::parse`, `parse_with_limits` |
-| `MaybeFilter` | Deliberately tolerant boundary | `MaybeFilter::parse`, `into_strict` |
-| `FilterEvaluator` | In-memory JSON evaluation | `FilterEvaluator::evaluate` |
-| `FilterCompiler` | Neutral backend intent | compiler construction and `compile` |
+| `MaybeFilter` | Deliberately tolerant boundary | `MaybeFilter::parse`, `into_filter` |
+| `QueryExpr` | Neutral backend intent | `Filter::compile_to_query_expr` |
 
 ## Workflow
 
 1. Parse with explicit limits at the request boundary.
-2. Optionally validate paths with a schema registry.
-3. Evaluate supplied JSON or compile neutral query intent.
+2. Evaluate supplied JSON, with a schema registry where metadata matters.
+3. Or compile neutral query intent.
 4. Map only allowlisted attributes and operators in the adapter.
 5. Apply authorization independently of filter truth.
 
