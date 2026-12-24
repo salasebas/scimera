@@ -1605,7 +1605,7 @@ struct SchemaAttribute {
 }
 
 impl SchemaAttribute {
-    /// Starts an attribute builder.
+    /// Starts an attribute builder with the RFC 7643 section 2.2 defaults.
     fn builder(name: impl Into<String>, attribute_type: AttributeType) -> SchemaAttributeBuilder;
 }
 ```

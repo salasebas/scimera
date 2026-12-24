@@ -64,7 +64,10 @@ pub struct SchemaAttribute {
 }
 
 impl SchemaAttribute {
-    /// Starts an attribute builder.
+    /// Starts an attribute builder with the RFC 7643 section 2.2 defaults.
+    ///
+    /// `Reference` and `Binary` attributes start with `case_exact` set, because
+    /// sections 2.3.6 and 2.3.7 define both types as case exact.
     #[must_use]
     pub fn builder(
         name: impl Into<String>,
@@ -78,7 +81,10 @@ impl SchemaAttribute {
                 description: None,
                 required: false,
                 canonical_values: Vec::new(),
-                case_exact: false,
+                case_exact: matches!(
+                    attribute_type,
+                    AttributeType::Reference | AttributeType::Binary
+                ),
                 mutability: Mutability::ReadWrite,
                 returned: Returned::Default,
                 uniqueness: Uniqueness::None,

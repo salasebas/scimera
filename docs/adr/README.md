@@ -1,18 +1,17 @@
 # Architecture decision records
 
 ADRs record consequential decisions that had real alternatives and durable
-trade-offs. No current project document was honestly an ADR, so this directory
-does not invent historical decisions. Add a new record only when a decision
-meets that bar.
+trade-offs. Add a new record only when a decision meets that bar.
+
+A record explains why the code works this way today. It is not a reason to keep
+it that way. If you find a better option, change the code and the record.
+
+- [One RFC 7643 metadata profile](rfc7643-metadata-profile.md)
 
 Copy this template into a descriptively named Markdown file:
 
 ```markdown
 # Decision title
-
-## Status
-
-Proposed | Accepted | Superseded
 
 ## Context
 
@@ -23,9 +22,13 @@ What forces a decision, and which constraints matter?
 1. Option and trade-offs.
 2. Option and trade-offs.
 
-## Decision
+## Current choice
 
 What was selected and why?
+
+## When to change it
+
+What evidence would make another option better?
 
 ## Consequences
 

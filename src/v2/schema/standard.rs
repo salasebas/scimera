@@ -1,7 +1,9 @@
 //! Standard SCIM v2 schema builders.
 
 use crate::v2::{
-    schema::{AttributeType, Mutability, Returned, SchemaAttribute, Uniqueness},
+    schema::{
+        AttributeType, Mutability, Returned, SchemaAttribute, SchemaAttributeBuilder, Uniqueness,
+    },
     Meta, ResourceKind, Schema,
 };
 
@@ -15,18 +17,22 @@ pub(super) use enterprise::enterprise_user_schema;
 pub(super) use group::group_schema;
 pub(super) use user::user_schema;
 
-fn schemas_attribute() -> SchemaAttribute {
+fn schemas_attribute() -> SchemaAttributeBuilder {
     SchemaAttribute::builder("schemas", AttributeType::String)
         .multi_valued(true)
         .required(true)
         .case_exact(true)
-        .build()
+        .returned(Returned::Always)
 }
 
-fn read_only_attribute(
-    name: &str,
-    attribute_type: AttributeType,
-) -> crate::v2::schema::SchemaAttributeBuilder {
+fn id_attribute() -> SchemaAttributeBuilder {
+    read_only_attribute("id", AttributeType::String)
+        .returned(Returned::Always)
+        .case_exact(true)
+        .uniqueness(Uniqueness::Server)
+}
+
+fn read_only_attribute(name: &str, attribute_type: AttributeType) -> SchemaAttributeBuilder {
     SchemaAttribute::builder(name, attribute_type).mutability(Mutability::ReadOnly)
 }
 
