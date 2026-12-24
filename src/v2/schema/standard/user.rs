@@ -8,12 +8,8 @@ pub(in crate::v2::schema) fn user_schema() -> Schema {
         description: Some("User Account".to_owned()),
         meta: Some(schema_meta()),
         attributes: vec![
-            schemas_attribute(),
-            SchemaAttribute::builder("id", AttributeType::String)
-                .mutability(Mutability::ReadOnly)
-                .returned(Returned::Always)
-                .case_exact(true)
-                .build(),
+            schemas_attribute().build(),
+            id_attribute().build(),
             SchemaAttribute::builder("externalId", AttributeType::String)
                 .case_exact(true)
                 .build(),
@@ -52,6 +48,7 @@ pub(in crate::v2::schema) fn user_schema() -> Schema {
             SchemaAttribute::builder("password", AttributeType::String)
                 .mutability(Mutability::WriteOnly)
                 .returned(Returned::Never)
+                .case_exact(true)
                 .build(),
             multi_valued_typed_attribute("emails", &["work", "home", "other"]),
             multi_valued_typed_attribute(
@@ -60,7 +57,9 @@ pub(in crate::v2::schema) fn user_schema() -> Schema {
             ),
             multi_valued_typed_attribute(
                 "ims",
-                &["aim", "gtalk", "icq", "xmpp", "msn", "skype", "qq", "yahoo"],
+                &[
+                    "aim", "gtalk", "icq", "xmpp", "msn", "skype", "qq", "yahoo", "other",
+                ],
             ),
             multi_valued_typed_attribute_with_value(
                 "photos",
@@ -75,21 +74,19 @@ pub(in crate::v2::schema) fn user_schema() -> Schema {
             multi_valued_typed_attribute_with_value(
                 "x509Certificates",
                 &[],
-                SchemaAttribute::builder("value", AttributeType::Binary)
-                    .case_exact(true)
-                    .build(),
+                SchemaAttribute::builder("value", AttributeType::Binary).build(),
             ),
             SchemaAttribute::builder("groups", AttributeType::Complex)
                 .multi_valued(true)
                 .mutability(Mutability::ReadOnly)
                 .sub_attribute(
                     SchemaAttribute::builder("value", AttributeType::String)
+                        .case_exact(true)
                         .mutability(Mutability::ReadOnly)
                         .build(),
                 )
                 .sub_attribute(
                     SchemaAttribute::builder("$ref", AttributeType::Reference)
-                        .reference_type("User")
                         .reference_type("Group")
                         .mutability(Mutability::ReadOnly)
                         .build(),

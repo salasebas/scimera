@@ -14,7 +14,11 @@ pub(in crate::v2::schema) fn enterprise_user_schema() -> Schema {
             SchemaAttribute::builder("division", AttributeType::String).build(),
             SchemaAttribute::builder("department", AttributeType::String).build(),
             SchemaAttribute::builder("manager", AttributeType::Complex)
-                .sub_attribute(SchemaAttribute::builder("value", AttributeType::String).build())
+                .sub_attribute(
+                    SchemaAttribute::builder("value", AttributeType::String)
+                        .case_exact(true)
+                        .build(),
+                )
                 .sub_attribute(
                     SchemaAttribute::builder("$ref", AttributeType::Reference)
                         .reference_type("User")

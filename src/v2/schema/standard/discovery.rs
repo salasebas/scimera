@@ -8,13 +8,12 @@ pub(in crate::v2::schema) fn schema_schema() -> Schema {
         description: Some("Specifies the schema that describes a SCIM schema".to_owned()),
         meta: Some(schema_meta()),
         attributes: vec![
-            schemas_attribute(),
-            read_only_attribute("id", AttributeType::String)
-                .required(true)
+            schemas_attribute()
+                .mutability(Mutability::ReadOnly)
+                .returned(Returned::Default)
                 .build(),
-            read_only_attribute("name", AttributeType::String)
-                .required(true)
-                .build(),
+            id_attribute().required(true).build(),
+            read_only_attribute("name", AttributeType::String).build(),
             read_only_attribute("description", AttributeType::String).build(),
             meta_attribute(),
             read_only_attribute("attributes", AttributeType::Complex)
@@ -101,19 +100,21 @@ pub(in crate::v2::schema) fn resource_type_schema() -> Schema {
         description: Some("Specifies the schema that describes a SCIM resource type".to_owned()),
         meta: Some(schema_meta()),
         attributes: vec![
-            schemas_attribute(),
-            read_only_attribute("id", AttributeType::String).build(),
+            schemas_attribute().mutability(Mutability::ReadOnly).build(),
+            id_attribute().build(),
             read_only_attribute("name", AttributeType::String)
                 .required(true)
+                .case_exact(true)
+                .uniqueness(Uniqueness::Server)
                 .build(),
             read_only_attribute("description", AttributeType::String).build(),
             read_only_attribute("endpoint", AttributeType::Reference)
                 .required(true)
+                .uniqueness(Uniqueness::Server)
                 .reference_type("uri")
                 .build(),
             read_only_attribute("schema", AttributeType::Reference)
                 .required(true)
-                .case_exact(true)
                 .reference_type("uri")
                 .build(),
             meta_attribute(),
@@ -122,7 +123,6 @@ pub(in crate::v2::schema) fn resource_type_schema() -> Schema {
                 .sub_attribute(
                     read_only_attribute("schema", AttributeType::Reference)
                         .required(true)
-                        .case_exact(true)
                         .reference_type("uri")
                         .build(),
                 )
@@ -146,7 +146,7 @@ pub(in crate::v2::schema) fn service_provider_config_schema() -> Schema {
         ),
         meta: Some(schema_meta()),
         attributes: vec![
-            schemas_attribute(),
+            schemas_attribute().mutability(Mutability::ReadOnly).build(),
             read_only_attribute("documentationUri", AttributeType::Reference)
                 .reference_type("external")
                 .build(),
@@ -202,14 +202,12 @@ pub(in crate::v2::schema) fn service_provider_config_schema() -> Schema {
             read_only_attribute("securityEvents", AttributeType::Complex)
                 .sub_attribute(
                     read_only_attribute("asyncRequest", AttributeType::String)
-                        .required(true)
                         .canonical_values(["none", "long", "request"])
                         .build(),
                 )
                 .sub_attribute(
                     read_only_attribute("eventUris", AttributeType::String)
                         .multi_valued(true)
-                        .required(true)
                         .case_exact(true)
                         .build(),
                 )

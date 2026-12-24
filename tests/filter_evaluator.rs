@@ -1,6 +1,7 @@
 use scimera::v2::{
     error::FilterError, schema_free, AttributeType, Filter, Schema, SchemaAttribute,
     SchemaRegistry, Scim, ScimError, ScimStatus, ScimType, User, CORE_USER_SCHEMA,
+    ENTERPRISE_USER_SCHEMA,
 };
 use serde_json::json;
 
@@ -129,6 +130,36 @@ fn honors_case_exact_attribute_policy() -> Result<(), Box<dyn std::error::Error>
         )?,
         &resource
     )?);
+    Ok(())
+}
+
+#[test]
+fn compares_identifiers_and_references_with_exact_case() -> Result<(), Box<dyn std::error::Error>> {
+    let scim = Scim::default();
+    let user = json!({
+        "schemas": [CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA],
+        "userName": "BJensen",
+        "profileUrl": "https://example.com/BJensen",
+        "meta": {"location": "https://example.com/Users/A7"},
+        "groups": [{"value": "G7"}],
+        ENTERPRISE_USER_SCHEMA: {"manager": {"value": "M7"}}
+    });
+
+    for (path, exact) in [
+        ("profileUrl", "https://example.com/BJensen"),
+        ("meta.location", "https://example.com/Users/A7"),
+        ("groups.value", "G7"),
+        (
+            "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User:manager.value",
+            "M7",
+        ),
+    ] {
+        let matches =
+            |literal: &str| scim.matches(&filter(&format!("{path} eq \"{literal}\""))?, &user);
+        assert!(matches(exact)?, "{path}");
+        assert!(!matches(&exact.to_lowercase())?, "{path}");
+    }
+    assert!(scim.matches(&filter(r#"userName eq "bjensen""#)?, &user)?);
     Ok(())
 }
 

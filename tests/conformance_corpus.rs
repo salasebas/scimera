@@ -29,7 +29,7 @@ const CASES: &[&str] = &[
     include_str!("../fixtures/conformance/filter_parse_pending_leading_zero_number.json"),
     include_str!("../fixtures/conformance/filter_parse_pending_number_overflow.json"),
     include_str!("../fixtures/conformance/filter_parse_pending_nested_value_path.json"),
-    include_str!("../fixtures/conformance/filter_groups_value_case_insensitive.json"),
+    include_str!("../fixtures/conformance/filter_groups_value_case_exact.json"),
     include_str!("../fixtures/conformance/bulk_malformed_response_status.json"),
     include_str!("../fixtures/conformance/vendor_entra_string_primary.json"),
     include_str!("../fixtures/conformance/vendor_custom_null_arrays.json"),

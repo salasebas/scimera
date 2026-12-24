@@ -385,6 +385,11 @@ fn standard_registry_preserves_key_schema_characteristics() -> Result<(), Box<dy
         AttributeType::Boolean
     );
 
+    let ims = attribute(user, "ims")?;
+    assert!(sub_attribute(ims, "type")?
+        .canonical_values
+        .contains(&"other".to_owned()));
+
     let photos = attribute(user, "photos")?;
     let photo_value = sub_attribute(photos, "value")?;
     assert_eq!(photo_value.attribute_type, AttributeType::Reference);
@@ -399,12 +404,9 @@ fn standard_registry_preserves_key_schema_characteristics() -> Result<(), Box<dy
 
     let user_groups = attribute(user, "groups")?;
     assert_eq!(user_groups.mutability, Mutability::ReadOnly);
-    assert!(!sub_attribute(user_groups, "value")?.case_exact);
+    assert!(sub_attribute(user_groups, "value")?.case_exact);
     let user_group_ref = sub_attribute(user_groups, "$ref")?;
-    assert_eq!(
-        user_group_ref.reference_types,
-        ["User".to_owned(), "Group".to_owned()]
-    );
+    assert_eq!(user_group_ref.reference_types, ["Group".to_owned()]);
     assert_eq!(
         sub_attribute(user_groups, "type")?.canonical_values,
         ["direct", "indirect"]
@@ -413,7 +415,7 @@ fn standard_registry_preserves_key_schema_characteristics() -> Result<(), Box<dy
     let group = schema(&registry, CORE_GROUP_SCHEMA)?;
     let members = attribute(group, "members")?;
     assert!(members.multi_valued);
-    assert!(!sub_attribute(members, "value")?.case_exact);
+    assert!(sub_attribute(members, "value")?.case_exact);
     assert_eq!(
         sub_attribute(members, "value")?.mutability,
         Mutability::Immutable
@@ -445,11 +447,11 @@ fn standard_registry_includes_security_events_metadata() -> Result<(), Box<dyn s
     assert_eq!(security_events.mutability, Mutability::ReadOnly);
 
     let async_request = sub_attribute(security_events, "asyncRequest")?;
-    assert!(async_request.required);
+    assert!(!async_request.required);
     assert_eq!(async_request.canonical_values, ["none", "long", "request"]);
 
     let event_uris = sub_attribute(security_events, "eventUris")?;
-    assert!(event_uris.required);
+    assert!(!event_uris.required);
     assert!(event_uris.multi_valued);
     assert!(event_uris.case_exact);
     assert_eq!(event_uris.mutability, Mutability::ReadOnly);
@@ -533,6 +535,31 @@ fn strict_validation_accepts_serialized_discovery_resources(
         .build();
     scim.validate(&serde_json::to_value(config)?, ResourceOperation::Response)?;
 
+    Ok(())
+}
+
+#[test]
+fn strict_validation_accepts_optional_discovery_attributes(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let scim = Scim::default();
+
+    scim.validate(
+        &json!({
+            "schemas": [SCHEMA_SCHEMA],
+            "id": "urn:example:schemas:unnamed",
+            "attributes": [{"name": "code", "type": "string", "multiValued": false}]
+        }),
+        ResourceOperation::Response,
+    )?;
+
+    let mut config = serde_json::to_value(ServiceProviderConfig::builder().build())?;
+    for security_events in [
+        json!({"asyncRequest": "none"}),
+        json!({"eventUris": ["urn:ietf:params:scim:event:prov:create:full"]}),
+    ] {
+        config["securityEvents"] = security_events;
+        scim.validate(&config, ResourceOperation::Response)?;
+    }
     Ok(())
 }
 

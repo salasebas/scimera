@@ -12,7 +12,7 @@
         "caseExact": true,
         "mutability": "readOnly",
         "returned": "always",
-        "uniqueness": "none"
+        "uniqueness": "server"
       },
       {
         "name": "externalId",
@@ -71,7 +71,7 @@
         "type": "string",
         "multiValued": false,
         "required": false,
-        "caseExact": false,
+        "caseExact": true,
         "mutability": "writeOnly",
         "returned": "never",
         "uniqueness": "none"
@@ -124,7 +124,7 @@
             "type": "reference",
             "multiValued": false,
             "required": false,
-            "caseExact": false,
+            "caseExact": true,
             "mutability": "readWrite",
             "returned": "default",
             "uniqueness": "none",
@@ -169,7 +169,7 @@
             "type": "string",
             "multiValued": false,
             "required": false,
-            "caseExact": false,
+            "caseExact": true,
             "mutability": "readOnly",
             "returned": "default",
             "uniqueness": "none"
@@ -179,11 +179,11 @@
             "type": "reference",
             "multiValued": false,
             "required": false,
-            "caseExact": false,
+            "caseExact": true,
             "mutability": "readOnly",
             "returned": "default",
             "uniqueness": "none",
-            "referenceTypes": ["User", "Group"]
+            "referenceTypes": ["Group"]
           },
           {
             "name": "type",
@@ -230,7 +230,7 @@
             "type": "string",
             "multiValued": false,
             "required": false,
-            "caseExact": false,
+            "caseExact": true,
             "mutability": "immutable",
             "returned": "default",
             "uniqueness": "none"
@@ -240,7 +240,7 @@
             "type": "reference",
             "multiValued": false,
             "required": false,
-            "caseExact": false,
+            "caseExact": true,
             "mutability": "immutable",
             "returned": "default",
             "uniqueness": "none",
@@ -291,7 +291,7 @@
             "type": "string",
             "multiValued": false,
             "required": false,
-            "caseExact": false,
+            "caseExact": true,
             "mutability": "readWrite",
             "returned": "default",
             "uniqueness": "none"
@@ -301,7 +301,7 @@
             "type": "reference",
             "multiValued": false,
             "required": false,
-            "caseExact": false,
+            "caseExact": true,
             "mutability": "readWrite",
             "returned": "default",
             "uniqueness": "none",
@@ -331,10 +331,10 @@
         "type": "string",
         "multiValued": false,
         "required": true,
-        "caseExact": false,
+        "caseExact": true,
         "mutability": "readOnly",
-        "returned": "default",
-        "uniqueness": "none"
+        "returned": "always",
+        "uniqueness": "server"
       },
       {
         "name": "attributes",
@@ -365,16 +365,7 @@
             "mutability": "readOnly",
             "returned": "default",
             "uniqueness": "none",
-            "canonicalValues": [
-              "string",
-              "complex",
-              "boolean",
-              "decimal",
-              "integer",
-              "dateTime",
-              "reference",
-              "binary"
-            ]
+            "canonicalValues": ["string", "complex", "boolean", "decimal", "integer", "dateTime", "reference", "binary"]
           },
           {
             "name": "multiValued",
@@ -420,20 +411,20 @@
         "type": "string",
         "multiValued": false,
         "required": true,
-        "caseExact": false,
+        "caseExact": true,
         "mutability": "readOnly",
         "returned": "default",
-        "uniqueness": "none"
+        "uniqueness": "server"
       },
       {
         "name": "endpoint",
         "type": "reference",
         "multiValued": false,
         "required": true,
-        "caseExact": false,
+        "caseExact": true,
         "mutability": "readOnly",
         "returned": "default",
-        "uniqueness": "none",
+        "uniqueness": "server",
         "referenceTypes": ["uri"]
       },
       {
@@ -492,7 +483,7 @@
         "type": "reference",
         "multiValued": false,
         "required": false,
-        "caseExact": false,
+        "caseExact": true,
         "mutability": "readOnly",
         "returned": "default",
         "uniqueness": "none",
@@ -589,7 +580,7 @@
             "type": "reference",
             "multiValued": false,
             "required": false,
-            "caseExact": false,
+            "caseExact": true,
             "mutability": "readOnly",
             "returned": "default",
             "uniqueness": "none",

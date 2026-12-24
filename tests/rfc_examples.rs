@@ -301,14 +301,14 @@ fn service_provider_config_schema_includes_pagination_and_security_events_metada
         .sub_attributes
         .iter()
         .any(|attribute| attribute.name == "asyncRequest"
-            && attribute.required
+            && !attribute.required
             && attribute.canonical_values == ["none", "long", "request"]));
     assert!(security_events
         .sub_attributes
         .iter()
         .any(|attribute| attribute.name == "eventUris"
             && attribute.multi_valued
-            && attribute.required
+            && !attribute.required
             && attribute.case_exact));
     Ok(())
 }

@@ -72,6 +72,9 @@ forbids complex sub-attributes, so it could never match.
 [EID 4690](https://www.rfc-editor.org/errata/eid4690), Held for Document Update,
 calls this nesting unintentional.
 
+`Scim::matches` compares references and identifiers such as `groups.value`,
+`members.value`, and `manager.value` with exact case.
+
 `Scim::matches` uses `SchemaRegistry` metadata for `caseExact`,
 date-time comparison, nested value-path attributes, and literal/operator type
 validation. Unknown attributes, invalid sub-attributes, and incompatible

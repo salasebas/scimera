@@ -1,5 +1,5 @@
 {
-  "name": "schema metadata keeps User groups value case-insensitive",
+  "name": "schema metadata compares User groups value with exact case",
   "kind": "filter-evaluate",
   "input": {
     "registry": "scim-v2",
@@ -17,6 +17,6 @@
     }
   },
   "expect": {
-    "matches": true
+    "matches": false
   }
 }

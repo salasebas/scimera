@@ -74,7 +74,10 @@ binary values, reference values, and uniqueness of `primary: true` within a
 multi-valued complex attribute. `validate_tolerant` does not reject unknown attributes.
 High-signal standard metadata, including `caseExact`, `mutability`,
 `returned`, `uniqueness`, canonical values, and reference types, is covered by
-RFC fixture and registry tests.
+RFC fixture and registry tests. The RFC contradicts itself in places. The
+[metadata decision](../adr/rfc7643-metadata-profile.md) records how the standard
+registry resolves it. To use different metadata, change a schema and register it
+again with `register_schema`.
 
 The standard registry contains the User, Group, EnterpriseUser, Schema,
 ResourceType, and ServiceProviderConfig schemas. User, Group, and the discovery

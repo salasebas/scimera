@@ -709,3 +709,21 @@ fn patch_applier_rejects_schema_invalid_result_and_rolls_back(
     assert_eq!(user, original);
     Ok(())
 }
+
+#[test]
+fn filtered_remove_keeps_member_whose_id_differs_in_case() -> Result<(), Box<dyn std::error::Error>>
+{
+    let mut group = json!({
+        "schemas": [CORE_GROUP_SCHEMA],
+        "displayName": "Admins",
+        "members": [{"value": "A7"}, {"value": "a7"}]
+    });
+    let body = patch_body(json!([
+        {"op": "remove", "path": "members[value eq \"a7\"]"}
+    ]));
+
+    Scim::default().patch(&body)?.apply(&mut group)?;
+
+    assert_eq!(group["members"], json!([{"value": "A7"}]));
+    Ok(())
+}

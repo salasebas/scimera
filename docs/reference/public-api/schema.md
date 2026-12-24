@@ -240,7 +240,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::SchemaAttributeBuilder</code> — struct</summary>
 
 - Summary: Builder for [`SchemaAttribute`].
-- Source: `src/v2/schema/attribute.rs:94`
+- Source: `src/v2/schema/attribute.rs:100`
 - Feature: `core`
 
 ```rust
@@ -492,7 +492,7 @@ pub fn json_schema_for_schema(schema: &crate::v2::Schema) -> serde_json::Value
 | scimera::v2::ResourceType | constructor | group | — | Self | Standard Group resource type. |
 | scimera::v2::ResourceType | constructor | user | — | Self | Standard User resource type. |
 | scimera::v2::Schema | associated function | builder | id: impl Into<String> | SchemaBuilder | Starts a schema builder. |
-| scimera::v2::SchemaAttribute | associated function | builder | name: impl Into<String>, attribute_type: AttributeType | SchemaAttributeBuilder | Starts an attribute builder. |
+| scimera::v2::SchemaAttribute | associated function | builder | name: impl Into<String>, attribute_type: AttributeType | SchemaAttributeBuilder | Starts an attribute builder with the RFC 7643 section 2.2 defaults. |
 | scimera::v2::SchemaRegistry | constructor | empty | — | Self | Creates a registry without schemas or resource types. |
 | scimera::v2::SchemaRegistry | constructor | scim_v2 | — | Self | Creates a registry populated with standard SCIM v2 schemas. |
 | scimera::v2::SecurityEventsConfig | constructor | new | async_request: SecurityEventsAsyncRequest | Self | Creates a security events capability config. |

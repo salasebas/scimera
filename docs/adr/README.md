@@ -1,9 +1,9 @@
 # Architecture decision records
 
 ADRs record consequential decisions that had real alternatives and durable
-trade-offs. No current project document was honestly an ADR, so this directory
-does not invent historical decisions. Add a new record only when a decision
-meets that bar.
+trade-offs. Add a new record only when a decision meets that bar.
+
+- [One RFC 7643 metadata profile](rfc7643-metadata-profile.md)
 
 Copy this template into a descriptively named Markdown file:
 

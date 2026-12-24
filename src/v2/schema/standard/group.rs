@@ -8,12 +8,8 @@ pub(in crate::v2::schema) fn group_schema() -> Schema {
         description: Some("Group".to_owned()),
         meta: Some(schema_meta()),
         attributes: vec![
-            schemas_attribute(),
-            SchemaAttribute::builder("id", AttributeType::String)
-                .mutability(Mutability::ReadOnly)
-                .returned(Returned::Always)
-                .case_exact(true)
-                .build(),
+            schemas_attribute().build(),
+            id_attribute().build(),
             SchemaAttribute::builder("externalId", AttributeType::String)
                 .case_exact(true)
                 .build(),
@@ -25,6 +21,7 @@ pub(in crate::v2::schema) fn group_schema() -> Schema {
                 .multi_valued(true)
                 .sub_attribute(
                     SchemaAttribute::builder("value", AttributeType::String)
+                        .case_exact(true)
                         .mutability(Mutability::Immutable)
                         .build(),
                 )
