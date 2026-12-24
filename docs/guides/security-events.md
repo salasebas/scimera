@@ -27,7 +27,7 @@ let claims = SecurityEventClaims::from_json_value(decoded_claims)?;
 - `SecurityEventAudience`, `ScimSubjectId`, `SecurityEventMap`, and
   `SecurityEventPayload` model and validate the claims' nested values.
 - `SecurityEventPayload::from_uri_value` validates payload selection against a
-  SCIM event URI. Its `_unvalidated` counterpart is an explicit lower-level boundary.
+  SCIM event URI. The method with the `_unvalidated` suffix skips that check.
 - `ProvisioningEventPayload` and `EmptyEventPayload` represent supported
   payload forms. `SecurityEventsConfig` advertises accepted event capability
   metadata in Service Provider Configuration.

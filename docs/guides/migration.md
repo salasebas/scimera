@@ -1,12 +1,12 @@
 # Migrating to `Scim`
 
 > **Purpose and ownership:** this guide maps every removed or renamed public
-> call to its replacement. It covers the change that introduced `Scim`; wire
-> formats, error statuses, and default limits stay the same.
+> call to its replacement. It covers the change that introduced `Scim`. Default
+> limits stay the same. "Changes in behavior" lists what differs at run time.
 
 The old API took schemas and limits in each call, so an adapter could parse a
-request with one configuration and apply it with another. `Scim` holds both.
-Build it once and parse every request with it.
+request with one configuration and apply it with another. `Scim` holds the
+schemas and the limits. Build it once and parse every request with it.
 
 ```rust
 // Before
@@ -29,8 +29,8 @@ Check these before you replace names.
 |---|---|
 | Custom `ScimLimits` now also bound filters inside PATCH paths, `/.search` bodies, and response pages. The old API used the defaults there. | Check that your custom limits suit those paths |
 | The short methods `registry.validate_user` and `registry.validator()` were tolerant. `Scim::create`, `replace`, and `validate` are strict. | Use `validate_tolerant` for the old rules plus the operation check |
-| Every validation names a `ResourceOperation`, so it checks read-only and write-only attributes. | Pass the operation that matches the message. Remove `id` and other read-only values from a request first; [#98](https://github.com/salasebas/scimera/issues/98) tracks ignoring them |
-| `Patch::apply` always runs on a checked message. `apply_json`, `apply_to_user`, and `apply_to_group` accepted a message without `schemas` or with empty `Operations`. They rejected `remove` without `path` while applying it, with `invalidValue`; `scim.patch` rejects it with `invalidPath`. | Send a valid PatchOp message |
+| Every validation names a `ResourceOperation`, so it checks read-only and write-only attributes. | Pass the operation that matches the message. Remove `id` and other read-only values from a request before you validate it. [#98](https://github.com/salasebas/scimera/issues/98) tracks a change to ignore them |
+| `Patch::apply` always runs on a checked message. `apply_json`, `apply_to_user`, and `apply_to_group` accepted a message without `schemas` or with empty `Operations`. They returned `invalidValue` for `remove` without `path`. `scim.patch` returns `invalidPath`. | Send a valid PatchOp message |
 | `schema_free::apply_patch` takes only JSON. | For a typed resource, convert it with `to_json_value` first |
 | `Query::index_response` projects every resource, so each one needs `schemas`. `ListResponse::page` did not read them. | Keep `schemas` on stored resources |
 | `query_tolerant` and `search_tolerant` accept only a malformed filter. Every other error is a structured `ScimError`. | Remove separate validation calls |
@@ -56,7 +56,7 @@ the schema URNs, and paths such as `v2::filter::ast::Filter` or
 | `validator().validate_*`, `registry.validate_*`, `validate_user(&user, false)`, `validate_group(&group, false)` | `scim.validate_tolerant(&value, operation)` |
 | `validate_user(&user, true)`, `validate_group(&group, true)`, `validate_enterprise_user(&enterprise)` | `scim.validate(&value, operation)` on the User or Group |
 | `from_json_str` or `from_json_slice` on a resource or response | `decode_unvalidated::<T>(body)` |
-| `from_json_value(value)` on a resource or response | `serde_json::from_value::<T>(value)`; its error can contain rejected values, so do not log it |
+| `from_json_value(value)` on a resource or response | `serde_json::from_value::<T>(value)`. Its error can contain rejected values, so do not log it |
 | `AnyResource::from_value`, `into_value` | `AnyResource::try_from`, `to_json_value` |
 | `SchemaRegistry::new()` | `SchemaRegistry::empty()` |
 | `register_extension` | `register_schema` |
@@ -98,7 +98,7 @@ the schema URNs, and paths such as `v2::filter::ast::Filter` or
 | `sort_json_values(&mut values, &sort)?` | `schema_free::sort(&mut values, &sort)?` |
 | `ListResponse::page(items, total, start)?` | `query.index_response(&items, total)?` |
 | `ListResponse::new(items)` with cursor setters | `query.cursor_response(&items, PageCursors { .. })?` |
-| `Pagination::new`, `Pagination::with_max_count` | `query.index_page(default)`. It raises `startIndex` to 1 and reduces `count`, where the constructors failed. Call `query.reject_excess_count()?` first to refuse a large `count`; check a zero index before you call `scim.query` |
+| `Pagination::new`, `Pagination::with_max_count` | `query.index_page(default)`. It raises `startIndex` to 1 and reduces `count`, where the constructors failed. To refuse a large `count`, call `query.reject_excess_count()?` first. To refuse a zero index, check it before you call `scim.query` |
 | `SortSpec::from_options` | `query.sort()`, from the `sortBy` and `sortOrder` that the client sent |
 | `Projection::from_query(attributes, excluded)?` | `scim.projection(pairs)?` |
 | `projection.apply_to_user_with_registry(&user, &registry)?` | `scim.project(&user, &projection)?` |
@@ -154,7 +154,7 @@ others before you send it, replace `message.validate()?` with
 `Scim` holds the limits and the registry and accepts every resource type. A
 `_with_limits`, `_with_registry`, `_to_user`, or `_to_group` variant of a call
 in the tables therefore moves to the `Scim` replacement. Never move a
-`_with_registry` call to `schema_free`: that module does not know which
+`_with_registry` call to `schema_free`. That module does not know which
 extension attributes must stay out of a response.
 
 | Removed | Reason or replacement |

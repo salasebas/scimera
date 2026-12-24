@@ -67,7 +67,7 @@ removes the members you omit, although the RFC keeps them ([#99](https://github.
 Application is atomic. If any operation, schema check, or final validation
 fails, the original JSON remains unchanged. Typed User and Group application
 also assigns the typed value only after JSON application and typed
-deserialization both succeed, preserving the same rollback guarantee. A typed
+deserialization both succeed. A typed
 `User` keeps no unsent secrets: a successful PATCH leaves `password` empty
 unless the message sets it.
 

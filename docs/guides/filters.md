@@ -114,14 +114,14 @@ them case-insensitive ([#91](https://github.com/salasebas/scimera/issues/91)).
 
 `Scim::query` and `Scim::search` reject malformed filters. `TolerantQuery` keeps
 the raw text in `InvalidFilter` for trusted diagnostics, and `into_strict`
-returns it as an error, but public `ErrorResponse` detail is redacted and
-never echoes the rejected filter.
+returns it as an error. The public `ErrorResponse` detail never contains the
+rejected filter.
 
 `Debug` output redacts filter literals, the raw text in `InvalidFilter`, and
 `ScimHttpRequest::query`. Paths, operators, and the JSON kind of each parsed
 literal stay visible. `Display` for `Filter`, `ScimValue`, and `PatchPath`
 includes the literals, so do not log it. `Display` for `InvalidFilter` omits
-the raw text; `raw` returns it.
+the raw text. `InvalidFilter::raw` returns it.
 
 The crate does not generate SQL. See
 [`examples/translate_filter.rs`](../../examples/translate_filter.rs) for a

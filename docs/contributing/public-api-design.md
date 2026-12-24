@@ -2,7 +2,7 @@
 
 > **Normative:** these rules govern new and changed public Rust APIs in `scimera`.
 
-The import surface is `scimera::v2::{...}`. The modules `error`, `http`,
+Callers import from `scimera::v2`. The modules `error`, `http`,
 `security_event`, `schema_free`, and `testkit` are public because they name a
 boundary. All other modules are private.
 
