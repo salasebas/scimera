@@ -162,6 +162,21 @@ fn hash_serialization_failure_is_a_redacted_internal_error(
     Ok(())
 }
 
+#[test]
+fn hash_serialization_failure_without_position_omits_it() -> Result<(), Box<dyn std::error::Error>>
+{
+    let error = ETag::weak_sha256(&std::collections::BTreeMap::from([((1, 2), true)]))
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected ETag hash failure"))?;
+
+    let ScimError::ETag(ETagError::Hash { source }) = error else {
+        return Err(std::io::Error::other("expected typed ETag hash error").into());
+    };
+    assert_eq!((source.line(), source.column()), (None, None));
+    assert_eq!(source.to_string(), "invalid JSON syntax");
+    Ok(())
+}
+
 #[cfg(feature = "http")]
 #[test]
 fn header_emission_failure_is_a_redacted_internal_error() -> Result<(), Box<dyn std::error::Error>>

@@ -62,11 +62,11 @@ impl From<serde_json::Error> for RedactedJsonError {
     fn from(error: serde_json::Error) -> Self {
         let category = error.classify();
         let position = match category {
-            Category::Syntax | Category::Eof => Some(Position {
+            Category::Syntax | Category::Eof if error.line() > 0 => Some(Position {
                 line: error.line(),
                 column: error.column(),
             }),
-            Category::Data | Category::Io => None,
+            Category::Syntax | Category::Eof | Category::Data | Category::Io => None,
         };
         Self { category, position }
     }
