@@ -351,76 +351,61 @@ fn dependencies(
     Ok(dependencies)
 }
 
+#[derive(Clone, Copy)]
+enum VisitState {
+    Unvisited,
+    Active,
+    Done,
+}
+
 fn topological_order(
     count: usize,
     dependencies: &[BulkDependency],
     bulk_ids: &IndexMap<String, usize>,
 ) -> Result<Vec<usize>, ScimError> {
-    let mut ordered = Vec::with_capacity(count);
-    let mut temporary = vec![false; count];
-    let mut permanent = vec![false; count];
-    let mut stack = Vec::new();
+    let mut targets = vec![Vec::new(); count];
+    for dependency in dependencies {
+        if let Some(target) = bulk_ids.get(&dependency.bulk_id) {
+            targets[dependency.operation_index].push(*target);
+        }
+    }
 
-    for index in 0..count {
-        visit(
-            index,
-            dependencies,
-            bulk_ids,
-            &mut temporary,
-            &mut permanent,
-            &mut stack,
-            &mut ordered,
-        )?;
+    let mut ordered = Vec::with_capacity(count);
+    let mut states = vec![VisitState::Unvisited; count];
+    let mut path = Vec::new();
+    for root in 0..count {
+        if !matches!(states[root], VisitState::Unvisited) {
+            continue;
+        }
+        states[root] = VisitState::Active;
+        path.push((root, targets[root].iter()));
+        while let Some((index, remaining)) = path.last_mut() {
+            let Some(&target) = remaining.next() else {
+                states[*index] = VisitState::Done;
+                ordered.push(*index);
+                path.pop();
+                continue;
+            };
+            match states[target] {
+                VisitState::Unvisited => {
+                    states[target] = VisitState::Active;
+                    path.push((target, targets[target].iter()));
+                }
+                VisitState::Active => {
+                    return Err(BulkError::DependencyCycle {
+                        indices: path
+                            .iter()
+                            .map(|(index, _)| *index)
+                            .skip_while(|index| *index != target)
+                            .collect(),
+                    }
+                    .into());
+                }
+                VisitState::Done => {}
+            }
+        }
     }
     Ok(ordered)
-}
-
-fn visit(
-    index: usize,
-    dependencies: &[BulkDependency],
-    bulk_ids: &IndexMap<String, usize>,
-    temporary: &mut [bool],
-    permanent: &mut [bool],
-    stack: &mut Vec<usize>,
-    ordered: &mut Vec<usize>,
-) -> Result<(), ScimError> {
-    if permanent[index] {
-        return Ok(());
-    }
-    if temporary[index] {
-        let cycle_start = stack
-            .iter()
-            .position(|participant| *participant == index)
-            .unwrap_or_default();
-        return Err(BulkError::DependencyCycle {
-            indices: stack[cycle_start..].to_vec(),
-        }
-        .into());
-    }
-
-    temporary[index] = true;
-    stack.push(index);
-    for dependency in dependencies
-        .iter()
-        .filter(|dependency| dependency.operation_index == index)
-    {
-        if let Some(dep_index) = bulk_ids.get(&dependency.bulk_id) {
-            visit(
-                *dep_index,
-                dependencies,
-                bulk_ids,
-                temporary,
-                permanent,
-                stack,
-                ordered,
-            )?;
-        }
-    }
-    stack.pop();
-    temporary[index] = false;
-    permanent[index] = true;
-    ordered.push(index);
-    Ok(())
 }
 
 fn response_fault(index: usize, method: Option<BulkMethod>, diagnostic: &'static str) -> ScimError {
