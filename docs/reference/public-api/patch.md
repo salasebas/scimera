@@ -87,7 +87,7 @@ pub mod operation
 <summary><code>scimera::v2::patch::operation::PatchOp</code> — enum</summary>
 
 - Summary: PATCH operation kind.
-- Source: `src/v2/patch/operation.rs:5`
+- Source: `src/v2/patch/operation.rs:7`
 - Feature: `core`
 
 ```rust
@@ -102,7 +102,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::patch::operation::PatchOperation</code> — struct</summary>
 
 - Summary: SCIM PATCH operation.
-- Source: `src/v2/patch/operation.rs:70`
+- Source: `src/v2/patch/operation.rs:74`
 - Feature: `core`
 
 ```rust

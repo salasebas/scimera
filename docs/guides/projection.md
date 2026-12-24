@@ -44,7 +44,7 @@ response, adapters should apply operation-aware validation so writeOnly and
 projection.
 
 Structural `schemas` and `id` are retained when available and cannot be
-removed through exclusions. `password` is suppressed by default. The compatible
+removed through exclusions. Projection removes `password` in any letter case. The compatible
 `from_query` constructor applies requested attributes first and exclusions
 second when both are supplied; strict constructors and request validation reject
 that conflict with `invalidValue`.
@@ -63,8 +63,13 @@ The `returned` characteristic is applied recursively:
 - `always` values present in the source are restored despite narrowing or
   exclusion, including sub-attributes inside multi-valued extension values.
 - `never` values are removed even when explicitly requested.
+- `writeOnly` values are removed for every `returned` value, including `always`.
 - `request` values appear only for that exact requested path or a descendant;
   requesting a parent complex value does not leak request-only children.
+
+Removal of `never` and `writeOnly` values ignores letter case in attribute names.
+Registry-aware projection applies it to every schema that the registry resolves.
+`apply_json` has no schema metadata, so it removes `password` only.
 
 If a containing complex attribute is excluded or is itself `returned:
 request`, it may remain only as the structural wrapper needed for present
@@ -89,7 +94,7 @@ cargo run --example project_resource
 |---|---|---|
 | `Projection` | Requested/excluded attribute selection | `Projection::from_query*` |
 | `ProjectionSelector` | Identifies request control in errors | enum variant |
-| `SchemaRegistry` | `returned` metadata | `SchemaRegistry::scim_v2` |
+| `SchemaRegistry` | `returned` and `mutability` metadata | `SchemaRegistry::scim_v2` |
 
 ## Workflow
 
@@ -114,7 +119,7 @@ caller may read. Follow the
 | Malformed or over-limit selector | Structured projection/path error |
 | Both controls at strict boundary | Rejected as ambiguous |
 | `returned = never` output | Projection filters it by registry metadata. Check the final output |
-| `writeOnly` output | Response validation checks for it. Check the final output |
+| `writeOnly` output | Projection filters it by registry metadata, and response validation rejects it. Check the final output |
 | Unauthorized field | Adapter must remove/deny before serialization |
 
 ## Ownership boundary
@@ -122,7 +127,7 @@ caller may read. Follow the
 | Crate-owned | Adapter-owned |
 |---|---|
 | Projection parsing, limits, and application | Resource and attribute authorization |
-| Registry-aware `returned` behavior | Backend column selection and data fetching |
+| Registry-aware `returned` and `writeOnly` behavior | Backend column selection and data fetching |
 | Safe output transformation | Tenant policy and response transport |
 
 ## Related reference

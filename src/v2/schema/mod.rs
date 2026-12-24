@@ -5,6 +5,7 @@ pub mod canonical_values;
 #[cfg(feature = "json-schema")]
 pub mod json_schema;
 pub mod mutability;
+pub(crate) mod protected;
 pub mod registry;
 pub mod resource_type;
 pub mod returned;

@@ -1,5 +1,7 @@
 //! SCIM PATCH operation types.
 
+use crate::v2::redaction::Redacted;
+
 /// PATCH operation kind.
 #[derive(Debug, Clone, Copy, Eq, PartialEq, Hash)]
 pub enum PatchOp {
@@ -66,7 +68,9 @@ impl serde::Serialize for PatchOp {
 }
 
 /// SCIM PATCH operation.
-#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+///
+/// `Debug` redacts `value`, which can hold a password.
+#[derive(Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct PatchOperation {
     /// Operation kind.
     pub op: PatchOp,
@@ -76,4 +80,16 @@ pub struct PatchOperation {
     /// Optional value.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub value: Option<serde_json::Value>,
+}
+
+impl std::fmt::Debug for PatchOperation {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let Self { op, path, value } = self;
+        formatter
+            .debug_struct("PatchOperation")
+            .field("op", op)
+            .field("path", path)
+            .field("value", &value.as_ref().map(|_| Redacted))
+            .finish()
+    }
 }

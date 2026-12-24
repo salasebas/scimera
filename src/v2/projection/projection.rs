@@ -80,6 +80,9 @@ impl Projection {
     }
 
     /// Applies projection to JSON with a schema registry.
+    ///
+    /// The result omits `writeOnly` and `returned: never` attributes that the
+    /// registry resolves, in any letter case, even when `returned` is `always`.
     pub fn apply_json_with_registry(
         &self,
         value: &serde_json::Value,

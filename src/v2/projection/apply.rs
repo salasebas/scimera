@@ -4,7 +4,10 @@ use serde_json::{Map, Value};
 
 use crate::v2::{
     error::{JsonValueKind, PathBoundary, ProjectionError, ProjectionSelector},
-    schema::{AttributeType, Returned, SchemaAttribute},
+    schema::{
+        protected::{is_password, protected_values},
+        AttributeType, Returned, SchemaAttribute,
+    },
     Projection, SchemaRegistry, ScimError, ScimPath,
 };
 
@@ -17,7 +20,7 @@ pub fn apply_json(projection: &Projection, value: &Value) -> Result<Value, ScimE
         include_only(value, projection.attributes())?
     };
 
-    remove_path(&mut projected, "password")?;
+    remove_password(&mut projected);
     for path in projection.excluded_attributes() {
         if !is_schema_free_always_path(path) {
             remove_path(&mut projected, path)?;
@@ -26,7 +29,7 @@ pub fn apply_json(projection: &Projection, value: &Value) -> Result<Value, ScimE
     Ok(projected)
 }
 
-/// Applies projection to JSON using schema `returned` metadata.
+/// Applies projection to JSON using schema `returned` and `mutability` metadata.
 pub fn apply_json_with_registry(
     projection: &Projection,
     value: &Value,
@@ -36,10 +39,11 @@ pub fn apply_json_with_registry(
     let schemas = resource_schemas(value, registry)?;
     validate_projection_paths(projection.attributes(), &schemas, registry)?;
     validate_projection_paths(projection.excluded_attributes(), &schemas, registry)?;
+    let value = without_protected_values(value, &schemas, registry);
     let mut projected = if projection.attributes().is_empty() {
         value.clone()
     } else {
-        include_only(value, projection.attributes())?
+        include_only(&value, projection.attributes())?
     };
 
     prune_returned_metadata(&mut projected, &schemas, projection, registry)?;
@@ -48,10 +52,30 @@ pub fn apply_json_with_registry(
             remove_path(&mut projected, path)?;
         }
     }
-    restore_always_returned(&mut projected, value, &schemas, registry)?;
+    restore_always_returned(&mut projected, &value, &schemas, registry)?;
     prune_returned_metadata(&mut projected, &schemas, projection, registry)?;
-    remove_path(&mut projected, "password")?;
     Ok(projected)
+}
+
+fn without_protected_values(value: &Value, schemas: &[String], registry: &SchemaRegistry) -> Value {
+    let mut allowed = value.clone();
+    let protected = value
+        .as_object()
+        .map(|resource| protected_values(resource, schemas, registry))
+        .unwrap_or_default();
+    for entry in protected {
+        if let Some(Value::Object(parent)) = allowed.pointer_mut(&entry.parent_pointer) {
+            parent.remove(entry.key);
+        }
+    }
+    remove_password(&mut allowed);
+    allowed
+}
+
+fn remove_password(value: &mut Value) {
+    if let Some(object) = value.as_object_mut() {
+        object.retain(|key, _| !is_password(key));
+    }
 }
 
 fn ensure_resource_object(value: &Value) -> Result<(), ScimError> {
