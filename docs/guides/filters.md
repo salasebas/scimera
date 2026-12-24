@@ -44,7 +44,8 @@ with an allowlist and apply tenant and attribute authorization outside this
 crate.
 
 `Filter::parse` follows the RFC 7644 grammar with some whitespace tolerance.
-Operators need surrounding whitespace, except that `pr` needs it only before.
+Comparison operators, `and`, and `or` need whitespace on both sides. `pr` needs
+it only before, and `not` only after.
 Booleans and null use lowercase JSON forms, numbers are valid JSON numbers, and
 strings use JSON escape and Unicode rules. The parser requires whitespace
 between `not` and the parenthesis: `not (...)`. The published RFC grammar has no space there (`not(...)`), but the RFC examples
