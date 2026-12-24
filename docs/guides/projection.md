@@ -54,7 +54,7 @@ Projection preserves multi-valued complex shape. Selecting
 `emails.value` removes that field from each item without collapsing the array.
 
 Registry-aware projection requires a `schemas` array containing registered
-URNs and rejects unknown requested or excluded paths with `invalidPath`. Typed
+URNs and rejects unknown requested or excluded paths with `invalidValue`. Typed
 User and Group helpers use the built-in registry; custom extensions require the
 corresponding `*_with_registry` helper.
 
@@ -89,7 +89,7 @@ cargo run --example project_resource
 |---|---|---|
 | `Projection` | Requested/excluded attribute selection | `Projection::from_query*` |
 | `ProjectionSelector` | Identifies request control in errors | enum variant |
-| `SchemaRegistry` | Returned/writeOnly metadata | `SchemaRegistry::scim_v2` |
+| `SchemaRegistry` | `returned` metadata | `SchemaRegistry::scim_v2` |
 
 ## Workflow
 
@@ -97,7 +97,15 @@ cargo run --example project_resource
 2. Use the strict constructor when both controls must be rejected together.
 3. Authorize the full resource before projection.
 4. Apply with registry metadata to JSON or a typed resource.
-5. Validate and serialize the projected response.
+5. Check the exact response that you will send.
+6. Serialize only the checked response.
+
+Strict validation rejects a legal partial response, because required
+attributes are absent ([#97](https://github.com/salasebas/scimera/issues/97)). Until that changes, run Strict
+validation before you apply a client selector. This does not replace step 5.
+Check the final output yourself: confirm that it holds only attributes that the
+caller may read. Follow the
+[adapter contract](adapter-and-deployment-contract.md).
 
 ## Validation, limits, and errors
 
@@ -105,7 +113,8 @@ cargo run --example project_resource
 |---|---|
 | Malformed or over-limit selector | Structured projection/path error |
 | Both controls at strict boundary | Rejected as ambiguous |
-| `writeOnly` or `returned = never` output | Removed/rejected according to registry policy |
+| `returned = never` output | Projection filters it by registry metadata. Check the final output |
+| `writeOnly` output | Response validation checks for it. Check the final output |
 | Unauthorized field | Adapter must remove/deny before serialization |
 
 ## Ownership boundary
@@ -113,7 +122,7 @@ cargo run --example project_resource
 | Crate-owned | Adapter-owned |
 |---|---|
 | Projection parsing, limits, and application | Resource and attribute authorization |
-| Registry-aware returned/writeOnly behavior | Backend column selection and data fetching |
+| Registry-aware `returned` behavior | Backend column selection and data fetching |
 | Safe output transformation | Tenant policy and response transport |
 
 ## Related reference

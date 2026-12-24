@@ -52,6 +52,19 @@ targets. Resource identifiers remain raw path segments: URL decoding,
 normalization, tenant scoping, and subject resolution are adapter-owned so the
 protocol layer does not accidentally reinterpret identifier boundaries.
 
+Pass a path relative to the service root. Strip a prefix such as `/v2` first:
+the helper reads `/v2/Users` as a resource named `Users` under `/v2`. The
+helper does not decode the query. For an encoded query, split the raw string,
+decode each name and value once, and call `ListQuery::from_pairs`. [#105](https://github.com/salasebas/scimera/issues/105)
+tracks both limits.
+
+`If-Match` uses strong comparison, as RFC 7232 requires, so a weak tag never
+matches. `ETag::weak_sha256` creates weak tags. `ETag::strong` checks only the
+syntax of the tag. Use it only when your version changes with every change that
+a client can see in a GET response body. If you hash the resource, leave out
+`meta.version`, because adding the version changes the hash. Include every
+other returned value, also those that you compute, such as `groups`. See [#110](https://github.com/salasebas/scimera/issues/110).
+
 An RFC 9967 `Location`, transaction ID, or job ID is correlation data, not a
 bearer credential. Every completion or result-retrieval request independently
 establishes authentication (or an explicitly permitted bounded caller
@@ -86,10 +99,9 @@ cargo run --example http_helpers --all-features
 | Type | Role | Main construction or parsing entry point |
 |---|---|---|
 | `ETag` | Strong/weak entity tag | `ETag::parse` |
-| `ConditionalRequest` | Parsed precondition metadata | HTTP helper constructors/parsers |
-| `ConditionalRequestDecision` | Evaluation result | conditional evaluation |
-| `ScimMediaType` | SCIM JSON media type | parser/helper |
-| `AsyncResponseMetadata` | HTTP 202 metadata | feature-gated constructor |
+| `ConditionalRequestDecision` | Evaluation result | `evaluate_conditional_headers` |
+| `ScimHttpRequest` | Classified request target and query | `ScimHttpRequest::from_parts` |
+| `ScimAsyncAcceptedResponse` | HTTP 202 metadata | `ScimAsyncAcceptedResponse::new` |
 
 ## Workflow
 
@@ -108,7 +120,7 @@ cargo run --example http_helpers --all-features
 |---|---|
 | Malformed ETag/precondition | Structured semantic error with redacted wire detail |
 | Unsupported/unacceptable media | 415/406 classification |
-| Version mismatch | `invalidVers` where SCIM semantics require it |
+| ETag mismatch | `ConditionalRequestDecision::PreconditionFailed` (HTTP 412) |
 | Version creation/storage | Adapter-owned |
 
 ## Ownership boundary

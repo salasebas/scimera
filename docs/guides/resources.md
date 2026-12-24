@@ -98,9 +98,9 @@ cargo run --example create_user
 
 | Condition | Crate behavior |
 |---|---|
-| Missing required core attribute | Structured schema/resource error |
+| Missing required core attribute | Structured schema/resource error in Strict mode |
 | Standard Enterprise extension duplicated dynamically | Rejected to preserve singular typed storage |
-| `readOnly` input on create/replace | Rejected by operation-aware validation |
+| `readOnly` input on create/replace | Rejected by operation-aware validation. The RFC says to ignore it ([#98](https://github.com/salasebas/scimera/issues/98)) |
 | Storage uniqueness or tenant conflict | Adapter-owned; not inferred by the DTO |
 
 ## Ownership boundary

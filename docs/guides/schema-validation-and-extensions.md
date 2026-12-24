@@ -39,7 +39,8 @@ schema metadata such as mutability, returned, and writeOnly behavior. The
 result, and response boundaries.
 
 Operation-aware create and replace validation rejects supplied `readOnly`
-attributes such as `id`, `meta`, and `groups`. Response and PATCH-result
+attributes such as `id`, `meta`, and `groups`. The RFC says to ignore them
+([#98](https://github.com/salasebas/scimera/issues/98)). Until that changes, remove them before validation. Response and PATCH-result
 validation rejects `writeOnly` or `returned: never` attributes such as
 `password` before output. Structural validation also parses top-level
 `meta.version` as a SCIM ETag when present.
@@ -71,7 +72,7 @@ Registering schema metadata alone does not allow that extension for every
 resource type.
 
 `ValidationMode::Lax` permits common partial payloads while retaining
-structural safeguards. `ValidationMode::Strict` is the appropriate default for
+structural safeguards. It is the default. Select `ValidationMode::Strict` for
 protocol enforcement. Registry validation is not authorization, global
 uniqueness, tenancy isolation, persistence, or provider-specific policy.
 Uniqueness metadata is represented, but global uniqueness requires

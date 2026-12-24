@@ -64,8 +64,9 @@ Strict requests require exactly one BulkRequest schema and a non-empty
 `Operations` array. Validation enforces unique non-empty `bulkId` values,
 collection paths for POST, resource paths for PUT/PATCH/DELETE, data for
 POST/PUT/PATCH but not DELETE, and versions only for PUT/PATCH/DELETE. Supplied
-versions must parse as SCIM ETags. Search and discovery singleton paths are not
-valid Bulk operation targets.
+versions must parse as SCIM ETags. The validator accepts `/Users`, `/Groups`,
+`/Schemas`, and `/ResourceTypes` paths. It rejects search,
+`/ServiceProviderConfig`, and custom resource endpoints ([#103](https://github.com/salasebas/scimera/issues/103)).
 
 Operation-count and payload-byte limit failures are HTTP 413 errors without a
 `scimType`; they are not SCIM `tooMany` errors. Diagnostic errors retain the
@@ -80,8 +81,9 @@ available in the Rust error chain, while raw response values remain out of wire
 detail.
 
 `BulkPlan::should_stop_after_errors` lets an adapter enforce `failOnErrors`
-during execution. Response construction preserves request order and keeps
-responses through the operation that reaches the cutoff. Prefer the fallible
+during execution. Supply responses in plan order, which can differ from request
+order. Response construction keeps results through the operation that reaches
+the cutoff and drops later ones ([#104](https://github.com/salasebas/scimera/issues/104)). Prefer the fallible
 `try_*` helpers for adapter-produced statuses so malformed values cannot bypass
 failure counting; the older infallible helpers conservatively count malformed
 statuses as failures.
@@ -112,8 +114,11 @@ cargo run --example plan_bulk
 ## Workflow
 
 1. Parse raw bytes/string with limits so payload size is measurable.
-2. Resolve `bulkId:` dependencies and reject cycles.
+2. Order operations by `bulkId:` dependency. Cycles are rejected, although the RFC
+   requires an attempt to resolve them ([#103](https://github.com/salasebas/scimera/issues/103)).
 3. Execute operations in plan order under adapter authorization/transaction policy.
+   Replace each `bulkId:` reference with the permanent id after its POST succeeds.
+   The crate does not substitute ids.
 4. Apply `failOnErrors` using fallible helpers.
 5. Build and validate the ordered BulkResponse.
 

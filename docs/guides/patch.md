@@ -48,8 +48,9 @@ and schema-qualified paths inside the brackets are rejected.
 Validated entry points require exactly the PatchOp schema, a non-empty
 `Operations` array, required values, required remove paths, and configured
 operation limits. Direct applier methods intentionally tolerate an omitted
-`schemas` member for vendor payloads. `PatchApplier::new` is strict and
-schema-aware using the standard registry; `schema_free` is an explicit
+`schemas` member for vendor payloads. `PatchApplier::new` uses the standard
+registry. Its final check runs in Lax mode, so removing a required attribute
+succeeds ([#100](https://github.com/salasebas/scimera/issues/100)); `schema_free` is an explicit
 alternative for callers that enforce equivalent controls elsewhere.
 
 In schema-aware mode, registered resource schemas and paths are required.
@@ -62,8 +63,9 @@ merges and schema-qualified core paths.
 
 Adding a value to an absent multi-valued attribute wraps it in an array;
 pathless adds append to existing multi-valued values. When an incoming complex
-value sets `primary: true`, sibling primary flags are normalized. The patched
-resource is validated before commit.
+value sets `primary: true`, schema-aware mode clears the other primary flags.
+Repeating an add appends a duplicate ([#101](https://github.com/salasebas/scimera/issues/101)). Replacing a complex value
+removes the members you omit, although the RFC keeps them ([#99](https://github.com/salasebas/scimera/issues/99)).
 
 Application is atomic. If any operation, schema check, or final validation
 fails, the original JSON remains unchanged. Typed User and Group application
@@ -72,8 +74,10 @@ deserialization both succeed, preserving the same rollback guarantee.
 
 Error classifications remain safe and specific: absent targets use
 `noTarget`, malformed or unknown paths use `invalidPath`, immutable writes use
-`mutability`, unknown resource schemas use `invalidValue`, and invalid filter
-content uses `invalidFilter`. Public details do not expose rejected values.
+`mutability`, and invalid filter content uses `invalidFilter`. An unknown schema on
+the stored resource is a server fault: HTTP 500 without a `scimType`. A remove
+without `path` returns `invalidPath` from the validated entry points and
+`invalidValue` from the direct applier methods. The RFC requires `noTarget` ([#100](https://github.com/salasebas/scimera/issues/100)). Public details do not expose rejected values.
 
 Patch application transforms a provided value; it does not create a storage
 transaction, enforce authorization, or resolve references in a datastore.
@@ -126,7 +130,7 @@ cargo run --example apply_patch
 |---|---|
 | PatchOp/path parsing and validation | Resource and attribute authorization |
 | Schema-aware, atomic in-memory application | Storage transaction, concurrency, and persistence |
-| Primary normalization and safe error classification | Reference resolution and audit policy |
+| Primary normalization with a registry, and safe error classification | Reference resolution and audit policy |
 
 ## Related reference
 
