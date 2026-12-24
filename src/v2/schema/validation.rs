@@ -723,7 +723,7 @@ fn validate_attribute(
     Ok(())
 }
 
-fn validate_single_attribute(
+pub(crate) fn validate_single_attribute(
     attribute: &SchemaAttribute,
     value: &serde_json::Value,
     path: &str,

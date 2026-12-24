@@ -2,30 +2,30 @@
 
 mod filtered;
 mod json_value;
+mod multi_valued;
 mod mutability;
-mod primary;
 mod schema_lookup;
 
-use serde_json::Value;
+use serde_json::{Map, Value};
 
 use crate::v2::{
-    error::{OperationContext, OperationPhase},
-    PatchOp, PatchOperation, PatchPath, SchemaRegistry, ScimError, ScimPath,
+    error::{MutabilityRule, OperationContext, OperationPhase},
+    PatchOp, PatchOperation, PatchPath, SchemaRegistry, ScimError, ScimPath, CORE_GROUP_SCHEMA,
 };
 
 use super::error::{
-    invariant, malformed_target, operation_context, resource_value_failure, target_absent,
-    wrap_operation,
+    invariant, malformed_target, mutability_failure, operation_context, path_failure,
+    resource_value_failure, target_absent, wrap_operation,
 };
 
 use self::{
     filtered::{remove_filtered_path, set_filtered_path},
-    json_value::{merge_value_object, parent_object_mut, value_as_array},
+    json_value::{merge_value_object, parent_object_mut},
+    multi_valued::{add_values, into_values, ValueIdentity},
     mutability::{
         ensure_mutable_added_value, ensure_mutable_merged_value, ensure_mutable_object_entry,
         ensure_mutable_path, ensure_mutable_replaced_value,
     },
-    primary::{clear_primary_flags, incoming_primary_count, supports_primary_normalization},
     schema_lookup::{attribute_for_patch_path, json_components_for_patch_path},
 };
 
@@ -151,56 +151,42 @@ fn apply_pathless_object_entry(
     registry: Option<&SchemaRegistry>,
     context: &OperationContext,
 ) -> Result<(), ScimError> {
-    if !key.starts_with("urn:") && (matches!(op, PatchOp::Add) || registry.is_some()) {
-        let path = PatchPath {
-            base: ScimPath::parse(key)?,
-            filter: None,
-            sub_attribute: None,
-        };
-        let mode = if matches!(op, PatchOp::Add) {
-            SetMode::Add
-        } else {
-            SetMode::Replace
-        };
-        return set_path(target, &path, value, mode, registry, context);
+    let mode = if matches!(op, PatchOp::Add) {
+        SetMode::Add
+    } else {
+        SetMode::Replace
+    };
+    if let Some(registry) = registry.filter(|_| key.starts_with("urn:")) {
+        if let Value::Object(attributes) = value {
+            return set_pathless_extension_attributes(
+                target, key, attributes, mode, registry, context,
+            );
+        }
+        target
+            .as_object_mut()
+            .ok_or_else(|| malformed_target("PATCH target must be a JSON object"))?
+            .insert(key.to_owned(), value);
+        return Ok(());
     }
 
-    if key.starts_with("urn:") {
-        if matches!(op, PatchOp::Add | PatchOp::Replace) && registry.is_some() && value.is_object()
-        {
-            let mode = if matches!(op, PatchOp::Add) {
-                SetMode::Add
-            } else {
-                SetMode::Replace
-            };
-            return set_pathless_extension_attributes(target, key, value, mode, registry, context);
-        }
-        if matches!(op, PatchOp::Add) {
-            return merge_top_level_object_entry(target, key, value);
-        }
-    }
-
-    let target = target
-        .as_object_mut()
-        .ok_or_else(|| malformed_target("PATCH target must be a JSON object"))?;
-    target.insert(key.to_owned(), value);
-    Ok(())
+    let path = PatchPath {
+        base: ScimPath::parse(key)?,
+        filter: None,
+        sub_attribute: None,
+    };
+    set_path(target, &path, value, mode, registry, context)
 }
 
 fn set_pathless_extension_attributes(
     target: &mut Value,
     urn: &str,
-    value: Value,
+    attributes: Map<String, Value>,
     mode: SetMode,
-    registry: Option<&SchemaRegistry>,
+    registry: &SchemaRegistry,
     context: &OperationContext,
 ) -> Result<(), ScimError> {
-    let (Some(_), Some(object)) = (registry, value.as_object()) else {
-        return merge_top_level_object_entry(target, urn, value);
-    };
-
-    ensure_extension_schema_urn(target, urn, registry)?;
-    for (attribute_name, attribute_value) in object {
+    ensure_extension_schema_urn(target, urn, Some(registry))?;
+    for (attribute_name, attribute_value) in attributes {
         let path = PatchPath {
             base: ScimPath::parse(&format!("{urn}:{attribute_name}"))?,
             filter: None,
@@ -209,9 +195,9 @@ fn set_pathless_extension_attributes(
         set_path(
             target,
             &path,
-            attribute_value.clone(),
+            attribute_value,
             mode,
-            registry,
+            Some(registry),
             context,
         )?;
     }
@@ -266,23 +252,31 @@ fn schema_urn_for_path(path: &ScimPath) -> Option<String> {
         .filter(|component| component.starts_with("urn:"))
 }
 
-fn merge_top_level_object_entry(
+fn add_schemas(
     target: &mut Value,
-    key: &str,
     value: Value,
+    registry: &SchemaRegistry,
 ) -> Result<(), ScimError> {
-    let target = target
-        .as_object_mut()
-        .ok_or_else(|| malformed_target("PATCH target must be a JSON object"))?;
-    match target.get_mut(key) {
-        Some(existing) if existing.is_object() && value.is_object() => {
-            merge_value_object(existing, &value)
+    let declared = target
+        .get_mut("schemas")
+        .and_then(Value::as_array_mut)
+        .ok_or_else(|| malformed_target("schema-aware PATCH requires resource schemas"))?;
+    for schema in into_values(value) {
+        if declared.contains(&schema) {
+            continue;
         }
-        Some(_) | None => {
-            target.insert(key.to_owned(), value);
-            Ok(())
+        let applies = schema.as_str().is_some_and(|extension| {
+            declared
+                .iter()
+                .filter_map(Value::as_str)
+                .any(|resource| registry.resource_type_allows_extension(resource, extension))
+        });
+        if !applies {
+            return Err(resource_value_failure("schemas"));
         }
+        declared.push(schema);
     }
+    Ok(())
 }
 
 fn set_path(
@@ -293,32 +287,42 @@ fn set_path(
     registry: Option<&SchemaRegistry>,
     context: &OperationContext,
 ) -> Result<(), ScimError> {
+    let components = json_components_for_patch_path(target, registry, path)?;
+    if registry.is_none() && components[0].starts_with("urn:") {
+        return Err(path_failure(
+            "schema-free PATCH cannot write extension attributes",
+        ));
+    }
     if let Some(filter) = &path.filter {
         return set_filtered_path(target, path, filter, value, mode, registry, context);
     }
+    if let Some(registry) = registry.filter(|_| components == ["schemas"]) {
+        return match mode {
+            SetMode::Add => add_schemas(target, value, registry),
+            SetMode::Replace => Err(mutability_failure("schemas", MutabilityRule::ReadOnly)),
+        };
+    }
 
-    let components = json_components_for_patch_path(target, registry, path)?;
     let attribute = match registry {
         Some(registry) => Some(attribute_for_patch_path(target, registry, path)?),
         None => None,
     };
-    let multi_valued = attribute.is_some_and(|attribute| attribute.multi_valued);
-    let normalizes_primary = attribute.is_some_and(supports_primary_normalization);
+    let multi_valued =
+        attribute.map_or_else(|| value.is_array(), |attribute| attribute.multi_valued);
+    let identity = if components == ["members"] && is_group(target) {
+        ValueIdentity::GroupMember(attribute)
+    } else {
+        ValueIdentity::Content(attribute)
+    };
     let (parent, last) = parent_object_mut(target, &components, true, Some(context))?;
-    match set_action(mode, parent.get(&last), multi_valued, value.is_object()) {
+    let existing = parent.get(&last).filter(|existing| !existing.is_null());
+    match set_action(mode, existing, multi_valued, value.is_object()) {
         SetAction::AppendArray => {
             ensure_mutable_added_value(attribute, &value, path.base.as_str())?;
             let Some(Value::Array(values)) = parent.get_mut(&last) else {
                 return Err(invariant("PATCH append target changed unexpectedly"));
             };
-            if normalizes_primary && incoming_primary_count(&value) == 1 {
-                clear_primary_flags(values);
-            }
-            if let Value::Array(new_values) = value {
-                values.extend(new_values);
-            } else {
-                values.push(value);
-            }
+            add_values(values, into_values(value), identity, path.base.as_str())?;
         }
         SetAction::MergeObject => {
             let Some(existing) = parent.get(&last) else {
@@ -330,9 +334,16 @@ fn set_path(
             };
             merge_value_object(existing, &value)?;
         }
-        SetAction::InsertWrappedArray => {
+        SetAction::InsertArray => {
             ensure_mutable_added_value(attribute, &value, path.base.as_str())?;
-            parent.insert(last, value_as_array(value));
+            let mut values = Vec::new();
+            add_values(
+                &mut values,
+                into_values(value),
+                identity,
+                path.base.as_str(),
+            )?;
+            parent.insert(last, Value::Array(values));
         }
         SetAction::InsertValue => {
             ensure_mutable_replaced_value(
@@ -345,6 +356,14 @@ fn set_path(
         }
     }
     Ok(())
+}
+
+/// Schema-free resources without `schemas` count as groups by their `members`.
+fn is_group(target: &Value) -> bool {
+    target
+        .get("schemas")
+        .and_then(Value::as_array)
+        .is_none_or(|schemas| schemas.iter().any(|schema| schema == CORE_GROUP_SCHEMA))
 }
 
 fn remove_path(
@@ -369,7 +388,7 @@ fn remove_path(
 enum SetAction {
     AppendArray,
     MergeObject,
-    InsertWrappedArray,
+    InsertArray,
     InsertValue,
 }
 
@@ -384,7 +403,7 @@ fn set_action(
         (SetMode::Add, Some(existing)) if existing.is_object() && incoming_is_object => {
             SetAction::MergeObject
         }
-        (SetMode::Add, None) if multi_valued => SetAction::InsertWrappedArray,
+        (SetMode::Add, None) if multi_valued => SetAction::InsertArray,
         (SetMode::Add | SetMode::Replace, Some(_) | None) => SetAction::InsertValue,
     }
 }

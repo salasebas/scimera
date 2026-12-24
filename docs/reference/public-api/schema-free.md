@@ -40,7 +40,7 @@ pub mod schema_free
 <summary><code>scimera::v2::schema_free::apply_patch</code> — function</summary>
 
 - Summary: Applies every operation of `patch` to `resource`, or none.
-- Source: `src/v2/schema_free.rs:19`
+- Source: `src/v2/schema_free.rs:23`
 - Feature: `core`
 
 ```rust
@@ -53,7 +53,7 @@ pub fn apply_patch(patch: &crate::v2::Patch, resource: &mut serde_json::Value) -
 <summary><code>scimera::v2::schema_free::matches</code> — function</summary>
 
 - Summary: Tests `resource` against `filter` without attribute types or `caseExact`.
-- Source: `src/v2/schema_free.rs:36`
+- Source: `src/v2/schema_free.rs:40`
 - Feature: `core`
 
 ```rust
@@ -66,7 +66,7 @@ pub fn matches(filter: &crate::v2::Filter, resource: &serde_json::Value) -> Resu
 <summary><code>scimera::v2::schema_free::project</code> — function</summary>
 
 - Summary: Selects attributes of `resource` without `returned` metadata.
-- Source: `src/v2/schema_free.rs:58`
+- Source: `src/v2/schema_free.rs:62`
 - Feature: `core`
 
 ```rust
@@ -79,7 +79,7 @@ pub fn project(resource: &serde_json::Value, projection: &crate::v2::Projection)
 <summary><code>scimera::v2::schema_free::sort</code> — function</summary>
 
 - Summary: Sorts `resources` without attribute types or `caseExact`.
-- Source: `src/v2/schema_free.rs:46`
+- Source: `src/v2/schema_free.rs:50`
 - Feature: `core`
 
 ```rust

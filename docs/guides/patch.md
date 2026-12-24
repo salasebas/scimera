@@ -54,25 +54,49 @@ Filtered paths are checked against multi-valued complex metadata, extension
 paths and pathless extension objects may add the registered extension URN, and
 pathless writes update registered extension attributes without replacing the
 whole container. Attempts to mutate read-only protocol attributes such as
-`id`, `meta`, `schemas`, or `groups` are rejected, including pathless object
-merges and schema-qualified core paths.
+`id`, `meta`, or `groups` are rejected, including pathless object merges and
+schema-qualified core paths.
+
+An add may append to `schemas` the URN of an extension that the registry allows
+for the resource. The same message must also write the extension data. Removing
+or replacing `schemas` returns `mutability`. This is library policy: the RFC
+does not require a server to accept every change.
+
+`schema_free::apply_patch` cannot tell an extension from a custom core schema.
+It rejects `schemas` changes and extension writes, and accepts core names such as
+`urn:ietf:params:scim:schemas:core:2.0:User:title`. Register the schema and use
+`Patch::apply` to write extension attributes.
 
 Adding a value to an absent multi-valued attribute wraps it in an array;
-pathless adds append to existing multi-valued values. When an incoming complex
-value sets `primary: true`, `Patch::apply` clears the other primary flags.
-Repeating an add appends a duplicate. Replacing a complex value
-removes the members you omit, although the RFC keeps them.
+pathless adds append to existing multi-valued values. An add skips a value that
+the attribute already contains, so repeating it changes nothing:
+
+| Attribute | Same value when |
+|---|---|
+| Group `members` | `value` is equal, with case. `display`, `$ref`, and `type` do not count |
+| Objects with a `value` | every assigned field except `display` and `primary` is equal |
+| Other objects | every assigned field except `primary` is equal |
+| Strings | the text is equal, following `caseExact`. Only ASCII letters ignore case |
+
+A skipped value does not edit the stored one. To change the `display` of a
+member, use a filtered path such as `members[value eq "id"].display`.
+
+A value with `primary: true` becomes the only primary, also when the attribute
+already contains it. An operation that marks two values as primary returns
+`invalidValue`. Replacing a complex value removes the members you omit, although
+the RFC keeps them.
 
 Application is atomic. If any operation, schema check, or final validation
 fails, the original JSON remains unchanged. Typed User and Group application
 also assigns the typed value only after JSON application and typed
-deserialization both succeed. A typed
-`User` keeps no unsent secrets: a successful PATCH leaves `password` empty
-unless the message sets it.
+deserialization both succeed. A typed `User` keeps its `password` unless an
+operation changes it. Serialized output omits it. Validation with
+`ResourceOperation::PatchResult` rejects a `User` that holds a password, so
+clear the field first.
 
 Error classifications remain safe and specific: absent targets use
-`noTarget`, malformed or unknown paths use `invalidPath`, immutable writes use
-`mutability`, and invalid filter content uses `invalidFilter`. An unknown schema on
+`noTarget`, including a filtered add with no match. Malformed or unknown paths
+use `invalidPath`, immutable writes use `mutability`, and invalid filter content uses `invalidFilter`. An unknown schema on
 the stored resource is a server fault: HTTP 500 without a `scimType`. A remove
 without `path` returns `invalidPath`. The RFC requires `noTarget`. Public details do not expose rejected values.
 
@@ -126,7 +150,7 @@ cargo run --example apply_patch
 |---|---|
 | PatchOp/path parsing and validation | Resource and attribute authorization |
 | Schema-aware, atomic in-memory application | Storage transaction, concurrency, and persistence |
-| Primary normalization with a registry, and safe error classification | Reference resolution and audit policy |
+| Primary normalization and safe error classification | Reference resolution, `meta.lastModified`, and audit policy |
 
 ## Related reference
 

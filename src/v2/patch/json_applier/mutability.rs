@@ -20,9 +20,7 @@ pub(super) fn ensure_mutable_path(
     op: PatchOp,
     registry: Option<&SchemaRegistry>,
 ) -> Result<(), ScimError> {
-    if let Some(first) = protected_path_component(&path.base) {
-        return Err(mutability_failure(first, MutabilityRule::ReadOnly));
-    }
+    ensure_unprotected(&path.base, op, registry)?;
     if let Some(registry) = registry {
         let attribute = attribute_for_patch_path(target, registry, path)?;
         match attribute.mutability {
@@ -54,12 +52,8 @@ pub(super) fn ensure_mutable_object_entry(
     op: PatchOp,
     registry: Option<&SchemaRegistry>,
 ) -> Result<(), ScimError> {
-    if is_protected_component(key) {
-        return Err(mutability_failure(key, MutabilityRule::ReadOnly));
-    }
-
     let Some(registry) = registry else {
-        return Ok(());
+        return ensure_unprotected(&ScimPath::parse(key)?, op, None);
     };
 
     if key.starts_with("urn:") {
@@ -76,16 +70,26 @@ pub(super) fn ensure_mutable_object_entry(
     }
 
     let path = ScimPath::parse(key)?;
+    ensure_unprotected(&path, op, Some(registry))?;
     let attribute = attribute_for_scim_path(target, registry, &path)?;
     enforce_attribute_mutability(attribute, key, op, target.get(key).is_some())?;
     Ok(())
 }
 
-fn protected_path_component(path: &ScimPath) -> Option<String> {
-    path.json_components()
-        .into_iter()
-        .next()
-        .filter(|component| is_protected_component(component))
+fn ensure_unprotected(
+    path: &ScimPath,
+    op: PatchOp,
+    registry: Option<&SchemaRegistry>,
+) -> Result<(), ScimError> {
+    let components = path.json_components();
+    let declares_schema =
+        components == ["schemas"] && registry.is_some() && matches!(op, PatchOp::Add);
+    match components.into_iter().next() {
+        Some(first) if is_protected_component(&first) && !declares_schema => {
+            Err(mutability_failure(first, MutabilityRule::ReadOnly))
+        }
+        Some(_) | None => Ok(()),
+    }
 }
 
 fn is_protected_component(component: &str) -> bool {
