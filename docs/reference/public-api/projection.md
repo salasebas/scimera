@@ -19,7 +19,7 @@ Domain key: `projection`. See the [global index](README.md) for scope and regene
 | scimera::v2::projection | module | core | SCIM `attributes` and `excludedAttributes` projection. |
 | scimera::v2::projection::apply | module | core | Projection application. |
 | scimera::v2::projection::apply::apply_json | function | core | Applies projection to JSON. |
-| scimera::v2::projection::apply::apply_json_with_registry | function | core | Applies projection to JSON using schema `returned` metadata. |
+| scimera::v2::projection::apply::apply_json_with_registry | function | core | Applies projection to JSON using schema `returned` and `mutability` metadata. |
 | scimera::v2::projection::error | module | core | Projection error helpers. |
 | scimera::v2::projection::projection | module | core | Projection API. |
 | scimera::v2::projection::projection::Projection | struct | core | Parsed SCIM projection request. |
@@ -56,7 +56,7 @@ pub mod apply
 <summary><code>scimera::v2::projection::apply::apply_json</code> — function</summary>
 
 - Summary: Applies projection to JSON.
-- Source: `src/v2/projection/apply.rs:12`
+- Source: `src/v2/projection/apply.rs:15`
 - Feature: `core`
 
 ```rust
@@ -68,8 +68,8 @@ pub fn apply_json(projection: &crate::v2::Projection, value: &serde_json::Value)
 <details>
 <summary><code>scimera::v2::projection::apply::apply_json_with_registry</code> — function</summary>
 
-- Summary: Applies projection to JSON using schema `returned` metadata.
-- Source: `src/v2/projection/apply.rs:30`
+- Summary: Applies projection to JSON using schema `returned` and `mutability` metadata.
+- Source: `src/v2/projection/apply.rs:33`
 - Feature: `core`
 
 ```rust
@@ -128,7 +128,7 @@ _None._
 | Owner | Kind | Name | Parameters | Returns | Role |
 |---|---|---|---|---|---|
 | scimera::v2::projection::apply | free function | apply_json | projection: &crate::v2::Projection, value: &serde_json::Value | Result<serde_json::Value, crate::v2::ScimError> | Applies projection to JSON. |
-| scimera::v2::projection::apply | free function | apply_json_with_registry | projection: &crate::v2::Projection, value: &serde_json::Value, registry: &crate::v2::SchemaRegistry | Result<serde_json::Value, crate::v2::ScimError> | Applies projection to JSON using schema `returned` metadata. |
+| scimera::v2::projection::apply | free function | apply_json_with_registry | projection: &crate::v2::Projection, value: &serde_json::Value, registry: &crate::v2::SchemaRegistry | Result<serde_json::Value, crate::v2::ScimError> | Applies projection to JSON using schema `returned` and `mutability` metadata. |
 | scimera::v2::projection::projection::Projection | associated function | from_query | attributes: Option<&str>, excluded_attributes: Option<&str> | Result<Self, ScimError> | Parses projection query values with default protocol limits. |
 | scimera::v2::projection::projection::Projection | associated function | from_query_strict | attributes: Option<&str>, excluded_attributes: Option<&str> | Result<Self, ScimError> | Parses projection query values with default limits and rejects ambiguous SCIM requests. |
 | scimera::v2::projection::projection::Projection | associated function | from_query_strict_with_limits | attributes: Option<&str>, excluded_attributes: Option<&str>, limits: ScimLimits | Result<Self, ScimError> | Parses projection query values with explicit limits and rejects ambiguous SCIM requests. |

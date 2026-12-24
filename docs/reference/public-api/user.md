@@ -332,7 +332,7 @@ pub mod user
 <summary><code>scimera::v2::user::user::GroupMembership</code> — struct</summary>
 
 - Summary: User group membership reference returned on User resources.
-- Source: `src/v2/user/user.rs:17`
+- Source: `src/v2/user/user.rs:18`
 - Feature: `core`
 
 ```rust
@@ -347,7 +347,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::user::user::User</code> — struct</summary>
 
 - Summary: SCIM 2.0 User resource.
-- Source: `src/v2/user/user.rs:35`
+- Source: `src/v2/user/user.rs:38`
 - Feature: `core`
 
 ```rust

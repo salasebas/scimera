@@ -1,5 +1,7 @@
 //! SCIM Bulk operation.
 
+use crate::v2::redaction::Redacted;
+
 /// Bulk operation method.
 #[derive(Debug, Clone, Copy, Eq, PartialEq, Hash)]
 pub enum BulkMethod {
@@ -54,7 +56,9 @@ impl serde::Serialize for BulkMethod {
 }
 
 /// SCIM Bulk operation.
-#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+///
+/// `Debug` redacts `data`, which can hold a password.
+#[derive(Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct BulkOperation {
     /// Operation method.
@@ -70,4 +74,24 @@ pub struct BulkOperation {
     /// Operation data.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub data: Option<serde_json::Value>,
+}
+
+impl std::fmt::Debug for BulkOperation {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let Self {
+            method,
+            bulk_id,
+            version,
+            path,
+            data,
+        } = self;
+        formatter
+            .debug_struct("BulkOperation")
+            .field("method", method)
+            .field("bulk_id", bulk_id)
+            .field("version", version)
+            .field("path", path)
+            .field("data", &data.as_ref().map(|_| Redacted))
+            .finish()
+    }
 }

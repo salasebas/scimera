@@ -105,7 +105,7 @@ pub mod operation
 <summary><code>scimera::v2::bulk::operation::BulkMethod</code> — enum</summary>
 
 - Summary: Bulk operation method.
-- Source: `src/v2/bulk/operation.rs:5`
+- Source: `src/v2/bulk/operation.rs:7`
 - Feature: `core`
 
 ```rust
@@ -120,7 +120,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::bulk::operation::BulkOperation</code> — struct</summary>
 
 - Summary: SCIM Bulk operation.
-- Source: `src/v2/bulk/operation.rs:59`
+- Source: `src/v2/bulk/operation.rs:63`
 - Feature: `core`
 
 ```rust
@@ -219,7 +219,7 @@ pub mod response
 <summary><code>scimera::v2::bulk::response::BulkOperationResponse</code> — struct</summary>
 
 - Summary: SCIM Bulk operation response.
-- Source: `src/v2/bulk/response.rs:49`
+- Source: `src/v2/bulk/response.rs:52`
 - Feature: `core`
 
 ```rust
@@ -234,7 +234,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::bulk::response::BulkResponse</code> — struct</summary>
 
 - Summary: Standard SCIM BulkResponse body.
-- Source: `src/v2/bulk/response.rs:14`
+- Source: `src/v2/bulk/response.rs:15`
 - Feature: `core`
 
 ```rust

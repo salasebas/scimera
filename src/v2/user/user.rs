@@ -8,6 +8,7 @@ use crate::v2::user::{
 use crate::v2::{
     constants::{CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA},
     enterprise_user::EnterpriseUser,
+    redaction::Redacted,
     ExternalId, Meta, ScimId,
 };
 
@@ -30,7 +31,9 @@ pub struct GroupMembership {
 }
 
 /// SCIM 2.0 User resource.
-#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+///
+/// `Debug` redacts `password` and every value in `extensions`.
+#[derive(Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct User {
     /// Schema URNs active on this resource.
@@ -125,6 +128,81 @@ pub struct User {
         skip_serializing_if = "custom_extensions_is_empty"
     )]
     pub extensions: IndexMap<String, serde_json::Value>,
+}
+
+impl std::fmt::Debug for User {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let Self {
+            schemas,
+            id,
+            external_id,
+            user_name,
+            name,
+            display_name,
+            nick_name,
+            profile_url,
+            title,
+            user_type,
+            preferred_language,
+            locale,
+            timezone,
+            active,
+            password,
+            emails,
+            phone_numbers,
+            ims,
+            photos,
+            addresses,
+            groups,
+            entitlements,
+            roles,
+            x509_certificates,
+            meta,
+            enterprise_user,
+            extensions,
+        } = self;
+        formatter
+            .debug_struct("User")
+            .field("schemas", schemas)
+            .field("id", id)
+            .field("external_id", external_id)
+            .field("user_name", user_name)
+            .field("name", name)
+            .field("display_name", display_name)
+            .field("nick_name", nick_name)
+            .field("profile_url", profile_url)
+            .field("title", title)
+            .field("user_type", user_type)
+            .field("preferred_language", preferred_language)
+            .field("locale", locale)
+            .field("timezone", timezone)
+            .field("active", active)
+            .field("password", &password.as_ref().map(|_| Redacted))
+            .field("emails", emails)
+            .field("phone_numbers", phone_numbers)
+            .field("ims", ims)
+            .field("photos", photos)
+            .field("addresses", addresses)
+            .field("groups", groups)
+            .field("entitlements", entitlements)
+            .field("roles", roles)
+            .field("x509_certificates", x509_certificates)
+            .field("meta", meta)
+            .field("enterprise_user", enterprise_user)
+            .field("extensions", &RedactedExtensions(extensions))
+            .finish()
+    }
+}
+
+struct RedactedExtensions<'a>(&'a IndexMap<String, serde_json::Value>);
+
+impl std::fmt::Debug for RedactedExtensions<'_> {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_map()
+            .entries(self.0.keys().map(|key| (key, Redacted)))
+            .finish()
+    }
 }
 
 impl Default for User {

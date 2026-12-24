@@ -5,6 +5,7 @@ use crate::v2::{
         error_response::validate_status_string, BulkError, OperationContext, OperationPhase,
         SchemaError,
     },
+    redaction::Redacted,
     resource::schemas::validate_message_schema,
     ETag, ScimError, BULK_RESPONSE_SCHEMA,
 };
@@ -44,7 +45,9 @@ impl BulkResponse {
 }
 
 /// SCIM Bulk operation response.
-#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+///
+/// `Debug` redacts `response`, which can hold resource data.
+#[derive(Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct BulkOperationResponse {
     /// Method.
@@ -63,6 +66,28 @@ pub struct BulkOperationResponse {
     /// Optional response body.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub response: Option<serde_json::Value>,
+}
+
+impl std::fmt::Debug for BulkOperationResponse {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let Self {
+            method,
+            bulk_id,
+            version,
+            location,
+            status,
+            response,
+        } = self;
+        formatter
+            .debug_struct("BulkOperationResponse")
+            .field("method", method)
+            .field("bulk_id", bulk_id)
+            .field("version", version)
+            .field("location", location)
+            .field("status", status)
+            .field("response", &response.as_ref().map(|_| Redacted))
+            .finish()
+    }
 }
 
 impl BulkOperationResponse {

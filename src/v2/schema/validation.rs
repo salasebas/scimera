@@ -7,7 +7,7 @@ use crate::v2::{
         SchemaError, SchemaSetError, SensitiveError, SensitiveRule,
     },
     group,
-    schema::{AttributeType, Mutability, Returned, Schema, SchemaAttribute},
+    schema::{protected::protected_values, AttributeType, Mutability, Schema, SchemaAttribute},
     user, ETag, Group, SchemaRegistry, ScimError, User, CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA,
 };
 
@@ -121,6 +121,10 @@ impl<'a> Validator<'a> {
     }
 
     /// Validates a user resource for a specific request/response boundary.
+    ///
+    /// Both modes require a registered top-level resource schema in `schemas`.
+    /// PATCH-result and response checks match protected attribute names in any
+    /// letter case.
     pub fn validate_user_for_operation(
         &self,
         value: &User,
@@ -162,6 +166,10 @@ impl<'a> Validator<'a> {
     }
 
     /// Validates a group resource for a specific request/response boundary.
+    ///
+    /// Both modes require a registered top-level resource schema in `schemas`.
+    /// PATCH-result and response checks match protected attribute names in any
+    /// letter case.
     pub fn validate_group_for_operation(
         &self,
         value: &Group,
@@ -288,6 +296,10 @@ impl<'a> Validator<'a> {
     }
 
     /// Validates a generic JSON resource for a specific request/response boundary.
+    ///
+    /// Both modes require a registered top-level resource schema in `schemas`.
+    /// PATCH-result and response checks match protected attribute names in any
+    /// letter case.
     pub fn validate_resource_for_operation(
         &self,
         value: &serde_json::Value,
@@ -330,17 +342,53 @@ impl<'a> Validator<'a> {
             })
         })?;
         let schema_ids = resource_schema_ids(value)?;
+        if !schema_ids
+            .iter()
+            .any(|schema_id| self.registry.is_top_level_resource_schema(schema_id))
+        {
+            return Err(operation_owned_error(
+                operation,
+                schema_error(SchemaSetError::MissingTopLevel),
+            ));
+        }
 
-        for schema_id in schema_ids {
+        match operation {
+            ResourceOperation::CreateRequest | ResourceOperation::ReplaceRequest => {
+                self.reject_read_only_values(value, resource, &schema_ids, operation)
+            }
+            ResourceOperation::PatchResult | ResourceOperation::Response => {
+                let protected = protected_values(resource, &schema_ids, self.registry)
+                    .into_iter()
+                    .find(|entry| !entry.value.is_null());
+                match protected {
+                    Some(entry) => Err(schema_error(SensitiveError::Policy {
+                        path: entry.path,
+                        rule: entry.rule,
+                        operation,
+                    })),
+                    None => Ok(()),
+                }
+            }
+        }
+    }
+
+    fn reject_read_only_values(
+        &self,
+        value: &serde_json::Value,
+        resource: &serde_json::Map<String, serde_json::Value>,
+        schema_ids: &[&str],
+        operation: ResourceOperation,
+    ) -> Result<(), ScimError> {
+        for schema_id in schema_ids.iter().copied() {
             let schema = self.registry.get(schema_id).ok_or_else(|| {
                 schema_error(SchemaError::RegistryFault {
                     subject: schema_id.to_owned(),
                 })
             })?;
             if self.registry.is_top_level_resource_schema(schema_id) {
-                validate_schema_operation_object(schema, value, schema_id, operation)?;
+                reject_read_only_in_object(schema, value, schema_id, operation)?;
             } else if let Some(extension_value) = resource.get(schema_id) {
-                validate_schema_operation_object(schema, extension_value, schema_id, operation)?;
+                reject_read_only_in_object(schema, extension_value, schema_id, operation)?;
             }
         }
         Ok(())
@@ -429,7 +477,7 @@ fn validate_common_resource_attribute(
     }
 }
 
-fn validate_schema_operation_object(
+fn reject_read_only_in_object(
     schema: &Schema,
     value: &serde_json::Value,
     schema_id: &str,
@@ -447,7 +495,7 @@ fn validate_schema_operation_object(
         let Some(value) = object.get(&attribute.name).filter(|value| !value.is_null()) else {
             continue;
         };
-        validate_attribute_for_operation(
+        reject_read_only_attribute(
             attribute,
             value,
             &format!("{schema_id}.{}", attribute.name),
@@ -457,38 +505,18 @@ fn validate_schema_operation_object(
     Ok(())
 }
 
-fn validate_attribute_for_operation(
+fn reject_read_only_attribute(
     attribute: &SchemaAttribute,
     value: &serde_json::Value,
     path: &str,
     operation: ResourceOperation,
 ) -> Result<(), ScimError> {
-    match operation {
-        ResourceOperation::CreateRequest | ResourceOperation::ReplaceRequest => {
-            if attribute.mutability == Mutability::ReadOnly {
-                return Err(schema_error(MutabilityError::Operation {
-                    path: path.to_owned(),
-                    rule: MutabilityRule::ReadOnly,
-                    operation,
-                }));
-            }
-        }
-        ResourceOperation::PatchResult | ResourceOperation::Response => {
-            let rule = if attribute.mutability == Mutability::WriteOnly {
-                Some(SensitiveRule::WriteOnly)
-            } else if attribute.returned == Returned::Never {
-                Some(SensitiveRule::ReturnedNever)
-            } else {
-                None
-            };
-            if let Some(rule) = rule {
-                return Err(schema_error(SensitiveError::Policy {
-                    path: path.to_owned(),
-                    rule,
-                    operation,
-                }));
-            }
-        }
+    if attribute.mutability == Mutability::ReadOnly {
+        return Err(schema_error(MutabilityError::Operation {
+            path: path.to_owned(),
+            rule: MutabilityRule::ReadOnly,
+            operation,
+        }));
     }
 
     if attribute.attribute_type != AttributeType::Complex {
@@ -500,15 +528,15 @@ fn validate_attribute_for_operation(
             return Ok(());
         };
         for item in values {
-            validate_complex_attribute_for_operation(attribute, item, path, operation)?;
+            reject_read_only_sub_attributes(attribute, item, path, operation)?;
         }
     } else {
-        validate_complex_attribute_for_operation(attribute, value, path, operation)?;
+        reject_read_only_sub_attributes(attribute, value, path, operation)?;
     }
     Ok(())
 }
 
-fn validate_complex_attribute_for_operation(
+fn reject_read_only_sub_attributes(
     attribute: &SchemaAttribute,
     value: &serde_json::Value,
     path: &str,
@@ -525,7 +553,7 @@ fn validate_complex_attribute_for_operation(
         else {
             continue;
         };
-        validate_attribute_for_operation(
+        reject_read_only_attribute(
             sub_attribute,
             value,
             &format!("{path}.{}", sub_attribute.name),

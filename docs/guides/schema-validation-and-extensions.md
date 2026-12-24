@@ -42,14 +42,18 @@ Operation-aware create and replace validation rejects supplied `readOnly`
 attributes such as `id`, `meta`, and `groups`. The RFC says to ignore them
 ([#98](https://github.com/salasebas/scimera/issues/98)). Until that changes, remove them before validation. Response and PATCH-result
 validation rejects `writeOnly` or `returned: never` attributes such as
-`password` before output. Structural validation also parses top-level
+`password` before output, in any letter case. Every `*_for_operation` method also
+requires a registered top-level resource schema in `schemas`, in both modes. An
+empty or extension-only `schemas` array is rejected. Structural validation also parses top-level
 `meta.version` as a SCIM ETag when present.
 
 `writeOnly` is an output-disclosure rule, not a ban on authorized SCIM input.
 An adapter may accept `User.password` in an authorized create, replace, or
 PATCH operation, subject to its policy and the operation-aware validator.
 Passwords and other writeOnly values must never be logged, echoed, serialized
-into responses, or placed in unsafe diagnostics. Caller authentication
+into responses, or placed in unsafe diagnostics. `Debug` output redacts the
+values of `User::password` and `User::extensions`, `PatchOperation::value`,
+`BulkOperation::data`, and `BulkOperationResponse::response`. Caller authentication
 credentials and bearer/transport tokens are a separate boundary and must not
 be represented as SCIM resource attributes.
 
@@ -72,7 +76,7 @@ Registering schema metadata alone does not allow that extension for every
 resource type.
 
 `ValidationMode::Lax` permits common partial payloads while retaining
-structural safeguards. It is the default. Select `ValidationMode::Strict` for
+structural and response-protection safeguards. It is the default. Select `ValidationMode::Strict` for
 protocol enforcement. Registry validation is not authorization, global
 uniqueness, tenancy isolation, persistence, or provider-specific policy.
 Uniqueness metadata is represented, but global uniqueness requires
@@ -130,6 +134,7 @@ cargo run --example extension_registry
 |---|---|
 | Unknown or inapplicable extension URN | Fails closed |
 | Required/canonical/type/primary rule violation | Structured schema error |
+| `*_for_operation` without a top-level schema | Fails closed in both modes |
 | `writeOnly` response or forbidden `readOnly` request value | Operation-aware rejection |
 | Backend uniqueness or reference integrity | Adapter-owned |
 

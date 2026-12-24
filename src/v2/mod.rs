@@ -13,6 +13,7 @@ pub mod group;
 pub mod http;
 pub mod patch;
 pub mod projection;
+mod redaction;
 pub mod resource;
 pub mod schema;
 pub mod search;

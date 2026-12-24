@@ -75,7 +75,7 @@ pub mod schema
 <summary><code>scimera::v2::schema::Schema</code> — struct</summary>
 
 - Summary: SCIM schema document.
-- Source: `src/v2/schema/mod.rs:35`
+- Source: `src/v2/schema/mod.rs:36`
 - Feature: `core`
 
 ```rust
@@ -90,7 +90,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::schema::SchemaBuilder</code> — struct</summary>
 
 - Summary: Builder for [`Schema`].
-- Source: `src/v2/schema/mod.rs:98`
+- Source: `src/v2/schema/mod.rs:99`
 - Feature: `core`
 
 ```rust
@@ -810,26 +810,26 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 
 | Public path | Source item | Feature | Declared at |
 |---|---|---|---|
-| scimera::v2::schema::AttributeType | attribute::AttributeType | core | src/v2/schema/mod.rs:16 |
-| scimera::v2::schema::AuthenticationScheme | service_provider_config::AuthenticationScheme | core | src/v2/schema/mod.rs:24 |
-| scimera::v2::schema::BulkConfig | service_provider_config::BulkConfig | core | src/v2/schema/mod.rs:24 |
-| scimera::v2::schema::FilterConfig | service_provider_config::FilterConfig | core | src/v2/schema/mod.rs:24 |
-| scimera::v2::schema::JSON_SCHEMA_DIALECT | json_schema::JSON_SCHEMA_DIALECT | json-schema | src/v2/schema/mod.rs:18 |
-| scimera::v2::schema::Mutability | mutability::Mutability | core | src/v2/schema/mod.rs:19 |
-| scimera::v2::schema::PaginationConfig | service_provider_config::PaginationConfig | core | src/v2/schema/mod.rs:24 |
-| scimera::v2::schema::ResourceOperation | validation::ResourceOperation | core | src/v2/schema/mod.rs:28 |
-| scimera::v2::schema::ResourceType | resource_type::ResourceType | core | src/v2/schema/mod.rs:21 |
-| scimera::v2::schema::ResourceTypeExtension | resource_type::ResourceTypeExtension | core | src/v2/schema/mod.rs:21 |
-| scimera::v2::schema::Returned | returned::Returned | core | src/v2/schema/mod.rs:22 |
-| scimera::v2::schema::SchemaAttribute | attribute::SchemaAttribute | core | src/v2/schema/mod.rs:16 |
-| scimera::v2::schema::SchemaAttributeBuilder | attribute::SchemaAttributeBuilder | core | src/v2/schema/mod.rs:16 |
-| scimera::v2::schema::SchemaRegistry | registry::SchemaRegistry | core | src/v2/schema/mod.rs:20 |
-| scimera::v2::schema::SecurityEventsAsyncRequest | service_provider_config::SecurityEventsAsyncRequest | core | src/v2/schema/mod.rs:24 |
-| scimera::v2::schema::SecurityEventsConfig | service_provider_config::SecurityEventsConfig | core | src/v2/schema/mod.rs:25 |
-| scimera::v2::schema::ServiceProviderConfig | service_provider_config::ServiceProviderConfig | core | src/v2/schema/mod.rs:25 |
-| scimera::v2::schema::ServiceProviderConfigBuilder | service_provider_config::ServiceProviderConfigBuilder | core | src/v2/schema/mod.rs:25 |
-| scimera::v2::schema::Supported | service_provider_config::Supported | core | src/v2/schema/mod.rs:25 |
-| scimera::v2::schema::Uniqueness | uniqueness::Uniqueness | core | src/v2/schema/mod.rs:27 |
-| scimera::v2::schema::ValidationMode | validation::ValidationMode | core | src/v2/schema/mod.rs:28 |
-| scimera::v2::schema::Validator | validation::Validator | core | src/v2/schema/mod.rs:28 |
-| scimera::v2::schema::json_schema_for_schema | json_schema::json_schema_for_schema | json-schema | src/v2/schema/mod.rs:18 |
+| scimera::v2::schema::AttributeType | attribute::AttributeType | core | src/v2/schema/mod.rs:17 |
+| scimera::v2::schema::AuthenticationScheme | service_provider_config::AuthenticationScheme | core | src/v2/schema/mod.rs:25 |
+| scimera::v2::schema::BulkConfig | service_provider_config::BulkConfig | core | src/v2/schema/mod.rs:25 |
+| scimera::v2::schema::FilterConfig | service_provider_config::FilterConfig | core | src/v2/schema/mod.rs:25 |
+| scimera::v2::schema::JSON_SCHEMA_DIALECT | json_schema::JSON_SCHEMA_DIALECT | json-schema | src/v2/schema/mod.rs:19 |
+| scimera::v2::schema::Mutability | mutability::Mutability | core | src/v2/schema/mod.rs:20 |
+| scimera::v2::schema::PaginationConfig | service_provider_config::PaginationConfig | core | src/v2/schema/mod.rs:25 |
+| scimera::v2::schema::ResourceOperation | validation::ResourceOperation | core | src/v2/schema/mod.rs:29 |
+| scimera::v2::schema::ResourceType | resource_type::ResourceType | core | src/v2/schema/mod.rs:22 |
+| scimera::v2::schema::ResourceTypeExtension | resource_type::ResourceTypeExtension | core | src/v2/schema/mod.rs:22 |
+| scimera::v2::schema::Returned | returned::Returned | core | src/v2/schema/mod.rs:23 |
+| scimera::v2::schema::SchemaAttribute | attribute::SchemaAttribute | core | src/v2/schema/mod.rs:17 |
+| scimera::v2::schema::SchemaAttributeBuilder | attribute::SchemaAttributeBuilder | core | src/v2/schema/mod.rs:17 |
+| scimera::v2::schema::SchemaRegistry | registry::SchemaRegistry | core | src/v2/schema/mod.rs:21 |
+| scimera::v2::schema::SecurityEventsAsyncRequest | service_provider_config::SecurityEventsAsyncRequest | core | src/v2/schema/mod.rs:25 |
+| scimera::v2::schema::SecurityEventsConfig | service_provider_config::SecurityEventsConfig | core | src/v2/schema/mod.rs:26 |
+| scimera::v2::schema::ServiceProviderConfig | service_provider_config::ServiceProviderConfig | core | src/v2/schema/mod.rs:26 |
+| scimera::v2::schema::ServiceProviderConfigBuilder | service_provider_config::ServiceProviderConfigBuilder | core | src/v2/schema/mod.rs:26 |
+| scimera::v2::schema::Supported | service_provider_config::Supported | core | src/v2/schema/mod.rs:26 |
+| scimera::v2::schema::Uniqueness | uniqueness::Uniqueness | core | src/v2/schema/mod.rs:28 |
+| scimera::v2::schema::ValidationMode | validation::ValidationMode | core | src/v2/schema/mod.rs:29 |
+| scimera::v2::schema::Validator | validation::Validator | core | src/v2/schema/mod.rs:29 |
+| scimera::v2::schema::json_schema_for_schema | json_schema::json_schema_for_schema | json-schema | src/v2/schema/mod.rs:19 |
