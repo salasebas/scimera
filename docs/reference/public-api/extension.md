@@ -85,7 +85,7 @@ pub mod dynamic
 <summary><code>scimera::v2::extension::dynamic::DynamicExtension</code> — struct</summary>
 
 - Summary: Runtime extension data keyed by schema URN.
-- Source: `src/v2/extension/dynamic.rs:5`
+- Source: `src/v2/extension/dynamic.rs:9`
 - Feature: `core`
 
 ```rust

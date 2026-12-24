@@ -3,12 +3,14 @@
 use indexmap::IndexMap;
 
 use crate::v2::{
-    constants::CORE_GROUP_SCHEMA, group::GroupBuilder, group::Member, ExternalId, Meta, ScimError,
-    ScimId,
+    constants::CORE_GROUP_SCHEMA, group::GroupBuilder, group::Member, redaction::RedactedMap,
+    ExternalId, Meta, ScimError, ScimId,
 };
 
 /// SCIM 2.0 Group resource.
-#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+///
+/// `Debug` redacts every value in `extensions`.
+#[derive(Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Group {
     /// Schema URNs active on this resource.
@@ -31,6 +33,30 @@ pub struct Group {
     /// Extension containers and unknown top-level fields.
     #[serde(flatten, default, skip_serializing_if = "IndexMap::is_empty")]
     pub extensions: IndexMap<String, serde_json::Value>,
+}
+
+impl std::fmt::Debug for Group {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let Self {
+            schemas,
+            id,
+            external_id,
+            display_name,
+            members,
+            meta,
+            extensions,
+        } = self;
+        formatter
+            .debug_struct("Group")
+            .field("schemas", schemas)
+            .field("id", id)
+            .field("external_id", external_id)
+            .field("display_name", display_name)
+            .field("members", members)
+            .field("meta", meta)
+            .field("extensions", &RedactedMap(extensions))
+            .finish()
+    }
 }
 
 impl Default for Group {

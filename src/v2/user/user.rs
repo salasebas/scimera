@@ -8,7 +8,7 @@ use crate::v2::user::{
 use crate::v2::{
     constants::{CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA},
     enterprise_user::EnterpriseUser,
-    redaction::Redacted,
+    redaction::{Redacted, RedactedMap},
     ExternalId, Meta, ScimId,
 };
 
@@ -189,18 +189,7 @@ impl std::fmt::Debug for User {
             .field("x509_certificates", x509_certificates)
             .field("meta", meta)
             .field("enterprise_user", enterprise_user)
-            .field("extensions", &RedactedExtensions(extensions))
-            .finish()
-    }
-}
-
-struct RedactedExtensions<'a>(&'a IndexMap<String, serde_json::Value>);
-
-impl std::fmt::Debug for RedactedExtensions<'_> {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        formatter
-            .debug_map()
-            .entries(self.0.keys().map(|key| (key, Redacted)))
+            .field("extensions", &RedactedMap(extensions))
             .finish()
     }
 }

@@ -1,10 +1,12 @@
 use scimera::v2::{
     error::{SchemaError, SchemaSetError, SensitiveError, SensitiveRule},
     schema::{Mutability, Returned},
-    AttributeType, BulkOperationResponse, BulkRequest, Group, PatchRequest, Projection,
-    ResourceOperation, Schema, SchemaAttribute, SchemaRegistry, ScimError, ScimStatus, User,
+    AnyResource, AttributeType, BulkOperationResponse, BulkRequest, DynamicExtension, Group,
+    PatchRequest, Projection, ResourceOperation, Schema, SchemaAttribute, SchemaRegistry,
+    ScimError, ScimStatus, ScimSubjectId, SecurityEventClaims, SecurityEventPayload, User,
     ValidationMode, BULK_REQUEST_SCHEMA, CORE_GROUP_SCHEMA, CORE_USER_SCHEMA,
-    ENTERPRISE_USER_SCHEMA, PATCH_OP_SCHEMA,
+    ENTERPRISE_USER_SCHEMA, PATCH_OP_SCHEMA, SCIM_EVENT_URI_FEED_ADD,
+    SCIM_EVENT_URI_PROVISIONING_CREATE_FULL,
 };
 use serde_json::{json, Value};
 
@@ -385,6 +387,47 @@ fn debug_output_redacts_values_that_can_hold_a_password() -> TestResult {
         "status": "200",
         "response": {"Password": SECRET},
     }))?;
+    let extension = json!({"pin": SECRET});
+    let mut group = Group {
+        display_name: Some("Guests".to_owned()),
+        ..Group::default()
+    };
+    group.set_extension(VAULT_SCHEMA, extension.clone())?;
+    let group_builder = Group::builder().try_extension(VAULT_SCHEMA, extension.clone())?;
+    let any_group = AnyResource::Group(Box::new(group.clone()));
+    let dynamic = DynamicExtension::new(VAULT_SCHEMA, extension.clone());
+    let subject: ScimSubjectId = serde_json::from_value(json!({
+        "format": "scim",
+        "uri": "/Users/usr_123",
+        "badge": SECRET,
+    }))?;
+    let full_event = SecurityEventPayload::from_uri_value_raw(
+        SCIM_EVENT_URI_PROVISIONING_CREATE_FULL,
+        json!({"version": "v7", "data": extension.clone()}),
+    )?;
+    let full_event_extra = SecurityEventPayload::from_uri_value_raw(
+        SCIM_EVENT_URI_PROVISIONING_CREATE_FULL,
+        json!({"vendorField": SECRET}),
+    )?;
+    let empty_event = SecurityEventPayload::from_uri_value_raw(
+        SCIM_EVENT_URI_FEED_ADD,
+        json!({"vendorField": SECRET}),
+    )?;
+    let unknown_event =
+        SecurityEventPayload::from_uri_value_raw("urn:example:event", extension.clone())?;
+    let claims = |events: Value, claim: Value| {
+        SecurityEventClaims::from_json_value_raw(json!({
+            "jti": "event-1",
+            "iat": 1,
+            "iss": "https://issuer.example",
+            "aud": "https://receiver.example",
+            "sub_id": {"format": "scim", "uri": "/Users/usr_123"},
+            "events": events,
+            "vendorClaim": claim,
+        }))
+    };
+    let claims_extra = claims(json!({}), json!(SECRET))?;
+    let claims_events = claims(json!({"urn:example:event": extension}), json!(null))?;
 
     for (output, visible) in [
         (format!("{user:?}"), "ada@example.com"),
@@ -394,6 +437,23 @@ fn debug_output_redacts_values_that_can_hold_a_password() -> TestResult {
         (format!("{bulk:?}"), "/Users"),
         (format!("{bulk:#?}"), "b1"),
         (format!("{bulk_response:?}"), "200"),
+        (format!("{group:?}"), "Guests"),
+        (format!("{group:#?}"), VAULT_SCHEMA),
+        (format!("{group_builder:?}"), VAULT_SCHEMA),
+        (format!("{any_group:#?}"), VAULT_SCHEMA),
+        (format!("{dynamic:?}"), VAULT_SCHEMA),
+        (format!("{dynamic:#?}"), VAULT_SCHEMA),
+        (format!("{subject:?}"), "badge"),
+        (format!("{subject:#?}"), "/Users/usr_123"),
+        (format!("{full_event:?}"), "ProvisioningCreateFull"),
+        (format!("{full_event:#?}"), "v7"),
+        (format!("{full_event_extra:?}"), "vendorField"),
+        (format!("{empty_event:?}"), "FeedAdd"),
+        (format!("{empty_event:#?}"), "vendorField"),
+        (format!("{unknown_event:?}"), "Unknown"),
+        (format!("{claims_extra:?}"), "vendorClaim"),
+        (format!("{claims_extra:#?}"), "event-1"),
+        (format!("{:?}", claims_events.events), "urn:example:event"),
     ] {
         assert!(!output.contains(SECRET), "{output}");
         assert!(output.contains("[REDACTED]"), "{output}");
