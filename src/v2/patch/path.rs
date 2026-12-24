@@ -79,10 +79,9 @@ fn ensure_patch_value_filter_paths_are_relative(filter: &Filter) -> Result<(), S
             }
             Ok(())
         }
-        Filter::And(left, right) | Filter::Or(left, right) => {
-            ensure_patch_value_filter_paths_are_relative(left)?;
-            ensure_patch_value_filter_paths_are_relative(right)
-        }
+        Filter::And(operands) | Filter::Or(operands) => operands
+            .iter()
+            .try_for_each(ensure_patch_value_filter_paths_are_relative),
         Filter::Not(inner) => ensure_patch_value_filter_paths_are_relative(inner),
         Filter::ValuePath { .. } => Err(FilterError::Grammar {
             position: 0,

@@ -8,7 +8,7 @@ fn parses_and_compiles_filter() -> Result<(), Box<dyn std::error::Error>> {
     let filter = Filter::parse(r#"userName co "@example.com" and active eq true"#)?;
     let query = filter.compile_to_query_expr()?;
 
-    assert!(matches!(query, QueryExpr::And(_, _)));
+    assert!(matches!(query, QueryExpr::And(_)));
     Ok(())
 }
 
@@ -40,8 +40,8 @@ fn compiles_all_compare_operators_to_neutral_query_exprs() -> Result<(), Box<dyn
             QueryExpr::LessThan { .. } => "LessThan",
             QueryExpr::LessOrEqual { .. } => "LessOrEqual",
             QueryExpr::Present { .. }
-            | QueryExpr::And(_, _)
-            | QueryExpr::Or(_, _)
+            | QueryExpr::And(_)
+            | QueryExpr::Or(_)
             | QueryExpr::Not(_)
             | QueryExpr::ValuePath { .. } => "Other",
         };
@@ -58,12 +58,14 @@ fn compiles_presence_or_and_not_to_neutral_query_exprs() -> Result<(), Box<dyn s
     let QueryExpr::Not(inner) = query else {
         return Err(std::io::Error::other("expected not query").into());
     };
-    let QueryExpr::Or(left, right) = *inner else {
+    let QueryExpr::Or(operands) = *inner else {
         return Err(std::io::Error::other("expected or query").into());
     };
 
-    assert!(matches!(*left, QueryExpr::Present { .. }));
-    assert!(matches!(*right, QueryExpr::Eq { .. }));
+    assert!(matches!(
+        operands.as_slice(),
+        [QueryExpr::Present { .. }, QueryExpr::Eq { .. }]
+    ));
     Ok(())
 }
 
@@ -82,7 +84,7 @@ fn parses_value_path_filter_with_rfc_inner_comparison() -> Result<(), Box<dyn st
     };
     assert_eq!(path.to_string(), "emails");
     assert_eq!(sub_attr, None);
-    assert!(matches!(*filter, QueryExpr::And(_, _)));
+    assert!(matches!(*filter, QueryExpr::And(_)));
     Ok(())
 }
 
@@ -101,7 +103,7 @@ fn compiles_value_path_sub_attribute_presence() -> Result<(), Box<dyn std::error
     };
     assert_eq!(path.to_string(), "emails");
     assert_eq!(sub_attr, None);
-    assert!(matches!(*filter, QueryExpr::And(_, _)));
+    assert!(matches!(*filter, QueryExpr::And(_)));
     Ok(())
 }
 
@@ -140,15 +142,110 @@ fn rejects_too_deep_filter() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
+fn chain(term: &str, operator: &str, terms: usize) -> String {
+    vec![term; terms].join(&format!(" {operator} "))
+}
+
 #[test]
-fn rejects_too_deep_logical_chain() {
+fn chain_length_does_not_count_as_nesting() -> Result<(), Box<dyn std::error::Error>> {
+    for operator in ["and", "or"] {
+        for terms in [33, 100] {
+            let flat = chain("value pr", operator, terms);
+            Filter::parse(&flat)?;
+            Filter::parse(&format!("members[{flat}]"))?;
+            PatchPath::parse(&format!("members[{flat}]"))?;
+        }
+    }
+
     let limits = scimera::v2::ScimLimits {
-        max_filter_depth: 4,
+        max_filter_depth: 1,
         ..scimera::v2::ScimLimits::default()
     };
-    let input = "a pr and a pr and a pr and a pr and a pr";
+    Filter::parse_with_limits("a pr and b pr or c pr", limits)?;
+    Ok(())
+}
 
-    assert!(Filter::parse_with_limits(input, limits).is_err());
+#[test]
+fn nesting_is_bounded_at_the_default_depth() -> Result<(), Box<dyn std::error::Error>> {
+    let nest = |open: &str, close: &str, levels: usize| {
+        format!("{}a pr{}", open.repeat(levels), close.repeat(levels))
+    };
+    let cases = [
+        ("group", "", "", "(", ")", 31),
+        ("mixed groups", "", "", "b pr or c pr and (", ")", 31),
+        ("trailing chain", "", "", "(", " and b pr or c pr)", 31),
+        ("not", "", "", "not (", ")", 31),
+        ("value path group", "x[", "]", "(", ")", 30),
+        ("value path not", "x[", "]", "not (", ")", 30),
+    ];
+
+    for (name, prefix, suffix, open, close, deepest) in cases {
+        let accepted = format!("{prefix}{}{suffix}", nest(open, close, deepest));
+        let filter = Filter::parse(&accepted)?;
+        assert_eq!(Filter::parse(&filter.to_string())?, filter, "{name}");
+
+        let rejected = format!("{prefix}{}{suffix}", nest(open, close, deepest + 1));
+        assert!(
+            matches!(
+                Filter::parse(&rejected),
+                Err(ScimError::Filter(FilterError::DepthLimit {
+                    actual: 33,
+                    maximum: 32,
+                }))
+            ),
+            "{name}"
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn longest_default_chain_supports_every_operation() -> Result<(), Box<dyn std::error::Error>> {
+    let max_length = scimera::v2::ScimLimits::default().max_filter_length;
+    for (operator, term, resource) in [
+        ("or", "b pr", serde_json::json!({ "a": 1 })),
+        ("and", "a pr", serde_json::json!({ "a": 1 })),
+    ] {
+        let separator = operator.len() + 2;
+        let terms = (max_length + separator) / (term.len() + separator);
+        let input = chain(term, operator, terms);
+        let filter = Filter::parse(&input)?;
+
+        assert!(Filter::parse(&chain(term, operator, terms + 1)).is_err());
+        assert_eq!(filter.to_string(), input);
+        assert_eq!(filter.clone(), filter);
+        assert_eq!(filter.evaluate_json(&resource)?, operator == "and");
+
+        let query = filter.compile_to_query_expr()?;
+        let (QueryExpr::And(operands) | QueryExpr::Or(operands)) = &query else {
+            return Err(std::io::Error::other("expected logical query").into());
+        };
+        assert_eq!(operands.as_slice().len(), terms);
+        assert_eq!(query.clone(), query);
+    }
+    Ok(())
+}
+
+#[test]
+fn chain_evaluation_reaches_the_last_operand() -> Result<(), Box<dyn std::error::Error>> {
+    let resource = serde_json::json!({ "a": 1 });
+
+    assert!(Filter::parse("b pr or c pr or a pr")?.evaluate_json(&resource)?);
+    assert!(!Filter::parse("a pr and a pr and b pr")?.evaluate_json(&resource)?);
+    Ok(())
+}
+
+#[test]
+fn display_keeps_explicit_groups() -> Result<(), Box<dyn std::error::Error>> {
+    for input in [
+        "(a pr or b pr) or c pr",
+        "a pr and (b pr and c pr)",
+        "(a pr or b pr) and c pr",
+        "a pr and b pr or c pr",
+    ] {
+        assert_eq!(Filter::parse(input)?.to_string(), input);
+    }
+    Ok(())
 }
 
 #[test]

@@ -44,8 +44,8 @@ pub use error::{ErrorResponse, ScimError, ScimStatus, ScimType};
 pub use etag::{ETag, ETagStrength};
 pub use extension::{DynamicExtension, ExtensionRegistry};
 pub use filter::{
-    CompareOp, Filter, InvalidFilter, MappedQueryFilter, MaybeFilter, QueryExpr, QueryFieldMapping,
-    QueryOperator, QueryValueTransform, ScimPath, ScimValue,
+    CompareOp, Filter, InvalidFilter, LogicalOperands, MappedQueryFilter, MaybeFilter, QueryExpr,
+    QueryFieldMapping, QueryOperator, QueryValueTransform, ScimPath, ScimValue,
 };
 pub use group::Group;
 pub use patch::{PatchApplier, PatchOp, PatchOperation, PatchPath, PatchRequest};
@@ -79,9 +79,12 @@ pub use user::{
 /// Limits used to keep untrusted SCIM inputs bounded.
 #[derive(Debug, Clone, Copy, Eq, PartialEq)]
 pub struct ScimLimits {
-    /// Maximum nested filter expression depth.
+    /// Maximum filter nesting depth. A comparison or presence test is one
+    /// level, and each enclosing group, `not`, or value path adds one. The
+    /// number of terms in an `and` or `or` chain does not count.
     pub max_filter_depth: usize,
-    /// Maximum filter input length in bytes.
+    /// Maximum filter input length in bytes. This also bounds the number of
+    /// terms, which has no separate limit.
     pub max_filter_length: usize,
     /// Maximum list/search results a request may ask for in one page.
     pub max_search_results: usize,

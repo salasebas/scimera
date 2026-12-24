@@ -19,8 +19,8 @@ The generator follows reachable public crate paths, re-exports, fields, variants
 | enum | 68 |
 | function | 28 |
 | module | 105 |
-| re-export | 331 |
-| struct | 80 |
+| re-export | 333 |
+| struct | 81 |
 | type alias | 2 |
 
 ## Domains
@@ -33,7 +33,7 @@ The generator follows reachable public crate paths, re-exports, fields, variants
 - [etag](etag.md): 9 public definitions/types
 - [extension](extension.md): 9 public definitions/types
 - [facade](facade.md): 3 public definitions/types
-- [filter](filter.md): 24 public definitions/types
+- [filter](filter.md): 25 public definitions/types
 - [group](group.md): 9 public definitions/types
 - [http](http.md): 24 public definitions/types
 - [patch](patch.md): 10 public definitions/types

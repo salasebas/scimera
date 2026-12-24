@@ -90,11 +90,21 @@ impl<'a> EvaluationContext<'a> {
                 self.attribute_for_path(path)?;
                 Ok(values_at_path(value, path).iter().any(is_present))
             }
-            Filter::And(left, right) => {
-                Ok(self.evaluate(left, value)? && self.evaluate(right, value)?)
+            Filter::And(operands) => {
+                for operand in operands {
+                    if !self.evaluate(operand, value)? {
+                        return Ok(false);
+                    }
+                }
+                Ok(true)
             }
-            Filter::Or(left, right) => {
-                Ok(self.evaluate(left, value)? || self.evaluate(right, value)?)
+            Filter::Or(operands) => {
+                for operand in operands {
+                    if self.evaluate(operand, value)? {
+                        return Ok(true);
+                    }
+                }
+                Ok(false)
             }
             Filter::Not(inner) => Ok(!self.evaluate(inner, value)?),
             Filter::ValuePath {

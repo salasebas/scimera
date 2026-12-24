@@ -37,11 +37,25 @@ assert!(matches);
 
 ## Boundary and limits
 
-Filters are untrusted input. The filter depth and byte-length limits in
-`ScimLimits` bound parser work. A parsed filter is syntactically valid, not an
-authorization rule or an approved backend query. Map paths to storage fields
-with an allowlist and apply tenant and attribute authorization outside this
-crate.
+Filters are untrusted input. Two limits in `ScimLimits` bound them:
+
+| Limit | Default | What it counts |
+|---|---:|---|
+| `max_filter_depth` | 32 | Nesting. A comparison or presence test is one level. Each enclosing group, `not`, or value path adds one. |
+| `max_filter_length` | 8 KiB | Bytes of filter text, and so the number of terms. |
+
+The number of terms in an `and` or `or` chain does not count as nesting. A
+lookup such as `id eq "1" or id eq "2" or ...` can grow until it reaches the
+length limit. RFC 7644 sets neither limit.
+
+`Filter` and `QueryExpr` keep a chain as one node, `And` or `Or`, whose
+`LogicalOperands` holds two or more terms. A parenthesized chain stays one term
+of the chain around it, so `(a pr or b pr) or c pr` has two terms, not three.
+Other redundant parentheses are dropped.
+
+A parsed filter is syntactically valid, not an authorization rule or an approved
+backend query. Map paths to storage fields with an allowlist and apply tenant
+and attribute authorization outside this crate.
 
 `Filter::parse` follows the RFC 7644 grammar with some whitespace tolerance.
 Comparison operators, `and`, and `or` need whitespace on both sides. `pr` needs
@@ -116,7 +130,7 @@ cargo run --example parse_filter
 | Condition | Crate behavior |
 |---|---|
 | Invalid grammar or path | `invalidFilter`/path reason with redacted public detail |
-| Excess depth, nodes, or input length | Bounded parser error (`tooMany`) |
+| Excess depth or input length | Bounded parser error (`tooMany`) |
 | Invalid literal for registry type | Structured filter/schema error |
 | Unsupported backend operator | Adapter mapping must reject it |
 

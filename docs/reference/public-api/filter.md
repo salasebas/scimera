@@ -12,8 +12,8 @@ Domain key: `filter`. See the [global index](README.md) for scope and regenerati
 | enum | 7 |
 | function | 4 |
 | module | 9 |
-| re-export | 13 |
-| struct | 4 |
+| re-export | 14 |
+| struct | 5 |
 
 | Public path | Kind | Feature | Summary |
 |---|---|---|---|
@@ -21,6 +21,7 @@ Domain key: `filter`. See the [global index](README.md) for scope and regenerati
 | scimera::v2::filter::ast | module | core | SCIM filter AST. |
 | scimera::v2::filter::ast::CompareOp | enum | core | SCIM comparison operator. |
 | scimera::v2::filter::ast::Filter | enum | core | SCIM filter expression. |
+| scimera::v2::filter::ast::LogicalOperands | struct | core | Operands of one `and` or `or` chain, in source order. |
 | scimera::v2::filter::compile | module | core | Neutral query expression compiler for SCIM filters. |
 | scimera::v2::filter::compile::QueryExpr | enum | core | Neutral query expression AST. |
 | scimera::v2::filter::compile::compile | function | core | Compiles a filter to query expression. |
@@ -89,7 +90,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::filter::ast::Filter</code> — enum</summary>
 
 - Summary: SCIM filter expression.
-- Source: `src/v2/filter/ast.rs:105`
+- Source: `src/v2/filter/ast.rs:156`
 - Feature: `core`
 
 ```rust
@@ -97,6 +98,21 @@ pub enum Filter
 ```
 
 Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `Deserialize<'de>`, `DeserializeOwned`, `Display`, `From<T>`, `FromStr`, `Into<U>`, `PartialEq`, `Same`, `Serialize`, `StructuralPartialEq`, `ToOwned`, `ToString`, `TryFrom<U>`, `TryInto<U>`
+
+</details>
+
+<details>
+<summary><code>scimera::v2::filter::ast::LogicalOperands</code> — struct</summary>
+
+- Summary: Operands of one `and` or `or` chain, in source order.
+- Source: `src/v2/filter/ast.rs:99`
+- Feature: `core`
+
+```rust
+pub struct LogicalOperands<T>
+```
+
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `From<T>`, `Into<U>`, `IntoIterator`, `PartialEq`, `Same`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
 
 </details>
 
@@ -393,8 +409,8 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 | scimera::v2::filter::ast::CompareOp | variant | Le | — | Less than or equal. |
 | scimera::v2::filter::ast::Filter | variant | Compare | { path: crate::v2::ScimPath, op: CompareOp, value: crate::v2::ScimValue } | Comparison expression. |
 | scimera::v2::filter::ast::Filter | variant | Present | { path: crate::v2::ScimPath } | Presence expression. |
-| scimera::v2::filter::ast::Filter | variant | And | (Box<Filter>, Box<Filter>) | Logical AND. |
-| scimera::v2::filter::ast::Filter | variant | Or | (Box<Filter>, Box<Filter>) | Logical OR. |
+| scimera::v2::filter::ast::Filter | variant | And | (LogicalOperands<Filter>) | Logical AND of every term in one chain. |
+| scimera::v2::filter::ast::Filter | variant | Or | (LogicalOperands<Filter>) | Logical OR of every term in one chain. |
 | scimera::v2::filter::ast::Filter | variant | Not | (Box<Filter>) | Logical NOT. |
 | scimera::v2::filter::ast::Filter | variant | ValuePath | { path: crate::v2::ScimPath, filter: Box<Filter>, sub_attr: Option<String> } | Value-path filter for multi-valued complex attributes. |
 | scimera::v2::filter::compile::QueryExpr | variant | Eq | { path: crate::v2::ScimPath, value: crate::v2::ScimValue } | Equality. |
@@ -407,8 +423,8 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 | scimera::v2::filter::compile::QueryExpr | variant | LessThan | { path: crate::v2::ScimPath, value: crate::v2::ScimValue } | Less than. |
 | scimera::v2::filter::compile::QueryExpr | variant | LessOrEqual | { path: crate::v2::ScimPath, value: crate::v2::ScimValue } | Less than or equal. |
 | scimera::v2::filter::compile::QueryExpr | variant | Present | { path: crate::v2::ScimPath } | Attribute presence. |
-| scimera::v2::filter::compile::QueryExpr | variant | And | (Box<QueryExpr>, Box<QueryExpr>) | Logical AND. |
-| scimera::v2::filter::compile::QueryExpr | variant | Or | (Box<QueryExpr>, Box<QueryExpr>) | Logical OR. |
+| scimera::v2::filter::compile::QueryExpr | variant | And | (crate::v2::LogicalOperands<QueryExpr>) | Logical AND of every term in one chain. |
+| scimera::v2::filter::compile::QueryExpr | variant | Or | (crate::v2::LogicalOperands<QueryExpr>) | Logical OR of every term in one chain. |
 | scimera::v2::filter::compile::QueryExpr | variant | Not | (Box<QueryExpr>) | Logical NOT. |
 | scimera::v2::filter::compile::QueryExpr | variant | ValuePath | { path: crate::v2::ScimPath, filter: Box<QueryExpr>, sub_attr: Option<String> } | Multi-valued value-path expression. |
 | scimera::v2::filter::mapped::MappedQueryFilter | field | field | String | Caller-owned query field. |
@@ -444,6 +460,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 | scimera::v2::filter::ast::Filter | associated function | from_json_value | value: serde_json::Value | Result<Self, ScimError> | Parses a JSON value containing a SCIM filter and preserves semantic errors. |
 | scimera::v2::filter::ast::Filter | associated function | parse | input: &str | Result<Self, ScimError> | Parses a SCIM filter. |
 | scimera::v2::filter::ast::Filter | associated function | parse_with_limits | input: &str, limits: crate::v2::ScimLimits | Result<Self, ScimError> | Parses a SCIM filter with explicit limits. |
+| scimera::v2::filter::ast::LogicalOperands | constructor | new | first: T, second: T, rest: impl IntoIterator<Item = T> | Self | Creates a chain from its first two operands and any further ones. |
 | scimera::v2::filter::compile | free function | compile | filter: &crate::v2::Filter | Result<QueryExpr, crate::v2::ScimError> | Compiles a filter to query expression. |
 | scimera::v2::filter::evaluate | free function | evaluate_json | filter: &crate::v2::Filter, value: &serde_json::Value | Result<bool, crate::v2::ScimError> | Evaluates a filter against JSON. |
 | scimera::v2::filter::evaluate | free function | evaluate_json_with_registry | filter: &crate::v2::Filter, value: &serde_json::Value, registry: &crate::v2::SchemaRegistry | Result<bool, crate::v2::ScimError> | Evaluates a filter against JSON using schema metadata when available. |
@@ -477,6 +494,8 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 | scimera::v2::filter::ast::Filter | method | evaluate_json_with_registry | self: &Self, value: &serde_json::Value, registry: &crate::v2::SchemaRegistry | Result<bool, ScimError> | Evaluates the filter against JSON using schema metadata. |
 | scimera::v2::filter::ast::Filter | method | evaluate_user | self: &Self, user: &crate::v2::User | Result<bool, ScimError> | Evaluates the filter against a typed User. |
 | scimera::v2::filter::ast::Filter | method | evaluate_user_with_registry | self: &Self, user: &crate::v2::User, registry: &crate::v2::SchemaRegistry | Result<bool, ScimError> | Evaluates the filter against a typed User using schema metadata. |
+| scimera::v2::filter::ast::LogicalOperands | method | as_slice | self: &Self | &[T] | Returns the operands as a slice of at least two items. |
+| scimera::v2::filter::ast::LogicalOperands | method | iter | self: &Self | std::slice::Iter<'_, T> | Iterates over the operands in source order. |
 | scimera::v2::filter::mapped::QueryFieldMapping | method | field | self: &Self | &str | Returns the caller-owned target query field. |
 | scimera::v2::filter::mapped::QueryFieldMapping | method | scim_path | self: &Self | &ScimPath | Returns the mapped SCIM path. |
 | scimera::v2::filter::path::ScimPath | method | as_str | self: &Self | &str | Returns the raw path. |
@@ -493,6 +512,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 | scimera::v2::filter::CompareOp | ast::CompareOp | core | src/v2/filter/mod.rs:16 |
 | scimera::v2::filter::Filter | ast::Filter | core | src/v2/filter/mod.rs:16 |
 | scimera::v2::filter::InvalidFilter | tolerant::InvalidFilter | core | src/v2/filter/mod.rs:22 |
+| scimera::v2::filter::LogicalOperands | ast::LogicalOperands | core | src/v2/filter/mod.rs:16 |
 | scimera::v2::filter::MappedQueryFilter | mapped::MappedQueryFilter | core | src/v2/filter/mod.rs:19 |
 | scimera::v2::filter::MaybeFilter | tolerant::MaybeFilter | core | src/v2/filter/mod.rs:22 |
 | scimera::v2::filter::QueryExpr | compile::QueryExpr | core | src/v2/filter/mod.rs:17 |

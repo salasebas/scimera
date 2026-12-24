@@ -10,7 +10,7 @@ Domain key: `facade`. See the [global index](README.md) for scope and regenerati
 | Kind | Count |
 |---|---|
 | module | 2 |
-| re-export | 126 |
+| re-export | 127 |
 | struct | 1 |
 
 | Public path | Kind | Feature | Summary |
@@ -66,8 +66,8 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 
 | Owner | Kind | Name | Type or payload | Role |
 |---|---|---|---|---|
-| scimera::v2::ScimLimits | field | max_filter_depth | usize | Maximum nested filter expression depth. |
-| scimera::v2::ScimLimits | field | max_filter_length | usize | Maximum filter input length in bytes. |
+| scimera::v2::ScimLimits | field | max_filter_depth | usize | Maximum filter nesting depth. A comparison or presence test is one level, and each enclosing group, `not`, or value path adds one. The number of terms in an `and` or `or` chain does not count. |
+| scimera::v2::ScimLimits | field | max_filter_length | usize | Maximum filter input length in bytes. This also bounds the number of terms, which has no separate limit. |
 | scimera::v2::ScimLimits | field | max_search_results | usize | Maximum list/search results a request may ask for in one page. |
 | scimera::v2::ScimLimits | field | max_patch_operations | usize | Maximum operations allowed in one PATCH request. |
 | scimera::v2::ScimLimits | field | max_bulk_operations | usize | Maximum operations allowed in one Bulk request. |
@@ -135,6 +135,7 @@ _None._
 | scimera::v2::LIST_RESPONSE_SCHEMA | constants::LIST_RESPONSE_SCHEMA | core | src/v2/mod.rs:32 |
 | scimera::v2::ListQuery | search::ListQuery | core | src/v2/mod.rs:65 |
 | scimera::v2::ListResponse | search::ListResponse | core | src/v2/mod.rs:65 |
+| scimera::v2::LogicalOperands | filter::LogicalOperands | core | src/v2/mod.rs:47 |
 | scimera::v2::MappedQueryFilter | filter::MappedQueryFilter | core | src/v2/mod.rs:47 |
 | scimera::v2::MaybeFilter | filter::MaybeFilter | core | src/v2/mod.rs:47 |
 | scimera::v2::Meta | resource::Meta | core | src/v2/mod.rs:54 |
@@ -150,7 +151,7 @@ _None._
 | scimera::v2::Projection | projection::Projection | core | src/v2/mod.rs:52 |
 | scimera::v2::ProvisioningEventPayload | security_event::ProvisioningEventPayload | core | src/v2/mod.rs:69 |
 | scimera::v2::QueryExpr | filter::QueryExpr | core | src/v2/mod.rs:47 |
-| scimera::v2::QueryFieldMapping | filter::QueryFieldMapping | core | src/v2/mod.rs:47 |
+| scimera::v2::QueryFieldMapping | filter::QueryFieldMapping | core | src/v2/mod.rs:48 |
 | scimera::v2::QueryOperator | filter::QueryOperator | core | src/v2/mod.rs:48 |
 | scimera::v2::QueryValueTransform | filter::QueryValueTransform | core | src/v2/mod.rs:48 |
 | scimera::v2::RESOURCE_TYPE_SCHEMA | constants::RESOURCE_TYPE_SCHEMA | core | src/v2/mod.rs:33 |
