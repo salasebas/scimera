@@ -32,6 +32,9 @@ Check these before you replace names.
 | Every validation names a `ResourceOperation`, so it checks read-only and write-only attributes. | Pass the operation that matches the message. Remove `id` and other read-only values from a request before you validate it. |
 | `Patch::apply` always runs on a checked message. `apply_json`, `apply_to_user`, and `apply_to_group` accepted a message without `schemas` or with empty `Operations`. They returned `invalidValue` for `remove` without `path`. `scim.patch` returns `invalidPath`. | Send a valid PatchOp message |
 | `schema_free::apply_patch` takes only JSON. | For a typed resource, convert it with `to_json_value` first |
+| `Patch::apply` keeps `User.password`. The old API cleared it. | Clear `password` before `Scim::validate` with `PatchResult`, which rejects it |
+| An add skips a value that the attribute already contains. [Validation and semantics](patch.md#validation-and-semantics) lists the rules. | Use a filtered path to edit a stored value |
+| `schema_free::apply_patch` rejects extension writes and marks one value as `primary`. | Register the extension and use `Patch::apply` |
 | `Query::index_response` projects every resource, so each one needs `schemas`. `ListResponse::page` did not read them. | Keep `schemas` on stored resources |
 | `query_tolerant` and `search_tolerant` accept only a malformed filter. Every other error is a structured `ScimError`. | Remove separate validation calls |
 | `index_response` and `cursor_response` fail with 500 when the page has more resources than the client's `count`. | Load at most the count that `index_page` or `page` returns |

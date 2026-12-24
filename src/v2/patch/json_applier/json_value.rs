@@ -6,13 +6,6 @@ use crate::v2::{error::OperationContext, ScimError};
 
 use super::super::error::{malformed_target, path_failure, resource_value_failure};
 
-pub(super) fn value_as_array(value: Value) -> Value {
-    match value {
-        Value::Array(_) => value,
-        value => Value::Array(vec![value]),
-    }
-}
-
 pub(super) fn parent_object_mut<'a>(
     value: &'a mut Value,
     components: &[String],

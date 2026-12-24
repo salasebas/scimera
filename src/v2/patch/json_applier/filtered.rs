@@ -8,12 +8,14 @@ use crate::v2::{
 };
 
 use super::{
-    super::error::{approved_path_metadata, malformed_target, target_absent},
+    super::error::{
+        approved_path_metadata, malformed_target, resource_value_failure, target_absent,
+    },
     json_value::{merge_value_object, value_at_components_mut},
+    multi_valued::{filtered_update_sets_primary_true, move_primary},
     mutability::{
         ensure_mutable_added_value, ensure_mutable_merged_value, ensure_mutable_replaced_value,
     },
-    primary::{clear_primary_flags, filtered_update_sets_primary_true},
     schema_lookup::{
         attribute_for_patch_path, attribute_for_scim_path, json_components_for_patch_path,
     },
@@ -37,7 +39,7 @@ pub(super) fn set_filtered_path(
         Some(registry) => Some(attribute_for_patch_path(target, registry, path)?),
         None => None,
     };
-    let should_clear_primary = filtered_update_sets_primary_true(attribute, path, &value, mode);
+    let sets_primary = filtered_update_sets_primary_true(path, &value);
     let components = json_components_for_patch_path(target, registry, path)?;
     let base =
         value_at_components_mut(target, &components).ok_or_else(|| target_absent(context))?;
@@ -78,11 +80,11 @@ pub(super) fn set_filtered_path(
         }
     }
 
-    if should_clear_primary {
-        clear_primary_flags(items);
+    if sets_primary && matched.len() > 1 {
+        return Err(resource_value_failure("Operations.value"));
     }
 
-    for index in matched {
+    for &index in &matched {
         let item = &mut items[index];
         if let Some(sub_attr) = &path.sub_attribute {
             let object = item
@@ -96,6 +98,9 @@ pub(super) fn set_filtered_path(
         } else {
             *item = value.clone();
         }
+    }
+    if sets_primary {
+        move_primary(items, matched[0], attribute, &path_label)?;
     }
     Ok(())
 }

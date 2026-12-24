@@ -11,11 +11,15 @@ use crate::v2::{Filter, Patch, Projection, ScimError, SortSpec};
 
 /// Applies every operation of `patch` to `resource`, or none.
 ///
-/// Read-only core attributes such as `id` and `meta` stay protected.
+/// Read-only core attributes such as `id` and `meta` stay protected, and so does
+/// `schemas`. An `add` skips values that an array already contains and compares
+/// their strings with case. A value with `primary: true` becomes the only primary.
 ///
 /// # Errors
 ///
-/// Returns an error when an operation cannot be applied.
+/// Returns an error when an operation cannot be applied. Writing an extension
+/// attribute returns `invalidPath`, because only a registry can tell an
+/// extension from a custom core schema. Use [`Patch::apply`] for extensions.
 pub fn apply_patch(patch: &Patch, resource: &mut Value) -> Result<(), ScimError> {
     let mut document = resource.clone();
     crate::v2::patch::apply_document(&mut document, patch.operations(), None)?;

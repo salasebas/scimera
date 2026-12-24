@@ -3,7 +3,7 @@
 use serde_json::Value;
 
 use crate::v2::{
-    error::{JsonError, PatchError, ResourceError},
+    error::{ExtensionError, JsonError, PatchError, ResourceError, SchemaError},
     schema::validation::Validator,
     PatchOperation, PatchRequest, Resource, SchemaRegistry, Scim, ScimError,
 };
@@ -35,8 +35,14 @@ impl Patch {
     /// changes. A failed call leaves `resource` as it was, so the same patch
     /// can be applied again to a newer revision after a write conflict.
     ///
-    /// A [`User`](crate::v2::User) never serializes its password, so a
-    /// successful call clears `user.password` unless an operation sets it.
+    /// A [`User`](crate::v2::User) keeps its `password` unless an operation
+    /// changes it. Clear it before you check the user with
+    /// [`ResourceOperation::PatchResult`](crate::v2::ResourceOperation::PatchResult),
+    /// which rejects a password.
+    ///
+    /// An `add` skips values that a multi-valued attribute already contains, so
+    /// repeating it leaves `resource` equal. Compare the resource before and
+    /// after to decide whether `meta.lastModified` changes.
     ///
     /// ```
     /// use scimera::v2::{Scim, User};
@@ -66,7 +72,7 @@ impl Patch {
     /// attribute, or when the result is not a valid resource.
     pub fn apply<T: Resource>(&self, resource: &mut T) -> Result<(), ScimError> {
         let mut document = resource
-            .document()
+            .patch_document()
             .map_err(|source| PatchError::TypedEncode {
                 source: Box::new(
                     JsonError::Encode {
@@ -75,8 +81,7 @@ impl Patch {
                     }
                     .into(),
                 ),
-            })?
-            .into_owned();
+            })?;
         apply_document(&mut document, &self.operations, Some(self.scim.registry()))?;
         *resource = T::from_document(document).map_err(|source| PatchError::ResultValidation {
             source: Box::new(
@@ -97,15 +102,40 @@ pub(crate) fn apply_document(
     operations: &[PatchOperation],
     registry: Option<&SchemaRegistry>,
 ) -> Result<(), ScimError> {
+    let declared = schemas(document).len();
     json_applier::apply_operations(document, operations, registry)?;
     if let Some(registry) = registry {
         Validator::tolerant(registry)
             .validate_resource(document)
+            .and_then(|()| ensure_new_extensions_have_data(document, declared))
             .map_err(|source| PatchError::ResultValidation {
                 source: Box::new(source),
             })?;
     }
     Ok(())
+}
+
+/// Checks the schemas that PATCH appended after the first `declared` entries.
+fn ensure_new_extensions_have_data(document: &Value, declared: usize) -> Result<(), ScimError> {
+    let missing = schemas(document)
+        .iter()
+        .skip(declared)
+        .filter_map(Value::as_str)
+        .find(|schema| document.get(schema).is_none());
+    match missing {
+        Some(schema) => Err(SchemaError::from(ExtensionError::MissingObject {
+            schema: schema.to_owned(),
+        })
+        .into()),
+        None => Ok(()),
+    }
+}
+
+fn schemas(document: &Value) -> &[Value] {
+    document
+        .get("schemas")
+        .and_then(Value::as_array)
+        .map_or(&[], Vec::as_slice)
 }
 
 impl Scim {
