@@ -181,8 +181,12 @@ fn measure<Filter, ParseError>(
 ) -> Result<(), Box<dyn Error>> {
     let start = Instant::now();
     let first = black_box(parse(black_box(&cases[0].input)));
-    println!("{}", start.elapsed().as_nanos());
+    let first_elapsed = start.elapsed();
+    if first.is_ok() != cases[0].expected.is_some() {
+        return Err("first_parse: unexpected outcome".into());
+    }
     drop(first);
+    println!("{}", first_elapsed.as_nanos());
 
     let mut outputs = Vec::with_capacity(BATCH_SIZE as usize);
     for case in cases {
