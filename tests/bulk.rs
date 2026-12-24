@@ -492,6 +492,65 @@ fn rejects_bulk_cycles() -> Result<(), Box<dyn std::error::Error>> {
 }
 
 #[test]
+fn bulk_cycle_error_excludes_operations_leading_into_the_cycle(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let request = BulkRequest::from_json_value_tolerant(json!({
+        "Operations": [
+            {"method": "POST", "bulkId": "a", "path": "/Users", "data": {"ref": "bulkId:b"}},
+            {"method": "POST", "bulkId": "b", "path": "/Users", "data": {"ref": "bulkId:c"}},
+            {"method": "POST", "bulkId": "c", "path": "/Users", "data": {"ref": "bulkId:b"}}
+        ]
+    }))?;
+
+    let error = BulkPlanner::new(request)
+        .resolve_dependencies()
+        .err()
+        .ok_or_else(|| std::io::Error::other("expected dependency cycle"))?;
+    assert!(matches!(
+        error,
+        scimera::v2::ScimError::Bulk(BulkError::DependencyCycle { ref indices })
+            if indices == &[1, 2]
+    ));
+    Ok(())
+}
+
+#[test]
+fn plans_long_dependency_chain_on_a_small_stack() -> Result<(), Box<dyn std::error::Error>> {
+    const OPERATIONS: usize = 100_000;
+    const STACK_BYTES: usize = 256 * 1024;
+
+    let operations = (0..OPERATIONS)
+        .map(|index| {
+            let data = if index + 1 < OPERATIONS {
+                json!({"ref": format!("bulkId:u{}", index + 1)})
+            } else {
+                json!({})
+            };
+            json!({"method": "POST", "bulkId": format!("u{index}"), "path": "/Users", "data": data})
+        })
+        .collect::<Vec<_>>();
+    let request = BulkRequest::from_json_value_tolerant(json!({"Operations": operations}))?;
+
+    let plan = std::thread::Builder::new()
+        .stack_size(STACK_BYTES)
+        .spawn(move || {
+            BulkPlanner::new(request)
+                .max_operations(OPERATIONS)
+                .resolve_dependencies()
+        })?
+        .join()
+        .map_err(|_| std::io::Error::other("planning thread panicked"))??;
+
+    let planned = plan.operations();
+    assert_eq!(planned.len(), OPERATIONS);
+    for (position, operation) in planned.iter().enumerate() {
+        let expected = format!("u{}", OPERATIONS - 1 - position);
+        assert_eq!(operation.bulk_id.as_deref(), Some(expected.as_str()));
+    }
+    Ok(())
+}
+
+#[test]
 fn planner_accepts_bulk_id_reference_in_standard_resource_path(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let request = BulkRequest::from_json_value_tolerant(json!({
