@@ -1,17 +1,16 @@
-# Triage Labels
+# Triage labels
 
-The skills speak in terms of five canonical triage roles. This file maps those
-roles to the actual label strings used in this repo's issue tracker.
+For each triaged issue, choose one category (`bug` or `enhancement`) and one
+state. GitHub uses the canonical role names. Replace the old state when the
+issue moves. Keep unrelated labels such as `documentation`.
 
-| Label in mattpocock/skills | Label in our tracker | Meaning                                  |
-| -------------------------- | -------------------- | ---------------------------------------- |
-| `needs-triage`             | `needs-triage`       | Maintainer needs to evaluate this issue  |
-| `needs-info`               | `needs-info`         | Waiting on reporter for more information |
-| `ready-for-agent`          | `ready-for-agent`    | Fully specified, ready for an AFK agent  |
-| `ready-for-human`          | `ready-for-human`    | Requires human implementation            |
-| `wontfix`                  | `wontfix`            | Will not be actioned                     |
+| State | When to use it |
+| --- | --- |
+| `needs-triage` | A maintainer needs to evaluate the issue. |
+| `needs-info` | The reporter needs to supply more information. |
+| `ready-for-agent` | An agent can implement the issue without further decisions. |
+| `ready-for-human` | A human needs to implement the change. |
+| `wontfix` | The maintainer has decided against the change. |
 
-When a skill mentions a role, use the corresponding label string from this
-table.
-
-Edit the right-hand column to match whatever vocabulary you actually use.
+[Wayfinder maps and tickets](issue-tracker.md#wayfinding-operations) use
+their own labels.

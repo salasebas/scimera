@@ -232,105 +232,130 @@ PLACEHOLDER_REVIEW_VALUES = {
     "unknown",
 }
 
-# RFC Editor errata snapshot cross-checked on 2026-07-16. Refresh this catalog
-# from the official per-RFC errata pages whenever the checked-in review is
-# resumed or completed.
-RFC_ERRATA = {
-    7642: frozenset({7696, 8326, 8470}),
-    7643: frozenset(
-        {
-            4979,
-            5368,
-            5606,
-            5607,
-            5990,
-            5991,
-            5999,
-            6000,
-            6001,
-            6004,
-            6005,
-            6007,
-            6011,
-            6403,
-            6438,
-            6727,
-            7522,
-            7921,
-            8011,
-            8279,
-            8280,
-            8281,
-            8358,
-            8359,
-            8360,
-            8361,
-            8362,
-            8363,
-            8366,
-            8415,
-            8417,
-            8418,
-            8419,
-            8435,
-            8450,
-            8471,
-            8472,
-            8475,
-            8924,
-            9018,
-        }
-    ),
-    7644: frozenset(
-        {
-            4670,
-            4690,
-            4978,
-            5050,
-            5295,
-            6010,
-            6893,
-            7122,
-            7319,
-            7322,
-            7898,
-            7916,
-            8057,
-            8084,
-            8096,
-            8097,
-            8365,
-            8367,
-        }
-    ),
-    9865: frozenset(),
-    9944: frozenset(),
-    9967: frozenset(),
+RFC_ERRATA_STATUS = {
+    7642: {
+        7696: "verified",
+        8326: "held-for-document-update",
+        8470: "held-for-document-update",
+    },
+    7643: {
+        4979: "rejected",
+        5368: "verified",
+        5606: "verified",
+        5607: "verified",
+        5990: "verified",
+        5991: "verified",
+        5999: "reported",
+        6000: "reported",
+        6001: "held-for-document-update",
+        6004: "verified",
+        6005: "held-for-document-update",
+        6007: "reported",
+        6011: "reported",
+        6403: "held-for-document-update",
+        6438: "rejected",
+        6727: "verified",
+        7522: "verified",
+        7921: "rejected",
+        8011: "reported",
+        8279: "held-for-document-update",
+        8280: "held-for-document-update",
+        8281: "held-for-document-update",
+        8358: "held-for-document-update",
+        8359: "held-for-document-update",
+        8360: "rejected",
+        8361: "verified",
+        8362: "rejected",
+        8363: "held-for-document-update",
+        8366: "held-for-document-update",
+        8415: "verified",
+        8417: "verified",
+        8418: "held-for-document-update",
+        8419: "held-for-document-update",
+        8435: "verified",
+        8450: "verified",
+        8471: "verified",
+        8472: "verified",
+        8475: "verified",
+        8924: "held-for-document-update",
+        9018: "reported",
+        9190: "reported",
+        9292: "reported",
+        9293: "reported",
+    },
+    7644: {
+        4670: "held-for-document-update",
+        4690: "held-for-document-update",
+        4978: "reported",
+        5050: "reported",
+        5295: "reported",
+        6010: "reported",
+        6893: "verified",
+        7122: "held-for-document-update",
+        7319: "reported",
+        7322: "reported",
+        7898: "verified",
+        7916: "verified",
+        8057: "reported",
+        8084: "held-for-document-update",
+        8096: "verified",
+        8097: "held-for-document-update",
+        8365: "verified",
+        8367: "held-for-document-update",
+        9309: "reported",
+        9310: "reported",
+    },
+    9865: {
+        9171: "reported",
+    },
+    9944: {},
+    9967: {},
 }
-
-RFC7643_ERRATA_EXPECTATIONS = {
-    **{
-        eid: ("verified", "base")
-        for eid in {
-            5368, 5606, 5607, 5990, 5991, 6004, 6727, 7522,
-            8361, 8415, 8417, 8435, 8450, 8471, 8472, 8475,
-        }
-    },
-    **{
-        eid: ("held-for-document-update", "document-update-compatibility")
-        for eid in {
-            6001, 6005, 6403, 8279, 8280, 8281,
-            8358, 8359, 8363, 8366, 8418, 8419,
-        }
-    },
-    **{
-        eid: ("reported", "reported-hypothesis")
-        for eid in {5999, 6000, 6007, 6011, 8011, 8924, 9018}
-    },
-    **{
-        eid: ("rejected", "rejected-non-change")
-        for eid in {4979, 6438, 7921, 8360, 8362}
-    },
+RFC_ERRATA = {rfc: frozenset(entries) for rfc, entries in RFC_ERRATA_STATUS.items()}
+RFC7643_ERRATA_SOURCE_IDS = {
+    4979: 31,
+    5368: 32,
+    5606: 33,
+    5607: 34,
+    5990: 35,
+    5991: 36,
+    5999: 37,
+    6000: 38,
+    6001: 39,
+    6004: 40,
+    6005: 41,
+    6007: 42,
+    6011: 43,
+    6403: 44,
+    6438: 45,
+    6727: 46,
+    7522: 47,
+    7921: 48,
+    8011: 49,
+    8279: 50,
+    8280: 51,
+    8281: 52,
+    8358: 53,
+    8359: 54,
+    8360: 55,
+    8361: 56,
+    8362: 57,
+    8363: 58,
+    8366: 59,
+    8415: 60,
+    8417: 61,
+    8418: 62,
+    8419: 63,
+    8435: 64,
+    8450: 65,
+    8471: 66,
+    8472: 67,
+    8475: 68,
+    8924: 69,
+    9018: 70,
+    9190: 73,
+    9292: 74,
+    9293: 75,
 }
 RFC7643_NORMATIVE_REFERENCE_LOCATORS = tuple(
     f"https://www.rfc-editor.org/rfc/rfc{rfc}.html"
@@ -379,12 +404,10 @@ RFC7643_SOURCE_CONTRACTS = {
         f"source-rfc7643-{index:03d}": {
             "Locator": f"https://www.rfc-editor.org/errata/eid{eid}",
             "Kind": "erratum",
-            "Upstream status": upstream_status,
-            "Local treatment": local_treatment,
+            "Upstream status": RFC_ERRATA_STATUS[7643][eid],
+            "Local treatment": UPSTREAM_LOCAL_TREATMENTS[RFC_ERRATA_STATUS[7643][eid]],
         }
-        for index, (eid, (upstream_status, local_treatment)) in enumerate(
-            sorted(RFC7643_ERRATA_EXPECTATIONS.items()), start=31
-        )
+        for eid, index in RFC7643_ERRATA_SOURCE_IDS.items()
     },
     **{
         f"source-rfc7643-{index:03d}": {
@@ -1934,6 +1957,12 @@ def check_repository(root: Path) -> list[str]:
             errors.extend(validate_manifest_entry(entry, rfc))
             locator = entry.fields.get("Locator")
             if locator:
+                eid = erratum_id_from_locator(strip_code(locator))
+                status = strip_code(entry.fields.get("Upstream status", "")).lower()
+                if eid in RFC_ERRATA[rfc] and status != "unassessed":
+                    expected = RFC_ERRATA_STATUS[rfc][eid]
+                    if status != expected:
+                        errors.append(f"{path}: EID {eid} has status {expected}, found {status}")
                 normalized = normalized_official_locator(locator)
                 previous = manifest_locators.get(normalized)
                 if previous is not None:

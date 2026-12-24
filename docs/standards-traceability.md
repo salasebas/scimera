@@ -27,28 +27,8 @@ published.
 
 ## How evidence is recorded
 
-The [traceability method](rfcs/README.md) defines BCP 14 interpretation,
-requirement IDs, ownership, enforcement points, coverage states, evidence
-fields, errata review, and the gates for declaring an RFC complete. The
-[requirement template](rfcs/TEMPLATE.md) links each audited statement to:
-
-```text
-source -> public API -> implementation -> tests -> fixture or explicit reason
-```
-
-Section-level evidence in the current records is an initial navigation aid,
-not a substitute for the literal requirement inventory.
-
-## Document responsibilities
-
-- [Support Matrix](support-matrix.md): concise public capability and boundary
-  summary.
-- [RFC coverage](rfcs/coverage.md): cross-RFC audit progress.
-- Per-RFC records: canonical requirements, ownership, gaps, and evidence.
-- [Architecture records](architecture/README.md): durable crate boundaries and
-  invariants.
-- [User guides](guides/README.md): task-oriented usage and adapter workflows.
-
-Run `python3 scripts/check_rfc_traceability.py` after changing any RFC record.
-The checker validates documentation structure and links; passing it is not a
-semantic conformance or interoperability certification.
+Use the [method](rfcs/README.md) and [template](rfcs/TEMPLATE.md) to connect
+each rule to a public call, enforcement point, test, and fixture or explicit
+reason. Start with the [support matrix](support-matrix.md) for operation-level
+questions. Check [source freshness](rfcs/coverage.md#source-freshness) before
+relying on a recorded erratum.

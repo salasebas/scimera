@@ -1,7 +1,7 @@
 version: 2
 updates:
   - package-ecosystem: cargo
-    directory: /
+    directories: ["/", "/benchmarks"]
     schedule:
       interval: weekly
       day: monday
@@ -28,10 +28,6 @@ updates:
     cooldown:
       default-days: 7
     open-pull-requests-limit: 5
-    ignore:
-      # This action is intentionally pinned to the `nextest` entrypoint. The
-      # GitHub Actions updater cannot resolve it cleanly as a semver release.
-      - dependency-name: "taiki-e/install-action"
     groups:
       github-actions:
         patterns:

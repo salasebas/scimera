@@ -126,10 +126,10 @@ locators are unique within a record. Cards may share a source locator because
 one RFC paragraph can contain several independently testable duties.
 
 Erratum entries use exact RFC Editor `eidNNNN` URLs. The checker binds each EID
-to a dated, checked-in RFC-to-EID catalog, currently cross-checked against the
-official RFC Editor pages on 2026-07-16. Refresh that catalog from the official
-pages whenever an errata review resumes or completes. `Errata review:
-complete` means every cataloged EID is present exactly once, no other EID is
+to the [offline snapshot](coverage.md#source-freshness). Compare IDs and
+statuses with the RFC Editor when review resumes or completes. Keep source IDs
+stable as entries arrive. Assign a new unused ID instead of renumbering records.
+`Errata review: complete` means every cataloged EID is present exactly once, no other EID is
 present, and every erratum entry is reviewed. RFCs whose catalog is empty must
 not invent placeholder errata entries.
 

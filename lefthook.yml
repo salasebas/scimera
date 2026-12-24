@@ -1,11 +1,12 @@
-output:
-  - success
-  - failure
+output: [success, failure]
 
 pre-commit:
-  parallel: false
   commands:
-    fmt:
-      glob: "{src/**/*.rs,crates/**/*.rs,tests/**/*.rs,examples/**/*.rs}"
-      run: cargo fmt --all
-      stage_fixed: true
+    format:
+      glob: "*.rs"
+      run: cargo fmt --all --check && cargo fmt --manifest-path benchmarks/Cargo.toml --check
+
+pre-push:
+  commands:
+    check:
+      run: scripts/check quick

@@ -33,9 +33,14 @@ boundary. State important adapter and deployment responsibilities.
 
 This overview helps navigation; it is not the normative inventory.
 
-| RFC section | Coverage | Owner | Public API and implementation | Tests and fixtures | Known gap |
-|---|---|---|---|---|---|
-| [§X](https://www.rfc-editor.org/rfc/rfcNNNN.html#section-X) | `partial` | `shared` | Link API and source | Link tests and fixtures | State the missing behavior or evidence |
+| Section and operation | Actor and direction | Coverage and owner | Public call and feature | Enforcement, tests, and fixtures | Gap or caller duty |
+| --- | --- | --- | --- | --- | --- |
+| [§X](https://www.rfc-editor.org/rfc/rfcNNNN.html#section-X) and operation | Provider receiving a request | `partial`, `shared` | Method and required options | Link source, assertion, and input | State who finishes the operation |
+
+Split rows when direction, role, or configuration changes the outcome. Include
+missing capabilities. Link the [support matrix](../support-matrix.md) to this
+overview until the inventory admits a card. See [PATCH rollback](../support-matrix.md#patch-rollback)
+for an example of the same rule on two paths.
 
 ## Source manifest
 
