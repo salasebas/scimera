@@ -20,8 +20,10 @@ If nextest is unavailable, the script falls back to Cargo's test runner.
 Report the fallback in the PR.
 
 Optionally install [Lefthook](https://lefthook.dev/) and run `lefthook install`.
-The commit hook checks formatting without staging changes. Run `cargo fmt --all`
-to fix formatting. The push hook runs the quick checks.
+When you commit Rust code, the commit hook checks its formatting. It does not
+fix it, so run `cargo fmt --all`. When you commit library code, the hook also
+regenerates the public API reference and adds it to the commit. The push hook
+runs the quick checks.
 
 ## Public API and documentation
 
@@ -30,8 +32,9 @@ Keep both packages in sync. Test public behavior through integration tests.
 Use `Result` and `?` for fallible test setup. Document new traits, error cases,
 and any migration. Put usage instructions in the [guides](docs/guides/README.md).
 
-Run `python3 scripts/generate_public_api_reference.py` after changing public
-items or source locations. Review the generated diff. The generator accepts
+Without the commit hook, run `python3 scripts/generate_public_api_reference.py`
+after you change public items or move source lines. CI fails when the reference
+is stale. Review the generated diff. The generator accepts
 `--input PATH` for existing rustdoc JSON and `--output PATH` for a separate
 output directory.
 
