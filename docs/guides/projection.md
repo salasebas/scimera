@@ -97,11 +97,15 @@ cargo run --example project_resource
 2. Use the strict constructor when both controls must be rejected together.
 3. Authorize the full resource before projection.
 4. Apply with registry metadata to JSON or a typed resource.
-5. Serialize the projected response.
+5. Check the exact response that you will send.
+6. Serialize only the checked response.
 
-Validate the response in Strict mode before you apply a client selector.
 Strict validation rejects a legal partial response, because required
-attributes are absent ([#97](https://github.com/salasebas/scimera/issues/97)).
+attributes are absent ([#97](https://github.com/salasebas/scimera/issues/97)). Until that changes, run Strict
+validation before you apply a client selector. This does not replace step 5.
+Check the final output yourself: confirm that it holds only attributes that the
+caller may read. Follow the
+[adapter contract](adapter-and-deployment-contract.md).
 
 ## Validation, limits, and errors
 
@@ -109,8 +113,8 @@ attributes are absent ([#97](https://github.com/salasebas/scimera/issues/97)).
 |---|---|
 | Malformed or over-limit selector | Structured projection/path error |
 | Both controls at strict boundary | Rejected as ambiguous |
-| `returned = never` output | Removed by projection |
-| `writeOnly` output | Rejected by response validation |
+| `returned = never` output | Projection filters it by registry metadata. Check the final output |
+| `writeOnly` output | Response validation checks for it. Check the final output |
 | Unauthorized field | Adapter must remove/deny before serialization |
 
 ## Ownership boundary

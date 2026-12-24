@@ -44,10 +44,12 @@ with an allowlist and apply tenant and attribute authorization outside this
 crate.
 
 `Filter::parse` follows the RFC 7644 grammar with some whitespace tolerance.
-Operators need surrounding whitespace, booleans and null use lowercase JSON forms, numbers are
-valid JSON numbers, and strings use JSON escape and Unicode rules. `not` must
-be followed by whitespace and a parenthesized filter (`not (...)`). The RFC
-grammar also allows `not(...)`, which the parser rejects ([#93](https://github.com/salasebas/scimera/issues/93)). Attribute paths allow at
+Operators need surrounding whitespace, except that `pr` needs it only before.
+Booleans and null use lowercase JSON forms, numbers are valid JSON numbers, and
+strings use JSON escape and Unicode rules. The parser requires whitespace
+between `not` and the parenthesis: `not (...)`. The published RFC grammar has no space there (`not(...)`), but the RFC examples
+do. [EID 7319](https://www.rfc-editor.org/errata/eid7319), still Reported,
+proposes to add it. The parser rejects `not(...)` ([#93](https://github.com/salasebas/scimera/issues/93)). Attribute paths allow at
 most one sub-attribute segment; PATCH-style suffixes after a value path belong
 to `PatchPath` and are rejected here.
 
@@ -56,7 +58,7 @@ date-time comparison, nested value-path attributes, and literal/operator type
 validation. Unknown attributes, invalid sub-attributes, and incompatible
 literals produce `invalidFilter` when evaluation reaches them. `and` and `or`
 stop early, so an error in the other operand can go unreported. An attribute
-that belongs to another resource type also fails, although the RFC treats it
+that only another resource type defines also fails, although the RFC treats it
 as having no value ([#92](https://github.com/salasebas/scimera/issues/92)). An unregistered resource schema is a server
 fault: HTTP 500 without a `scimType`. Plain JSON evaluation is best-effort.
 

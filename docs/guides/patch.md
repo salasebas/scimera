@@ -76,7 +76,8 @@ Error classifications remain safe and specific: absent targets use
 `noTarget`, malformed or unknown paths use `invalidPath`, immutable writes use
 `mutability`, and invalid filter content uses `invalidFilter`. An unknown schema on
 the stored resource is a server fault: HTTP 500 without a `scimType`. A remove
-without `path` returns `invalidPath`; the RFC requires `noTarget` ([#100](https://github.com/salasebas/scimera/issues/100)). Public details do not expose rejected values.
+without `path` returns `invalidPath` from the validated entry points and
+`invalidValue` from the direct applier methods. The RFC requires `noTarget` ([#100](https://github.com/salasebas/scimera/issues/100)). Public details do not expose rejected values.
 
 Patch application transforms a provided value; it does not create a storage
 transaction, enforce authorization, or resolve references in a datastore.

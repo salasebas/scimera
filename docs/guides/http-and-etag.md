@@ -59,9 +59,11 @@ decode each name and value once, and call `ListQuery::from_pairs`. [#105](https:
 tracks both limits.
 
 `If-Match` uses strong comparison, as RFC 7232 requires, so a weak tag never
-matches. `ETag::weak_sha256` creates weak tags. Use `ETag::strong` when
-clients make conditional writes. Hash the full stored resource without
-`meta.version`, because adding the version changes the hash. See [#110](https://github.com/salasebas/scimera/issues/110).
+matches. `ETag::weak_sha256` creates weak tags. `ETag::strong` checks only the
+syntax of the tag. Use it only when your version changes with every change that
+a client can see in a GET response body. If you hash the resource, leave out
+`meta.version`, because adding the version changes the hash. Include every
+other returned value, also those that you compute, such as `groups`. See [#110](https://github.com/salasebas/scimera/issues/110).
 
 An RFC 9967 `Location`, transaction ID, or job ID is correlation data, not a
 bearer credential. Every completion or result-retrieval request independently
