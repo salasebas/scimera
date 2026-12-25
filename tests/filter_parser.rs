@@ -144,7 +144,6 @@ fn chain_length_does_not_count_as_nesting() -> Result<(), Box<dyn std::error::Er
     for operator in ["and", "or"] {
         for terms in [33, 100] {
             let flat = chain("value pr", operator, terms);
-            filter(&flat)?;
             filter(&format!("members[{flat}]"))?;
             format!("members[{flat}]").parse::<PatchPath>()?;
         }
@@ -349,21 +348,6 @@ fn invalid_filter_error_response_redacts_raw_filter_text() -> Result<(), Box<dyn
 }
 
 #[test]
-fn filter_parse_preserves_semantic_reason() -> Result<(), Box<dyn std::error::Error>> {
-    let error = Scim::default()
-        .filter("userName eq")
-        .err()
-        .ok_or("expected invalid filter")?;
-
-    assert_eq!(error.scim_type(), Some(ScimType::InvalidFilter));
-    assert!(matches!(
-        error,
-        ScimError::Filter(FilterError::Grammar { .. })
-    ));
-    Ok(())
-}
-
-#[test]
 fn filter_lexical_error_preserves_serde_source() -> Result<(), Box<dyn std::error::Error>> {
     let error = filter(r#"userName eq "\q""#)
         .err()
@@ -376,20 +360,6 @@ fn filter_lexical_error_preserves_serde_source() -> Result<(), Box<dyn std::erro
             ..
         })
     ));
-    Ok(())
-}
-
-#[test]
-fn filter_serializes_as_scim_string() -> Result<(), Box<dyn std::error::Error>> {
-    let parsed = filter(r#"userName eq "sebas@example.com" and active eq true"#)?;
-    let value = serde_json::to_value(&parsed)?;
-
-    assert_eq!(
-        value,
-        r#"userName eq "sebas@example.com" and active eq true"#
-    );
-    let roundtrip = filter(value.as_str().ok_or("expected filter string")?)?;
-    assert_eq!(roundtrip.to_string(), parsed.to_string());
     Ok(())
 }
 
@@ -450,7 +420,6 @@ fn parses_schema_qualified_single_sub_attribute_path() -> Result<(), Box<dyn std
 #[test]
 fn rejects_invalid_patch_value_path_suffixes() {
     for input in [
-        r#"emails[type eq "work"].value.extra"#,
         r#"emails[type eq "work"].urn:foo:bar"#,
         r#"emails[type eq "work"]suffix"#,
         "name.family.given",

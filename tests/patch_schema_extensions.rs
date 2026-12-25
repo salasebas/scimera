@@ -1,6 +1,4 @@
-mod patch_support;
-
-use patch_support::registry_with_license_extension;
+use crate::patch_support::registry_with_license_extension;
 use scimera::v2::{
     error::{OperationKind, PatchError, PatchOperationKind},
     AttributeType, Mutability, Schema, SchemaAttribute, SchemaRegistry, Scim, ScimError,

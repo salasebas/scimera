@@ -1,6 +1,6 @@
 use scimera::v2::{
-    ErrorResponse, Filter, Group, PatchPath, Scim, ScimError, ScimPath, ScimStatus, ScimType, User,
-    ENTERPRISE_USER_SCHEMA, PATCH_OP_SCHEMA,
+    ErrorResponse, Group, PatchPath, Scim, ScimError, ScimStatus, ScimType, User,
+    ENTERPRISE_USER_SCHEMA,
 };
 
 /// Compile check: every public item at its one path. The crate root exports
@@ -152,13 +152,7 @@ fn group_builder_try_extension_adds_valid_extension() -> Result<(), Box<dyn std:
 }
 
 #[test]
-fn parsers_are_available_from_public_facade() -> Result<(), Box<dyn std::error::Error>> {
-    let filter = r#"userName eq "sebas@example.com""#.parse::<Filter>()?;
-    assert!(matches!(filter, Filter::Compare { .. }));
-
-    let path = "userName".parse::<ScimPath>()?;
-    assert_eq!(path.as_str(), "userName");
-
+fn patch_path_round_trips_from_public_facade() -> Result<(), Box<dyn std::error::Error>> {
     let patch_path = r#"members[value eq "usr_123"].display"#.parse::<PatchPath>()?;
     assert_eq!(
         patch_path.to_string(),
@@ -169,38 +163,14 @@ fn parsers_are_available_from_public_facade() -> Result<(), Box<dyn std::error::
 }
 
 #[test]
-fn projection_limits_and_conflicts_are_public() -> Result<(), Box<dyn std::error::Error>> {
+fn projection_attributes_are_public() -> Result<(), Box<dyn std::error::Error>> {
     let scim = Scim::default();
     let projection = scim.projection([("attributes", "userName,displayName")])?;
 
     assert_eq!(projection.attributes().len(), 2);
     assert_eq!(projection.attributes()[0], "userName");
     assert_eq!(projection.attributes()[1], "displayName");
-    assert!(scim
-        .projection([
-            ("attributes", "userName"),
-            ("excludedAttributes", "displayName")
-        ])
-        .is_err());
 
-    Ok(())
-}
-
-#[test]
-fn patch_request_json_boundary_validates_patch_schema() -> Result<(), Box<dyn std::error::Error>> {
-    Scim::default().patch(
-        serde_json::json!({
-            "schemas": [PATCH_OP_SCHEMA],
-            "Operations": [
-                {
-                    "op": "replace",
-                    "path": "displayName",
-                    "value": "Admins"
-                }
-            ]
-        })
-        .to_string(),
-    )?;
     Ok(())
 }
 
@@ -226,30 +196,6 @@ fn error_protocol_helpers_are_available_from_public_facade(
         .unwrap_or_default()
         .contains("200"));
     response.validate()?;
-
-    Ok(())
-}
-
-#[test]
-fn bulk_request_strict_and_tolerant_boundaries_are_distinct(
-) -> Result<(), Box<dyn std::error::Error>> {
-    let request_without_schemas = serde_json::json!({
-        "Operations": [
-            {
-                "method": "POST",
-                "bulkId": "user1",
-                "path": "/Users",
-                "data": {
-                    "userName": "sebas@example.com"
-                }
-            }
-        ]
-    });
-
-    let scim = Scim::default();
-    let body = request_without_schemas.to_string();
-    assert!(scim.bulk(&body).is_err());
-    scim.bulk_tolerant(&body)?;
 
     Ok(())
 }

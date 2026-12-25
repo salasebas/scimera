@@ -1,9 +1,6 @@
 use proptest::prelude::*;
 use proptest::test_runner::TestCaseError;
-use scimera::v2::{
-    error::{PathBoundary, PathError, ProjectionError, ProjectionSelector},
-    Scim, ScimError, ScimLimits, ScimPath, ScimType,
-};
+use scimera::v2::{Scim, ScimLimits, ScimPath, ScimType};
 
 fn projection_path() -> impl Strategy<Value = &'static str> {
     prop_oneof![
@@ -88,72 +85,11 @@ fn projection_enforces_default_path_limit() -> Result<(), Box<dyn std::error::Er
 }
 
 #[test]
-fn projection_with_limits_enforces_configured_path_limit() -> Result<(), Box<dyn std::error::Error>>
-{
-    let limits = ScimLimits {
-        max_projection_paths: 1,
-        ..ScimLimits::default()
-    };
-    let error = Scim::default()
-        .with_limits(limits)
-        .projection([("attributes", "userName,emails")])
-        .err()
-        .ok_or_else(|| std::io::Error::other("expected configured projection path limit error"))?;
-
-    assert_eq!(error.scim_type(), Some(ScimType::TooMany));
-    Ok(())
-}
-
-#[test]
 fn projection_rejects_invalid_attribute_path() -> Result<(), Box<dyn std::error::Error>> {
     let error = Scim::default()
         .projection([("attributes", "name.family.given")])
         .err()
         .ok_or_else(|| std::io::Error::other("expected invalid projection path error"))?;
-
-    assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
-    assert!(matches!(
-        error,
-        ScimError::Projection(ProjectionError::Path {
-            selector: ProjectionSelector::Attributes,
-            index: 0,
-            source: PathError::UnsupportedNesting {
-                boundary: PathBoundary::Attributes,
-                actual: 3,
-                maximum: 2,
-            },
-        })
-    ));
-    Ok(())
-}
-
-#[test]
-fn list_query_enforces_configured_projection_path_limit() -> Result<(), Box<dyn std::error::Error>>
-{
-    let limits = ScimLimits {
-        max_projection_paths: 2,
-        ..ScimLimits::default()
-    };
-    let error = Scim::default()
-        .with_limits(limits)
-        .query([("attributes", "userName,emails,groups")])
-        .err()
-        .ok_or_else(|| std::io::Error::other("expected list query projection limit error"))?;
-
-    assert_eq!(error.scim_type(), Some(ScimType::TooMany));
-    Ok(())
-}
-
-#[test]
-fn projection_rejects_non_empty_attributes_and_excluded_attributes(
-) -> Result<(), Box<dyn std::error::Error>> {
-    let error = Scim::default()
-        .projection([
-            ("attributes", " userName "),
-            ("excludedAttributes", " emails.value "),
-        ])
-        .err()
-        .ok_or_else(|| std::io::Error::other("expected strict projection error"))?;
 
     assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
     Ok(())

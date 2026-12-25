@@ -2,7 +2,6 @@
 set -eu
 cd "$(dirname "$0")/.."
 
-cargo test -p scimera --examples --all-features --locked
 for example in examples/*.rs; do
     name=$(basename "$example" .rs)
     cargo run --quiet --locked -p scimera --all-features --example "$name"

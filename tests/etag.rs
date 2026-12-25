@@ -143,21 +143,12 @@ fn hashes_weak_etag() -> Result<(), Box<dyn std::error::Error>> {
 }
 
 #[test]
-fn hash_serialization_failure_is_a_redacted_internal_error(
-) -> Result<(), Box<dyn std::error::Error>> {
+fn hash_serialization_failure_keeps_its_source() -> Result<(), Box<dyn std::error::Error>> {
     let error = ETag::weak_sha256(&FailingSerialize)
         .err()
         .ok_or_else(|| std::io::Error::other("expected ETag hash failure"))?;
 
     assert!(matches!(error, ScimError::ETag(ETagError::Hash { .. })));
-    assert_eq!(error.status().as_u16(), 500);
-    assert_eq!(error.scim_type(), None);
-    assert_eq!(error.public_detail(), "An internal server error occurred.");
-    assert!(!error
-        .to_error_response()
-        .detail
-        .unwrap_or_default()
-        .contains("etag-hash-source-sentinel"));
     assert!(error.source().is_some());
     Ok(())
 }

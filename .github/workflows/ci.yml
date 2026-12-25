@@ -57,6 +57,10 @@ jobs:
         with:
           toolchain: stable
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: |
+            .
+            benchmarks
       - run: cargo check -p scimera --no-default-features
       - run: cargo check -p scim-rs --no-default-features
       - run: cargo check --workspace --all-features
@@ -79,14 +83,8 @@ jobs:
           release-type: major
 
   test:
-    name: Test ${{ matrix.package }}
+    name: Test
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: true
-      matrix:
-        package:
-          - scimera
-          - scim-rs
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -98,9 +96,9 @@ jobs:
       - uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
         with:
           tool: nextest
-      - run: cargo nextest run -p ${{ matrix.package }} --all-features
-      - if: matrix.package == 'scimera'
-        run: scripts/check-examples
+      - run: cargo nextest run -p scimera --all-features
+      - run: cargo nextest run -p scim-rs --all-features
+      - run: scripts/check-examples
 
   build-and-doc:
     name: Workspace build and docs

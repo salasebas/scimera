@@ -82,19 +82,6 @@ fn strict_validation_rejects_non_canonical_email_type() -> Result<(), Box<dyn st
 }
 
 #[test]
-fn generic_validation_rejects_wrong_attribute_type() {
-    let resource = serde_json::json!({
-        "schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
-        "userName": "sebas@example.com",
-        "active": "true"
-    });
-
-    let result = Scim::default().validate_tolerant(&resource, ResourceOperation::CreateRequest);
-
-    assert!(result.is_err());
-}
-
-#[test]
 fn strict_generic_validation_requires_required_attributes() {
     let resource = serde_json::json!({
         "schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],

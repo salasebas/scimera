@@ -1,6 +1,4 @@
-mod patch_support;
-
-use patch_support::registry_with_license_extension;
+use crate::patch_support::registry_with_license_extension;
 use scimera::v2::{
     schema_free, AttributeType, Group, Member, Mutability, Patch, ResourceOperation, Schema,
     SchemaAttribute, SchemaRegistry, Scim, ScimError, ScimType, User, CORE_GROUP_SCHEMA,

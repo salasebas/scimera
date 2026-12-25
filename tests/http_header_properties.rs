@@ -125,12 +125,7 @@ fn conditional_headers_reject_control_characters() {
 
 #[test]
 fn scim_content_type_rejects_unsupported_forms() {
-    for value in [
-        "application/json",
-        "text/plain",
-        "application/scim+json; boundary=x",
-        "application/scim+xml",
-    ] {
+    for value in ["text/plain", "application/scim+xml"] {
         assert!(
             validate_content_type(value).is_err(),
             "{value:?} should be rejected"

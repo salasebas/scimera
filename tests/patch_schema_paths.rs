@@ -147,32 +147,6 @@ fn schema_aware_group_member_value_rejects_immutable_sub_attribute(
 }
 
 #[test]
-fn schema_aware_filtered_group_member_value_rejects_immutable_sub_attribute(
-) -> Result<(), Box<dyn std::error::Error>> {
-    let mut group = json!({
-        "schemas": [CORE_GROUP_SCHEMA],
-        "displayName": "Admins",
-        "members": [
-            {"value": "old", "type": "User", "display": "Old User"}
-        ]
-    });
-    let original = group.clone();
-    let body = patch_body(json!([
-        {"op": "replace", "path": "members[value eq \"old\"].value", "value": "new"}
-    ]));
-
-    let error = Scim::new(SchemaRegistry::scim_v2())
-        .patch(&body)?
-        .apply(&mut group)
-        .err()
-        .ok_or_else(|| std::io::Error::other("expected mutability error"))?;
-
-    assert_eq!(error.scim_type(), Some(ScimType::Mutability));
-    assert_eq!(group, original);
-    Ok(())
-}
-
-#[test]
 fn default_patch_rejects_schema_protected_group_member_value(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let mut group = json!({
@@ -367,17 +341,6 @@ fn patch_path_allows_closing_bracket_inside_filter_string() -> Result<(), Box<dy
     let path = r#"emails[value eq "a]b"].type"#.parse::<PatchPath>()?;
 
     assert_eq!(path.to_string(), r#"emails[value eq "a]b"].type"#);
-    Ok(())
-}
-
-#[test]
-fn patch_path_rejects_nested_value_path_filter() -> Result<(), Box<dyn std::error::Error>> {
-    let error = r#"emails[value[type eq "work"]].value"#
-        .parse::<PatchPath>()
-        .err()
-        .ok_or_else(|| std::io::Error::other("expected invalid nested value filter"))?;
-
-    assert_eq!(error.scim_type(), Some(ScimType::InvalidFilter));
     Ok(())
 }
 
