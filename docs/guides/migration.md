@@ -28,7 +28,7 @@ Check these before you replace names.
 | Change | What to do |
 |---|---|
 | `ConditionalHeaders::evaluate` now tests resource existence for `*`. | Import `scimera::v2::http::CurrentResource`. Replace `Some(&tag)` with `CurrentResource::Tagged(&tag)`. Replace `None` with `CurrentResource::Missing` or `CurrentResource::Untagged`. Only the latter matches [the wildcard](http-and-etag.md#check-a-resource-version). |
-| Custom `ScimLimits` now also bound filters inside PATCH paths, `/.search` bodies, and response pages. The old API used the defaults there. | Check that your custom limits suit those paths |
+| Custom `ScimLimits` now also bound filters inside PATCH paths, `/.search` bodies, and pages built by `Query`. The old API used the defaults there. | Check that your custom limits suit those paths |
 | The short methods `registry.validate_user` and `registry.validator()` were tolerant. `Scim::create`, `replace`, and `validate` are strict. | Use `validate_tolerant` for the old rules plus the operation check |
 | Every validation names a `ResourceOperation`, so it checks read-only and write-only attributes. | Pass the operation that matches the message. Remove `id` and other read-only values from a request before you validate it. |
 | `Patch::apply` always runs on a checked message. `apply_json`, `apply_to_user`, and `apply_to_group` accepted a message without `schemas` or with empty `Operations`. | Send a valid PatchOp message |
@@ -46,6 +46,8 @@ Check these before you replace names.
 | `Query::index_response` projects every resource, so each one needs `schemas`. `ListResponse::page` did not read them. | Keep `schemas` on stored resources |
 | `query_tolerant` and `search_tolerant` accept only a malformed filter. Every other error is a structured `ScimError`. | Remove separate validation calls |
 | `index_response` and `cursor_response` fail with 500 when the page has more resources than the client's `count`. | Load at most the count that `index_page` or `page` returns |
+| `index_response` fails with 500 if a nonempty page extends past `totalResults`. | Read the page and total from the same snapshot |
+| `cursor_response` rejects an empty `nextCursor`. | Use `None` on the last page |
 | `cursor_response` omits `startIndex`, because a cursor page has no index position. `ListResponse::new` set it to 1 even with cursors. | Check clients that read `startIndex` from cursor pages |
 | `Bulk::finish` fails with 500 when a step has no recorded outcome, or got a success with an error status. No other step starts after such an outcome. | Record every step, and record failures as `BulkFailure` |
 | `Filter`, `PatchPath`, `PatchOp`, `PatchOperation`, `PatchRequest`, `BulkRequest`, and `SearchRequest` no longer implement `Deserialize`. | Parse the message with `Scim`, or a `Filter` or `PatchPath` with `str::parse` |

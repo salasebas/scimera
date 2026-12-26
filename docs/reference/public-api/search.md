@@ -32,7 +32,7 @@ Domain key: `search`. See the [global index](README.md) for scope and regenerati
 <summary><code>scimera::v2::ListResponse</code> — struct</summary>
 
 - Summary: Standard SCIM ListResponse.
-- Source: `src/v2/search/list_response.rs:15`
+- Source: `src/v2/search/list_response.rs:16`
 - Feature: `core`
 
 ```rust

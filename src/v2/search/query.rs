@@ -245,7 +245,7 @@ impl Query {
     ///
     /// # Errors
     ///
-    /// Returns an error when projection fails, when the page is larger than
+    /// Returns an error when projection fails, when the page extends beyond
     /// `total_results`, or when it exceeds the requested `count` or
     /// [`ScimLimits::max_search_results`].
     /// Only a complete result for a request without `startIndex` and `count`
@@ -270,10 +270,10 @@ impl Query {
     ///
     /// # Errors
     ///
-    /// Returns an error when projection fails, when a cursor has characters
-    /// outside the URI unreserved set, when the first page has a previous
-    /// cursor, or when the page exceeds the requested `count`,
-    /// [`ScimLimits::max_search_results`], or the known total.
+    /// Returns an error if projection fails or the page exceeds the requested
+    /// `count`, [`ScimLimits::max_search_results`], or the known total.
+    /// Rejects an empty next cursor, a previous cursor on the first page,
+    /// and characters outside the URI unreserved set.
     pub fn cursor_response<T: Resource>(
         &self,
         page: &[T],

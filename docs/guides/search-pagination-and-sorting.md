@@ -116,14 +116,19 @@ requested `count` or `max_search_results`. The one exception is a complete
 index result for a client that sent neither `startIndex` nor `count`. Projection
 needs `schemas` on each resource.
 
-`ListResponse::validate` requires exactly the ListResponse schema, validates
-`itemsPerPage` against `Resources`, and checks index-page consistency. It rejects
-pages over 200 resources, whatever limit you configure. Empty
-index pages may start beyond `totalResults`. Cursor responses may omit
-`totalResults` and `startIndex`, and may carry next and previous cursors. The
-current validator only identifies some first/final-page shapes. See the
-[known cursor gaps](../support/rfc9865.md) before you rely
-on it to check cursor responses.
+When you decode a list, Scimera uses the length of `Resources` for a missing
+`itemsPerPage`. Only a list with `totalResults: 0` can omit `Resources`.
+Call `ListResponse::validate` to check the schema, page size, indices, and
+cursors. It applies no local limit to the number of resources received.
+
+An index page needs a total. A nonempty page must fit within that total.
+Read the page and total from the same snapshot to avoid inconsistent results.
+An empty page may start past the end.
+
+A cursor page can omit the total. Set `PageCursors::next` to `None` on the
+last page. An empty `nextCursor` would restart the query. A last page can
+omit both cursors and `startIndex`, so the response alone cannot tell you
+whether the provider omitted a continuation by mistake.
 
 `ListResponse<AnyResource>` dispatches heterogeneous built-in resources by
 top-level schema URN. User and Group require explicit discriminators;

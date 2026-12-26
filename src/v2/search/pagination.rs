@@ -55,24 +55,6 @@ impl Pagination {
         Self { start_index, count }
     }
 
-    pub(crate) fn with_max_count(
-        start_index: usize,
-        count: usize,
-        max_count: usize,
-    ) -> Result<Self, ScimError> {
-        if start_index == 0 {
-            return Err(SearchError::InvalidStartIndex.into());
-        }
-        if count > max_count {
-            return Err(SearchError::InvalidCount {
-                actual: count,
-                maximum: max_count,
-            }
-            .into());
-        }
-        Ok(Self { start_index, count })
-    }
-
     /// Returns the one-based index of the first result.
     #[must_use]
     pub const fn start_index(self) -> usize {
