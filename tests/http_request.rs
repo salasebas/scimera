@@ -280,21 +280,62 @@ fn parses_async_prefer_header_values() -> Result<(), Box<dyn std::error::Error>>
 }
 
 #[test]
+fn prefer_keeps_the_first_value_per_name() -> Result<(), ScimError> {
+    let preference = ScimAsyncPreference::parse(Some("wait=10, wait=20, Foo=a, foo=b"))?;
+    assert_eq!(preference.wait, Some(10));
+    assert_eq!(preference.extensions, ["Foo=a"]);
+    Ok(())
+}
+
+#[test]
+fn prefer_keeps_quoted_delimiters_inside_extensions() -> Result<(), ScimError> {
+    let extension = r#"foo="a, respond-async, b"; note="c\", wait=1, d""#;
+    let header = format!(r#"{extension}, wait=10; priority=high"#);
+    let preference = ScimAsyncPreference::parse(Some(&header))?;
+    assert!(!preference.respond_async);
+    assert_eq!(preference.extensions, [extension]);
+    assert_eq!(preference.wait, Some(10));
+    Ok(())
+}
+
+#[test]
+fn prefer_ignores_unsupported_async_values_across_lines() -> Result<(), ScimError> {
+    let mut headers = http::HeaderMap::new();
+    headers.append(
+        "prefer",
+        http::HeaderValue::from_static("respond-async=false, wait=soon"),
+    );
+    headers.append(
+        "prefer",
+        http::HeaderValue::from_static("respond-async, wait=5"),
+    );
+    assert_eq!(
+        ScimAsyncPreference::from_headers(&headers)?,
+        ScimAsyncPreference::default()
+    );
+
+    let empty = ScimAsyncPreference::parse(Some(r#"respond-async="""#))?;
+    assert!(empty.respond_async);
+    Ok(())
+}
+
+#[test]
 fn parses_async_prefer_values_from_header_map() -> Result<(), Box<dyn std::error::Error>> {
     let mut headers = http::HeaderMap::new();
     headers.append(
         http::HeaderName::from_static("prefer"),
-        http::HeaderValue::from_static("RESPOND-ASYNC"),
+        http::HeaderValue::from_static("RESPOND-ASYNC, WAIT=5, Foo=a"),
     );
     headers.append(
         http::HeaderName::from_static("prefer"),
-        http::HeaderValue::from_static("wait=5"),
+        http::HeaderValue::from_static("wait=6, foo=b, bar"),
     );
 
     let preference = ScimAsyncPreference::from_headers(&headers)?;
 
     assert!(preference.respond_async);
     assert_eq!(preference.wait, Some(5));
+    assert_eq!(preference.extensions, ["Foo=a", "bar"]);
     Ok(())
 }
 

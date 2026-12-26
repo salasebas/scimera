@@ -1,5 +1,7 @@
 //! RFC 9967 asynchronous request metadata helpers.
 
+use std::collections::HashSet;
+
 use http::{HeaderMap, HeaderName, HeaderValue};
 
 use crate::v2::{
@@ -26,34 +28,31 @@ impl ScimAsyncPreference {
         let Some(value) = value else {
             return Ok(Self::default());
         };
-        parse_prefer_value(value)
-    }
-
-    fn from_header_value(value: &HeaderValue) -> Result<Self, ScimError> {
-        let value = value.to_str().map_err(|source| HttpError::HeaderToStr {
+        HeaderValue::from_str(value).map_err(|source| HttpError::HeaderValue {
             header: HttpHeader::Prefer,
             phase: HttpPhase::Parse,
             origin: HttpOrigin::Request,
             source,
         })?;
-        Self::parse(Some(value))
+        Ok(parse_prefer_value(value))
     }
 
     /// Parses all `Prefer` header values from an HTTP header map.
     pub fn from_headers(headers: &HeaderMap) -> Result<Self, ScimError> {
-        let mut preference = Self::default();
-        for value in headers.get_all(HeaderName::from_static("prefer")) {
-            preference.merge(Self::from_header_value(value)?);
+        let mut combined = String::new();
+        for value in headers.get_all("prefer") {
+            let value = value.to_str().map_err(|source| HttpError::HeaderToStr {
+                header: HttpHeader::Prefer,
+                phase: HttpPhase::Parse,
+                origin: HttpOrigin::Request,
+                source,
+            })?;
+            if !combined.is_empty() {
+                combined.push_str(", ");
+            }
+            combined.push_str(value);
         }
-        Ok(preference)
-    }
-
-    fn merge(&mut self, other: Self) {
-        self.respond_async |= other.respond_async;
-        if let Some(wait) = other.wait {
-            self.wait = Some(wait);
-        }
-        self.extensions.extend(other.extensions);
+        Ok(parse_prefer_value(&combined))
     }
 }
 
@@ -169,70 +168,51 @@ pub fn bulk_async_transaction_id(
     Ok(operation_transaction_id)
 }
 
-fn parse_prefer_value(value: &str) -> Result<ScimAsyncPreference, ScimError> {
-    HeaderValue::from_str(value).map_err(|source| HttpError::HeaderValue {
-        header: HttpHeader::Prefer,
-        phase: HttpPhase::Parse,
-        origin: HttpOrigin::Request,
-        source,
-    })?;
-
+fn parse_prefer_value(value: &str) -> ScimAsyncPreference {
     let mut preference = ScimAsyncPreference::default();
-    for item in value
-        .split(',')
-        .map(str::trim)
-        .filter(|item| !item.is_empty())
-    {
-        let preference_value = item.split(';').next().unwrap_or_default().trim();
-        let (name, value) = preference_value
-            .split_once('=')
-            .map_or((preference_value, None), |(name, value)| {
-                (name.trim(), Some(value.trim()))
-            });
-
+    let mut seen = HashSet::new();
+    for item in preference_items(value) {
+        let token = item
+            .split_once(';')
+            .map_or(item, |(token, _)| token)
+            .trim_ascii();
+        let (name, value) = token.split_once('=').map_or((token, ""), |(name, value)| {
+            (name.trim_ascii(), value.trim_ascii())
+        });
+        if !seen.insert(name.to_ascii_lowercase()) {
+            continue;
+        }
         if name.eq_ignore_ascii_case(RESPOND_ASYNC_PREFERENCE) {
-            preference.respond_async = true;
+            preference.respond_async = matches!(value, "" | "\"\"");
         } else if name.eq_ignore_ascii_case("wait") {
-            preference.wait = Some(parse_wait_preference(value)?);
+            if value.bytes().all(|byte| byte.is_ascii_digit()) {
+                preference.wait = value.parse().ok();
+            }
         } else {
             preference.extensions.push(item.to_owned());
         }
     }
-    Ok(preference)
+    preference
 }
 
-fn parse_wait_preference(value: Option<&str>) -> Result<u64, ScimError> {
-    let value = value.ok_or(HttpError::InvalidField {
-        field: HttpField::PreferWait,
-        phase: HttpPhase::Validate,
-        origin: HttpOrigin::Request,
-    })?;
-    if value.is_empty() || value.bytes().any(|byte| !byte.is_ascii_digit()) {
-        return match value.parse::<u64>() {
-            Err(source) => Err(HttpError::Integer {
-                field: HttpField::PreferWait,
-                phase: HttpPhase::Parse,
-                origin: HttpOrigin::Request,
-                source,
+fn preference_items(value: &str) -> impl Iterator<Item = &str> {
+    let mut quoted = false;
+    let mut escaped = false;
+    value
+        .split(move |ch| {
+            if escaped {
+                escaped = false;
+            } else if quoted && ch == '\\' {
+                escaped = true;
+            } else if ch == '"' {
+                quoted = !quoted;
+            } else if ch == ',' && !quoted {
+                return true;
             }
-            .into()),
-            Ok(_) => Err(HttpError::InvalidField {
-                field: HttpField::PreferWait,
-                phase: HttpPhase::Validate,
-                origin: HttpOrigin::Request,
-            }
-            .into()),
-        };
-    }
-    value.parse::<u64>().map_err(|source| {
-        HttpError::Integer {
-            field: HttpField::PreferWait,
-            phase: HttpPhase::Parse,
-            origin: HttpOrigin::Request,
-            source,
-        }
-        .into()
-    })
+            false
+        })
+        .map(str::trim_ascii)
+        .filter(|item| !item.is_empty())
 }
 
 fn validate_header_value(

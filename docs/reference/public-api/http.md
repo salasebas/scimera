@@ -79,7 +79,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::http::ScimAsyncAcceptedResponse</code> — struct</summary>
 
 - Summary: Metadata for an RFC 9967 202 Accepted asynchronous response.
-- Source: `src/v2/http/async_request.rs:62`
+- Source: `src/v2/http/async_request.rs:61`
 - Feature: `http`
 
 ```rust
@@ -94,7 +94,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::http::ScimAsyncPreference</code> — struct</summary>
 
 - Summary: Parsed RFC 9967 asynchronous request preferences.
-- Source: `src/v2/http/async_request.rs:14`
+- Source: `src/v2/http/async_request.rs:16`
 - Feature: `http`
 
 ```rust
@@ -169,7 +169,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::http::bulk_async_transaction_id</code> — function</summary>
 
 - Summary: Builds the RFC 9967 async Bulk operation transaction id.
-- Source: `src/v2/http/async_request.rs:150`
+- Source: `src/v2/http/async_request.rs:149`
 - Feature: `http`
 
 ```rust
