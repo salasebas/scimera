@@ -85,3 +85,49 @@ fn schema_aware_pathless_patch_rejects_read_only_extension_sub_attribute(
     assert_eq!(user, original);
     Ok(())
 }
+
+#[test]
+fn pathless_add_respects_sub_attribute_mutability() -> Result<(), Box<dyn std::error::Error>> {
+    let mut registry = SchemaRegistry::scim_v2();
+    let mut schema = registry
+        .get(CORE_USER_SCHEMA)
+        .ok_or("missing User schema")?
+        .clone();
+    let given_name = schema
+        .attributes
+        .iter_mut()
+        .find(|attribute| attribute.name == "name")
+        .and_then(|name| {
+            name.sub_attributes
+                .iter_mut()
+                .find(|sub| sub.name == "givenName")
+        })
+        .ok_or("missing name.givenName")?;
+    given_name.mutability = Mutability::Immutable;
+    registry.register_schema(schema)?;
+    let scim = Scim::new(registry);
+    let add = |value: Value| scim.patch(patch_body(json!([{"op": "add", "value": value}])));
+    let mut user = json!({
+        "schemas": [CORE_USER_SCHEMA],
+        "userName": "bjensen",
+        "name": {"givenName": "Old"}
+    });
+
+    let original = user.clone();
+    let error = add(json!({"name.givenName": "New"}))?
+        .apply(&mut user)
+        .err()
+        .ok_or("expected an immutable sub-attribute error")?;
+    assert_eq!(error.scim_type(), Some(ScimType::Mutability));
+    assert_eq!(user, original);
+
+    let mut user = json!({"schemas": [CORE_USER_SCHEMA], "userName": "bjensen"});
+    add(json!({"name.familyName": "Jensen"}))?.apply(&mut user)?;
+    assert_eq!(user["name"], json!({"familyName": "Jensen"}));
+    add(json!({"name": {"givenName": "New"}}))?.apply(&mut user)?;
+    assert_eq!(
+        user["name"],
+        json!({"givenName": "New", "familyName": "Jensen"})
+    );
+    Ok(())
+}
