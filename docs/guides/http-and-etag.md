@@ -57,12 +57,34 @@ the helper reads `/v2/Users` as a resource named `Users` under `/v2`. The
 helper does not decode the query. For an encoded query, split the raw string,
 decode each name and value once, and call `Scim::query`.
 
-`If-Match` uses strong comparison, as RFC 7232 requires, so a weak tag never
-matches. `ETag::weak_sha256` creates weak tags. `ETag::strong` checks only the
-syntax of the tag. Use it only when your version changes with every change that
-a client can see in a GET response body. If you hash the resource, leave out
-`meta.version`, because adding the version changes the hash. Include every
-other returned value, also those that you compute, such as `groups`.
+## Check a resource version
+
+After authorization, return 404 first if the operation requires an existing
+resource and it is missing. For operations that can create a resource, pass
+`CurrentResource::Missing` when none exists. Otherwise pass
+`CurrentResource::Untagged` or `CurrentResource::Tagged(&etag)`.
+
+A standalone `*` matches either existing state. A quoted `"*"` is a tag.
+Commas inside quotes belong to the tag. Scimera rejects a wildcard in a list
+with 400 to prevent a malformed condition from authorizing a write.
+It validates both headers before it evaluates `If-Match` and then
+`If-None-Match`. The latter always compares opaque values regardless of strength.
+
+By default, `If-Match` requires two identical strong tags under
+[RFC 7232 §3.1](https://www.rfc-editor.org/rfc/rfc7232#section-3.1).
+For clients that send weak tags as in
+[RFC 7644 §3.14](https://www.rfc-editor.org/rfc/rfc7644#section-3.14),
+`evaluate_with_policy(method, current, IfMatchPolicy::AllowIdenticalWeak)`
+also accepts two identical weak tags. This departs from HTTP strong comparison.
+Use it only if your store changes the tag on every revision you need to
+protect. Reusing a weak tag can let a stale write overwrite a newer revision.
+
+`ETag::weak_sha256` produces a weak tag. Exclude `meta.version` from the
+hash so assigning the result does not change the next hash. Include computed
+values such as `groups`. Use `ETag::strong` only if the version changes with
+every visible change to the GET representation. It checks syntax alone.
+
+## Commit and respond
 
 An RFC 9967 `Location`, transaction ID, or job ID is correlation data, not a
 bearer credential. Every completion or result-retrieval request independently
@@ -105,9 +127,9 @@ cargo run --example http_helpers --all-features
 ## Workflow
 
 1. Parse request metadata at the adapter boundary.
-2. Load the adapter's current resource version.
-3. Evaluate preconditions with crate helpers.
-4. Perform the authorized operation in the adapter.
+2. Authorize the operation and load the resource.
+3. Return 404 if the operation requires a resource that is missing.
+4. Evaluate preconditions and apply any allowed write atomically.
 5. After a commit, materialize the committed identifier, `meta`, version,
    location, and ETag; authorize, project, and minimize the response; validate
    that exact final resource or message and header set; then serialize and

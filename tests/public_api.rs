@@ -46,9 +46,9 @@ mod public_paths {
     #[cfg(feature = "http")]
     use scimera::v2::http::{
         bulk_async_transaction_id, validate_request_content_type, validate_scim_accept,
-        ConditionalHeaders, ConditionalRequestDecision, ScimAsyncAcceptedResponse,
-        ScimAsyncPreference, ScimHttpMethod, ScimHttpRequest, ScimRequestTarget,
-        ScimResourceEndpoint,
+        ConditionalHeaders, ConditionalRequestDecision, CurrentResource, IfMatchPolicy,
+        ScimAsyncAcceptedResponse, ScimAsyncPreference, ScimHttpMethod, ScimHttpRequest,
+        ScimRequestTarget, ScimResourceEndpoint,
     };
 
     use scimera::v2::security_event::{

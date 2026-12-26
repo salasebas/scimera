@@ -3,8 +3,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     use scimera::v2::{
         http::{
             bulk_async_transaction_id, validate_request_content_type, validate_scim_accept,
-            ConditionalHeaders, ConditionalRequestDecision, ScimAsyncAcceptedResponse,
-            ScimAsyncPreference, ScimHttpMethod,
+            ConditionalHeaders, ConditionalRequestDecision, CurrentResource,
+            ScimAsyncAcceptedResponse, ScimAsyncPreference, ScimHttpMethod,
         },
         ETag, Scim,
     };
@@ -25,7 +25,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     };
     let current = ETag::strong("v1")?;
     assert_eq!(
-        headers.evaluate(ScimHttpMethod::Put, Some(&current))?,
+        headers.evaluate(ScimHttpMethod::Put, CurrentResource::Tagged(&current))?,
         ConditionalRequestDecision::Proceed
     );
 

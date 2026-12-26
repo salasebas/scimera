@@ -27,6 +27,7 @@ Check these before you replace names.
 
 | Change | What to do |
 |---|---|
+| `ConditionalHeaders::evaluate` now tests resource existence for `*`. | Import `scimera::v2::http::CurrentResource`. Replace `Some(&tag)` with `CurrentResource::Tagged(&tag)`. Replace `None` with `CurrentResource::Missing` or `CurrentResource::Untagged`. Only the latter matches [the wildcard](http-and-etag.md#check-a-resource-version). |
 | Custom `ScimLimits` now also bound filters inside PATCH paths, `/.search` bodies, and response pages. The old API used the defaults there. | Check that your custom limits suit those paths |
 | The short methods `registry.validate_user` and `registry.validator()` were tolerant. `Scim::create`, `replace`, and `validate` are strict. | Use `validate_tolerant` for the old rules plus the operation check |
 | Every validation names a `ResourceOperation`, so it checks read-only and write-only attributes. | Pass the operation that matches the message. Remove `id` and other read-only values from a request before you validate it. |
@@ -146,7 +147,7 @@ others before you send it, replace `message.validate()?` with
 | Free `parse_etag(text)?`, `weak_sha256(&value)?` | `ETag::parse(text)?`, `ETag::weak_sha256(&value)?` |
 | `invalid_filter.into_scim_error()` | `ScimError::from(invalid_filter)` |
 | `ScimHttpRequest::from_parts(method, path, query)?` | `scim.http_request(method, path, query.as_deref())?`, where `query` is the old `Option<String>` |
-| `evaluate_conditional_headers(method, if_match, if_none_match, current)?` | `ConditionalHeaders { if_match, if_none_match }.evaluate(method, current)?` |
+| `evaluate_conditional_headers(method, if_match, if_none_match, Some(&tag))?` | `ConditionalHeaders { if_match, if_none_match }.evaluate(method, CurrentResource::Tagged(&tag))?` |
 | `validate_scim_json_content_type(value)?` | `validate_request_content_type(ScimHttpMethod::Post, Some(value))?` |
 | `ScimHttpResponse`, `scim_json_content_type()`, header-name constants | Build the response with your framework and `SCIM_JSON_CONTENT_TYPE` |
 | `preference.is_async_requested()` | `preference.respond_async` |

@@ -18,10 +18,10 @@ The generator follows reachable public crate paths, re-exports, fields, variants
 | Kind | Count |
 |---|---|
 | constant | 26 |
-| enum | 64 |
+| enum | 66 |
 | function | 12 |
 | module | 7 |
-| re-export | 169 |
+| re-export | 171 |
 | struct | 78 |
 | trait | 2 |
 | type alias | 1 |
@@ -37,7 +37,7 @@ The generator follows reachable public crate paths, re-exports, fields, variants
 - [facade](facade.md): 3 public definitions/types
 - [filter](filter.md): 8 public definitions/types
 - [group](group.md): 3 public definitions/types
-- [http](http.md): 12 public definitions/types
+- [http](http.md): 14 public definitions/types
 - [patch](patch.md): 5 public definitions/types
 - [projection](projection.md): 1 public definitions/types
 - [resource](resource.md): 9 public definitions/types

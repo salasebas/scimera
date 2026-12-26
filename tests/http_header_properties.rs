@@ -4,16 +4,16 @@ use proptest::prelude::*;
 use proptest::test_runner::TestCaseError;
 use scimera::v2::http::{
     validate_request_content_type, validate_scim_accept, ConditionalHeaders,
-    ConditionalRequestDecision, ScimAsyncPreference, ScimHttpMethod,
+    ConditionalRequestDecision, CurrentResource, ScimAsyncPreference, ScimHttpMethod,
 };
-use scimera::v2::ScimError;
+use scimera::v2::{ETag, ScimError};
 
 fn ows() -> impl Strategy<Value = &'static str> {
     prop_oneof![Just(""), Just(" "), Just("\t"), Just(" \t")]
 }
 
 fn etag_opaque_value() -> impl Strategy<Value = String> {
-    "[A-Za-z0-9_-]{1,12}"
+    r"[\x21\x23-\x7E]{0,12}"
 }
 
 fn etag_header_item() -> impl Strategy<Value = String> {
@@ -61,7 +61,7 @@ fn evaluate(
         if_match,
         if_none_match,
     }
-    .evaluate(ScimHttpMethod::Get, None)
+    .evaluate(ScimHttpMethod::Get, CurrentResource::Missing)
 }
 
 fn validate_content_type(value: &str) -> Result<(), ScimError> {
@@ -79,6 +79,18 @@ proptest! {
     fn conditional_etag_lists_accept_valid_strong_and_weak_tags(header in conditional_header_list()) {
         evaluate(Some(&header), None).map_err(to_test_error)?;
         evaluate(None, Some(&header)).map_err(to_test_error)?;
+    }
+
+    #[test]
+    fn every_ascii_etag_character_round_trips_in_lists(value in etag_opaque_value()) {
+        let alphabet: String = (b'!'..=b'~').filter(|&byte| byte != b'"').map(char::from).collect();
+        let tag = ETag::strong(format!("{value}{alphabet}")).map_err(to_test_error)?;
+        let list = format!(r#", W/"old", {tag}, "last", "#);
+        let headers = ConditionalHeaders { if_match: Some(&list), if_none_match: None };
+        prop_assert_eq!(
+            headers.evaluate(ScimHttpMethod::Put, CurrentResource::Tagged(&tag)).map_err(to_test_error)?,
+            ConditionalRequestDecision::Proceed
+        );
     }
 
     #[test]
