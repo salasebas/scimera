@@ -89,7 +89,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 pub enum ScimError
 ```
 
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `Error`, `From<BulkError>`, `From<ETagError>`, `From<FilterError>`, `From<HttpError>`, `From<InternalError>`, `From<InvalidFilter>`, `From<JsonError>`, `From<PatchError>`, `From<PathError>`, `From<ProjectionError>`, `From<ProtocolError>`, `From<ResourceError>`, `From<SchemaError>`, `From<ScimError>`, `From<SearchError>`, `From<SecurityEventError>`, `From<ServiceError>`, `From<T>`, `Into<U>`, `Same`, `ToString`, `TryFrom<U>`, `TryInto<U>`
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `Error`, `From<BulkError>`, `From<ETagError>`, `From<FilterError>`, `From<HttpError>`, `From<InternalError>`, `From<InvalidFilter>`, `From<JsonError>`, `From<PatchError>`, `From<PathError>`, `From<ProjectionError>`, `From<ProtocolError>`, `From<ResourceError>`, `From<SchemaError>`, `From<ScimError>`, `From<SearchError>`, `From<SecurityEventError>`, `From<ServiceError>`, `From<T>`, `Into<U>`, `Same`, `ToString`, `ToStringFallible`, `TryFrom<U>`, `TryInto<U>`
 
 </details>
 
@@ -104,7 +104,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `
 pub struct ScimStatus
 ```
 
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Copy`, `Debug`, `Display`, `Eq`, `Equivalent<K>`, `From<T>`, `Hash`, `Into<U>`, `PartialEq`, `Same`, `StructuralPartialEq`, `ToOwned`, `ToString`, `TryFrom<U>`, `TryFrom<u16>`, `TryInto<U>`
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Copy`, `Debug`, `Display`, `Eq`, `Equivalent<K>`, `From<T>`, `Hash`, `Into<U>`, `PartialEq`, `Same`, `StructuralPartialEq`, `ToOwned`, `ToString`, `ToStringFallible`, `TryFrom<U>`, `TryFrom<u16>`, `TryInto<U>`
 
 </details>
 
@@ -119,7 +119,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 pub enum ScimType
 ```
 
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Copy`, `Debug`, `Deserialize<'de>`, `DeserializeOwned`, `Display`, `Eq`, `Equivalent<K>`, `From<T>`, `FromStr`, `Hash`, `Into<U>`, `PartialEq`, `Same`, `Serialize`, `StructuralPartialEq`, `ToOwned`, `ToString`, `TryFrom<U>`, `TryInto<U>`
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Copy`, `Debug`, `Deserialize<'de>`, `DeserializeOwned`, `Display`, `Eq`, `Equivalent<K>`, `From<T>`, `FromStr`, `Hash`, `Into<U>`, `PartialEq`, `Same`, `Serialize`, `StructuralPartialEq`, `ToOwned`, `ToString`, `ToStringFallible`, `TryFrom<U>`, `TryInto<U>`
 
 </details>
 
@@ -147,7 +147,7 @@ pub mod error
 pub enum AttributeError
 ```
 
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `Error`, `From<AttributeError>`, `From<T>`, `Into<U>`, `Same`, `ToString`, `TryFrom<U>`, `TryInto<U>`
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `Error`, `From<AttributeError>`, `From<T>`, `Into<U>`, `Same`, `ToString`, `ToStringFallible`, `TryFrom<U>`, `TryInto<U>`
 
 </details>
 
@@ -162,7 +162,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `
 pub enum BulkError
 ```
 
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `Error`, `From<BulkError>`, `From<T>`, `Into<U>`, `Same`, `ToString`, `TryFrom<U>`, `TryInto<U>`
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `Error`, `From<BulkError>`, `From<T>`, `Into<U>`, `Same`, `ToString`, `ToStringFallible`, `TryFrom<U>`, `TryInto<U>`
 
 </details>
 
@@ -192,7 +192,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 pub enum ETagError
 ```
 
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `Error`, `From<ETagError>`, `From<T>`, `Into<U>`, `Same`, `ToString`, `TryFrom<U>`, `TryInto<U>`
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `Error`, `From<ETagError>`, `From<T>`, `Into<U>`, `Same`, `ToString`, `ToStringFallible`, `TryFrom<U>`, `TryInto<U>`
 
 </details>
 
@@ -207,7 +207,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `
 pub enum ExtensionError
 ```
 
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `Error`, `From<ExtensionError>`, `From<T>`, `Into<U>`, `Same`, `ToString`, `TryFrom<U>`, `TryInto<U>`
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `Error`, `From<ExtensionError>`, `From<T>`, `Into<U>`, `Same`, `ToString`, `ToStringFallible`, `TryFrom<U>`, `TryInto<U>`
 
 </details>
 
@@ -222,7 +222,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `
 pub enum FilterError
 ```
 
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `Error`, `From<FilterError>`, `From<T>`, `Into<U>`, `Same`, `ToString`, `TryFrom<U>`, `TryInto<U>`
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `Error`, `From<FilterError>`, `From<T>`, `Into<U>`, `Same`, `ToString`, `ToStringFallible`, `TryFrom<U>`, `TryInto<U>`
 
 </details>
 
@@ -237,7 +237,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `
 pub enum HttpError
 ```
 
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `Error`, `From<HttpError>`, `From<T>`, `Into<U>`, `Same`, `ToString`, `TryFrom<U>`, `TryInto<U>`
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `Error`, `From<HttpError>`, `From<T>`, `Into<U>`, `Same`, `ToString`, `ToStringFallible`, `TryFrom<U>`, `TryInto<U>`
 
 </details>
 
@@ -312,7 +312,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 pub enum InternalError
 ```
 
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `Error`, `From<InternalError>`, `From<T>`, `Into<U>`, `Same`, `ToString`, `TryFrom<U>`, `TryInto<U>`
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `Error`, `From<InternalError>`, `From<T>`, `Into<U>`, `Same`, `ToString`, `ToStringFallible`, `TryFrom<U>`, `TryInto<U>`
 
 </details>
 
@@ -342,7 +342,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 pub enum JsonError
 ```
 
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `Error`, `From<JsonError>`, `From<T>`, `Into<U>`, `Same`, `ToString`, `TryFrom<U>`, `TryInto<U>`
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `Error`, `From<JsonError>`, `From<T>`, `Into<U>`, `Same`, `ToString`, `ToStringFallible`, `TryFrom<U>`, `TryInto<U>`
 
 </details>
 
@@ -387,7 +387,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 pub enum MutabilityError
 ```
 
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `Error`, `From<MutabilityError>`, `From<T>`, `Into<U>`, `Same`, `ToString`, `TryFrom<U>`, `TryInto<U>`
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `Error`, `From<MutabilityError>`, `From<T>`, `Into<U>`, `Same`, `ToString`, `ToStringFallible`, `TryFrom<U>`, `TryInto<U>`
 
 </details>
 
@@ -462,7 +462,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 pub enum PatchError
 ```
 
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `Error`, `From<PatchError>`, `From<T>`, `Into<U>`, `Same`, `ToString`, `TryFrom<U>`, `TryInto<U>`
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `Error`, `From<PatchError>`, `From<T>`, `Into<U>`, `Same`, `ToString`, `ToStringFallible`, `TryFrom<U>`, `TryInto<U>`
 
 </details>
 
@@ -507,7 +507,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 pub enum PathError
 ```
 
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `Display`, `Eq`, `Equivalent<K>`, `Error`, `From<PathError>`, `From<T>`, `Into<U>`, `PartialEq`, `Same`, `StructuralPartialEq`, `ToOwned`, `ToString`, `TryFrom<U>`, `TryInto<U>`
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `Display`, `Eq`, `Equivalent<K>`, `Error`, `From<PathError>`, `From<T>`, `Into<U>`, `PartialEq`, `Same`, `StructuralPartialEq`, `ToOwned`, `ToString`, `ToStringFallible`, `TryFrom<U>`, `TryInto<U>`
 
 </details>
 
@@ -522,7 +522,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 pub enum ProjectionError
 ```
 
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `Error`, `From<ProjectionError>`, `From<T>`, `Into<U>`, `Same`, `ToString`, `TryFrom<U>`, `TryInto<U>`
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `Error`, `From<ProjectionError>`, `From<T>`, `Into<U>`, `Same`, `ToString`, `ToStringFallible`, `TryFrom<U>`, `TryInto<U>`
 
 </details>
 
@@ -552,7 +552,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 pub enum ProtocolError
 ```
 
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `Error`, `From<ProtocolError>`, `From<T>`, `Into<U>`, `Same`, `ToString`, `TryFrom<U>`, `TryInto<U>`
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `Error`, `From<ProtocolError>`, `From<T>`, `Into<U>`, `Same`, `ToString`, `ToStringFallible`, `TryFrom<U>`, `TryInto<U>`
 
 </details>
 
@@ -567,7 +567,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `
 pub struct RedactedJsonError
 ```
 
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Copy`, `Debug`, `Display`, `Eq`, `Equivalent<K>`, `Error`, `From<Error>`, `From<T>`, `Into<U>`, `PartialEq`, `Same`, `StructuralPartialEq`, `ToOwned`, `ToString`, `TryFrom<U>`, `TryInto<U>`
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Copy`, `Debug`, `Display`, `Eq`, `Equivalent<K>`, `Error`, `From<Error>`, `From<T>`, `Into<U>`, `PartialEq`, `Same`, `StructuralPartialEq`, `ToOwned`, `ToString`, `ToStringFallible`, `TryFrom<U>`, `TryInto<U>`
 
 </details>
 
@@ -582,7 +582,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 pub enum ResourceError
 ```
 
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `Error`, `From<MutabilityError>`, `From<ResourceError>`, `From<SensitiveError>`, `From<T>`, `Into<U>`, `Same`, `ToString`, `TryFrom<U>`, `TryInto<U>`
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `Error`, `From<MutabilityError>`, `From<ResourceError>`, `From<SensitiveError>`, `From<T>`, `Into<U>`, `Same`, `ToString`, `ToStringFallible`, `TryFrom<U>`, `TryInto<U>`
 
 </details>
 
@@ -597,7 +597,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `
 pub enum SchemaError
 ```
 
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `Error`, `From<AttributeError>`, `From<ExtensionError>`, `From<MutabilityError>`, `From<SchemaError>`, `From<SchemaSetError>`, `From<SensitiveError>`, `From<T>`, `Into<U>`, `Same`, `ToString`, `TryFrom<U>`, `TryInto<U>`
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `Error`, `From<AttributeError>`, `From<ExtensionError>`, `From<MutabilityError>`, `From<SchemaError>`, `From<SchemaSetError>`, `From<SensitiveError>`, `From<T>`, `Into<U>`, `Same`, `ToString`, `ToStringFallible`, `TryFrom<U>`, `TryInto<U>`
 
 </details>
 
@@ -612,7 +612,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `
 pub enum SchemaSetError
 ```
 
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `Error`, `From<SchemaSetError>`, `From<T>`, `Into<U>`, `Same`, `ToString`, `TryFrom<U>`, `TryInto<U>`
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `Error`, `From<SchemaSetError>`, `From<T>`, `Into<U>`, `Same`, `ToString`, `ToStringFallible`, `TryFrom<U>`, `TryInto<U>`
 
 </details>
 
@@ -627,7 +627,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `
 pub enum SearchError
 ```
 
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `Error`, `From<SearchError>`, `From<T>`, `Into<U>`, `Same`, `ToString`, `TryFrom<U>`, `TryInto<U>`
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `Error`, `From<SearchError>`, `From<T>`, `Into<U>`, `Same`, `ToString`, `ToStringFallible`, `TryFrom<U>`, `TryInto<U>`
 
 </details>
 
@@ -642,7 +642,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `
 pub enum SecurityEventError
 ```
 
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `Error`, `From<SecurityEventError>`, `From<T>`, `Into<U>`, `Same`, `ToString`, `TryFrom<U>`, `TryInto<U>`
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `Error`, `From<SecurityEventError>`, `From<T>`, `Into<U>`, `Same`, `ToString`, `ToStringFallible`, `TryFrom<U>`, `TryInto<U>`
 
 </details>
 
@@ -672,7 +672,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 pub enum SensitiveError
 ```
 
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `Error`, `From<SensitiveError>`, `From<T>`, `Into<U>`, `Same`, `ToString`, `TryFrom<U>`, `TryInto<U>`
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `Error`, `From<SensitiveError>`, `From<T>`, `Into<U>`, `Same`, `ToString`, `ToStringFallible`, `TryFrom<U>`, `TryInto<U>`
 
 </details>
 
@@ -702,7 +702,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 pub enum ServiceError
 ```
 
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `Error`, `From<ServiceError>`, `From<T>`, `Into<U>`, `Same`, `ToString`, `TryFrom<U>`, `TryInto<U>`
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `Error`, `From<ServiceError>`, `From<T>`, `Into<U>`, `Same`, `ToString`, `ToStringFallible`, `TryFrom<U>`, `TryInto<U>`
 
 </details>
 
@@ -776,7 +776,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 | scimera::v2::error::BulkError | variant | BulkIdRule | { context: OperationContext, source: Box<crate::v2::ScimError> } | A Bulk operation bulkId field violates its method-specific rule. |
 | scimera::v2::error::BulkError | variant | DuplicateBulkId | { first_index: usize, context: OperationContext } | A Bulk ID duplicates an earlier operation's ID. |
 | scimera::v2::error::BulkError | variant | UnknownBulkId | { context: OperationContext } | A Bulk operation references an unknown Bulk ID. |
-| scimera::v2::error::BulkError | variant | DependencyCycle | { indices: Vec<usize> } | Bulk dependencies contain a cycle. |
+| scimera::v2::error::BulkError | variant | DependencyCycle | { indices: Vec<usize> } | The adapter could not resolve a circular Bulk reference. |
 | scimera::v2::error::BulkError | variant | OperationLimit | { actual: usize, maximum: usize } | The operation count exceeds the configured bound. |
 | scimera::v2::error::BulkError | variant | PayloadLimit | { actual: usize, maximum: usize } | The payload size exceeds the configured bound. |
 | scimera::v2::error::BulkError | variant | ResponseValidation | { context: OperationContext, source: Box<crate::v2::ScimError> } | Adapter-produced response validation failed. |

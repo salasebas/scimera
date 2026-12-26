@@ -194,9 +194,9 @@ impl ScimError {
                 | BulkError::VersionRule { source, .. }
                 | BulkError::BulkIdRule { source, .. }
                 | BulkError::Operation { source, .. } => source.status(),
+                BulkError::DependencyCycle { .. } => ScimStatus::CONFLICT,
                 BulkError::DuplicateBulkId { .. }
                 | BulkError::UnknownBulkId { .. }
-                | BulkError::DependencyCycle { .. }
                 | BulkError::InvalidValue { .. } => ScimStatus::BAD_REQUEST,
                 BulkError::OperationLimit { .. } | BulkError::PayloadLimit { .. } => {
                     ScimStatus::PAYLOAD_TOO_LARGE
@@ -352,9 +352,9 @@ impl ScimError {
                 | BulkError::VersionRule { source, .. }
                 | BulkError::BulkIdRule { source, .. }
                 | BulkError::Operation { source, .. } => source.scim_type(),
+                BulkError::DependencyCycle { .. } => None,
                 BulkError::DuplicateBulkId { .. }
                 | BulkError::UnknownBulkId { .. }
-                | BulkError::DependencyCycle { .. }
                 | BulkError::InvalidValue { .. } => Some(ScimType::InvalidValue),
                 BulkError::OperationLimit { .. } | BulkError::PayloadLimit { .. } => None,
                 BulkError::ResponseValidation { .. } | BulkError::Invariant { .. } => None,
@@ -511,9 +511,11 @@ impl ScimError {
                 | BulkError::VersionRule { source, .. }
                 | BulkError::BulkIdRule { source, .. }
                 | BulkError::Operation { source, .. } => return source.public_detail(),
+                BulkError::DependencyCycle { .. } => {
+                    "The service could not resolve circular Bulk references."
+                }
                 BulkError::DuplicateBulkId { .. }
                 | BulkError::UnknownBulkId { .. }
-                | BulkError::DependencyCycle { .. }
                 | BulkError::InvalidValue { .. } => "The request contains an invalid value.",
                 BulkError::OperationLimit { .. } => {
                     "The request exceeds the configured Bulk operation limit."

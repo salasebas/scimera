@@ -31,7 +31,7 @@ Domain key: `bulk`. See the [global index](README.md) for scope and regeneration
 <summary><code>scimera::v2::Bulk</code> — struct</summary>
 
 - Summary: A checked Bulk request, bound to the [`Scim`] that parsed it.
-- Source: `src/v2/bulk/session.rs:51`
+- Source: `src/v2/bulk/session.rs:55`
 - Feature: `core`
 
 ```rust
@@ -46,7 +46,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `From<T>`, `
 <summary><code>scimera::v2::BulkFailure</code> — struct</summary>
 
 - Summary: A failed Bulk operation.
-- Source: `src/v2/bulk/session.rs:329`
+- Source: `src/v2/bulk/session.rs:397`
 - Feature: `core`
 
 ```rust
@@ -106,7 +106,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::BulkRequest</code> — struct</summary>
 
 - Summary: Bulk request message for clients to send.
-- Source: `src/v2/bulk/request.rs:16`
+- Source: `src/v2/bulk/request.rs:17`
 - Feature: `core`
 
 ```rust
@@ -136,7 +136,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::BulkStep</code> — struct</summary>
 
 - Summary: One operation of a [`Bulk`] request.
-- Source: `src/v2/bulk/session.rs:125`
+- Source: `src/v2/bulk/session.rs:133`
 - Feature: `core`
 
 ```rust
@@ -151,7 +151,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `From<T>`, `
 <summary><code>scimera::v2::BulkSuccess</code> — struct</summary>
 
 - Summary: A completed Bulk operation.
-- Source: `src/v2/bulk/session.rs:244`
+- Source: `src/v2/bulk/session.rs:312`
 - Feature: `core`
 
 ```rust
@@ -221,7 +221,8 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 | scimera::v2::BulkResponse | method | to_json_value | self: &Self | Result<serde_json::Value, ScimError> | Serializes this BulkResponse to a JSON value. |
 | scimera::v2::BulkResponse | method | validate | self: &Self | Result<(), ScimError> | Validates protocol-level BulkResponse shape. |
 | scimera::v2::BulkStep | method | create | self: &Self | Result<T, ScimError> | Reads the data of a POST operation like [`Scim::create`]. |
-| scimera::v2::BulkStep | method | data_mut | self: &mut Self | Option<&mut Value> | Returns the operation data, to replace its references. |
+| scimera::v2::BulkStep | method | data_mut | self: &mut Self | Option<&mut Value> | Returns the operation data for adapter-specific edits after substitution. |
+| scimera::v2::BulkStep | method | deferred_references | self: &Self | &[String] | Returns the ids of pending POST operations, including self-references. |
 | scimera::v2::BulkStep | method | index | self: &Self | usize | Returns the zero-based position of the operation in the request. |
 | scimera::v2::BulkStep | method | method | self: &Self | BulkMethod | Returns the operation method. |
 | scimera::v2::BulkStep | method | operation | self: &Self | &BulkOperation | Returns the operation. |
@@ -229,6 +230,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 | scimera::v2::BulkStep | method | record | self: Self, outcome: Result<BulkSuccess, BulkFailure> | () | Records the outcome and ends the step. |
 | scimera::v2::BulkStep | method | references | self: &Self | &[String] | Returns the bulk ids that the path or the data refers to. |
 | scimera::v2::BulkStep | method | replace | self: &Self | Result<T, ScimError> | Reads the data of a PUT operation like [`Scim::replace`]. |
+| scimera::v2::BulkStep | method | resolve_references | self: &mut Self, lookup: impl FnMut(&str) -> Option<String> | Result<(), ScimError> | Replaces references in the operation path, data, and PATCH filters. |
 
 ### Re-exports
 

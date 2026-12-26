@@ -383,18 +383,18 @@ fn bulk_steps_keep_their_own_method_and_bulk_id() -> TestResult {
     }
     let response = session.finish()?;
 
-    assert_eq!(executed, [2, 0, 1]);
+    assert_eq!(executed, [1, 2, 0]);
     assert_eq!(
         response.to_json_value()?["Operations"],
         json!([
-            {"method": "POST", "bulkId": "b", "location": "/Users/2", "status": "201"},
-            {"method": "PUT", "status": "202"},
             {"method": "POST", "bulkId": "a", "status": "409", "response": {
                 "schemas": ["urn:ietf:params:scim:api:messages:2.0:Error"],
                 "status": "409",
                 "scimType": "uniqueness",
                 "detail": "The request violates a uniqueness constraint."
-            }}
+            }},
+            {"method": "POST", "bulkId": "b", "location": "/Users/2", "status": "201"},
+            {"method": "PUT", "status": "202"}
         ])
     );
     Ok(())

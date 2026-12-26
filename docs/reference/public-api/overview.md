@@ -279,8 +279,10 @@ struct BulkStep<'b> {
 impl BulkStep {
     /// Reads the data of a POST operation like `Scim::create`.
     fn create<T: Resource>(&self) -> Result<T, ScimError>;
-    /// Returns the operation data, to replace its references.
+    /// Returns the operation data for adapter-specific edits after substitution.
     fn data_mut(&mut self) -> Option<&mut Value>;
+    /// Returns the ids of pending POST operations, including self-references.
+    fn deferred_references(&self) -> &[String];
     /// Returns the zero-based position of the operation in the request.
     const fn index(&self) -> usize;
     /// Returns the operation method.
@@ -295,6 +297,8 @@ impl BulkStep {
     fn references(&self) -> &[String];
     /// Reads the data of a PUT operation like `Scim::replace`.
     fn replace<T: Resource>(&self) -> Result<T, ScimError>;
+    /// Replaces references in the operation path, data, and PATCH filters.
+    fn resolve_references(&mut self, lookup: impl FnMut(&str) -> Option<String>) -> Result<(), ScimError>;
 }
 ```
 
@@ -2942,7 +2946,7 @@ enum BulkError {
     DuplicateBulkId { first_index: usize, context: OperationContext },
     /// A Bulk operation references an unknown Bulk ID.
     UnknownBulkId { context: OperationContext },
-    /// Bulk dependencies contain a cycle.
+    /// The adapter could not resolve a circular Bulk reference.
     DependencyCycle { indices: Vec<usize> },
     /// The operation count exceeds the configured bound.
     OperationLimit { actual: usize, maximum: usize },

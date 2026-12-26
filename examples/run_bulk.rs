@@ -1,5 +1,6 @@
 use std::collections::HashMap;
 
+use iri_string::percent_encode::{decode::decode_whatwg_bytes, PercentEncodedForUri};
 use scimera::v2::{BulkFailure, BulkMethod, BulkStep, BulkSuccess, ETag, Scim, ScimError, User};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -30,8 +31,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }"#,
     )?;
 
-    while let Some(step) = bulk.next_step() {
-        let outcome = store.execute(&step);
+    while let Some(mut step) = bulk.next_step() {
+        let outcome = store.execute(&mut step);
         step.record(outcome);
     }
     let response = bulk.finish()?;
@@ -52,11 +53,12 @@ struct Store {
 }
 
 impl Store {
-    fn execute(&mut self, step: &BulkStep<'_>) -> Result<BulkSuccess, BulkFailure> {
+    fn execute(&mut self, step: &mut BulkStep<'_>) -> Result<BulkSuccess, BulkFailure> {
+        step.resolve_references(|id| self.created.get(id).cloned())?;
         match step.method() {
             BulkMethod::Post => {
                 let user: User = step.create()?;
-                let id = format!("usr_{}", self.users.len() + 1);
+                let id = format!("usr/{}", self.users.len() + 1);
                 self.users.insert(id.clone(), user);
                 if let Some(bulk_id) = &step.operation().bulk_id {
                     self.created.insert(bulk_id.clone(), id.clone());
@@ -64,7 +66,7 @@ impl Store {
                 Ok(BulkSuccess::created(location(&id)))
             }
             BulkMethod::Patch => {
-                let id = self.target(step)?;
+                let id = target(step)?;
                 let user = self
                     .users
                     .get_mut(&id)
@@ -74,7 +76,7 @@ impl Store {
                 Ok(BulkSuccess::ok(location(&id)).version(version))
             }
             BulkMethod::Delete => {
-                let id = self.target(step)?;
+                let id = target(step)?;
                 self.users
                     .remove(&id)
                     .ok_or_else(|| ScimError::not_found("User"))?;
@@ -83,24 +85,22 @@ impl Store {
             BulkMethod::Put => Err(ScimError::not_found("User").into()),
         }
     }
+}
 
-    fn target(&self, step: &BulkStep<'_>) -> Result<String, ScimError> {
-        let id = step
-            .operation()
-            .path
-            .strip_prefix("/Users/")
-            .ok_or_else(|| ScimError::not_found("Resource"))?;
-        match id.strip_prefix("bulkId:") {
-            Some(bulk_id) => self
-                .created
-                .get(bulk_id)
-                .cloned()
-                .ok_or_else(|| ScimError::not_found("User")),
-            None => Ok(id.to_owned()),
-        }
-    }
+fn target(step: &BulkStep<'_>) -> Result<String, ScimError> {
+    let segment = step
+        .operation()
+        .path
+        .strip_prefix("/Users/")
+        .ok_or_else(|| ScimError::not_found("Resource"))?;
+    decode_whatwg_bytes(segment.as_bytes())
+        .into_string()
+        .map_err(|_| ScimError::not_found("Resource"))
 }
 
 fn location(id: &str) -> String {
-    format!("https://example.com/scim/v2/Users/{id}")
+    format!(
+        "https://example.com/scim/v2/Users/{}",
+        PercentEncodedForUri::unreserve(id)
+    )
 }

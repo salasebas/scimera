@@ -55,8 +55,8 @@ steps. `Bulk` holds the `Scim` that parsed it, so no step can use other limits:
 
 ```rust,ignore
 let mut bulk = scim.bulk(body)?;
-while let Some(step) = bulk.next_step() {
-    let outcome = execute(&step);
+while let Some(mut step) = bulk.next_step() {
+    let outcome = execute(&mut step);
     step.record(outcome);
 }
 let response = bulk.finish()?;

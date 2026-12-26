@@ -1,10 +1,14 @@
 //! Execution of one Bulk request.
 
+use std::collections::HashMap;
+
 use serde_json::Value;
 
 use crate::v2::{
-    bulk::planner::Plan,
-    error::{BulkError, InternalError, OperationContext, OperationPhase, SchemaError},
+    bulk::{planner::Plan, references},
+    error::{
+        BulkError, InternalError, OperationContext, OperationPhase, SchemaError, ServiceError,
+    },
     redaction::Redacted,
     resource::json,
     BulkMethod, BulkOperation, BulkOperationResponse, BulkRequest, BulkResponse, ETag,
@@ -13,8 +17,8 @@ use crate::v2::{
 
 /// A checked Bulk request, bound to the [`Scim`] that parsed it.
 ///
-/// Execute the steps in the order that [`Self::next_step`] returns them. An
-/// operation comes after every operation whose `bulkId` it refers to.
+/// Execute the steps in the order that [`Self::next_step`] returns them. Use
+/// [`BulkStep::deferred_references`] to identify circular dependencies.
 ///
 /// ```
 /// use scimera::v2::{BulkFailure, BulkStep, BulkSuccess, Scim, User};
@@ -60,8 +64,8 @@ pub struct Bulk {
 }
 
 impl Bulk {
-    fn new(scim: &Scim, request: BulkRequest) -> Result<Self, ScimError> {
-        let plan = Plan::new(&request.operations)?;
+    fn new(scim: &Scim, mut request: BulkRequest) -> Result<Self, ScimError> {
+        let plan = Plan::new(&mut request.operations, scim.limits())?;
         Ok(Self {
             scim: scim.clone(),
             plan,
@@ -86,7 +90,11 @@ impl Bulk {
         }
         let index = *self.plan.order.get(self.started)?;
         self.started += 1;
-        Some(BulkStep { bulk: self, index })
+        Some(BulkStep {
+            bulk: self,
+            index,
+            resolved: false,
+        })
     }
 
     /// Builds the response, with one entry for each recorded step.
@@ -125,6 +133,7 @@ impl Bulk {
 pub struct BulkStep<'b> {
     bulk: &'b mut Bulk,
     index: usize,
+    resolved: bool,
 }
 
 impl BulkStep<'_> {
@@ -148,15 +157,74 @@ impl BulkStep<'_> {
 
     /// Returns the bulk ids that the path or the data refers to.
     ///
-    /// Each id belongs to an operation that already ran, but that operation
-    /// can have failed. Replace the references in [`Self::data_mut`] with the
-    /// ids that the store assigned.
+    /// These are the original, distinct POST ids, even after substitution.
+    /// An earlier POST can have failed.
     #[must_use]
     pub fn references(&self) -> &[String] {
         &self.bulk.plan.references[self.index]
     }
 
-    /// Returns the operation data, to replace its references.
+    /// Returns the ids of pending POST operations, including self-references.
+    ///
+    /// Reserve permanent ids for these references before writing the cycle.
+    /// The adapter owns transaction boundaries and rollback.
+    #[must_use]
+    pub fn deferred_references(&self) -> &[String] {
+        &self.bulk.plan.deferred[self.index]
+    }
+
+    /// Replaces references in the operation path, data, and PATCH filters.
+    ///
+    /// Supply the permanent id for each distinct POST id. For example,
+    /// `step.resolve_references(|id| created.get(id).cloned())?`.
+    /// A successful call takes effect once. A failed call leaves the operation unchanged.
+    ///
+    /// # Errors
+    ///
+    /// Returns 409 when a lookup fails, including a failed attempt to reserve
+    /// an id for a cycle. Invalid permanent ids are adapter errors.
+    pub fn resolve_references(
+        &mut self,
+        mut lookup: impl FnMut(&str) -> Option<String>,
+    ) -> Result<(), ScimError> {
+        if self.resolved || self.references().is_empty() {
+            return Ok(());
+        }
+        let mut ids = HashMap::new();
+        for id in self.references() {
+            let Some(permanent) = lookup(id) else {
+                if self.deferred_references().contains(id) {
+                    return Err(BulkError::DependencyCycle {
+                        indices: self.bulk.plan.cycle(self.index).to_vec(),
+                    }
+                    .into());
+                }
+                return Err(ServiceError::Conflict {
+                    resource: "Bulk dependency".into(),
+                }
+                .into());
+            };
+            if permanent.trim().is_empty()
+                || matches!(permanent.as_str(), "." | ".." | ".search")
+                || permanent.starts_with("bulkId:")
+            {
+                return Err(InternalError::Invariant {
+                    diagnostic: "invalid permanent Bulk resource id".into(),
+                }
+                .into());
+            }
+            ids.insert(id.as_str(), permanent);
+        }
+        let mut operation = self.operation().clone();
+        references::visit(&mut operation, self.bulk.scim.limits(), |id| {
+            ids.get(id).map(String::as_str)
+        })?;
+        self.bulk.operations[self.index] = operation;
+        self.resolved = true;
+        Ok(())
+    }
+
+    /// Returns the operation data for adapter-specific edits after substitution.
     #[must_use]
     pub fn data_mut(&mut self) -> Option<&mut Value> {
         self.bulk.operations[self.index].data.as_mut()
@@ -431,9 +499,9 @@ impl Scim {
     /// # Errors
     ///
     /// Returns an error when the body is not a valid BulkRequest message,
-    /// exceeds a limit, or refers to a missing or circular `bulkId`.
+    /// exceeds a limit, or refers to a missing POST `bulkId`.
     pub fn bulk(&self, body: impl AsRef<[u8]>) -> Result<Bulk, ScimError> {
-        Bulk::new(self, BulkRequest::from_slice(body.as_ref(), self.limits())?)
+        Bulk::new(self, BulkRequest::from_slice(body.as_ref(), self)?)
     }
 
     /// Parses a Bulk request like [`Self::bulk`] and accepts a body without
@@ -443,7 +511,7 @@ impl Scim {
     ///
     /// Returns an error for every other deviation that [`Self::bulk`] rejects.
     pub fn bulk_tolerant(&self, body: impl AsRef<[u8]>) -> Result<Bulk, ScimError> {
-        let request = BulkRequest::from_slice_tolerant(body.as_ref(), self.limits())?;
+        let request = BulkRequest::from_slice_tolerant(body.as_ref(), self)?;
         Bulk::new(self, request)
     }
 }

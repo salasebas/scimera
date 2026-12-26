@@ -2,6 +2,7 @@
 
 mod operation;
 mod planner;
+mod references;
 mod request;
 mod response;
 mod session;
