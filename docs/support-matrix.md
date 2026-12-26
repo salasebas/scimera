@@ -9,7 +9,7 @@ login, permissions, and storage. Pick an RFC to see each feature.
 | [7644](support/rfc7644.md) | Requests, search, PATCH, and Bulk | 🟡 Partial |
 | [9865](support/rfc9865.md) | Cursor pagination | 🟡 Partial |
 | [9967](support/rfc9967.md) | Security events | 🟡 Partial |
-| [9944](https://www.rfc-editor.org/rfc/rfc9944.html) | Devices ([open design questions](adr/README.md#rfc-9944-proposals)) | ❌ Not supported |
+| [9944](https://www.rfc-editor.org/rfc/rfc9944.html) | Devices | ❌ Not supported |
 
 [RFC 7642](https://www.rfc-editor.org/rfc/rfc7642.html) defines the terms and
 use cases. It has nothing to implement on its own.
@@ -66,17 +66,17 @@ including when it passes. Review the request and the RFC before updating the lis
 - **Extension:** a schema that adds attributes to a resource.
 - **Projection:** choosing which attributes a response includes.
 - **Adapter:** your code between Scimera and your web server and database. See
-  the [adapter contract](guides/adapter-and-deployment-contract.md).
+  the [adapter contract](adapter-contract.md).
 
 ## Builds and providers
 
 [Scimera](../Cargo.toml) has empty defaults. The [scim-rs facade](../crates/scim-rs/Cargo.toml)
 also enables its historical no-op `serde` feature by default. Both expose
-[`http`, `testkit`, and `json-schema`](guides/features.md). JSON Schema
+[`http`, `testkit`, and `json-schema`](../README.md#features). JSON Schema
 export produces tooling metadata. The [testkit runner](../tests/conformance_corpus.rs)
 skips cases with `pending: true`. A filename alone cannot establish coverage.
 
-[Compatibility profiles](guides/compatibility-profiles.md) default to
+[Compatibility profiles](../fixtures/vendors/README.md) default to
 `StrictRfc`. [Vendor fixtures](../tests/vendor_fixtures.rs) exercise Entra
 normalization of null arrays, string primary flags, and PATCH variants.
 JumpCloud uses a custom profile. Okta, OneLogin, and Google Workspace

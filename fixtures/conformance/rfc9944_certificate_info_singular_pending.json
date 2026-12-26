@@ -5,7 +5,7 @@
   "requirement": "rfc9944-6.3.1-001",
   "source": "https://www.rfc-editor.org/rfc/rfc9944.html#section-6.3.1",
   "decision": {
-    "adr": "docs/adr/rfc9944-source-hierarchy-and-editorial-conflicts.md",
+    "adr": "https://github.com/salasebas/scimera/blob/42d5494979ca88f9c93875e826717dd5dc88e330/docs/adr/rfc9944-source-hierarchy-and-editorial-conflicts.md",
     "status": "Proposed",
     "gate": "Gate A"
   },

@@ -3,9 +3,9 @@
   "kind": "schema-validate",
   "pending": true,
   "requirement": "A-28-local-policy",
-  "source": "docs/adr/rfc9944-authentication-secrets-and-trust.md",
+  "source": "https://github.com/salasebas/scimera/blob/42d5494979ca88f9c93875e826717dd5dc88e330/docs/adr/rfc9944-authentication-secrets-and-trust.md",
   "decision": {
-    "adr": "docs/adr/rfc9944-authentication-secrets-and-trust.md",
+    "adr": "https://github.com/salasebas/scimera/blob/42d5494979ca88f9c93875e826717dd5dc88e330/docs/adr/rfc9944-authentication-secrets-and-trust.md",
     "status": "Proposed",
     "gate": "Gate A"
   },

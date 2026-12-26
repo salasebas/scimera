@@ -5,7 +5,7 @@
   "requirement": "rfc9944-3.1-003",
   "source": "https://www.rfc-editor.org/rfc/rfc9944.html#section-3.1",
   "decision": {
-    "adr": "docs/adr/rfc9944-schema-metadata-and-lifecycle.md",
+    "adr": "https://github.com/salasebas/scimera/blob/42d5494979ca88f9c93875e826717dd5dc88e330/docs/adr/rfc9944-schema-metadata-and-lifecycle.md",
     "status": "Proposed",
     "gate": "Gate A"
   },

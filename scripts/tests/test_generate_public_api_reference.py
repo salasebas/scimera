@@ -1,10 +1,12 @@
 from __future__ import annotations
 
-import contextlib
 import importlib.util
-import io
+import json
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
+from typing import Any
 import unittest
 
 
@@ -16,7 +18,9 @@ GENERATOR = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(GENERATOR)
 
 
-def function_item(name, inputs, output, docs=""):
+def function_item(
+    name: str, inputs: list[list[Any]], output: dict[str, Any] | None, docs: str = ""
+) -> dict[str, Any]:
     return {
         "name": name,
         "visibility": "public",
@@ -40,7 +44,7 @@ def function_item(name, inputs, output, docs=""):
 
 
 class TypeRenderingTests(unittest.TestCase):
-    def test_renders_representative_types(self):
+    def test_renders_representative_types(self) -> None:
         cases = [
             ({"primitive": "usize"}, "usize"),
             (
@@ -80,13 +84,13 @@ class TypeRenderingTests(unittest.TestCase):
             with self.subTest(expected=expected):
                 self.assertEqual(GENERATOR.render_type(value), expected)
 
-    def test_unknown_load_bearing_type_fails_closed(self):
+    def test_unknown_load_bearing_type_fails_closed(self) -> None:
         with self.assertRaisesRegex(GENERATOR.RustdocShapeError, "mystery"):
             GENERATOR.render_type({"mystery": {"raw": "must not leak"}})
 
 
 class CallableTests(unittest.TestCase):
-    def test_extracts_parameters_and_return_type(self):
+    def test_extracts_parameters_and_return_type(self) -> None:
         item = function_item(
             "parse",
             [
@@ -100,7 +104,7 @@ class CallableTests(unittest.TestCase):
             ([('input', '&str'), ('limit', 'usize')], 'Result'),
         )
 
-    def test_classifies_constructor_and_chainable_builder_by_shape(self):
+    def test_classifies_constructor_and_chainable_builder_by_shape(self) -> None:
         constructor = function_item("create", [], {"generic": "Self"})
         chainable = function_item(
             "with_name",
@@ -114,13 +118,8 @@ class CallableTests(unittest.TestCase):
         )
 
 
-class MarkdownTests(unittest.TestCase):
-    def test_escapes_table_cells(self):
-        self.assertEqual(GENERATOR.markdown_escape("A|B\nC"), "A\\|B C")
-
-
 class SyntheticRustdocTests(unittest.TestCase):
-    def test_renders_struct_field_enum_variant_and_method(self):
+    def test_renders_struct_field_enum_variant_and_method(self) -> None:
         data = {
             "root": 1,
             "paths": {
@@ -167,32 +166,46 @@ class SyntheticRustdocTests(unittest.TestCase):
                 "9": function_item("new", [], {"generic": "Self"}, "Creates a widget."),
             },
         }
-        documents = GENERATOR.render_documents(data)
-        self.assertEqual(
-            set(documents), {Path("README.md"), Path("facade.md"), Path("overview.md")}
-        )
-        rendered = documents[Path("facade.md")]
-        self.assertIn("<code>scimera::v2::Widget</code>", rendered)
-        self.assertIn("| name | String | Widget name. |", rendered)
-        self.assertIn("| Fast | — | Fast mode. |", rendered)
-        self.assertIn("## Constructors and associated functions", rendered)
-        self.assertIn("| scimera::v2::Widget | constructor | new |", rendered)
-        self.assertNotIn("| scimera::v2::Widget | free function | new |", rendered)
-        self.assertIn("## Chainable builder methods", rendered)
-        self.assertIn("## Methods, trait members, and re-exports", rendered)
+        with tempfile.TemporaryDirectory() as temporary:
+            source = Path(temporary) / "rustdoc.json"
+            source.write_text(json.dumps(data), encoding="utf-8")
+            output = Path(temporary) / "api"
+            output.mkdir()
+            notes = output / "notes.md"
+            notes.write_text("human notes", encoding="utf-8")
+            stale = output / "stale.md"
+            stale.write_text(GENERATOR.GENERATED_MARKER, encoding="utf-8")
 
-    def test_overview_shows_the_signatures_a_caller_writes(self):
-        def type_path(name, *args):
+            subprocess.run(
+                [sys.executable, SCRIPT, "--input", source, "--output", output],
+                check=True,
+                stdout=subprocess.PIPE,
+            )
+
+            overview = output / "overview.md"
+            self.assertEqual(set(output.iterdir()), {overview, notes, stale})
+            self.assertEqual(notes.read_text(encoding="utf-8"), "human notes")
+            self.assertEqual(stale.read_text(encoding="utf-8"), GENERATOR.GENERATED_MARKER)
+            rendered = overview.read_text(encoding="utf-8")
+
+        self.assertIn("`v2::Widget`", rendered)
+        self.assertIn("/// Widget name.\n    name: String,", rendered)
+        self.assertIn("/// Fast mode.\n    Fast,", rendered)
+        self.assertIn("impl Widget {\n    /// Creates a widget.\n    fn new() -> Self;", rendered)
+        self.assertEqual(rendered.count("fn new("), 1)
+
+    def test_overview_shows_the_signatures_a_caller_writes(self) -> None:
+        def type_path(name: str, *args: dict[str, Any]) -> dict[str, Any]:
             arguments = {"angle_bracketed": {"args": list(args), "constraints": []}}
             return {"resolved_path": {"path": name, "id": 90, "args": arguments if args else None}}
 
-        def item(name, inner, docs=None):
+        def item(name: str | None, inner: dict[str, Any], docs: str | None = None) -> dict[str, Any]:
             return {
                 "name": name, "visibility": "public", "docs": docs, "attrs": [],
                 "span": None, "inner": inner,
             }
 
-        def implementation(trait, *items):
+        def implementation(trait: dict[str, Any] | None, *items: int) -> dict[str, Any]:
             return item(None, {"impl": {"trait": trait, "items": list(items)}})
 
         generics = {"params": [], "where_predicates": []}
@@ -247,7 +260,7 @@ class SyntheticRustdocTests(unittest.TestCase):
             },
         }
 
-        overview = GENERATOR.render_documents(data)[Path("overview.md")]
+        overview = GENERATOR.render_overview(data)
 
         self.assertIn(
             "\n".join(
@@ -271,14 +284,17 @@ class SyntheticRustdocTests(unittest.TestCase):
         self.assertIn("[`Widget`](#scimera-v2-widget)", overview)
         self.assertIn('<a id="scimera-v2-widget"></a>', overview)
 
-    def test_lists_an_item_at_its_reachable_path_with_its_feature(self):
-        def item(name, inner, visibility="public", attrs=()):
+    def test_lists_an_item_at_its_reachable_path_with_its_feature(self) -> None:
+        def item(
+            name: str | None, inner: dict[str, Any], visibility: str = "public",
+            attrs: tuple[dict[str, str], ...] = (),
+        ) -> dict[str, Any]:
             return {
                 "name": name, "visibility": visibility, "docs": None, "attrs": list(attrs),
                 "span": None, "inner": inner,
             }
 
-        def module(*items):
+        def module(*items: int) -> dict[str, Any]:
             return {"module": {"is_crate": False, "items": list(items), "is_stripped": False}}
 
         gate = {"other": 'CfgTrace([NameValue { name: "feature", value: Some("http") }])'}
@@ -312,51 +328,15 @@ class SyntheticRustdocTests(unittest.TestCase):
                 "3": item("hidden", module(4, 5), visibility="crate"),
                 "4": item("Widget", struct),
                 "5": item("Sealed", struct),
-                "6": item(None, use, attrs=[gate]),
+                "6": item(None, use, attrs=(gate,)),
             },
         }
 
-        documents = GENERATOR.render_documents(data)
-
-        rendered = documents[Path("hidden.md")]
-        self.assertIn("| scimera::v2::Widget | struct | http | — |", rendered)
-        for document in documents.values():
-            self.assertNotIn("scimera::v2::hidden", document)
-            self.assertNotIn("Sealed", document)
-
-    def test_managed_output_removes_only_stale_generated_files(self):
-        with tempfile.TemporaryDirectory() as temporary:
-            output = Path(temporary)
-            stale = output / "stale.md"
-            stale.write_text(GENERATOR.GENERATED_MARKER + "\nstale\n", encoding="utf-8")
-            unmanaged = output / "notes.md"
-            unmanaged.write_text("human notes\n", encoding="utf-8")
-            documents = {Path("README.md"): GENERATOR.GENERATED_MARKER + "\nindex\n"}
-
-            GENERATOR.write_documents(output, documents)
-
-            self.assertFalse(stale.exists())
-            self.assertEqual(unmanaged.read_text(encoding="utf-8"), "human notes\n")
-            self.assertTrue((output / "README.md").exists())
-
-    def test_check_reports_stale_generated_file_without_deleting_files(self):
-        with tempfile.TemporaryDirectory() as temporary:
-            output = Path(temporary)
-            rendered = GENERATOR.GENERATED_MARKER + "\nindex\n"
-            (output / "README.md").write_text(rendered, encoding="utf-8")
-            stale = output / "stale.md"
-            stale.write_text(GENERATOR.GENERATED_MARKER + "\nstale\n", encoding="utf-8")
-            unmanaged = output / "notes.md"
-            unmanaged.write_text("human notes\n", encoding="utf-8")
-
-            with contextlib.redirect_stderr(io.StringIO()):
-                status = GENERATOR.check_documents(
-                    output, {Path("README.md"): rendered}
-                )
-
-            self.assertEqual(status, 1)
-            self.assertTrue(stale.exists())
-            self.assertTrue(unmanaged.exists())
+        overview = GENERATOR.render_overview(data)
+        self.assertIn("`v2::Widget`", overview)
+        self.assertIn("Needs the feature `http`.", overview)
+        self.assertNotIn("v2::hidden", overview)
+        self.assertNotIn("Sealed", overview)
 
 
 if __name__ == "__main__":

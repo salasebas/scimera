@@ -5,8 +5,8 @@ resources, applies PATCH in memory, and orders Bulk operations. Your service
 handles HTTP routing, authorization, tenant isolation, and persistence.
 
 - [RFC support](docs/support-matrix.md) lists what works, the tests, and the gaps.
-- [Runnable examples](examples/README.md) and [guides](docs/guides/README.md)
-  show how to use the engine.
+- [Runnable examples](examples/README.md) show each operation.
+- [Integration docs](docs/README.md) cover adapter responsibilities, HTTP and Bulk.
 
 ## Install
 
@@ -54,8 +54,7 @@ checks.
 | `POST /.search` | `scim.search(body)` |
 | `POST /Bulk` | `scim.bulk(body)` |
 
-To see every type and signature, open [the public API on one page](docs/reference/public-api/overview.md).
-If you use an earlier revision, follow the [migration guide](docs/guides/migration.md).
+See the [published API](https://docs.rs/scimera) or [generate the API overview](CONTRIBUTING.md#public-api) for this checkout.
 
 The [scim-rs facade](crates/scim-rs/README.md) preserves the historical
 package name and forwards features. New applications can use `scimera` directly.
