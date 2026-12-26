@@ -134,18 +134,31 @@ fn scim_content_type_rejects_unsupported_forms() {
 }
 
 #[test]
-fn prefer_rejects_control_characters_and_invalid_wait_values() {
-    for value in [
-        "respond-async\r\nSet-Txn: bad",
-        "handling=lenient\u{0000}",
-        "wait=",
-        "wait=-1",
-        "wait=1.5",
-        "wait=soon",
-    ] {
+fn prefer_rejects_control_characters() {
+    for value in ["respond-async\r\nSet-Txn: bad", "handling=lenient\u{0000}"] {
         assert!(
             ScimAsyncPreference::parse(Some(value)).is_err(),
             "{value:?} should be rejected"
         );
     }
+}
+
+#[test]
+fn prefer_ignores_unusable_wait_without_retrying_duplicates() -> Result<(), ScimError> {
+    for item in [
+        "wait",
+        "wait=",
+        "wait=-1",
+        "wait=+1",
+        "wait=1.5",
+        "wait=soon",
+        r#"wait="10""#,
+        "wait=18446744073709551616",
+    ] {
+        let header = format!("{item}, wait=5, respond-async");
+        let preference = ScimAsyncPreference::parse(Some(&header))?;
+        assert_eq!(preference.wait, None, "{item}");
+        assert!(preference.respond_async, "{item}");
+    }
+    Ok(())
 }
