@@ -29,6 +29,36 @@ define the HTTP media type and preference rules that RFC 7644 §3.8 uses.
 These pages list what we know. They do not claim full conformance, and a rule
 nobody checked can be missing. If you find a gap, open an issue.
 
+## Local interoperability check
+
+With Rust and [uv](https://docs.astral.sh/uv/) installed, run this command
+from the repository root.
+
+```sh
+uv run interop/test_server.py
+```
+
+The command builds the unpublished Rust adapter, starts an in-memory server
+on a free port on `127.0.0.1`, runs [scim2-tester 0.6.6](https://pypi.org/project/scim2-tester/0.6.6/),
+and stops the server. Use synthetic data only. The server has no authentication.
+
+With seed `133`, the tester checks discovery, User and Group creation, reads,
+replacement, deletion, and PATCH add, remove, and replace. It checks
+`attributes` and `excludedAttributes` on individual reads, lists, and root
+searches. The run has 337 passing checks and five expected failures.
+It does not establish full conformance or test Bulk, filtering, sorting,
+pagination, or ETags.
+
+| Checks | Owner and cause |
+| --- | --- |
+| 2 root searches | Scimera. Including or excluding Group `members` returns 400 when the results also contain a User. See [RFC 7644 §3.4.3, Figures 4 and 5](https://www.rfc-editor.org/rfc/rfc7644#section-3.4.3). |
+| 2 Enterprise User writes | Tester limitation. PATCH add and replace put `schemas` inside the extension. [RFC 7643 §4.3](https://www.rfc-editor.org/rfc/rfc7643#section-4.3) defines no such extension attribute. |
+| 1 Enterprise User removal | Tester limitation. PATCH remove targets the [extension container](https://www.rfc-editor.org/rfc/rfc7643#section-3.3). [RFC 7644 §3.10](https://www.rfc-editor.org/rfc/rfc7644#section-3.10) describes paths to attributes within it. |
+
+The command fails on new errors or deviations. It also fails if a check in
+[`expected_results`](../interop/test_server.py) disappears or changes status,
+including when it passes. Review the request and the RFC before updating the list.
+
 ## Terms
 
 - **Resource:** a user, a group, or your own type.
