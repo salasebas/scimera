@@ -33,7 +33,7 @@ Check these before you replace names.
 | `Patch::apply` always runs on a checked message. `apply_json`, `apply_to_user`, and `apply_to_group` accepted a message without `schemas` or with empty `Operations`. | Send a valid PatchOp message |
 | A remove without `path` now returns `noTarget`. An empty path still returns `invalidPath`. | Handle the two errors separately |
 | Removing a required value now fails with `mutability`, even before a later add. | Replace the value in one operation |
-| A remove filter that matches no records now succeeds. Later operations run. | Compare the resource before and after PATCH to detect changes |
+| A remove filter that matches no records now succeeds. Later operations run. An absent list still returns `noTarget` without a registry. | Compare the resource before and after PATCH to detect changes |
 | PATCH `replace` keeps the sub-attributes that a complex value omits. It used to delete them. | Send `null` for each sub-attribute you want to clear |
 | `display` in group `members` is `immutable`. | Remove the member and add it again to change its `display` |
 | `null` in a PATCH add or replace removes the key, and fails with `mutability` on a required attribute. | Do not expect `null` in the stored JSON |

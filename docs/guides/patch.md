@@ -143,8 +143,11 @@ before you persist it: RFC 7643 §9.2 forbids storing it in cleartext.
 `ResourceOperation::Response` checks the one that you return and rejects it.
 
 A remove without `path` returns `noTarget`. An empty, malformed, or unknown path
-returns `invalidPath`. If a remove filter selects no records, even when the list
-is absent, the next operation runs. A filtered add or replace with no match
+returns `invalidPath`. If a remove filter selects no records, the next operation
+runs. For an absent list, `Patch::apply` first checks that the schema places
+the list at that path. Qualify extension paths with the schema URN.
+`schema_free::apply_patch` returns `noTarget` for an absent list.
+A filtered add or replace with no match
 returns `noTarget`. Invalid filter content returns `invalidFilter`. An unknown
 schema on the stored resource returns HTTP 500 without a `scimType`. Public
 details omit rejected values.

@@ -99,6 +99,16 @@ fn remove_protects_required_children_and_the_last_required_record() -> TestResul
         rejects_removal(&scim, user.clone(), &path)?;
         rejects_removal(&scim, serde_json::from_value::<User>(user.clone())?, &path)?;
     }
+    let unqualified = scim.patch(patch(json!([
+        {"op": "remove", "path": "badges[code eq \"a\"]"}
+    ])))?;
+    let mut unchanged = user.clone();
+    let error = unqualified
+        .apply(&mut unchanged)
+        .err()
+        .ok_or("accepted an unqualified extension path")?;
+    assert_eq!(error.scim_type(), Some(ScimType::InvalidPath));
+    assert_eq!(unchanged, user);
     let mut target = user;
     scim.patch(patch(json!([
         {"op": "remove", "path": format!(r#"{BADGE}:badges[code eq "missing"].code"#)},
@@ -126,5 +136,32 @@ fn filtered_remove_misses_allow_other_edits_on_an_incomplete_resource() -> TestR
         json!({"schemas": [CORE_USER_SCHEMA], "active": true,
         "emails": [{"type": "work", "value": "ada@example.com"}]})
     );
+    Ok(())
+}
+
+#[test]
+fn a_filtered_remove_cannot_succeed_at_an_unverified_location() -> TestResult {
+    let group = json!({"schemas": [CORE_GROUP_SCHEMA], "displayName": "Guides",
+        "members": [{"value": "a"}]});
+    let scim = Scim::default();
+    let mut target = group.clone();
+    let wrong_schema = scim.patch(patch(json!([
+        {"op": "remove", "path": format!(r#"{CORE_USER_SCHEMA}:emails[type eq "work"]"#)}
+    ])))?;
+    let error = wrong_schema
+        .apply(&mut target)
+        .err()
+        .ok_or("accepted User path on Group")?;
+    assert_eq!(error.scim_type(), Some(ScimType::InvalidPath));
+    assert_eq!(target, group);
+
+    let unverified = scim.patch(patch(json!([
+        {"op": "remove", "path": "Members[value eq \"a\"]"}
+    ])))?;
+    let error = scimera::v2::schema_free::apply_patch(&unverified, &mut target)
+        .err()
+        .ok_or("accepted an unresolved schema-free path")?;
+    assert_eq!(error.scim_type(), Some(ScimType::NoTarget));
+    assert_eq!(target, group);
     Ok(())
 }
