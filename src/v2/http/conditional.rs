@@ -35,7 +35,7 @@ impl ConditionalRequestDecision {
 ///
 /// ```
 /// use scimera::v2::{
-///     http::{ConditionalHeaders, ConditionalRequestDecision, ScimHttpMethod},
+///     http::{ConditionalHeaders, ConditionalRequestDecision, CurrentResource, ScimHttpMethod},
 ///     ETag,
 /// };
 ///
@@ -46,7 +46,7 @@ impl ConditionalRequestDecision {
 ///     ..ConditionalHeaders::default()
 /// };
 /// assert_eq!(
-///     headers.evaluate(ScimHttpMethod::Put, Some(&current))?,
+///     headers.evaluate(ScimHttpMethod::Put, CurrentResource::Tagged(&current))?,
 ///     ConditionalRequestDecision::PreconditionFailed,
 /// );
 /// # Ok(())
@@ -76,34 +76,85 @@ impl std::fmt::Debug for ConditionalHeaders<'_> {
     }
 }
 
+/// Resource state at the time the adapter checks the preconditions.
+#[derive(Debug, Clone, Copy, Eq, PartialEq, Hash)]
+pub enum CurrentResource<'a> {
+    /// No current representation exists.
+    Missing,
+    /// The resource exists without an ETag.
+    Untagged,
+    /// The resource exists with this ETag.
+    Tagged(&'a ETag),
+}
+
+/// Comparison policy for `If-Match` only.
+#[derive(Debug, Default, Clone, Copy, Eq, PartialEq, Hash)]
+#[non_exhaustive]
+pub enum IfMatchPolicy {
+    /// Require two identical strong tags (RFC 7232 §3.1).
+    #[default]
+    Strong,
+    /// Also accept two identical weak tags for SCIM compatibility.
+    /// This departs from RFC 7232 §3.1 and can miss concurrent changes
+    /// when different revisions share a weak tag.
+    AllowIdenticalWeak,
+}
+
 impl ConditionalHeaders<'_> {
-    /// Compares the headers with the version that the store holds.
+    /// Checks `If-Match` with strong comparison and `If-None-Match` with weak comparison.
     ///
-    /// Pass `None` for `current` when the resource does not exist. This does
-    /// not read or change the resource.
+    /// Bound header sizes before calling. Check and write in one storage transaction.
     ///
     /// # Errors
     ///
-    /// Returns an error when a header has no valid entity tag.
+    /// Returns HTTP 400 for malformed headers, including a wildcard in a list.
     pub fn evaluate(
         &self,
         method: ScimHttpMethod,
-        current: Option<&ETag>,
+        current: CurrentResource<'_>,
     ) -> Result<ConditionalRequestDecision, ScimError> {
-        if let Some(value) = self.if_match {
-            let tags = parse_conditional_tags(HttpHeader::IfMatch, value)?;
-            if !tags.iter().any(|tag| tag.matches_if_match(current)) {
-                return Ok(ConditionalRequestDecision::PreconditionFailed);
-            }
-        }
+        self.evaluate_with_policy(method, current, IfMatchPolicy::Strong)
+    }
 
-        if let Some(value) = self.if_none_match {
-            let tags = parse_conditional_tags(HttpHeader::IfNoneMatch, value)?;
-            if tags.iter().any(|tag| tag.matches_if_none_match(current)) {
-                return Ok(if_none_match_decision(method));
-            }
-        }
+    /// Checks the same preconditions as [`Self::evaluate`] with a chosen `If-Match` policy.
+    /// A standalone `*` tests existence even when the resource has no ETag.
+    ///
+    /// # Errors
+    ///
+    /// Returns HTTP 400 for malformed headers, including a wildcard in a list.
+    pub fn evaluate_with_policy(
+        &self,
+        method: ScimHttpMethod,
+        current: CurrentResource<'_>,
+        policy: IfMatchPolicy,
+    ) -> Result<ConditionalRequestDecision, ScimError> {
+        let if_match = self
+            .if_match
+            .map(|value| {
+                matches_header(HttpHeader::IfMatch, value, current, |expected, actual| {
+                    expected == actual
+                        && (!actual.is_weak() || policy == IfMatchPolicy::AllowIdenticalWeak)
+                })
+            })
+            .transpose()?;
+        let if_none_match = self
+            .if_none_match
+            .map(|value| {
+                matches_header(
+                    HttpHeader::IfNoneMatch,
+                    value,
+                    current,
+                    |expected, actual| expected.value() == actual.value(),
+                )
+            })
+            .transpose()?;
 
+        if if_match == Some(false) {
+            return Ok(ConditionalRequestDecision::PreconditionFailed);
+        }
+        if if_none_match == Some(true) {
+            return Ok(if_none_match_decision(method));
+        }
         Ok(ConditionalRequestDecision::Proceed)
     }
 }
@@ -118,55 +169,33 @@ const fn if_none_match_decision(method: ScimHttpMethod) -> ConditionalRequestDec
     }
 }
 
-#[derive(Debug, Clone, Eq, PartialEq)]
-enum ConditionalTag {
-    Any,
-    Entity(ETag),
-}
-
-impl ConditionalTag {
-    fn matches_if_match(&self, current: Option<&ETag>) -> bool {
-        match (self, current) {
-            (Self::Any, Some(_)) => true,
-            (Self::Entity(expected), Some(current)) => strong_match(expected, current),
-            (Self::Any | Self::Entity(_), None) => false,
-        }
-    }
-
-    fn matches_if_none_match(&self, current: Option<&ETag>) -> bool {
-        match (self, current) {
-            (Self::Any, Some(_)) => true,
-            (Self::Entity(expected), Some(current)) => weak_match(expected, current),
-            (Self::Any | Self::Entity(_), None) => false,
-        }
-    }
-}
-
-fn strong_match(expected: &ETag, current: &ETag) -> bool {
-    !expected.is_weak() && !current.is_weak() && expected.value() == current.value()
-}
-
-fn weak_match(expected: &ETag, current: &ETag) -> bool {
-    expected.value() == current.value()
-}
-
-fn parse_conditional_tags(
+fn matches_header(
     header: HttpHeader,
     value: &str,
-) -> Result<Vec<ConditionalTag>, ScimError> {
-    let mut tags = Vec::new();
-    for item in value.split(',') {
-        let item = trim_ows(item);
-        if item.is_empty() {
-            continue;
+    current: CurrentResource<'_>,
+    compare: impl Fn(&ETag, &ETag) -> bool,
+) -> Result<bool, ScimError> {
+    if trim_ows(value) == "*" {
+        return Ok(current != CurrentResource::Missing);
+    }
+
+    let mut quoted = false;
+    let items = value.split(|ch| {
+        if ch == '"' {
+            quoted = !quoted;
         }
-        if item == "*" {
-            tags.push(ConditionalTag::Any);
-        } else {
-            tags.push(ConditionalTag::Entity(ETag::parse(item)?));
+        ch == ',' && !quoted
+    });
+    let mut matched = false;
+    let mut has_tag = false;
+    for item in items.map(trim_ows).filter(|item| !item.is_empty()) {
+        let expected = ETag::parse(item)?;
+        has_tag = true;
+        if let CurrentResource::Tagged(actual) = current {
+            matched |= compare(&expected, actual);
         }
     }
-    if tags.is_empty() {
+    if !has_tag {
         return Err(HttpError::InvalidField {
             field: HttpField::ConditionalHeader(header),
             phase: HttpPhase::Validate,
@@ -174,7 +203,7 @@ fn parse_conditional_tags(
         }
         .into());
     }
-    Ok(tags)
+    Ok(matched)
 }
 
 fn trim_ows(input: &str) -> &str {

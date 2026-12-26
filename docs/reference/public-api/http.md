@@ -9,10 +9,10 @@ Domain key: `http`. See the [global index](README.md) for scope and regeneration
 
 | Kind | Count |
 |---|---|
-| enum | 4 |
+| enum | 6 |
 | function | 3 |
 | module | 1 |
-| re-export | 11 |
+| re-export | 13 |
 | struct | 4 |
 
 | Public path | Kind | Feature | Summary |
@@ -20,6 +20,8 @@ Domain key: `http`. See the [global index](README.md) for scope and regeneration
 | scimera::v2::http | module | http | HTTP-neutral helpers behind the `http` feature. |
 | scimera::v2::http::ConditionalHeaders | struct | http | Conditional request headers, as the client sent them. |
 | scimera::v2::http::ConditionalRequestDecision | enum | http | Decision produced by evaluating HTTP conditional request headers. |
+| scimera::v2::http::CurrentResource | enum | http | Resource state at the time the adapter checks the preconditions. |
+| scimera::v2::http::IfMatchPolicy | enum | http | Comparison policy for `If-Match` only. |
 | scimera::v2::http::ScimAsyncAcceptedResponse | struct | http | Metadata for an RFC 9967 202 Accepted asynchronous response. |
 | scimera::v2::http::ScimAsyncPreference | struct | http | Parsed RFC 9967 asynchronous request preferences. |
 | scimera::v2::http::ScimHttpMethod | enum | http | HTTP methods relevant to SCIM request classification. |
@@ -72,6 +74,36 @@ pub enum ConditionalRequestDecision
 ```
 
 Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Copy`, `Debug`, `Eq`, `Equivalent<K>`, `From<T>`, `Hash`, `Into<U>`, `PartialEq`, `Same`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
+
+</details>
+
+<details>
+<summary><code>scimera::v2::http::CurrentResource</code> — enum</summary>
+
+- Summary: Resource state at the time the adapter checks the preconditions.
+- Source: `src/v2/http/conditional.rs:81`
+- Feature: `http`
+
+```rust
+pub enum CurrentResource<'a>
+```
+
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Copy`, `Debug`, `Eq`, `Equivalent<K>`, `From<T>`, `Hash`, `Into<U>`, `PartialEq`, `Same`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
+
+</details>
+
+<details>
+<summary><code>scimera::v2::http::IfMatchPolicy</code> — enum</summary>
+
+- Summary: Comparison policy for `If-Match` only.
+- Source: `src/v2/http/conditional.rs:93`
+- Feature: `http`
+
+```rust
+pub enum IfMatchPolicy
+```
+
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Copy`, `Debug`, `Default`, `Eq`, `Equivalent<K>`, `From<T>`, `Hash`, `Into<U>`, `PartialEq`, `Same`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
 
 </details>
 
@@ -213,6 +245,11 @@ pub fn validate_scim_accept(value: &str) -> Result<(), crate::v2::ScimError>
 | scimera::v2::http::ConditionalRequestDecision | variant | Proceed | — | Continue processing the request. |
 | scimera::v2::http::ConditionalRequestDecision | variant | PreconditionFailed | — | Reject the request because the precondition failed. |
 | scimera::v2::http::ConditionalRequestDecision | variant | NotModified | — | Return not modified for a conditional read. |
+| scimera::v2::http::CurrentResource | variant | Missing | — | No current representation exists. |
+| scimera::v2::http::CurrentResource | variant | Untagged | — | The resource exists without an ETag. |
+| scimera::v2::http::CurrentResource | variant | Tagged | (&'a crate::v2::ETag) | The resource exists with this ETag. |
+| scimera::v2::http::IfMatchPolicy | variant | Strong | — | Require two identical strong tags (RFC 7232 §3.1). |
+| scimera::v2::http::IfMatchPolicy | variant | AllowIdenticalWeak | — | Also accept two identical weak tags for SCIM compatibility. This departs from RFC 7232 §3.1 and can miss concurrent changes when different revisions share a weak tag. |
 | scimera::v2::http::ScimAsyncAcceptedResponse | field | status | http::StatusCode | HTTP status. Must be 202 Accepted. |
 | scimera::v2::http::ScimAsyncAcceptedResponse | field | transaction_id | String | Transaction id for the `Set-Txn` header and later SET `txn` claim. |
 | scimera::v2::http::ScimAsyncAcceptedResponse | field | location | String | Location where completion can be retrieved or the normal SCIM resource location. |
@@ -262,7 +299,8 @@ _None._
 
 | Owner | Kind | Name | Parameters | Returns | Role |
 |---|---|---|---|---|---|
-| scimera::v2::http::ConditionalHeaders | method | evaluate | self: &Self, method: ScimHttpMethod, current: Option<&ETag> | Result<ConditionalRequestDecision, ScimError> | Compares the headers with the version that the store holds. |
+| scimera::v2::http::ConditionalHeaders | method | evaluate | self: &Self, method: ScimHttpMethod, current: CurrentResource<'_> | Result<ConditionalRequestDecision, ScimError> | Checks `If-Match` with strong comparison and `If-None-Match` with weak comparison. |
+| scimera::v2::http::ConditionalHeaders | method | evaluate_with_policy | self: &Self, method: ScimHttpMethod, current: CurrentResource<'_>, policy: IfMatchPolicy | Result<ConditionalRequestDecision, ScimError> | Checks the same preconditions as [`Self::evaluate`] with a chosen `If-Match` policy. A standalone `*` tests existence even when the resource has no ETag. |
 | scimera::v2::http::ConditionalRequestDecision | method | status | self: Self | Option<http::StatusCode> | Returns the HTTP status associated with a non-proceed decision. |
 | scimera::v2::http::ScimAsyncAcceptedResponse | method | body | self: &Self | &'static [u8] | Returns the response body. RFC 9967 requires no body for 202 async responses. |
 | scimera::v2::http::ScimAsyncAcceptedResponse | method | headers | self: &Self | Result<HeaderMap, ScimError> | Builds the RFC 9967 HTTP response headers. |
@@ -272,14 +310,16 @@ _None._
 
 | Public path | Source item | Feature | Declared at |
 |---|---|---|---|
-| scimera::v2::http::ConditionalHeaders | conditional::ConditionalHeaders | http | src/v2/http/mod.rs:10 |
-| scimera::v2::http::ConditionalRequestDecision | conditional::ConditionalRequestDecision | http | src/v2/http/mod.rs:10 |
+| scimera::v2::http::ConditionalHeaders | conditional::ConditionalHeaders | http | src/v2/http/mod.rs:11 |
+| scimera::v2::http::ConditionalRequestDecision | conditional::ConditionalRequestDecision | http | src/v2/http/mod.rs:11 |
+| scimera::v2::http::CurrentResource | conditional::CurrentResource | http | src/v2/http/mod.rs:11 |
+| scimera::v2::http::IfMatchPolicy | conditional::IfMatchPolicy | http | src/v2/http/mod.rs:11 |
 | scimera::v2::http::ScimAsyncAcceptedResponse | async_request::ScimAsyncAcceptedResponse | http | src/v2/http/mod.rs:8 |
 | scimera::v2::http::ScimAsyncPreference | async_request::ScimAsyncPreference | http | src/v2/http/mod.rs:8 |
-| scimera::v2::http::ScimHttpMethod | request::ScimHttpMethod | http | src/v2/http/mod.rs:12 |
-| scimera::v2::http::ScimHttpRequest | request::ScimHttpRequest | http | src/v2/http/mod.rs:12 |
-| scimera::v2::http::ScimRequestTarget | request::ScimRequestTarget | http | src/v2/http/mod.rs:13 |
-| scimera::v2::http::ScimResourceEndpoint | request::ScimResourceEndpoint | http | src/v2/http/mod.rs:13 |
+| scimera::v2::http::ScimHttpMethod | request::ScimHttpMethod | http | src/v2/http/mod.rs:14 |
+| scimera::v2::http::ScimHttpRequest | request::ScimHttpRequest | http | src/v2/http/mod.rs:14 |
+| scimera::v2::http::ScimRequestTarget | request::ScimRequestTarget | http | src/v2/http/mod.rs:15 |
+| scimera::v2::http::ScimResourceEndpoint | request::ScimResourceEndpoint | http | src/v2/http/mod.rs:15 |
 | scimera::v2::http::bulk_async_transaction_id | async_request::bulk_async_transaction_id | http | src/v2/http/mod.rs:8 |
-| scimera::v2::http::validate_request_content_type | request::validate_request_content_type | http | src/v2/http/mod.rs:12 |
-| scimera::v2::http::validate_scim_accept | request::validate_scim_accept | http | src/v2/http/mod.rs:12 |
+| scimera::v2::http::validate_request_content_type | request::validate_request_content_type | http | src/v2/http/mod.rs:14 |
+| scimera::v2::http::validate_scim_accept | request::validate_scim_accept | http | src/v2/http/mod.rs:14 |
