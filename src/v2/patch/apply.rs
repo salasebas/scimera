@@ -44,6 +44,8 @@ impl Patch {
     /// An `add` skips values that a multi-valued attribute already contains, so
     /// repeating it leaves `resource` equal. Compare the resource before and
     /// after to decide whether `meta.lastModified` changes.
+    /// A remove that matches no records leaves the resource unchanged and
+    /// lets the next operation run.
     ///
     /// ```
     /// use scimera::v2::{Scim, User};
@@ -69,9 +71,8 @@ impl Patch {
     ///
     /// # Errors
     ///
-    /// Returns an error when an operation targets a missing or protected
-    /// attribute, when an add or a replace clears a required attribute, or when
-    /// the result is not a valid resource.
+    /// Returns an error when an operation clears a required attribute, changes
+    /// a protected attribute, lacks a target, or leaves an invalid resource.
     pub fn apply<T: Resource>(&self, resource: &mut T) -> Result<(), ScimError> {
         let mut document =
             resource

@@ -46,11 +46,12 @@ presence, boolean operators, `not (...)`, and parentheses. Nested value paths
 and schema-qualified paths inside the brackets are rejected.
 
 A message requires exactly the PatchOp schema, a non-empty `Operations` array,
-required values, and a path for each remove. An add or a replace that clears a
-required attribute with `null` or `[]` fails with `mutability`. The final check on
-the resource runs in tolerant mode. It does not report a required attribute that
-the request omits, and a remove can still delete one. A missing required
-sub-attribute fails with `invalidValue`.
+required values, and a path for each remove. `Patch::apply` rejects any operation
+that clears a required attribute or sub-attribute with `mutability`. This includes
+removing the last record in a required list. Use replace to change a required
+value. A remove followed by an add fails at the remove and rolls back the request.
+The final check tolerates a required top-level attribute that was already absent
+and that the request leaves untouched.
 
 `Patch::apply` requires registered resource schemas and paths.
 Filtered paths are checked against multi-valued complex metadata, extension
@@ -125,10 +126,11 @@ without `value` still fails with `invalidValue`.
   value. Any other change fails with `mutability`.
 - A `readOnly` value in the request always fails with `mutability`, even when it
   equals the stored value. One that you omit stays as it was.
-- Clearing a complex attribute or an extension fails with `mutability` when it
+- Clearing a complex attribute or extension with `null` fails with `mutability` when it
   holds an `immutable` or `readOnly` value. For example, you cannot clear a
   `manager` with a stored `displayName`. Values inside list items do not count,
-  because a client may clear the list itself.
+  because a client may clear the list itself. A remove checks the named attribute
+  only, so removing `manager` can also delete its stored `displayName`.
 
 ### Result and errors
 
@@ -141,11 +143,15 @@ checks the resource that you store and accepts the password. Hash the password
 before you persist it: RFC 7643 §9.2 forbids storing it in cleartext.
 `ResourceOperation::Response` checks the one that you return and rejects it.
 
-Error classifications remain safe and specific: absent targets use
-`noTarget`, including a filtered add with no match. Malformed or unknown paths
-use `invalidPath`, changes to protected or required values use `mutability`, and
-invalid filter content uses `invalidFilter`. An unknown schema on the stored
-resource is a server fault: HTTP 500 without a `scimType`. A remove without `path` returns `invalidPath`. The RFC requires `noTarget`. Public details do not expose rejected values.
+A remove without `path` returns `noTarget`. An empty, malformed, or unknown path
+returns `invalidPath`. If a remove filter selects no records, the next operation
+runs. For an absent list, `Patch::apply` first checks that the schema places
+the list at that path. Qualify extension paths with the schema URN.
+`schema_free::apply_patch` returns `noTarget` for an absent list.
+A filtered add or replace with no match
+returns `noTarget`. Invalid filter content returns `invalidFilter`. An unknown
+schema on the stored resource returns HTTP 500 without a `scimType`. Public
+details omit rejected values.
 
 Patch application transforms a provided value; it does not create a storage
 transaction, enforce authorization, or resolve references in a datastore.
@@ -185,9 +191,10 @@ cargo run --example apply_patch
 
 | Condition | Crate behavior |
 |---|---|
-| Missing target | `noTarget` |
+| Remove filter selects no records | Success without changes |
+| Missing target in other cases | `noTarget` |
 | Malformed/unknown path or filter | `invalidPath` / `invalidFilter` |
-| `readOnly` write, change to an `immutable` value, or `null` or `[]` that clears a required attribute | `mutability` |
+| `readOnly` write, change to an `immutable` value, or clearing a required attribute | `mutability` |
 | Too many operations | Bounded `tooMany` error |
 | Any operation/final validation failure | Original value remains unchanged; public detail omits rejected values |
 

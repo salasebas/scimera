@@ -2,13 +2,27 @@
 
 use serde_json::Value;
 
+use crate::v2::{error::OperationContext, ScimError};
+
+use super::super::error::target_absent;
+
 pub(super) fn value_at_components_mut<'a>(
     value: &'a mut Value,
     components: &[String],
-) -> Option<&'a mut Value> {
+    context: &OperationContext,
+) -> Result<Option<&'a mut Value>, ScimError> {
     let mut current = value;
     for component in components {
-        current = current.as_object_mut()?.get_mut(component)?;
+        if current.is_null() {
+            return Ok(None);
+        }
+        let object = current
+            .as_object_mut()
+            .ok_or_else(|| target_absent(context))?;
+        let Some(child) = object.get_mut(component) else {
+            return Ok(None);
+        };
+        current = child;
     }
-    Some(current)
+    Ok(Some(current))
 }

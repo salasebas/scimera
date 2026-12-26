@@ -4,7 +4,8 @@
   "input": {
     "target": {
       "schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
-      "userName": "ada@example.com"
+      "userName": "ada@example.com",
+      "emails": [{"type": "work"}]
     },
     "patch": {
       "schemas": ["urn:ietf:params:scim:api:messages:2.0:PatchOp"],

@@ -42,6 +42,26 @@ pub(super) fn attribute_for_scim_path<'a>(
         .ok_or_else(|| unknown_path(path))
 }
 
+pub(super) fn ensure_list_location(
+    target: &Value,
+    registry: &SchemaRegistry,
+    path: &ScimPath,
+) -> Result<(), ScimError> {
+    if let Some(urn) = path
+        .schema_components()
+        .first()
+        .filter(|name| name.starts_with("urn:"))
+    {
+        return ensure_schema_applies(target, registry, urn);
+    }
+    let mut schemas = resource_schemas_for_patch(target, registry)?;
+    schemas.retain(|urn| registry.is_top_level_resource_schema(urn));
+    registry
+        .attribute_for_path(&schemas, path)
+        .map(|_| ())
+        .ok_or_else(|| unknown_path(path))
+}
+
 pub(super) fn json_components_for_patch_path(
     target: &Value,
     registry: Option<&SchemaRegistry>,

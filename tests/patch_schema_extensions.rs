@@ -327,13 +327,9 @@ fn schema_aware_filtered_extension_remove_honors_case_exact_sub_attribute(
         }
     ]));
 
-    let error = Scim::new(registry_with_license_extension(urn)?)
+    Scim::new(registry_with_license_extension(urn)?)
         .patch(&body)?
-        .apply(&mut user)
-        .err()
-        .ok_or_else(|| std::io::Error::other("expected caseExact noTarget error"))?;
-
-    assert_eq!(error.scim_type(), Some(ScimType::NoTarget));
+        .apply(&mut user)?;
     assert_eq!(user, original);
     Ok(())
 }

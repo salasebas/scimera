@@ -186,11 +186,7 @@ fn validate_operation(index: usize, operation: &PatchOperation) -> Result<(), Sc
         }
         PatchOp::Remove => {
             if operation.path.is_none() {
-                return Err(PatchError::Path {
-                    context,
-                    source: Box::new(crate::v2::error::PathError::Empty.into()),
-                }
-                .into());
+                return Err(PatchError::NoTarget { context }.into());
             }
         }
     }
