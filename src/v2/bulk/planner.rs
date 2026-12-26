@@ -36,6 +36,9 @@ impl Plan {
             let mut ids = IndexSet::new();
             references::visit(operation, |id| {
                 let Some(&target) = producers.get(id) else {
+                    if id.is_empty() || id.contains(char::is_whitespace) {
+                        return Ok(None);
+                    }
                     return Err(BulkError::UnknownBulkId {
                         context: OperationContext::new(index, method.as_str())
                             .with_phase(OperationPhase::Planning),

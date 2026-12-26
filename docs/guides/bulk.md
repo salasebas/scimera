@@ -2,8 +2,9 @@
 
 > **Purpose and ownership:** the crate checks Bulk messages, orders their operations, and builds the response; adapters execute operations and own transaction policy.
 
-## Scope
+## Execute a Bulk request
 
+Scimera validates the batch and plans each step. Your adapter executes it.
 Use one id map per request. After each successful POST, store the permanent
 id under its `bulkId`. Before you authorize and execute a dependent operation,
 replace its references. The [runnable example](../../examples/run_bulk.rs)
@@ -40,7 +41,7 @@ let response = bulk.finish()?;
 ## Validation and execution boundary
 
 Bulk validation checks message shape, supported methods and paths, `bulkId:`
-references, dependency cycles, the operation-count limit, and `failOnErrors`
+references, the operation-count limit, and `failOnErrors`
 response limits. The payload limit counts the bytes that you pass to
 `Scim::bulk`. The crate does not authenticate a
 batch, authorize individual operations, persist changes, retry work, queue
@@ -60,8 +61,9 @@ the RFC recommends a 501 response for that operation.
 Operation-count and payload-byte limit failures are HTTP 413 errors without a
 `scimType`; they are not SCIM `tooMany` errors. Diagnostic errors retain the
 observed and configured bounds, but wire detail identifies only the configured
-Bulk limit kind. Request-validation, duplicate-ID, unknown-reference, and cycle
-diagnostics use zero-based operation indices and never expose `bulkId` values.
+Bulk limit kind. Request errors identify duplicate or unknown ids by request
+index. A cycle passes validation. Failed resolution reports the affected
+indices without exposing the ids.
 
 Outcomes are adapter-owned output. `Bulk::finish` returns a safe HTTP 500 error
 without `scimType` when a status does not fit its outcome or when you drop a
@@ -109,7 +111,10 @@ whole JSON string, a resource id segment, a URI path segment in a `$ref` field,
 or a quoted literal in a PATCH operation path. A PATCH path that targets
 `manager.$ref` directly is outside the supported path grammar. It also checks extension data.
 For example, `bulkId:user:1` names the POST with id `user:1`. The display name
-`about bulkId:foo syntax` stays unchanged. Supply raw ids. Decode URI segments
+`about bulkId:foo syntax` stays unchanged. Declared ids can contain spaces.
+An undeclared suffix that is empty or contains whitespace stays literal.
+Other unknown placeholders such as `bulkId:missing` fail validation.
+Supply raw ids. Decode URI segments
 once when routing the resolved path. Never use a failed POST's id.
 
 ## Resolve a cycle

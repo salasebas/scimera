@@ -46,7 +46,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `From<T>`, `
 <summary><code>scimera::v2::BulkFailure</code> — struct</summary>
 
 - Summary: A failed Bulk operation.
-- Source: `src/v2/bulk/session.rs:395`
+- Source: `src/v2/bulk/session.rs:392`
 - Feature: `core`
 
 ```rust
@@ -151,7 +151,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `From<T>`, `
 <summary><code>scimera::v2::BulkSuccess</code> — struct</summary>
 
 - Summary: A completed Bulk operation.
-- Source: `src/v2/bulk/session.rs:310`
+- Source: `src/v2/bulk/session.rs:307`
 - Feature: `core`
 
 ```rust

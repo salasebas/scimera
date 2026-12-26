@@ -190,12 +190,8 @@ impl BulkStep<'_> {
         if self.references().is_empty() {
             return Ok(());
         }
-        let mut operation = self.operation().clone();
         let mut resolved = std::collections::HashMap::new();
-        references::visit(&mut operation, |id| {
-            if let Some(permanent) = resolved.get(id) {
-                return Ok(Some(*permanent));
-            }
+        for id in self.references() {
             let permanent = lookup(id).ok_or_else(|| {
                 if self
                     .deferred_references()
@@ -215,9 +211,10 @@ impl BulkStep<'_> {
                 }
                 .into());
             }
-            resolved.insert(id.to_owned(), permanent);
-            Ok(Some(permanent))
-        })?;
+            resolved.insert(id.as_str(), permanent);
+        }
+        let mut operation = self.operation().clone();
+        references::visit(&mut operation, |id| Ok(resolved.get(id).copied()))?;
         self.bulk.operations[self.index] = operation;
         Ok(())
     }

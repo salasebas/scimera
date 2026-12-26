@@ -223,3 +223,28 @@ fn bulk_decodes_uri_segments_once_and_keeps_failed_resolution_atomic() -> TestRe
     );
     Ok(())
 }
+
+#[test]
+fn bulk_distinguishes_prefix_text_from_declared_ids_with_spaces() -> TestResult {
+    let body = json!({"Operations":[
+        {"method":"POST","path":"/Users","bulkId":"new user","data":{}},
+        {"method":"PATCH","path":"/Groups/1","data":{"Operations":[
+            {"op":"remove","path":r#"members[display eq "bulkId: pending"]"#},
+            {"op":"add","path":"members","value":[
+                {"value":"bulkId:new user","display":"bulkId: pending migration"},
+                {"value":"123","display":"bulkId:"}
+            ]}
+        ]}}
+    ]});
+    let mut bulk = Scim::default().bulk_tolerant(body.to_string())?;
+    bulk.next_step()
+        .ok_or("missing POST")?
+        .record(Ok(BulkSuccess::new(201)));
+    let mut step = bulk.next_step().ok_or("missing PATCH")?;
+    assert_eq!(step.references(), ["new user"]);
+    step.resolve_references(|id| (id == "new user").then_some("456"))?;
+    let mut expected = body["Operations"][1]["data"].clone();
+    expected["Operations"][1]["value"][0]["value"] = json!("456");
+    assert_eq!(step.operation().data.as_ref(), Some(&expected));
+    Ok(())
+}
