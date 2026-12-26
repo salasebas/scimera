@@ -12,6 +12,10 @@ API. `crates/scim-rs` reexports it and forwards features. Check both packages.
 - Treat existing code, tests, docs, and ADRs as past decisions to question.
   Check each one your task relies on against the RFC and the caller's need.
   Fix a wrong one when the task covers it.
+- Fix or file a problem only when normal use triggers it: a plausible client
+  request, or an adapter that follows the guides. Reproducing it with contrived
+  input is not enough. Mention those in one line of your final message.
+  Security flaws and data loss always count.
 - For public API changes, follow the [design rules](docs/contributing/public-api-design.md).
   Use [integration tests](tests) for public behavior. Test private logic
   in its module when the public API cannot expose the edge case clearly.
