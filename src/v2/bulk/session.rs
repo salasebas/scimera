@@ -3,7 +3,7 @@
 use serde_json::Value;
 
 use crate::v2::{
-    bulk::planner::Plan,
+    bulk::{planner::Plan, references},
     error::{BulkError, InternalError, OperationContext, OperationPhase, SchemaError},
     redaction::Redacted,
     resource::json,
@@ -13,8 +13,8 @@ use crate::v2::{
 
 /// A checked Bulk request, bound to the [`Scim`] that parsed it.
 ///
-/// Execute the steps in the order that [`Self::next_step`] returns them. An
-/// operation comes after every operation whose `bulkId` it refers to.
+/// Execute the steps in the order that [`Self::next_step`] returns them. A
+/// cycle runs as a group. Reserve ids before writing its members.
 ///
 /// ```
 /// use scimera::v2::{BulkFailure, BulkStep, BulkSuccess, Scim, User};
@@ -60,8 +60,8 @@ pub struct Bulk {
 }
 
 impl Bulk {
-    fn new(scim: &Scim, request: BulkRequest) -> Result<Self, ScimError> {
-        let plan = Plan::new(&request.operations)?;
+    fn new(scim: &Scim, mut request: BulkRequest) -> Result<Self, ScimError> {
+        let plan = Plan::new(&mut request.operations)?;
         Ok(Self {
             scim: scim.clone(),
             plan,
@@ -148,12 +148,78 @@ impl BulkStep<'_> {
 
     /// Returns the bulk ids that the path or the data refers to.
     ///
-    /// Each id belongs to an operation that already ran, but that operation
-    /// can have failed. Replace the references in [`Self::data_mut`] with the
-    /// ids that the store assigned.
+    /// Includes [`Self::deferred_references`]. Earlier operations may have failed.
     #[must_use]
     pub fn references(&self) -> &[String] {
         &self.bulk.plan.references[self.index]
+    }
+
+    /// Lists the referenced POST ids that still need a reservation in this cycle.
+    #[must_use]
+    pub fn deferred_references(&self) -> &[String] {
+        &self.bulk.plan.deferred[self.index]
+    }
+
+    /// Returns all operations in this cycle in execution order, or an empty iterator.
+    ///
+    /// Each pair contains the original request index and the current operation.
+    /// On the first step, reserve ids for the group or stage the writes privately.
+    /// Commit the links before reporting success.
+    pub fn cycle(&self) -> impl Iterator<Item = (usize, &BulkOperation)> {
+        self.bulk
+            .plan
+            .cycle(self.index)
+            .iter()
+            .map(|&index| (index, &self.bulk.operations[index]))
+    }
+
+    /// Replaces references in the path and data before you read the operation.
+    ///
+    /// Supply the permanent id for each referenced POST, including ids reserved
+    /// for circular references. Pass raw ids. URI segments and PATCH literals
+    /// are escaped separately. The operation changes only if every lookup succeeds.
+    ///
+    /// # Errors
+    ///
+    /// A missing mapping returns a conflict. An invalid permanent id is a
+    /// server error.
+    pub fn resolve_references<'id>(
+        &mut self,
+        mut lookup: impl FnMut(&str) -> Option<&'id str>,
+    ) -> Result<(), ScimError> {
+        if self.references().is_empty() {
+            return Ok(());
+        }
+        let mut operation = self.operation().clone();
+        let mut resolved = std::collections::HashMap::new();
+        references::visit(&mut operation, |id| {
+            if let Some(permanent) = resolved.get(id) {
+                return Ok(Some(*permanent));
+            }
+            let permanent = lookup(id).ok_or_else(|| {
+                if self
+                    .deferred_references()
+                    .iter()
+                    .any(|deferred| deferred == id)
+                {
+                    BulkError::DependencyCycle {
+                        indices: self.bulk.plan.cycle(self.index).to_vec(),
+                    }
+                } else {
+                    BulkError::UnresolvedReference { index: self.index }
+                }
+            })?;
+            if matches!(permanent, "" | "." | ".." | ".search") || permanent.contains("bulkId") {
+                return Err(InternalError::Invariant {
+                    diagnostic: "invalid permanent Bulk resource id".to_owned(),
+                }
+                .into());
+            }
+            resolved.insert(id.to_owned(), permanent);
+            Ok(Some(permanent))
+        })?;
+        self.bulk.operations[self.index] = operation;
+        Ok(())
     }
 
     /// Returns the operation data, to replace its references.
@@ -431,9 +497,9 @@ impl Scim {
     /// # Errors
     ///
     /// Returns an error when the body is not a valid BulkRequest message,
-    /// exceeds a limit, or refers to a missing or circular `bulkId`.
+    /// exceeds a limit, or refers to a missing POST `bulkId`.
     pub fn bulk(&self, body: impl AsRef<[u8]>) -> Result<Bulk, ScimError> {
-        Bulk::new(self, BulkRequest::from_slice(body.as_ref(), self.limits())?)
+        Bulk::new(self, BulkRequest::from_slice(body.as_ref(), self)?)
     }
 
     /// Parses a Bulk request like [`Self::bulk`] and accepts a body without
@@ -443,7 +509,7 @@ impl Scim {
     ///
     /// Returns an error for every other deviation that [`Self::bulk`] rejects.
     pub fn bulk_tolerant(&self, body: impl AsRef<[u8]>) -> Result<Bulk, ScimError> {
-        let request = BulkRequest::from_slice_tolerant(body.as_ref(), self.limits())?;
+        let request = BulkRequest::from_slice_tolerant(body.as_ref(), self)?;
         Bulk::new(self, request)
     }
 }

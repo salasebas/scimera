@@ -3,7 +3,7 @@
 use crate::v2::{
     error::{BulkError, JsonError, OperationContext, OperationPhase, PathError, SchemaError},
     resource::schemas::validate_message_schema,
-    BulkMethod, BulkOperation, ETag, ScimError, ScimLimits, BULK_REQUEST_SCHEMA,
+    BulkMethod, BulkOperation, ETag, Scim, ScimError, ScimLimits, BULK_REQUEST_SCHEMA,
 };
 
 /// Bulk request message for clients to send.
@@ -25,14 +25,14 @@ pub struct BulkRequest {
 }
 
 impl BulkRequest {
-    pub(super) fn from_slice(input: &[u8], limits: ScimLimits) -> Result<Self, ScimError> {
-        check_payload_size(input, limits)?;
+    pub(super) fn from_slice(input: &[u8], scim: &Scim) -> Result<Self, ScimError> {
+        check_payload_size(input, scim.limits())?;
         let raw: RawBulkRequest = serde_json::from_slice(input).map_err(decode_error)?;
-        Self::from_raw(raw, limits)
+        Self::from_raw(raw, scim)
     }
 
-    pub(super) fn from_slice_tolerant(input: &[u8], limits: ScimLimits) -> Result<Self, ScimError> {
-        check_payload_size(input, limits)?;
+    pub(super) fn from_slice_tolerant(input: &[u8], scim: &Scim) -> Result<Self, ScimError> {
+        check_payload_size(input, scim.limits())?;
         let mut document: serde_json::Value =
             serde_json::from_slice(input).map_err(decode_error)?;
         if let Some(object) = document.as_object_mut() {
@@ -41,20 +41,20 @@ impl BulkRequest {
                 .or_insert_with(|| serde_json::json!([BULK_REQUEST_SCHEMA]));
         }
         let raw: RawBulkRequest = serde_json::from_value(document).map_err(decode_error)?;
-        Self::from_raw(raw, limits)
+        Self::from_raw(raw, scim)
     }
 
-    fn from_raw(raw: RawBulkRequest, limits: ScimLimits) -> Result<Self, ScimError> {
+    fn from_raw(raw: RawBulkRequest, scim: &Scim) -> Result<Self, ScimError> {
         let request = Self {
             schemas: raw.schemas,
             fail_on_errors: raw.fail_on_errors,
             operations: raw.operations,
         };
-        request.validate(limits)?;
+        request.validate(scim)?;
         Ok(request)
     }
 
-    fn validate(&self, limits: ScimLimits) -> Result<(), ScimError> {
+    fn validate(&self, scim: &Scim) -> Result<(), ScimError> {
         validate_message_schema(&self.schemas, BULK_REQUEST_SCHEMA, "BulkRequest")?;
         if self.operations.is_empty() {
             return Err(SchemaError::InvalidValue {
@@ -62,16 +62,16 @@ impl BulkRequest {
             }
             .into());
         }
-        if self.operations.len() > limits.max_bulk_operations {
+        if self.operations.len() > scim.limits().max_bulk_operations {
             return Err(BulkError::OperationLimit {
                 actual: self.operations.len(),
-                maximum: limits.max_bulk_operations,
+                maximum: scim.limits().max_bulk_operations,
             }
             .into());
         }
         let mut bulk_ids = std::collections::BTreeMap::new();
         for (index, operation) in self.operations.iter().enumerate() {
-            validate_operation(index, operation)?;
+            validate_operation(scim, index, operation)?;
             if let Some(bulk_id) = &operation.bulk_id {
                 if let Some(first_index) = bulk_ids.insert(bulk_id.as_str(), index) {
                     return Err(BulkError::DuplicateBulkId {
@@ -132,9 +132,13 @@ fn check_payload_size(input: &[u8], limits: ScimLimits) -> Result<(), ScimError>
     Ok(())
 }
 
-fn validate_operation(index: usize, operation: &BulkOperation) -> Result<(), ScimError> {
+fn validate_operation(
+    scim: &Scim,
+    index: usize,
+    operation: &BulkOperation,
+) -> Result<(), ScimError> {
     let context = || operation_context(index, operation.method, OperationPhase::RequestValidation);
-    validate_bulk_path(operation.method, &operation.path).map_err(|source| {
+    validate_bulk_path(scim, operation.method, &operation.path).map_err(|source| {
         BulkError::PathRule {
             context: context(),
             source: Box::new(source),
@@ -155,7 +159,7 @@ fn validate_operation(index: usize, operation: &BulkOperation) -> Result<(), Sci
     Ok(())
 }
 
-fn validate_bulk_path(method: BulkMethod, path: &str) -> Result<(), ScimError> {
+fn validate_bulk_path(scim: &Scim, method: BulkMethod, path: &str) -> Result<(), ScimError> {
     let trimmed_path = path.trim();
     if trimmed_path.is_empty() {
         return Err(path_error("empty operation path"));
@@ -169,37 +173,46 @@ fn validate_bulk_path(method: BulkMethod, path: &str) -> Result<(), ScimError> {
     if path.contains('?') || path.contains('#') {
         return Err(path_error("operation path contains query or fragment"));
     }
-    let segments = path
-        .strip_prefix('/')
-        .unwrap_or_default()
-        .split('/')
-        .collect::<Vec<_>>();
-    if segments
-        .iter()
-        .any(|segment| matches!(*segment, "" | "." | ".."))
-    {
-        return Err(path_error("operation path contains an invalid segment"));
+    if path == "/Me" {
+        return Ok(());
     }
-    match (method, segments.as_slice()) {
-        (BulkMethod::Post, [endpoint]) if is_bulk_collection_endpoint(endpoint) => Ok(()),
-        (BulkMethod::Post, _) => Err(path_error("POST path does not target a collection")),
-        (BulkMethod::Put | BulkMethod::Patch | BulkMethod::Delete, [endpoint, id])
-            if is_bulk_collection_endpoint(endpoint) && is_bulk_resource_id(id) =>
+    for (index, segment) in path[1..].split('/').enumerate() {
+        let decoded = percent_encoding::percent_decode_str(segment)
+            .decode_utf8()
+            .map_err(|_| path_error("invalid UTF-8 in Bulk path"))?;
+        if index == 0
+            && matches!(
+                &*decoded,
+                "Schemas" | "ResourceTypes" | "ServiceProviderConfig" | "Bulk" | "Me"
+            )
         {
-            Ok(())
+            return Err(path_error("operation path targets a reserved endpoint"));
         }
-        (BulkMethod::Put | BulkMethod::Patch | BulkMethod::Delete, _) => {
-            Err(path_error("operation path does not target a resource"))
+        if matches!(&*decoded, "" | "." | ".." | ".search") {
+            return Err(path_error("operation path contains an invalid segment"));
         }
     }
-}
-
-fn is_bulk_collection_endpoint(endpoint: &str) -> bool {
-    matches!(endpoint, "Users" | "Groups" | "Schemas" | "ResourceTypes")
-}
-
-fn is_bulk_resource_id(id: &str) -> bool {
-    id != ".search"
+    let endpoint = match method {
+        BulkMethod::Post => path,
+        BulkMethod::Put | BulkMethod::Patch | BulkMethod::Delete => path
+            .rsplit_once('/')
+            .map(|(parent, _)| parent)
+            .filter(|parent| !parent.is_empty())
+            .ok_or_else(|| path_error("operation path does not target a resource"))?,
+    };
+    let mut matching = scim.registry().resource_types().filter(|resource| {
+        resource
+            .endpoint
+            .strip_prefix('/')
+            .unwrap_or(&resource.endpoint)
+            == &endpoint[1..]
+    });
+    if matching.next().is_none() || matching.next().is_some() {
+        return Err(path_error(
+            "operation path must identify one registered resource type",
+        ));
+    }
+    Ok(())
 }
 
 fn validate_bulk_id(operation: &BulkOperation) -> Result<(), ScimError> {

@@ -30,8 +30,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }"#,
     )?;
 
-    while let Some(step) = bulk.next_step() {
-        let outcome = store.execute(&step);
+    while let Some(mut step) = bulk.next_step() {
+        let outcome = store.execute(&mut step);
         step.record(outcome);
     }
     let response = bulk.finish()?;
@@ -52,7 +52,8 @@ struct Store {
 }
 
 impl Store {
-    fn execute(&mut self, step: &BulkStep<'_>) -> Result<BulkSuccess, BulkFailure> {
+    fn execute(&mut self, step: &mut BulkStep<'_>) -> Result<BulkSuccess, BulkFailure> {
+        step.resolve_references(|id| self.created.get(id).map(String::as_str))?;
         match step.method() {
             BulkMethod::Post => {
                 let user: User = step.create()?;
@@ -64,41 +65,32 @@ impl Store {
                 Ok(BulkSuccess::created(location(&id)))
             }
             BulkMethod::Patch => {
-                let id = self.target(step)?;
+                let id = target(step)?;
                 let user = self
                     .users
-                    .get_mut(&id)
+                    .get_mut(id)
                     .ok_or_else(|| ScimError::not_found("User"))?;
                 step.patch()?.apply(user)?;
                 let version = ETag::weak_sha256(user)?;
-                Ok(BulkSuccess::ok(location(&id)).version(version))
+                Ok(BulkSuccess::ok(location(id)).version(version))
             }
             BulkMethod::Delete => {
-                let id = self.target(step)?;
+                let id = target(step)?;
                 self.users
-                    .remove(&id)
+                    .remove(id)
                     .ok_or_else(|| ScimError::not_found("User"))?;
-                Ok(BulkSuccess::no_content(location(&id)))
+                Ok(BulkSuccess::no_content(location(id)))
             }
             BulkMethod::Put => Err(ScimError::not_found("User").into()),
         }
     }
+}
 
-    fn target(&self, step: &BulkStep<'_>) -> Result<String, ScimError> {
-        let id = step
-            .operation()
-            .path
-            .strip_prefix("/Users/")
-            .ok_or_else(|| ScimError::not_found("Resource"))?;
-        match id.strip_prefix("bulkId:") {
-            Some(bulk_id) => self
-                .created
-                .get(bulk_id)
-                .cloned()
-                .ok_or_else(|| ScimError::not_found("User")),
-            None => Ok(id.to_owned()),
-        }
-    }
+fn target<'a>(step: &'a BulkStep<'_>) -> Result<&'a str, ScimError> {
+    step.operation()
+        .path
+        .strip_prefix("/Users/")
+        .ok_or_else(|| ScimError::not_found("Resource"))
 }
 
 fn location(id: &str) -> String {

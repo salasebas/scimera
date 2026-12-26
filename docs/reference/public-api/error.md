@@ -776,7 +776,8 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 | scimera::v2::error::BulkError | variant | BulkIdRule | { context: OperationContext, source: Box<crate::v2::ScimError> } | A Bulk operation bulkId field violates its method-specific rule. |
 | scimera::v2::error::BulkError | variant | DuplicateBulkId | { first_index: usize, context: OperationContext } | A Bulk ID duplicates an earlier operation's ID. |
 | scimera::v2::error::BulkError | variant | UnknownBulkId | { context: OperationContext } | A Bulk operation references an unknown Bulk ID. |
-| scimera::v2::error::BulkError | variant | DependencyCycle | { indices: Vec<usize> } | Bulk dependencies contain a cycle. |
+| scimera::v2::error::BulkError | variant | UnresolvedReference | { index: usize } | The adapter could not resolve a declared reference. |
+| scimera::v2::error::BulkError | variant | DependencyCycle | { indices: Vec<usize> } | The adapter could not resolve a circular dependency. |
 | scimera::v2::error::BulkError | variant | OperationLimit | { actual: usize, maximum: usize } | The operation count exceeds the configured bound. |
 | scimera::v2::error::BulkError | variant | PayloadLimit | { actual: usize, maximum: usize } | The payload size exceeds the configured bound. |
 | scimera::v2::error::BulkError | variant | ResponseValidation | { context: OperationContext, source: Box<crate::v2::ScimError> } | Adapter-produced response validation failed. |

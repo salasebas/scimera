@@ -128,6 +128,8 @@ the schema URNs, and paths such as `v2::filter::ast::Filter` or
 | `BulkRequest::from_json_str_tolerant(body)?` | `scim.bulk_tolerant(body)?` |
 | `BulkPlanner` setters `max_operations` and `max_payload_size` | `ScimLimits::max_bulk_operations` and `max_bulk_payload_size` |
 | `BulkPlanner::payload_size_bytes(size)` | `scim.bulk(body)` measures the original request bytes |
+| Manual replacement through `step.data_mut()` | Call `step.resolve_references(lookup)?` before routing or reading typed data |
+| Reject cycles during parsing | Reserve ids for [cycle members](bulk.md#resolve-a-cycle) and report failed attempts per operation |
 | `plan.operations()`, `plan.dependencies()` | `bulk.next_step()`, `step.operation()`, `step.references()` |
 | `BulkOperationResponse { .. }` for a success | `BulkSuccess::created(url)`, `ok(url)`, or `no_content(url)` |
 | `BulkOperationResponse { .. }` for a failure | `BulkFailure::from(error)`, or `?` in a function that returns it |

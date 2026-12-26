@@ -59,18 +59,58 @@ fn bulk_request_validation_accepts_valid_message() -> Result<(), Box<dyn std::er
 }
 
 #[test]
-fn bulk_request_validation_accepts_standard_resource_targets(
-) -> Result<(), Box<dyn std::error::Error>> {
-    Scim::default().bulk_tolerant(
-        json!({
-        "Operations": [
-            {"method": "POST", "bulkId": "schema1", "path": "/Schemas", "data": {"id": "urn:example:schemas:Custom"}},
-            {"method": "PUT", "path": "/ResourceTypes/Custom", "data": {"name": "Custom"}}
-        ]
-    })
-        .to_string(),
-    )?;
+fn bulk_uses_the_configured_resource_endpoints() -> Result<(), Box<dyn std::error::Error>> {
+    use scimera::v2::{ResourceType, Schema, SchemaRegistry, RESOURCE_TYPE_SCHEMA};
+    let mut registry = SchemaRegistry::empty();
+    let urn = "urn:example:params:scim:schemas:core:2.0:Device";
+    registry.register_schema(Schema::builder(urn).name("Device").build()?)?;
+    registry.register_resource_type(ResourceType {
+        schemas: vec![RESOURCE_TYPE_SCHEMA.to_owned()],
+        id: "Device".to_owned(),
+        name: "Device".to_owned(),
+        endpoint: "/Devices".to_owned(),
+        schema: urn.to_owned(),
+        description: None,
+        meta: None,
+        schema_extensions: vec![],
+    })?;
+    let scim = Scim::new(registry);
+    for (collection, resource) in [("/Devices", "/Devices/1"), ("/Me", "/Me")] {
+        let body = json!({"schemas":[BULK_REQUEST_SCHEMA], "Operations":[
+            {"method":"POST","path":collection,"bulkId":"d","data":{}},
+            {"method":"PUT","path":resource,"data":{}},
+            {"method":"PATCH","path":resource,"data":{"Operations":[]}},
+            {"method":"DELETE","path":resource}
+        ]})
+        .to_string();
+        scim.bulk(&body)?;
+        scim.bulk_tolerant(&body)?;
+    }
+    assert!(scim
+        .bulk_tolerant(r#"{"Operations":[{"method":"DELETE","path":"/Users/1"}]}"#)
+        .is_err());
     Ok(())
+}
+
+#[test]
+fn bulk_rejects_discovery_and_non_resource_routes() {
+    for path in [
+        "/Schemas",
+        "/ResourceTypes",
+        "/ServiceProviderConfig",
+        "/Bulk",
+        "/.search",
+        "/Devices",
+        "/Me/1",
+    ] {
+        for operation in [
+            json!({"method":"POST","path":path,"bulkId":"d","data":{}}),
+            json!({"method":"DELETE","path":format!("{path}/1")}),
+        ] {
+            let body = json!({"Operations":[operation]}).to_string();
+            assert!(Scim::default().bulk_tolerant(&body).is_err(), "{body}");
+        }
+    }
 }
 
 #[test]
@@ -471,50 +511,6 @@ fn bulk_request_validation_enforces_operation_limit() -> Result<(), Box<dyn std:
             actual: 2,
             maximum: 1
         })
-    ));
-    Ok(())
-}
-
-#[test]
-fn rejects_bulk_cycles() -> Result<(), Box<dyn std::error::Error>> {
-    let body = json!({
-        "Operations": [
-            {"method": "POST", "bulkId": "a", "path": "/Users", "data": {"ref": "bulkId:b"}},
-            {"method": "POST", "bulkId": "b", "path": "/Users", "data": {"ref": "bulkId:a"}}
-        ]
-    });
-
-    let error = Scim::default()
-        .bulk_tolerant(body.to_string())
-        .err()
-        .ok_or("expected dependency cycle")?;
-    assert!(matches!(
-        error,
-        scimera::v2::ScimError::Bulk(BulkError::DependencyCycle { ref indices })
-            if indices == &[0, 1]
-    ));
-    Ok(())
-}
-
-#[test]
-fn bulk_cycle_error_excludes_operations_leading_into_the_cycle(
-) -> Result<(), Box<dyn std::error::Error>> {
-    let body = json!({
-        "Operations": [
-            {"method": "POST", "bulkId": "a", "path": "/Users", "data": {"ref": "bulkId:b"}},
-            {"method": "POST", "bulkId": "b", "path": "/Users", "data": {"ref": "bulkId:c"}},
-            {"method": "POST", "bulkId": "c", "path": "/Users", "data": {"ref": "bulkId:b"}}
-        ]
-    });
-
-    let error = Scim::default()
-        .bulk_tolerant(body.to_string())
-        .err()
-        .ok_or("expected dependency cycle")?;
-    assert!(matches!(
-        error,
-        scimera::v2::ScimError::Bulk(BulkError::DependencyCycle { ref indices })
-            if indices == &[1, 2]
     ));
     Ok(())
 }

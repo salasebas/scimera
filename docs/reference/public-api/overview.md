@@ -279,8 +279,12 @@ struct BulkStep<'b> {
 impl BulkStep {
     /// Reads the data of a POST operation like `Scim::create`.
     fn create<T: Resource>(&self) -> Result<T, ScimError>;
+    /// Returns all operations in this cycle in execution order, or an empty iterator.
+    fn cycle(&self) -> impl Iterator<Item = (usize, &BulkOperation)>;
     /// Returns the operation data, to replace its references.
     fn data_mut(&mut self) -> Option<&mut Value>;
+    /// Lists the referenced POST ids that still need a reservation in this cycle.
+    fn deferred_references(&self) -> &[String];
     /// Returns the zero-based position of the operation in the request.
     const fn index(&self) -> usize;
     /// Returns the operation method.
@@ -295,6 +299,8 @@ impl BulkStep {
     fn references(&self) -> &[String];
     /// Reads the data of a PUT operation like `Scim::replace`.
     fn replace<T: Resource>(&self) -> Result<T, ScimError>;
+    /// Replaces references in the path and data before you read the operation.
+    fn resolve_references<'id>(&mut self, lookup: impl FnMut(&str) -> Option<&'id str>) -> Result<(), ScimError>;
 }
 ```
 
@@ -2929,7 +2935,9 @@ enum BulkError {
     DuplicateBulkId { first_index: usize, context: OperationContext },
     /// A Bulk operation references an unknown Bulk ID.
     UnknownBulkId { context: OperationContext },
-    /// Bulk dependencies contain a cycle.
+    /// The adapter could not resolve a declared reference.
+    UnresolvedReference { index: usize },
+    /// The adapter could not resolve a circular dependency.
     DependencyCycle { indices: Vec<usize> },
     /// The operation count exceeds the configured bound.
     OperationLimit { actual: usize, maximum: usize },

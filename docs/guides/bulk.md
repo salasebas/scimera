@@ -4,26 +4,20 @@
 
 ## Scope
 
-The bulk domain parses SCIM Bulk messages, resolves `bulkId:` dependencies,
-rejects cycles, applies the configured limits, and builds a `BulkResponse`.
-Your adapter executes each operation. See the exact rustdoc API on
-[docs.rs](https://docs.rs/scimera).
+Use one id map per request. After each successful POST, store the permanent
+id under its `bulkId`. Before you authorize and execute a dependent operation,
+replace its references. The [runnable example](../../examples/run_bulk.rs)
+uses this pattern for a PATCH that precedes its POST.
 
 ```rust
-use scimera::v2::{BulkFailure, BulkStep, BulkSuccess, Scim, User};
-
-let mut bulk = Scim::default().bulk(raw_body)?;
-while let Some(step) = bulk.next_step() {
-    let outcome = execute(&step);
+let mut bulk = scim.bulk(raw_body)?;
+while let Some(mut step) = bulk.next_step() {
+    let outcome = step.resolve_references(|id| created.get(id).map(String::as_str))
+        .map_err(BulkFailure::from)
+        .and_then(|()| execute(&step, &mut created));
     step.record(outcome);
 }
 let response = bulk.finish()?;
-
-fn execute(step: &BulkStep<'_>) -> Result<BulkSuccess, BulkFailure> {
-    let user: User = step.create()?;
-    let id = save(user)?;
-    Ok(BulkSuccess::created(format!("https://example.com/v2/Users/{id}")))
-}
 ```
 
 ## Primary entry points
@@ -37,7 +31,7 @@ fn execute(step: &BulkStep<'_>) -> Result<BulkSuccess, BulkFailure> {
 - `BulkStep::create`, `replace`, and `patch` read the operation data with the
   same checks as the `Scim` methods of the same name.
 - `BulkStep::references` lists the `bulkId` values that the operation uses, and
-  `data_mut` lets you replace them.
+  `index` identifies the operation in the original request.
 - `BulkStep::record` takes a `BulkSuccess` or a `BulkFailure`. `ScimError`
   converts into `BulkFailure`, so `?` fails one operation without ending the
   request.
@@ -56,9 +50,12 @@ Strict requests require exactly one BulkRequest schema and a non-empty
 `Operations` array. Validation enforces unique non-empty `bulkId` values,
 collection paths for POST, resource paths for PUT/PATCH/DELETE, data for
 POST/PUT/PATCH but not DELETE, and versions only for PUT/PATCH/DELETE. Supplied
-versions must parse as SCIM ETags. The validator accepts `/Users`, `/Groups`,
-`/Schemas`, and `/ResourceTypes` paths. It rejects search,
-`/ServiceProviderConfig`, and custom resource endpoints.
+versions must parse as SCIM ETags. Both parsers use the resource type endpoints
+in your registry. Discovery, search, nested Bulk, and unknown routes fail.
+The bare [`/Me` alias](https://www.rfc-editor.org/rfc/rfc7644.html#section-3.11)
+works with all four methods. Your adapter must resolve and authorize the
+subject and return the permanent location. If you do not support the alias,
+the RFC recommends a 501 response for that operation.
 
 Operation-count and payload-byte limit failures are HTTP 413 errors without a
 `scimType`; they are not SCIM `tooMany` errors. Diagnostic errors retain the
@@ -100,22 +97,49 @@ cargo run --example run_bulk
 | `BulkResponse` | Ordered response | `Bulk::finish` |
 | `BulkRequest` | Message for a client to send | struct literal, `to_json_*` |
 
-## Workflow
+## Resolve references
 
-1. Parse the raw body with `Scim::bulk`. Cycles are rejected, although the RFC
-   requires an attempt to resolve them.
-2. Take each step and authorize it.
-3. Replace each `bulkId:` reference with the permanent id after its POST
-   succeeds. The crate does not substitute ids.
-4. Execute the operation under your transaction policy and record its outcome.
-5. Call `finish` and serialize the response.
+`next_step` chooses the earliest ready operation. A cycle takes the position
+of its last member so later creates cannot jump ahead of intervening deletes. Writes to the same resource
+path keep their relative order. The planner cannot infer aliases or storage
+constraints such as uniqueness across paths. Check these in your adapter.
+
+`resolve_references` uses the same matcher as the planner. It recognizes a
+whole JSON string, a resource id segment, a URI path segment in a `$ref` field,
+or a quoted literal in a PATCH operation path. A PATCH path that targets
+`manager.$ref` directly is outside the supported path grammar. It also checks extension data.
+For example, `bulkId:user:1` names the POST with id `user:1`. The display name
+`about bulkId:foo syntax` stays unchanged. Supply raw ids. Decode URI segments
+once when routing the resolved path. Never use a failed POST's id.
+
+## Resolve a cycle
+
+The provider [must attempt resolution](https://www.rfc-editor.org/rfc/rfc7644.html#section-3.7.1).
+The planner waits for external dependencies, then returns cycle members
+together in request order. On the first step, inspect `step.cycle()` to get
+each request index and operation. Authorize the group before reserving ids.
+`step.deferred_references()` names the ids that this step needs from itself
+or later members.
+
+For two groups A and B that refer to each other, reserve both ids before
+creating A. Resolve A's reference to B with the reserved id, then resolve
+B's reference to A. If your store assigns ids on insert, stage the resources
+privately and complete the links before publishing them. The adapter owns
+the transaction. Record final outcomes only. The session cannot undo a
+recorded success.
+
+If the attempt fails, discard provisional writes. A lookup that returns
+`None` leaves the operation unchanged. Record the error with
+`step.record(Err(error.into()))` to report 409 and count it toward
+`failOnErrors`. Independent operations can still run.
 
 ## Validation, limits, and errors
 
 | Condition | Crate behavior |
 |---|---|
 | Operation-count or payload-byte limit | HTTP 413 with no `scimType` |
-| Duplicate/unknown `bulkId` or cycle | Redacted request error with zero-based diagnostic index |
+| Duplicate or unknown `bulkId` | Redacted request error with zero-based diagnostic index |
+| Missing permanent id after a resolution attempt | HTTP 409 for that operation |
 | Contradictory status or unrecorded step | Safe HTTP 500 with no `scimType` |
 | Partial execution/rollback policy | Adapter-owned |
 

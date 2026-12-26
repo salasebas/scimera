@@ -2,6 +2,7 @@
 
 mod any_resource;
 mod bulk;
+mod bulk_references;
 mod conformance_corpus;
 mod error_responses;
 mod etag;
