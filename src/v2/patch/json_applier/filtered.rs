@@ -19,32 +19,39 @@ pub(super) fn remove_filtered_path(
     filter: &Filter,
     registry: Option<&SchemaRegistry>,
     context: &OperationContext,
-) -> Result<(), ScimError> {
+) -> Result<bool, ScimError> {
     let attribute = match registry {
         Some(registry) => Some(attribute_for_scim_path(target, registry, &path.base)?),
         None => None,
     };
     let components = json_components_for_patch_path(target, registry, path)?;
-    let base =
-        value_at_components_mut(target, &components).ok_or_else(|| target_absent(context))?;
+    let Some(base) = value_at_components_mut(target, &components) else {
+        return Ok(false);
+    };
+    if base.is_null() {
+        return Ok(false);
+    }
     let items = base
         .as_array_mut()
         .ok_or_else(|| malformed_target("filtered PATCH path target must be an array"))?;
 
-    let before = items.len();
     if let Some(sub_attr) = &path.sub_attribute {
+        let mut matched = false;
         let mut removed = false;
         for item in items {
             if evaluate_item(filter, item, attribute)? {
+                matched = true;
                 if let Some(object) = item.as_object_mut() {
                     removed |= object.remove(sub_attr).is_some();
                 }
             }
         }
-        if !removed {
+        if matched && !removed {
             return Err(target_absent(context));
         }
+        Ok(removed)
     } else {
+        let had_items = !items.is_empty();
         let mut kept = Vec::with_capacity(items.len());
         for item in std::mem::take(items) {
             if evaluate_item(filter, &item, attribute)? {
@@ -53,9 +60,6 @@ pub(super) fn remove_filtered_path(
             kept.push(item);
         }
         *items = kept;
-        if items.len() == before {
-            return Err(target_absent(context));
-        }
+        Ok(had_items && items.is_empty())
     }
-    Ok(())
 }

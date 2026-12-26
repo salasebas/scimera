@@ -480,3 +480,24 @@ fn unvalidated_decode_keeps_structured_dispatch_errors() -> TestResult {
     assert!(matches!(syntax, Err(ScimError::Json(_))));
     Ok(())
 }
+
+#[test]
+fn patch_remove_distinguishes_missing_and_empty_paths_in_bulk_and_directly() -> TestResult {
+    let scim = Scim::default();
+    for (operation, expected) in [
+        (json!({"op": "remove"}), ScimType::NoTarget),
+        (json!({"op": "remove", "path": ""}), ScimType::InvalidPath),
+    ] {
+        let data = json!({"schemas": [PATCH], "Operations": [operation]});
+        let mut session = scim.bulk(bulk(json!([{
+            "method": "PATCH", "path": "/Users/1", "data": data
+        }])))?;
+        let step = session.next_step().ok_or("expected a PATCH step")?;
+        for result in [scim.patch(data.to_string()), step.patch()] {
+            let error = result.err().ok_or("expected a remove path error")?;
+            assert_eq!(error.status(), ScimStatus::BAD_REQUEST);
+            assert_eq!(error.scim_type(), Some(expected));
+        }
+    }
+    Ok(())
+}

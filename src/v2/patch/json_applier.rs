@@ -15,14 +15,14 @@ use crate::v2::{
 };
 
 use super::error::{
-    malformed_target, operation_context, path_failure, resource_value_failure, target_absent,
-    wrap_operation,
+    approved_path_metadata, malformed_target, operation_context, path_failure, required_failure,
+    resource_value_failure, target_absent, wrap_operation,
 };
 
 use self::{
     filtered::remove_filtered_path,
     json_value::value_at_components_mut,
-    mutability::ensure_removable_path,
+    mutability::removable_attribute,
     schema_lookup::json_components_for_patch_path,
     write::{StoredItems, Writer},
 };
@@ -77,31 +77,24 @@ fn remove(
     registry: Option<&SchemaRegistry>,
     context: &OperationContext,
 ) -> Result<(), ScimError> {
-    let path = path.ok_or_else(|| resource_value_failure("Operations.path"))?;
-    ensure_removable_path(target, path, registry)?;
-    remove_path(target, path, registry, context)
-}
-
-fn remove_path(
-    target: &mut Value,
-    path: &PatchPath,
-    registry: Option<&SchemaRegistry>,
-    context: &OperationContext,
-) -> Result<(), ScimError> {
-    if let Some(filter) = &path.filter {
-        return remove_filtered_path(target, path, filter, registry, context);
-    }
-
-    let components = json_components_for_patch_path(target, registry, path)?;
-    let (last, parents) = components
-        .split_last()
-        .ok_or_else(|| path_failure("path cannot be empty"))?;
-    let parent = value_at_components_mut(target, parents)
-        .ok_or_else(|| target_absent(context))?
-        .as_object_mut()
-        .ok_or_else(|| malformed_target("PATCH path parent is not an object"))?;
-    if parent.remove(last).is_none() {
-        return Err(target_absent(context));
+    let path = path.ok_or_else(|| target_absent(context))?;
+    let attribute = removable_attribute(target, path, registry)?;
+    let unassigned = if let Some(filter) = &path.filter {
+        remove_filtered_path(target, path, filter, registry, context)?
+    } else {
+        let components = json_components_for_patch_path(target, registry, path)?;
+        let (last, parents) = components
+            .split_last()
+            .ok_or_else(|| path_failure("path cannot be empty"))?;
+        let parent = value_at_components_mut(target, parents)
+            .ok_or_else(|| target_absent(context))?
+            .as_object_mut()
+            .ok_or_else(|| malformed_target("PATCH path parent is not an object"))?;
+        parent.remove(last).ok_or_else(|| target_absent(context))?;
+        true
+    };
+    if unassigned && attribute.is_some_and(|attr| attr.required) {
+        return Err(required_failure(approved_path_metadata(path)));
     }
     Ok(())
 }

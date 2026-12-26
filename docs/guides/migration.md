@@ -30,7 +30,10 @@ Check these before you replace names.
 | Custom `ScimLimits` now also bound filters inside PATCH paths, `/.search` bodies, and response pages. The old API used the defaults there. | Check that your custom limits suit those paths |
 | The short methods `registry.validate_user` and `registry.validator()` were tolerant. `Scim::create`, `replace`, and `validate` are strict. | Use `validate_tolerant` for the old rules plus the operation check |
 | Every validation names a `ResourceOperation`, so it checks read-only and write-only attributes. | Pass the operation that matches the message. Remove `id` and other read-only values from a request before you validate it. |
-| `Patch::apply` always runs on a checked message. `apply_json`, `apply_to_user`, and `apply_to_group` accepted a message without `schemas` or with empty `Operations`. They returned `invalidValue` for `remove` without `path`. `scim.patch` returns `invalidPath`. | Send a valid PatchOp message |
+| `Patch::apply` always runs on a checked message. `apply_json`, `apply_to_user`, and `apply_to_group` accepted a message without `schemas` or with empty `Operations`. | Send a valid PatchOp message |
+| A remove without `path` now returns `noTarget`. An empty path still returns `invalidPath`. | Handle the two errors separately |
+| Removing a required value now fails with `mutability`, even before a later add. | Replace the value in one operation |
+| A remove filter that matches no records now succeeds. Later operations run. | Compare the resource before and after PATCH to detect changes |
 | PATCH `replace` keeps the sub-attributes that a complex value omits. It used to delete them. | Send `null` for each sub-attribute you want to clear |
 | `display` in group `members` is `immutable`. | Remove the member and add it again to change its `display` |
 | `null` in a PATCH add or replace removes the key, and fails with `mutability` on a required attribute. | Do not expect `null` in the stored JSON |

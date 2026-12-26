@@ -18,6 +18,7 @@ mod patch_add;
 mod patch_applier;
 mod patch_json;
 mod patch_path_properties;
+mod patch_remove;
 mod patch_replace;
 mod patch_schema_extensions;
 mod patch_schema_immutable;

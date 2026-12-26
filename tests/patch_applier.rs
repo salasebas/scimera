@@ -75,20 +75,6 @@ fn patch_request_validation_rejects_wrong_schema_and_bad_operation_shape(
         Some(ScimType::InvalidValue)
     );
 
-    let pathless_remove = json!({
-        "schemas": [PATCH_OP_SCHEMA],
-        "Operations": [
-            {"op": "remove"}
-        ]
-    })
-    .to_string();
-    assert_eq!(
-        scim.patch(&pathless_remove)
-            .err()
-            .ok_or_else(|| std::io::Error::other("expected invalid path error"))?
-            .scim_type(),
-        Some(ScimType::InvalidPath)
-    );
     Ok(())
 }
 
