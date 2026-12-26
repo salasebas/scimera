@@ -68,7 +68,8 @@ An absent `Accept` selects `application/scim+json`. An empty list or a refusal
 of both types returns 406. For each type, an exact match overrides
 `application/*`, which overrides `*/*`. A matching UTF-8 parameter before
 `q` makes a range more specific. Other media parameters before `q` prevent
-that range from matching. Among equally specific matches, the
+that range from matching. Scimera rejects repeated `q` parameters in one
+range with 400 to avoid ambiguous weights. Among equally specific matches, the
 highest weight wins. Equal positive weights across types favor SCIM JSON.
 For example, `application/scim+json;q=0, */*` selects `application/json`.
 

@@ -69,7 +69,7 @@ pub fn validate_request_content_type(
 ///
 /// # Errors
 ///
-/// Invalid header bytes, unclosed quotes or invalid numeric weights return 400. No match returns 406.
+/// Invalid header bytes, unclosed quotes, and invalid or repeated weights return 400. No match returns 406.
 pub fn negotiate_scim_media_type(accept: Option<&str>) -> Result<&'static str, ScimError> {
     let Some(value) = accept else {
         return Ok(SCIM_JSON_CONTENT_TYPE);
