@@ -3,6 +3,70 @@
 All notable changes to this project will be documented in this file.
 
 ## Unreleased
+## [0.1.0](https://github.com/salasebas/scimera/compare/v0.0.1...v0.1.0) - 2026-12-26 (`scimera`)
+
+
+### Added
+
+- [**breaking**] bind every SCIM operation to one configured Scim value ([#131](https://github.com/salasebas/scimera/pull/131))
+- *(search)* [**breaking**] give GET and POST search one set of query policies ([#128](https://github.com/salasebas/scimera/pull/128))
+- *(traceability)* freeze RFC 7643 source inventory ([#23](https://github.com/salasebas/scimera/pull/23))
+- [**breaking**] rename primary crate to scimera
+
+### Fixed
+
+- *(bulk)* [**breaking**] resolve circular references and preserve dependent writes ([#157](https://github.com/salasebas/scimera/pull/157))
+- *(http)* [**breaking**] negotiate SCIM responses and check content types only for bodies ([#154](https://github.com/salasebas/scimera/pull/154))
+- *(search)* accept complete lists and validate page ranges without a fixed cap ([#150](https://github.com/salasebas/scimera/pull/150))
+- *(patch)* [**breaking**] protect required values and allow filtered remove retries ([#149](https://github.com/salasebas/scimera/pull/149))
+- *(http)* [**breaking**] distinguish resource existence from ETag presence in conditional requests ([#151](https://github.com/salasebas/scimera/pull/151))
+- *(http)* honor the first Prefer value and ignore unusable waits ([#153](https://github.com/salasebas/scimera/pull/153))
+- *(patch)* [**breaking**] stop replace from deleting values the client did not send ([#141](https://github.com/salasebas/scimera/pull/141))
+- *(schema)* [**breaking**] accept a stored password in PATCH results ([#139](https://github.com/salasebas/scimera/pull/139))
+- *(patch)* [**breaking**] make add idempotent and keep the password ([#138](https://github.com/salasebas/scimera/pull/138))
+- *(schema)* [**breaking**] follow RFC 7643 where its text and tables disagree ([#135](https://github.com/salasebas/scimera/pull/135))
+- *(filter)* [**breaking**] compare the value of bare multi-valued attributes ([#129](https://github.com/salasebas/scimera/pull/129))
+- *(security)* keep rejected values out of JSON error diagnostics ([#127](https://github.com/salasebas/scimera/pull/127))
+- *(filter)* [**breaking**] stop counting flat and/or chains as nesting ([#124](https://github.com/salasebas/scimera/pull/124))
+- *(security)* redact filter literals in Debug output ([#126](https://github.com/salasebas/scimera/pull/126))
+- *(security)* redact raw extension and event values in Debug output ([#120](https://github.com/salasebas/scimera/pull/120))
+- *(security)* keep password and writeOnly values out of responses ([#117](https://github.com/salasebas/scimera/pull/117))
+- *(schema)* serialize the dateTime attribute type with its RFC name ([#114](https://github.com/salasebas/scimera/pull/114))
+- *(bulk)* order long dependency chains without recursion ([#115](https://github.com/salasebas/scimera/pull/115))
+
+### Other
+
+- check Scimera over localhost with scim2-tester ([#156](https://github.com/salasebas/scimera/pull/156))
+- *(patch)* guard immutable sub-attributes in pathless adds ([#148](https://github.com/salasebas/scimera/pull/148))
+- stop saying the quick check covers the RFCs ([#147](https://github.com/salasebas/scimera/pull/147))
+- remove duplicate tests and halve the slowest CI job ([#146](https://github.com/salasebas/scimera/pull/146))
+- question past decisions and drop approval steps ([#140](https://github.com/salasebas/scimera/pull/140))
+- keep issue links and pending work out of the repository ([#137](https://github.com/salasebas/scimera/pull/137))
+- replace the RFC audit process with one support page per RFC ([#134](https://github.com/salasebas/scimera/pull/134))
+- compare filter parsing with scim_v2 through the public APIs ([#116](https://github.com/salasebas/scimera/pull/116))
+- regenerate the public API reference in the commit hook ([#132](https://github.com/salasebas/scimera/pull/132))
+- pin nightly and raise the Dependabot patch cooldown ([#125](https://github.com/salasebas/scimera/pull/125))
+- *(deps)* bump the cargo-dependencies group across 2 directories with 5 updates ([#84](https://github.com/salasebas/scimera/pull/84))
+- drop the redundant human confirmation of the RFC set ([#119](https://github.com/salasebas/scimera/pull/119))
+- *(rfc7644)* audit current behavior and correct guide claims ([#67](https://github.com/salasebas/scimera/pull/67))
+- scope SCIM implementation comparisons and errata checks ([#87](https://github.com/salasebas/scimera/pull/87))
+- refresh SCIM conformance, licensing and project checks ([#82](https://github.com/salasebas/scimera/pull/82))
+- *(deps)* bump the cargo-dependencies group with 2 updates ([#69](https://github.com/salasebas/scimera/pull/69))
+- *(deps)* bump the cargo-dependencies group with 4 updates ([#64](https://github.com/salasebas/scimera/pull/64))
+- *(agents)* configure engineering skills
+- *(rfcs)* record conformance audit findings ([#47](https://github.com/salasebas/scimera/pull/47))
+- define RFC conformance policy ([#42](https://github.com/salasebas/scimera/pull/42))
+- define SCIM adapter and deployment contract ([#30](https://github.com/salasebas/scimera/pull/30))
+- *(rfc7642)* assign security and cross-RFC ownership ([#28](https://github.com/salasebas/scimera/pull/28))
+- *(rfc7642)* inventory section 3 use-case requirements ([#27](https://github.com/salasebas/scimera/pull/27))
+- *(rfc7642)* inventory concepts and scenario flows ([#26](https://github.com/salasebas/scimera/pull/26))
+- *(rfc9944)* establish phase 0 baseline ([#24](https://github.com/salasebas/scimera/pull/24))
+- *(deps)* bump the cargo-dependencies group across 1 directory with 2 updates ([#18](https://github.com/salasebas/scimera/pull/18))
+- *(rfc7642)* record source manifest and errata ([#22](https://github.com/salasebas/scimera/pull/22))
+- *(rfc7642-001)* harden traceability schema and checker ([#21](https://github.com/salasebas/scimera/pull/21))
+- *(standards)* add RFC traceability framework
+- *(docs)* generate public API reference by domain
+- reorganize architecture and usage guides
 
 ## [0.1.0](https://github.com/salasebas/scimera/compare/b5b1fa0e09017bbf080d513a505d9eb2d54eca64...v0.1.0) - 2026-07-17 (`scimera`)
 
