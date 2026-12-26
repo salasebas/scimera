@@ -3,7 +3,7 @@
 use proptest::prelude::*;
 use proptest::test_runner::TestCaseError;
 use scimera::v2::http::{
-    validate_request_content_type, validate_scim_accept, ConditionalHeaders,
+    negotiate_scim_media_type, validate_request_content_type, BodyPresence, ConditionalHeaders,
     ConditionalRequestDecision, CurrentResource, ScimAsyncPreference, ScimHttpMethod,
 };
 use scimera::v2::{ETag, ScimError};
@@ -65,7 +65,7 @@ fn evaluate(
 }
 
 fn validate_content_type(value: &str) -> Result<(), ScimError> {
-    validate_request_content_type(ScimHttpMethod::Post, Some(value))
+    validate_request_content_type(BodyPresence::Present, Some(value))
 }
 
 fn to_test_error(error: impl std::fmt::Display) -> TestCaseError {
@@ -102,7 +102,25 @@ proptest! {
     fn accept_header_rejects_unsupported_only_media_ranges(values in prop::collection::vec(unsupported_media_range(), 1..5)) {
         let header = values.join(", ");
 
-        prop_assert!(validate_scim_accept(&header).is_err(), "{header:?} should be rejected");
+        prop_assert!(negotiate_scim_media_type(Some(&header)).is_err(), "{header:?} should be rejected");
+    }
+
+    #[test]
+    fn accept_order_does_not_change_the_selected_type(
+        scim in 0..=999u16, json in 0..=999u16, wildcard in 0..=999u16,
+    ) {
+        let left = format!("application/scim+json;q=0.{scim:03}");
+        let right = format!("application/json;q=0.{json:03}");
+        let other = format!("*/*;q=0.{wildcard:03}");
+        let expected = match (scim, json) {
+            (0, 0) => Err(406),
+            _ if json > scim => Ok("application/json"),
+            _ => Ok("application/scim+json"),
+        };
+        for header in [format!("{left}, {right}, {other}"), format!("{other}, {right}, {left}")] {
+            let result = negotiate_scim_media_type(Some(&header)).map_err(|err| err.status().as_u16());
+            prop_assert_eq!(result, expected, "{}", header);
+        }
     }
 
     #[test]

@@ -2,6 +2,7 @@
 
 mod async_request;
 mod conditional;
+mod media;
 mod request;
 
 pub use async_request::{
@@ -10,7 +11,5 @@ pub use async_request::{
 pub use conditional::{
     ConditionalHeaders, ConditionalRequestDecision, CurrentResource, IfMatchPolicy,
 };
-pub use request::{
-    validate_request_content_type, validate_scim_accept, ScimHttpMethod, ScimHttpRequest,
-    ScimRequestTarget, ScimResourceEndpoint,
-};
+pub use media::{negotiate_scim_media_type, validate_request_content_type, BodyPresence};
+pub use request::{ScimHttpMethod, ScimHttpRequest, ScimRequestTarget, ScimResourceEndpoint};

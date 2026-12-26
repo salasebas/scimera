@@ -2,8 +2,8 @@
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     use scimera::v2::{
         http::{
-            bulk_async_transaction_id, validate_request_content_type, validate_scim_accept,
-            ConditionalHeaders, ConditionalRequestDecision, CurrentResource,
+            bulk_async_transaction_id, negotiate_scim_media_type, validate_request_content_type,
+            BodyPresence, ConditionalHeaders, ConditionalRequestDecision, CurrentResource,
             ScimAsyncAcceptedResponse, ScimAsyncPreference, ScimHttpMethod,
         },
         ETag, Scim,
@@ -16,8 +16,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     )?;
     assert!(request.list_query.is_some());
 
-    validate_request_content_type(ScimHttpMethod::Patch, Some("application/scim+json"))?;
-    validate_scim_accept("application/scim+json, application/json")?;
+    validate_request_content_type(BodyPresence::Absent, Some("text/plain"))?;
+    let selected = negotiate_scim_media_type(Some("application/scim+json;q=0, */*"))?;
+    let response = http::Response::builder()
+        .header(http::header::CONTENT_TYPE, selected)
+        .header(http::header::VARY, "Accept")
+        .body("{}")?;
+    assert_eq!(
+        response.headers()[http::header::CONTENT_TYPE],
+        "application/json"
+    );
 
     let headers = ConditionalHeaders {
         if_match: Some(r#""v1""#),

@@ -154,8 +154,10 @@ others before you send it, replace `message.validate()?` with
 | `invalid_filter.into_scim_error()` | `ScimError::from(invalid_filter)` |
 | `ScimHttpRequest::from_parts(method, path, query)?` | `scim.http_request(method, path, query.as_deref())?`, where `query` is the old `Option<String>` |
 | `evaluate_conditional_headers(method, if_match, if_none_match, Some(&tag))?` | `ConditionalHeaders { if_match, if_none_match }.evaluate(method, CurrentResource::Tagged(&tag))?` |
-| `validate_scim_json_content_type(value)?` | `validate_request_content_type(ScimHttpMethod::Post, Some(value))?` |
-| `ScimHttpResponse`, `scim_json_content_type()`, header-name constants | Build the response with your framework and `SCIM_JSON_CONTENT_TYPE` |
+| `validate_scim_json_content_type(value)?` | `validate_request_content_type(BodyPresence::Present, Some(value))?` |
+| `validate_request_content_type(method, content_type)?` | Pass `BodyPresence::Present` or `BodyPresence::Absent` instead of the method. See [media types](http-and-etag.md#media-types) for the new defaults. |
+| `validate_scim_accept(value)?` | Use `negotiate_scim_media_type(Some(value))?` as the response `Content-Type`. Pass `None` if the header is absent. |
+| `ScimHttpResponse`, `scim_json_content_type()`, header-name constants | Build the response with your framework and the negotiated type |
 | `preference.is_async_requested()` | `preference.respond_async` |
 | `ScimAsyncPreference::from_header_value(value)?` | `ScimAsyncPreference::from_headers(headers)?`, or `parse` with the header text |
 | `normalize_resource_for_profile(&mut value, &profile)`, `ScimConfig` | `profile.normalize(&mut value)` |
