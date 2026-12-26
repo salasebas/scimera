@@ -14,6 +14,9 @@ login, permissions, and storage. Pick an RFC to see each feature.
 [RFC 7642](https://www.rfc-editor.org/rfc/rfc7642.html) defines the terms and
 use cases. It has nothing to implement on its own.
 
+[RFC 7231 §§3.1.1 and 5.3](https://www.rfc-editor.org/rfc/rfc7231.html#section-5.3.2)
+define the HTTP media type and preference rules that RFC 7644 §3.8 uses.
+
 ## Status
 
 | Status | Meaning |

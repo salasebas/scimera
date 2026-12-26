@@ -106,6 +106,8 @@ pub enum HttpField {
     Query,
     /// A `Content-Type` parameter.
     ContentTypeParameter,
+    /// An `Accept` media range.
+    AcceptRange,
     /// An `Accept` quality value.
     AcceptQuality,
     /// A `Prefer` wait value.

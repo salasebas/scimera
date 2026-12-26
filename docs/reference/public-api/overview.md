@@ -16,7 +16,7 @@ Routine traits such as `Debug` and `Clone` are left out.
 - [limits](#limits): [`ScimLimits`](#scimera-v2-scimlimits)
 - [filter](#filter): [`CompareOp`](#scimera-v2-compareop), [`Filter`](#scimera-v2-filter), [`InvalidFilter`](#scimera-v2-invalidfilter), [`LogicalOperands`](#scimera-v2-logicaloperands), [`MappedQueryFilter`](#scimera-v2-mappedqueryfilter), [`QueryFieldMapping`](#scimera-v2-queryfieldmapping), [`ScimPath`](#scimera-v2-scimpath), [`ScimValue`](#scimera-v2-scimvalue)
 - [group](#group): [`Group`](#scimera-v2-group), [`GroupBuilder`](#scimera-v2-groupbuilder), [`Member`](#scimera-v2-member)
-- [http](#http): [`ConditionalHeaders`](#scimera-v2-http-conditionalheaders), [`ConditionalRequestDecision`](#scimera-v2-http-conditionalrequestdecision), [`CurrentResource`](#scimera-v2-http-currentresource), [`IfMatchPolicy`](#scimera-v2-http-ifmatchpolicy), [`ScimAsyncAcceptedResponse`](#scimera-v2-http-scimasyncacceptedresponse), [`ScimAsyncPreference`](#scimera-v2-http-scimasyncpreference), [`ScimHttpMethod`](#scimera-v2-http-scimhttpmethod), [`ScimHttpRequest`](#scimera-v2-http-scimhttprequest), [`ScimRequestTarget`](#scimera-v2-http-scimrequesttarget), [`ScimResourceEndpoint`](#scimera-v2-http-scimresourceendpoint)
+- [http](#http): [`BodyPresence`](#scimera-v2-http-bodypresence), [`ConditionalHeaders`](#scimera-v2-http-conditionalheaders), [`ConditionalRequestDecision`](#scimera-v2-http-conditionalrequestdecision), [`CurrentResource`](#scimera-v2-http-currentresource), [`IfMatchPolicy`](#scimera-v2-http-ifmatchpolicy), [`ScimAsyncAcceptedResponse`](#scimera-v2-http-scimasyncacceptedresponse), [`ScimAsyncPreference`](#scimera-v2-http-scimasyncpreference), [`ScimHttpMethod`](#scimera-v2-http-scimhttpmethod), [`ScimHttpRequest`](#scimera-v2-http-scimhttprequest), [`ScimRequestTarget`](#scimera-v2-http-scimrequesttarget), [`ScimResourceEndpoint`](#scimera-v2-http-scimresourceendpoint)
 - [patch](#patch): [`Patch`](#scimera-v2-patch), [`PatchOp`](#scimera-v2-patchop), [`PatchOperation`](#scimera-v2-patchoperation), [`PatchPath`](#scimera-v2-patchpath), [`PatchRequest`](#scimera-v2-patchrequest)
 - [projection](#projection): [`Projection`](#scimera-v2-projection)
 - [resource](#resource): [`AnyResource`](#scimera-v2-anyresource), [`Document`](#scimera-v2-document), [`ExternalId`](#scimera-v2-externalid), [`Meta`](#scimera-v2-meta), [`Resource`](#scimera-v2-resource), [`ResourceKind`](#scimera-v2-resourcekind), [`ScimDateTime`](#scimera-v2-scimdatetime), [`ScimId`](#scimera-v2-scimid)
@@ -802,10 +802,23 @@ In `scimera::v2::http`:
 ```rust
 /// Builds the RFC 9967 async Bulk operation transaction id.
 fn bulk_async_transaction_id(transaction_id: &str, operation_index: usize) -> Result<String, ScimError>; // feature: http
-/// Validates a request `Content-Type` header for methods with JSON bodies.
-fn validate_request_content_type(method: ScimHttpMethod, content_type: Option<&str>) -> Result<(), ScimError>; // feature: http
-/// Validates that an Accept header allows a SCIM JSON response.
-fn validate_scim_accept(value: &str) -> Result<(), ScimError>; // feature: http
+/// Selects the response `Content-Type` from a bounded, combined `Accept` header.
+fn negotiate_scim_media_type(accept: Option<&str>) -> Result<&'static str, ScimError>; // feature: http
+/// Checks the declared media type only when the request has a body.
+fn validate_request_content_type(body: BodyPresence, content_type: Option<&str>) -> Result<(), ScimError>; // feature: http
+```
+
+### <a id="scimera-v2-http-bodypresence"></a>`v2::http::BodyPresence`
+
+Whether the adapter received a request body. Needs the feature `http`.
+
+```rust
+enum BodyPresence {
+    /// The request has no body.
+    Absent,
+    /// The request has a body, regardless of its HTTP method.
+    Present,
+}
 ```
 
 ### <a id="scimera-v2-http-conditionalheaders"></a>`v2::http::ConditionalHeaders`
@@ -3098,6 +3111,8 @@ enum HttpField {
     Query,
     /// A `Content-Type` parameter.
     ContentTypeParameter,
+    /// An `Accept` media range.
+    AcceptRange,
     /// An `Accept` quality value.
     AcceptQuality,
     /// A `Prefer` wait value.

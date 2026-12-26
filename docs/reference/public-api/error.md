@@ -185,7 +185,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::error::ETagError</code> — enum</summary>
 
 - Summary: An ETag boundary failed.
-- Source: `src/v2/error/reasons/boundaries.rs:259`
+- Source: `src/v2/error/reasons/boundaries.rs:261`
 - Feature: `core`
 
 ```rust
@@ -230,7 +230,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `
 <summary><code>scimera::v2::error::HttpError</code> — enum</summary>
 
 - Summary: An HTTP request or response boundary failed.
-- Source: `src/v2/error/reasons/boundaries.rs:155`
+- Source: `src/v2/error/reasons/boundaries.rs:157`
 - Feature: `http`
 
 ```rust
@@ -275,7 +275,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::error::HttpOrigin</code> — enum</summary>
 
 - Summary: The owner of a value at an HTTP boundary.
-- Source: `src/v2/error/reasons/boundaries.rs:144`
+- Source: `src/v2/error/reasons/boundaries.rs:146`
 - Feature: `http`
 
 ```rust
@@ -290,7 +290,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::error::HttpPhase</code> — enum</summary>
 
 - Summary: The processing phase in which an HTTP boundary failed.
-- Source: `src/v2/error/reasons/boundaries.rs:129`
+- Source: `src/v2/error/reasons/boundaries.rs:131`
 - Feature: `http`
 
 ```rust
@@ -635,7 +635,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `
 <summary><code>scimera::v2::error::SecurityEventError</code> — enum</summary>
 
 - Summary: A security-event request or output failed.
-- Source: `src/v2/error/reasons/boundaries.rs:301`
+- Source: `src/v2/error/reasons/boundaries.rs:303`
 - Feature: `core`
 
 ```rust
@@ -650,7 +650,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `
 <summary><code>scimera::v2::error::SecurityEventPayloadKind</code> — enum</summary>
 
 - Summary: A stable category for a known security-event payload DTO.
-- Source: `src/v2/error/reasons/boundaries.rs:289`
+- Source: `src/v2/error/reasons/boundaries.rs:291`
 - Feature: `core`
 
 ```rust
@@ -825,6 +825,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 | scimera::v2::error::HttpField | variant | Path | — | Request path. |
 | scimera::v2::error::HttpField | variant | Query | — | Request query. |
 | scimera::v2::error::HttpField | variant | ContentTypeParameter | — | A `Content-Type` parameter. |
+| scimera::v2::error::HttpField | variant | AcceptRange | — | An `Accept` media range. |
 | scimera::v2::error::HttpField | variant | AcceptQuality | — | An `Accept` quality value. |
 | scimera::v2::error::HttpField | variant | PreferWait | — | A `Prefer` wait value. |
 | scimera::v2::error::HttpField | variant | ConditionalHeader | (HttpHeader) | A conditional request header value. |

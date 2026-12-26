@@ -6,9 +6,9 @@ use scimera::v2::{
         SearchError,
     },
     http::{
-        bulk_async_transaction_id, validate_request_content_type, validate_scim_accept,
-        ScimAsyncAcceptedResponse, ScimAsyncPreference, ScimHttpMethod, ScimHttpRequest,
-        ScimRequestTarget, ScimResourceEndpoint,
+        bulk_async_transaction_id, negotiate_scim_media_type, validate_request_content_type,
+        BodyPresence, ScimAsyncAcceptedResponse, ScimAsyncPreference, ScimHttpMethod,
+        ScimHttpRequest, ScimRequestTarget, ScimResourceEndpoint,
     },
     Scim, ScimError, ScimLimits, ScimType,
 };
@@ -22,7 +22,7 @@ fn request(
 }
 
 fn validate_content_type(value: &str) -> Result<(), ScimError> {
-    validate_request_content_type(ScimHttpMethod::Post, Some(value))
+    validate_request_content_type(BodyPresence::Present, Some(value))
 }
 
 #[test]
@@ -164,18 +164,11 @@ fn rejects_invalid_path_and_query_shapes() {
 }
 
 #[test]
-fn validates_request_content_type_by_method() -> Result<(), Box<dyn std::error::Error>> {
-    validate_request_content_type(ScimHttpMethod::Get, None)?;
-    validate_request_content_type(ScimHttpMethod::Get, Some("application/scim+json"))?;
-    validate_request_content_type(ScimHttpMethod::Head, None)?;
-
-    let missing = validate_request_content_type(ScimHttpMethod::Patch, None)
-        .err()
-        .ok_or("expected missing content type error")?;
-    assert_eq!(missing.status().as_u16(), 415);
-    assert_eq!(missing.scim_type(), None);
-
-    let unsupported = validate_request_content_type(ScimHttpMethod::Put, Some("application/json"))
+fn validates_content_type_only_for_a_body() -> Result<(), Box<dyn std::error::Error>> {
+    validate_request_content_type(BodyPresence::Absent, None)?;
+    validate_request_content_type(BodyPresence::Absent, Some("text/plain"))?;
+    validate_request_content_type(BodyPresence::Present, None)?;
+    let unsupported = validate_request_content_type(BodyPresence::Present, Some("text/plain"))
         .err()
         .ok_or("expected unsupported content type error")?;
     assert_eq!(unsupported.status().as_u16(), 415);
@@ -214,29 +207,106 @@ fn validates_scim_json_content_type_parameters() -> Result<(), Box<dyn std::erro
 }
 
 #[test]
-fn validates_accept_header_compatibility() {
-    assert!(validate_scim_accept("application/scim+json").is_ok());
-    assert!(validate_scim_accept("application/json; q=0.5").is_ok());
-    assert!(validate_scim_accept("application/*; q=0.5").is_ok());
-    assert!(validate_scim_accept("text/plain, */*").is_ok());
-    assert!(validate_scim_accept("application/json; charset=utf-8; q=0.5").is_ok());
-    assert!(validate_scim_accept("application/json; q=0.5; charset=utf-8").is_ok());
-    assert!(validate_scim_accept("application/scim+json; q=0").is_err());
-    assert!(validate_scim_accept("application/json; q=0, text/plain; q=1").is_err());
-    assert!(validate_scim_accept("application/scim+json; q=soon").is_err());
-    assert!(validate_scim_accept("application/scim+json; q=1.5").is_err());
+fn selects_response_type_by_precedence_then_quality() -> Result<(), ScimError> {
+    let scim = "application/scim+json";
+    let json = "application/json";
+    assert_eq!(negotiate_scim_media_type(None)?, scim);
+    for (header, expected) in [
+        ("*/*", scim),
+        (
+            "application/json;q=0.1, application/json;q=0.9, */*;q=0.5",
+            json,
+        ),
+        (
+            r#"application/scim+json;charset="utf-8";q=0, application/scim+json, */*"#,
+            json,
+        ),
+        ("application/json", json),
+        ("application/scim+json;q=0, application/json", json),
+        ("application/scim+json;q=0, */*", json),
+        ("application/*;q=0, */*, application/json;q=0.1", json),
+        ("application/json;q=0.9, application/scim+json;q=0.2", json),
+        ("application/json, APPLICATION/SCIM+JSON", scim),
+        ("application/json;q=0, application/*", scim),
+        ("application/*;q=0.5, application/scim+json;q=0.1", json),
+        (r#"text/plain;note="a,application/json,b", */*;q=0.1"#, scim),
+        (
+            "application/scim+json;charset=latin1, application/json;q=0.5",
+            json,
+        ),
+        ("application/json;profile=custom, */*;q=0.2", scim),
+        ("application/json; charset=utf-8; q=0.5", json),
+        ("application/json; q=0.5; charset=utf-8", json),
+    ] {
+        assert_eq!(
+            negotiate_scim_media_type(Some(header))?,
+            expected,
+            "{header}"
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn rejects_invalid_accept_syntax_even_after_a_match() -> Result<(), Box<dyn std::error::Error>> {
+    for parameter in ["q=soon", "q=1.5", "q", "q=0;q=1", "note=\"open"] {
+        let header = format!("application/json, application/scim+json;{parameter}");
+        let error = negotiate_scim_media_type(Some(&header))
+            .err()
+            .ok_or("expected malformed Accept")?;
+        assert_eq!(error.status().as_u16(), 400, "{header}");
+    }
+    Ok(())
+}
+
+#[test]
+fn explicit_refusals_override_wildcards() -> Result<(), Box<dyn std::error::Error>> {
+    for header in [
+        "application/scim+json;q=0, application/json;q=0, */*",
+        "*/*, application/*;q=0",
+        "",
+        "application/scim+json;q=0",
+        "application/json;q=0, text/plain;q=1",
+    ] {
+        assert_eq!(
+            negotiate_scim_media_type(Some(header))
+                .err()
+                .ok_or("expected refusal")?
+                .status()
+                .as_u16(),
+            406,
+            "{header}"
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn accepts_utf8_json_bodies() -> Result<(), Box<dyn std::error::Error>> {
+    validate_content_type(r#"application/scim+json; charset="UTF-8""#)?;
+    validate_content_type("application/json")?;
+    validate_content_type(r#"application/json;charset="utf\-8""#)?;
+    assert_eq!(
+        validate_content_type(r#"application/json; charset="latin1""#)
+            .err()
+            .ok_or("expected unsupported charset")?
+            .status()
+            .as_u16(),
+        415
+    );
+    Ok(())
 }
 
 #[test]
 fn classifies_accept_syntax_separately_from_valid_incompatibility(
 ) -> Result<(), Box<dyn std::error::Error>> {
-    let incompatible = validate_scim_accept("text/plain")
+    let incompatible = negotiate_scim_media_type(Some("text/plain"))
         .err()
         .ok_or("expected incompatible Accept error")?;
     assert_eq!(incompatible.status().as_u16(), 406);
     assert_eq!(incompatible.scim_type(), None);
 
-    let malformed = validate_scim_accept("application/scim+json; q=not-a-number")
+    let malformed = negotiate_scim_media_type(Some("application/scim+json; q=not-a-number"))
         .err()
         .ok_or("expected malformed Accept error")?;
     assert_eq!(malformed.status().as_u16(), 400);
@@ -251,7 +321,7 @@ fn classifies_accept_syntax_separately_from_valid_incompatibility(
         })
     ));
 
-    let invalid_header = validate_scim_accept("text/plain\r\nX: secret")
+    let invalid_header = negotiate_scim_media_type(Some("text/plain\r\nX: secret"))
         .err()
         .ok_or("expected invalid Accept header")?;
     assert_eq!(invalid_header.status().as_u16(), 400);

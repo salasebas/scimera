@@ -5,7 +5,7 @@
 ## Scope
 
 ETag values are core protocol helpers. HTTP request-target parsing, content
-type and Accept validation, conditional-header decisions, and asynchronous
+type validation, response negotiation, conditional-header decisions, and asynchronous
 response metadata require the optional `http` feature. They remain
 framework-neutral and do not mount SCIM routes. Exact APIs are documented in
 rustdoc on [docs.rs](https://docs.rs/scimera).
@@ -31,7 +31,7 @@ use scimera::v2::http::{ConditionalHeaders, ScimHttpMethod, ScimRequestTarget};
   version values. `ETagStrength` records weak versus strong semantics.
 - `Scim::http_request` classifies a request target and parses the query of a
   collection GET with your limits.
-- `validate_request_content_type` and `validate_scim_accept` enforce SCIM
+- `validate_request_content_type` and `negotiate_scim_media_type` enforce SCIM
   media-type rules.
 - `ConditionalHeaders::evaluate` produces a typed
   `ConditionalRequestDecision`; `ScimAsyncPreference` and
@@ -43,8 +43,36 @@ ETags describe versions; storage chooses the version source and applies the
 conditional decision atomically with writes. HTTP helpers parse and validate
 headers and request targets, but adapters own route mounting, body extraction,
 authentication, authorization, response serialization, and status selection.
-Accept quality values and request method semantics should be passed through the
-typed HTTP helpers rather than reconstructed by framework glue.
+
+## Media types
+
+Bound the headers and body in your adapter. Pass `BodyPresence::Absent` for
+a bodyless request, including GET and DELETE. The helper ignores
+`Content-Type` in that case. For any request with a body, pass
+`BodyPresence::Present` and the single header value. Reject repeated
+`Content-Type` fields in the adapter.
+
+Scimera accepts `application/scim+json` and `application/json` for compatibility.
+It treats an absent request header as SCIM JSON. These are input policies.
+[RFC 7644 §3.8](https://www.rfc-editor.org/rfc/rfc7644.html#section-3.8)
+names the two types for `Accept`. Both input types require the same SCIM
+validation and UTF-8. The charset can be quoted. Other charsets, parameters,
+and media types return 415. Cookie-authenticated services must enforce
+their own CSRF checks even when the header is absent.
+
+Combine repeated `Accept` fields with commas. Before a write, call
+`negotiate_scim_media_type` and handle any error. Use the returned value as
+the response `Content-Type` and include `Accept` in `Vary`.
+
+An absent `Accept` selects `application/scim+json`. An empty list or a refusal
+of both types returns 406. For each type, an exact match overrides
+`application/*`, which overrides `*/*`. A matching UTF-8 parameter before
+`q` makes a range more specific. Other media parameters before `q` prevent
+that range from matching. Among equally specific matches, the
+highest weight wins. Equal positive weights across types favor SCIM JSON.
+For example, `application/scim+json;q=0, */*` selects `application/json`.
+
+## Request targets and response metadata
 
 `Scim::http_request` receives framework-owned method, path, and query
 data and recognizes collection, resource, search, Bulk, discovery, and `/Me`

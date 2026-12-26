@@ -1,7 +1,7 @@
 //! Framework-neutral request normalization.
 
 use crate::v2::{
-    error::{HttpError, HttpField, HttpHeader, HttpOrigin, HttpPhase, PathError},
+    error::{HttpError, HttpField, HttpOrigin, HttpPhase, PathError},
     redaction::Redacted,
     Query, Scim, ScimError,
 };
@@ -21,12 +21,6 @@ pub enum ScimHttpMethod {
     Patch,
     /// DELETE.
     Delete,
-}
-
-impl ScimHttpMethod {
-    const fn requires_body_content_type(self) -> bool {
-        matches!(self, Self::Post | Self::Put | Self::Patch)
-    }
 }
 
 /// Known SCIM resource or discovery endpoint.
@@ -155,124 +149,6 @@ impl Scim {
             list_query,
         })
     }
-}
-
-/// Validates a request `Content-Type` header for methods with JSON bodies.
-pub fn validate_request_content_type(
-    method: ScimHttpMethod,
-    content_type: Option<&str>,
-) -> Result<(), ScimError> {
-    if !method.requires_body_content_type() {
-        if let Some(content_type) = content_type {
-            validate_scim_json_content_type(content_type)?;
-        }
-        return Ok(());
-    }
-    let content_type =
-        content_type.ok_or_else(|| ScimError::from(HttpError::UnsupportedMediaType))?;
-    validate_scim_json_content_type(content_type)
-}
-
-fn validate_scim_json_content_type(value: &str) -> Result<(), ScimError> {
-    http::HeaderValue::from_str(value).map_err(|source| HttpError::HeaderValue {
-        header: HttpHeader::ContentType,
-        phase: HttpPhase::Parse,
-        origin: HttpOrigin::Request,
-        source,
-    })?;
-    let mut parts = value.split(';');
-    let media_type = parts.next().unwrap_or_default().trim();
-    if !media_type.eq_ignore_ascii_case(crate::v2::SCIM_JSON_CONTENT_TYPE) {
-        return Err(HttpError::UnsupportedMediaType.into());
-    }
-    for parameter in parts {
-        let parameter = parameter.trim();
-        if parameter.is_empty() {
-            continue;
-        }
-        let Some((name, value)) = parameter.split_once('=') else {
-            return Err(HttpError::InvalidField {
-                field: HttpField::ContentTypeParameter,
-                phase: HttpPhase::Parse,
-                origin: HttpOrigin::Request,
-            }
-            .into());
-        };
-        if !name.trim().eq_ignore_ascii_case("charset")
-            || !value.trim().eq_ignore_ascii_case("utf-8")
-        {
-            return Err(HttpError::UnsupportedMediaType.into());
-        }
-    }
-    Ok(())
-}
-
-/// Validates that an Accept header allows a SCIM JSON response.
-pub fn validate_scim_accept(value: &str) -> Result<(), ScimError> {
-    http::HeaderValue::from_str(value).map_err(|source| HttpError::HeaderValue {
-        header: HttpHeader::Accept,
-        phase: HttpPhase::Parse,
-        origin: HttpOrigin::Request,
-        source,
-    })?;
-    if value
-        .split(',')
-        .map(str::trim)
-        .filter(|value| !value.is_empty())
-        .try_fold(false, |accepted, value| {
-            accept_item_allows_scim_json(value).map(|item_accepted| accepted || item_accepted)
-        })?
-    {
-        return Ok(());
-    }
-    Err(HttpError::NotAcceptable.into())
-}
-
-fn accept_item_allows_scim_json(value: &str) -> Result<bool, ScimError> {
-    let mut parts = value.split(';');
-    let media_type = parts.next().unwrap_or_default().trim();
-    let mut q = 1.0_f32;
-
-    for parameter in parts {
-        let parameter = parameter.trim();
-        if parameter.is_empty() {
-            continue;
-        }
-        let Some((name, value)) = parameter.split_once('=') else {
-            continue;
-        };
-        if name.trim().eq_ignore_ascii_case("q") {
-            q = parse_accept_q(value.trim())?;
-        }
-    }
-
-    Ok(q > 0.0 && media_type_allows_scim_json(media_type))
-}
-
-fn parse_accept_q(value: &str) -> Result<f32, ScimError> {
-    let q = value.parse::<f32>().map_err(|source| HttpError::Float {
-        field: HttpField::AcceptQuality,
-        phase: HttpPhase::Parse,
-        origin: HttpOrigin::Request,
-        source,
-    })?;
-    if (0.0..=1.0).contains(&q) {
-        Ok(q)
-    } else {
-        Err(HttpError::InvalidField {
-            field: HttpField::AcceptQuality,
-            phase: HttpPhase::Validate,
-            origin: HttpOrigin::Request,
-        }
-        .into())
-    }
-}
-
-fn media_type_allows_scim_json(media_type: &str) -> bool {
-    media_type.eq_ignore_ascii_case(crate::v2::SCIM_JSON_CONTENT_TYPE)
-        || media_type.eq_ignore_ascii_case("application/json")
-        || media_type.eq_ignore_ascii_case("application/*")
-        || media_type == "*/*"
 }
 
 fn validate_path_and_query(path: &str, query: Option<&str>) -> Result<(), ScimError> {

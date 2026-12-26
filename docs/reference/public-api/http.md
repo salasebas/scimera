@@ -9,15 +9,16 @@ Domain key: `http`. See the [global index](README.md) for scope and regeneration
 
 | Kind | Count |
 |---|---|
-| enum | 6 |
+| enum | 7 |
 | function | 3 |
 | module | 1 |
-| re-export | 13 |
+| re-export | 14 |
 | struct | 4 |
 
 | Public path | Kind | Feature | Summary |
 |---|---|---|---|
 | scimera::v2::http | module | http | HTTP-neutral helpers behind the `http` feature. |
+| scimera::v2::http::BodyPresence | enum | http | Whether the adapter received a request body. |
 | scimera::v2::http::ConditionalHeaders | struct | http | Conditional request headers, as the client sent them. |
 | scimera::v2::http::ConditionalRequestDecision | enum | http | Decision produced by evaluating HTTP conditional request headers. |
 | scimera::v2::http::CurrentResource | enum | http | Resource state at the time the adapter checks the preconditions. |
@@ -29,8 +30,8 @@ Domain key: `http`. See the [global index](README.md) for scope and regeneration
 | scimera::v2::http::ScimRequestTarget | enum | http | Parsed SCIM request target. |
 | scimera::v2::http::ScimResourceEndpoint | enum | http | Known SCIM resource or discovery endpoint. |
 | scimera::v2::http::bulk_async_transaction_id | function | http | Builds the RFC 9967 async Bulk operation transaction id. |
-| scimera::v2::http::validate_request_content_type | function | http | Validates a request `Content-Type` header for methods with JSON bodies. |
-| scimera::v2::http::validate_scim_accept | function | http | Validates that an Accept header allows a SCIM JSON response. |
+| scimera::v2::http::negotiate_scim_media_type | function | http | Selects the response `Content-Type` from a bounded, combined `Accept` header. |
+| scimera::v2::http::validate_request_content_type | function | http | Checks the declared media type only when the request has a body. |
 
 ## Public definitions and types
 
@@ -44,6 +45,21 @@ Domain key: `http`. See the [global index](README.md) for scope and regeneration
 ```rust
 pub mod http
 ```
+
+</details>
+
+<details>
+<summary><code>scimera::v2::http::BodyPresence</code> — enum</summary>
+
+- Summary: Whether the adapter received a request body.
+- Source: `src/v2/http/media.rs:10`
+- Feature: `http`
+
+```rust
+pub enum BodyPresence
+```
+
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Copy`, `Debug`, `Eq`, `Equivalent<K>`, `From<T>`, `Hash`, `Into<U>`, `PartialEq`, `Same`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
 
 </details>
 
@@ -156,7 +172,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::http::ScimHttpRequest</code> — struct</summary>
 
 - Summary: Normalized SCIM HTTP request data.
-- Source: `src/v2/http/request.rs:94`
+- Source: `src/v2/http/request.rs:88`
 - Feature: `http`
 
 ```rust
@@ -171,7 +187,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::http::ScimRequestTarget</code> — enum</summary>
 
 - Summary: Parsed SCIM request target.
-- Source: `src/v2/http/request.rs:69`
+- Source: `src/v2/http/request.rs:63`
 - Feature: `http`
 
 ```rust
@@ -186,7 +202,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::http::ScimResourceEndpoint</code> — enum</summary>
 
 - Summary: Known SCIM resource or discovery endpoint.
-- Source: `src/v2/http/request.rs:35`
+- Source: `src/v2/http/request.rs:29`
 - Feature: `http`
 
 ```rust
@@ -211,27 +227,27 @@ pub fn bulk_async_transaction_id(transaction_id: &str, operation_index: usize) -
 </details>
 
 <details>
-<summary><code>scimera::v2::http::validate_request_content_type</code> — function</summary>
+<summary><code>scimera::v2::http::negotiate_scim_media_type</code> — function</summary>
 
-- Summary: Validates a request `Content-Type` header for methods with JSON bodies.
-- Source: `src/v2/http/request.rs:161`
+- Summary: Selects the response `Content-Type` from a bounded, combined `Accept` header.
+- Source: `src/v2/http/media.rs:73`
 - Feature: `http`
 
 ```rust
-pub fn validate_request_content_type(method: ScimHttpMethod, content_type: Option<&str>) -> Result<(), crate::v2::ScimError>
+pub fn negotiate_scim_media_type(accept: Option<&str>) -> Result<&'static str, crate::v2::ScimError>
 ```
 
 </details>
 
 <details>
-<summary><code>scimera::v2::http::validate_scim_accept</code> — function</summary>
+<summary><code>scimera::v2::http::validate_request_content_type</code> — function</summary>
 
-- Summary: Validates that an Accept header allows a SCIM JSON response.
-- Source: `src/v2/http/request.rs:211`
+- Summary: Checks the declared media type only when the request has a body.
+- Source: `src/v2/http/media.rs:26`
 - Feature: `http`
 
 ```rust
-pub fn validate_scim_accept(value: &str) -> Result<(), crate::v2::ScimError>
+pub fn validate_request_content_type(body: BodyPresence, content_type: Option<&str>) -> Result<(), crate::v2::ScimError>
 ```
 
 </details>
@@ -240,6 +256,8 @@ pub fn validate_scim_accept(value: &str) -> Result<(), crate::v2::ScimError>
 
 | Owner | Kind | Name | Type or payload | Role |
 |---|---|---|---|---|
+| scimera::v2::http::BodyPresence | variant | Absent | — | The request has no body. |
+| scimera::v2::http::BodyPresence | variant | Present | — | The request has a body, regardless of its HTTP method. |
 | scimera::v2::http::ConditionalHeaders | field | if_match | Option<&'a str> | `If-Match` value. |
 | scimera::v2::http::ConditionalHeaders | field | if_none_match | Option<&'a str> | `If-None-Match` value. |
 | scimera::v2::http::ConditionalRequestDecision | variant | Proceed | — | Continue processing the request. |
@@ -285,8 +303,8 @@ pub fn validate_scim_accept(value: &str) -> Result<(), crate::v2::ScimError>
 | Owner | Kind | Name | Parameters | Returns | Role |
 |---|---|---|---|---|---|
 | scimera::v2::http | free function | bulk_async_transaction_id | transaction_id: &str, operation_index: usize | Result<String, crate::v2::ScimError> | Builds the RFC 9967 async Bulk operation transaction id. |
-| scimera::v2::http | free function | validate_request_content_type | method: ScimHttpMethod, content_type: Option<&str> | Result<(), crate::v2::ScimError> | Validates a request `Content-Type` header for methods with JSON bodies. |
-| scimera::v2::http | free function | validate_scim_accept | value: &str | Result<(), crate::v2::ScimError> | Validates that an Accept header allows a SCIM JSON response. |
+| scimera::v2::http | free function | negotiate_scim_media_type | accept: Option<&str> | Result<&'static str, crate::v2::ScimError> | Selects the response `Content-Type` from a bounded, combined `Accept` header. |
+| scimera::v2::http | free function | validate_request_content_type | body: BodyPresence, content_type: Option<&str> | Result<(), crate::v2::ScimError> | Checks the declared media type only when the request has a body. |
 | scimera::v2::http::ScimAsyncAcceptedResponse | constructor | new | transaction_id: impl Into<String>, location: impl Into<String> | Result<Self, ScimError> | Creates validated 202 Accepted asynchronous response metadata. |
 | scimera::v2::http::ScimAsyncPreference | associated function | from_headers | headers: &HeaderMap | Result<Self, ScimError> | Parses all `Prefer` header values from an HTTP header map. |
 | scimera::v2::http::ScimAsyncPreference | associated function | parse | value: Option<&str> | Result<Self, ScimError> | Parses a possibly absent `Prefer` header value. |
@@ -310,16 +328,17 @@ _None._
 
 | Public path | Source item | Feature | Declared at |
 |---|---|---|---|
-| scimera::v2::http::ConditionalHeaders | conditional::ConditionalHeaders | http | src/v2/http/mod.rs:11 |
-| scimera::v2::http::ConditionalRequestDecision | conditional::ConditionalRequestDecision | http | src/v2/http/mod.rs:11 |
-| scimera::v2::http::CurrentResource | conditional::CurrentResource | http | src/v2/http/mod.rs:11 |
-| scimera::v2::http::IfMatchPolicy | conditional::IfMatchPolicy | http | src/v2/http/mod.rs:11 |
-| scimera::v2::http::ScimAsyncAcceptedResponse | async_request::ScimAsyncAcceptedResponse | http | src/v2/http/mod.rs:8 |
-| scimera::v2::http::ScimAsyncPreference | async_request::ScimAsyncPreference | http | src/v2/http/mod.rs:8 |
-| scimera::v2::http::ScimHttpMethod | request::ScimHttpMethod | http | src/v2/http/mod.rs:14 |
-| scimera::v2::http::ScimHttpRequest | request::ScimHttpRequest | http | src/v2/http/mod.rs:14 |
+| scimera::v2::http::BodyPresence | media::BodyPresence | http | src/v2/http/mod.rs:14 |
+| scimera::v2::http::ConditionalHeaders | conditional::ConditionalHeaders | http | src/v2/http/mod.rs:12 |
+| scimera::v2::http::ConditionalRequestDecision | conditional::ConditionalRequestDecision | http | src/v2/http/mod.rs:12 |
+| scimera::v2::http::CurrentResource | conditional::CurrentResource | http | src/v2/http/mod.rs:12 |
+| scimera::v2::http::IfMatchPolicy | conditional::IfMatchPolicy | http | src/v2/http/mod.rs:12 |
+| scimera::v2::http::ScimAsyncAcceptedResponse | async_request::ScimAsyncAcceptedResponse | http | src/v2/http/mod.rs:9 |
+| scimera::v2::http::ScimAsyncPreference | async_request::ScimAsyncPreference | http | src/v2/http/mod.rs:9 |
+| scimera::v2::http::ScimHttpMethod | request::ScimHttpMethod | http | src/v2/http/mod.rs:15 |
+| scimera::v2::http::ScimHttpRequest | request::ScimHttpRequest | http | src/v2/http/mod.rs:15 |
 | scimera::v2::http::ScimRequestTarget | request::ScimRequestTarget | http | src/v2/http/mod.rs:15 |
 | scimera::v2::http::ScimResourceEndpoint | request::ScimResourceEndpoint | http | src/v2/http/mod.rs:15 |
-| scimera::v2::http::bulk_async_transaction_id | async_request::bulk_async_transaction_id | http | src/v2/http/mod.rs:8 |
-| scimera::v2::http::validate_request_content_type | request::validate_request_content_type | http | src/v2/http/mod.rs:14 |
-| scimera::v2::http::validate_scim_accept | request::validate_scim_accept | http | src/v2/http/mod.rs:14 |
+| scimera::v2::http::bulk_async_transaction_id | async_request::bulk_async_transaction_id | http | src/v2/http/mod.rs:9 |
+| scimera::v2::http::negotiate_scim_media_type | media::negotiate_scim_media_type | http | src/v2/http/mod.rs:14 |
+| scimera::v2::http::validate_request_content_type | media::validate_request_content_type | http | src/v2/http/mod.rs:14 |
