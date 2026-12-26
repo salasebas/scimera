@@ -872,34 +872,25 @@ fn list_response_deserializes_cursor_response_without_start_index_with_total_res
 }
 
 #[test]
-fn list_response_validation_allows_unknown_total_without_cursor_fields(
-) -> Result<(), Box<dyn std::error::Error>> {
+fn list_response_validation_requires_a_total_for_index_pages() -> TestResult {
     let response = ListResponse {
         total_results: None,
-        ..complete(vec![json!({"id": "usr_123"})])
+        ..complete(vec![user()])
     };
-
-    response.validate()?;
-    assert_eq!(response.total_results, None);
+    let error = response.validate().err().ok_or("missing totalResults")?;
+    assert_search_output_error(&error);
     Ok(())
 }
 
 #[test]
-fn list_response_validation_rejects_index_shape_without_start_index(
-) -> Result<(), Box<dyn std::error::Error>> {
+fn list_response_accepts_a_final_cursor_page_without_tokens() -> TestResult {
     let body = json!({
         "schemas": [LIST_RESPONSE_SCHEMA],
-        "totalResults": 1,
+        "totalResults": 10,
         "itemsPerPage": 1,
         "Resources": [{"id": "usr_123"}]
     });
-    let response = decode_unvalidated::<ListResponse<Value>>(body.to_string())?;
-    let error = response
-        .validate()
-        .err()
-        .ok_or("expected missing startIndex error")?;
-
-    assert_search_output_error(&error);
+    decode_unvalidated::<ListResponse<Value>>(body.to_string())?.validate()?;
     Ok(())
 }
 
