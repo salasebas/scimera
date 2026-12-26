@@ -126,10 +126,11 @@ without `value` still fails with `invalidValue`.
   value. Any other change fails with `mutability`.
 - A `readOnly` value in the request always fails with `mutability`, even when it
   equals the stored value. One that you omit stays as it was.
-- Clearing a complex attribute or an extension fails with `mutability` when it
+- Clearing a complex attribute or extension with `null` fails with `mutability` when it
   holds an `immutable` or `readOnly` value. For example, you cannot clear a
   `manager` with a stored `displayName`. Values inside list items do not count,
-  because a client may clear the list itself.
+  because a client may clear the list itself. A remove checks the named attribute
+  only, so removing `manager` can also delete its stored `displayName`.
 
 ### Result and errors
 

@@ -86,7 +86,7 @@ fn remove(
         let (last, parents) = components
             .split_last()
             .ok_or_else(|| path_failure("path cannot be empty"))?;
-        let parent = value_at_components_mut(target, parents)
+        let parent = value_at_components_mut(target, parents, context)?
             .ok_or_else(|| target_absent(context))?
             .as_object_mut()
             .ok_or_else(|| malformed_target("PATCH path parent is not an object"))?;

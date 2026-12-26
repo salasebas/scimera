@@ -165,3 +165,34 @@ fn a_filtered_remove_cannot_succeed_at_an_unverified_location() -> TestResult {
     assert_eq!(target, group);
     Ok(())
 }
+
+#[test]
+fn a_filtered_remove_cannot_treat_an_array_parent_as_an_absent_list() -> TestResult {
+    let members = SchemaAttribute::builder("members", AttributeType::Complex)
+        .multi_valued(true)
+        .sub_attribute(SchemaAttribute::builder("value", AttributeType::String).build())
+        .build();
+    let teams = SchemaAttribute::builder("teams", AttributeType::Complex)
+        .multi_valued(true)
+        .sub_attribute(members)
+        .build();
+    let mut registry = SchemaRegistry::scim_v2();
+    registry.register_optional_extension(
+        CORE_USER_SCHEMA,
+        Schema::builder(BADGE).schema_attribute(teams).build()?,
+    )?;
+    let original = json!({"schemas": [CORE_USER_SCHEMA, BADGE], "userName": "ada",
+        BADGE: {"teams": [{"members": [{"value": "a"}]}]}});
+    let mut target = original.clone();
+    let request = Scim::new(registry).patch(patch(json!([
+        {"op": "add", "path": "active", "value": true},
+        {"op": "remove", "path": format!(r#"{BADGE}:teams.members[value eq "a"]"#)}
+    ])))?;
+    let error = request
+        .apply(&mut target)
+        .err()
+        .ok_or("skipped a nested list")?;
+    assert_eq!(error.scim_type(), Some(ScimType::NoTarget));
+    assert_eq!(target, original);
+    Ok(())
+}

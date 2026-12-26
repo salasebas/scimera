@@ -27,7 +27,8 @@ pub(super) fn remove_filtered_path(
         None => None,
     };
     let components = json_components_for_patch_path(target, registry, path)?;
-    let Some(base) = value_at_components_mut(target, &components).filter(|base| !base.is_null())
+    let Some(base) =
+        value_at_components_mut(target, &components, context)?.filter(|base| !base.is_null())
     else {
         let registry = registry.ok_or_else(|| target_absent(context))?;
         ensure_list_location(target, registry, &path.base)?;

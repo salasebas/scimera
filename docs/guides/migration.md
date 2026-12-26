@@ -32,6 +32,7 @@ Check these before you replace names.
 | Every validation names a `ResourceOperation`, so it checks read-only and write-only attributes. | Pass the operation that matches the message. Remove `id` and other read-only values from a request before you validate it. |
 | `Patch::apply` always runs on a checked message. `apply_json`, `apply_to_user`, and `apply_to_group` accepted a message without `schemas` or with empty `Operations`. | Send a valid PatchOp message |
 | A remove without `path` now returns `noTarget`. An empty path still returns `invalidPath`. | Handle the two errors separately |
+| A filtered remove that looks for an extension list at a missing top-level key now returns `invalidPath` instead of `noTarget`. | Prefix the path with the extension URN |
 | Removing a required value now fails with `mutability`, even before a later add. | Replace the value in one operation |
 | A remove filter that matches no records now succeeds. Later operations run. An absent list still returns `noTarget` without a registry. | Compare the resource before and after PATCH to detect changes |
 | PATCH `replace` keeps the sub-attributes that a complex value omits. It used to delete them. | Send `null` for each sub-attribute you want to clear |
