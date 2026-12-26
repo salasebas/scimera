@@ -2,71 +2,47 @@
 
 ## Checks
 
-Use stable Rust with Clippy and rustfmt, Python 3.11 or newer, and nightly
-Rust for the public API reference. From the repository root, run the checks
-for the code you changed, then run the full workspace checks.
+Use stable Rust with Clippy and rustfmt, and Python 3.11 or newer. Run focused
+tests first. `scripts/check quick` runs formatting and Clippy. Run
+`scripts/check` before handoff. It uses `cargo test` if nextest is missing.
+Report that fallback in the PR. Optional Git hooks use `lefthook install`.
+
+## Public API
+
+Follow the [design rules](docs/public-api-design.md). Test both crates through
+their public interfaces. Use `Result` and `?` for fallible test setup.
+Keep signatures and failure modes in rustdoc, and workflows in compiled
+[examples](examples/README.md). Add a guide only when a caller needs more
+than an example to connect several operations.
+
+To inspect every public signature together, generate a local Markdown inventory
+from all-features rustdoc JSON. Only this command needs nightly.
 
 ```sh
 rustup toolchain install nightly-2026-12-24 --profile minimal
-cargo install --locked cargo-nextest
-scripts/check quick
-scripts/check
+python3 scripts/generate_public_api_reference.py
 ```
 
-The quick check runs rustfmt and Clippy. The full check
-also builds both packages with and without optional features, shows the feature
-tree, runs tests and examples, builds docs, and checks the generated reference.
-If nextest is unavailable, the script falls back to Cargo's test runner.
-Report the fallback in the PR.
+Open `target/public-api/overview.md`. For detailed local docs, run
+`cargo doc -p scimera --all-features --no-deps --open`.
 
-Optionally install [Lefthook](https://lefthook.dev/) and run `lefthook install`.
-When you commit Rust code, the commit hook checks its formatting. It does not
-fix it, so run `cargo fmt --all`. When you commit library code, the hook also
-regenerates the public API reference and adds it to the commit. The push hook
-runs the quick checks.
+## SCIM changes
 
-## Public API and documentation
+Follow the [standards policy](docs/standards-conformance.md). Cite the RFC
+section in the PR and prove the behavior with a test. When support changes,
+update the [RFC page](docs/support-matrix.md) in the same PR. Include missing
+features. Split rows when calls differ. Give each a status, the relevant
+section and a short note about what the caller sees. Link the tests.
 
-Follow the [API design rules](docs/contributing/public-api-design.md).
-Keep both packages in sync. Test public behavior through integration tests.
-Use `Result` and `?` for fallible test setup. Document new traits, error cases,
-and any migration. Put usage instructions in the [guides](docs/guides/README.md).
+Describe current behavior in docs. Keep proposals, pending work and issue
+links in the tracker. Record [lasting trade-offs](docs/adr/README.md) with
+the implementation. Explain breaking changes and migration in the PR.
+Write a migration guide when users of a supported release need one.
 
-Without the commit hook, run `python3 scripts/generate_public_api_reference.py`
-after you change public items or move source lines. CI fails when the reference
-is stale. Review the generated diff. The generator accepts
-`--input PATH` for existing rustdoc JSON and `--output PATH` for a separate
-output directory.
+## Pull requests
 
-## Standards support
-
-Before editing a SCIM path, follow the [standards policy](docs/standards-conformance.md).
-Check every applicable RFC, including updates to the base protocol. Cite the
-section in the PR and prove the behavior with a test.
-
-When a caller-visible capability or a known gap changes, update the page of that
-RFC in [RFC support](docs/support-matrix.md):
-
-- Use one row per feature and one of the
-  [four statuses](docs/support-matrix.md#status). Split a row when two calls
-  behave differently.
-- Start from the features in the RFC, so a missing one still has a row.
-- Say what the caller sees in one or two short sentences. Put longer
-  explanations in a guide.
-- Describe what the code does today. Do not link issues or PRs, or write down
-  pending work, in docs or comments. Put that in the issue tracker, and update
-  the page when a change closes a gap.
-- For a new RFC, copy the layout of the [RFC 9865 page](docs/support/rfc9865.md).
-
-## Dependencies and releases
-
-Explain each new dependency in the PR. Keep core defaults empty. Gate
-optional integrations behind documented features. Keep framework, storage,
-runtime, and authentication choices with the application. Reuse structured
-parsers and schema-aware helpers for untrusted input. Run `cargo deny check`
-for dependency changes. Keep [benchmarks](benchmarks/README.md) isolated
-from the release workspace.
-
-Use Conventional Commits for PR titles. Flag breaking changes with `!`.
+Use Conventional Commits and flag breaking changes with `!`. Explain new
+dependencies and run `cargo deny check` when they change. Keep core defaults
+empty and [benchmarks](benchmarks/README.md) outside the release workspace.
 See [Release](RELEASE.md) for package checks and [Security](SECURITY.md)
 for private reports.

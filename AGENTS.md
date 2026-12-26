@@ -1,53 +1,27 @@
-# Scimera agent guide
+# Scimera
 
-Scimera is a Rust SCIM 2.0 protocol engine. The root package implements the
-API. `crates/scim-rs` reexports it and forwards features. Check both packages.
+The root crate implements SCIM 2.0. `crates/scim-rs` reexports it and forwards
+features. Check both packages. Preserve unrelated work and behavior.
 
-## Before editing
+Question existing decisions against the caller's need and the applicable RFC.
+Fix mistakes in scope. Make necessary changes, including breaking API changes
+and dependencies, without asking first. Explain them in the PR.
 
-- Read nearby code and tests. Preserve local work, defaults, and public
-  behavior outside the task.
-- Make the changes the task needs without asking for approval, including
-  breaking API changes and new dependencies. Explain them in the PR.
-- Treat existing code, tests, docs, and ADRs as past decisions to question.
-  Check each one your task relies on against the RFC and the caller's need.
-  Fix a wrong one when the task covers it.
-- For public API changes, follow the [design rules](docs/contributing/public-api-design.md).
-  Use [integration tests](tests) for public behavior. Test private logic
-  in its module when the public API cannot expose the edge case clearly.
+- For public APIs, follow the [design rules](docs/public-api-design.md).
 - Before changing or reviewing SCIM behavior, read the
-  [standards policy](docs/standards-conformance.md). Check the exact text,
-  errata, updates, and incorporated references. Identify the actor, direction,
-  condition, required outcome, owner, and enforcement point before coding.
-  A producer rule alone cannot justify rejecting input.
-  For ambiguous rules or interoperability decisions, follow the
-  [implementation comparison policy](docs/standards-conformance.md#implementation-comparisons).
-- For security-sensitive paths, read [Security](SECURITY.md#scope).
-  Keep validation fail-closed and add regression tests for security fixes.
+  [standards policy](docs/standards-conformance.md). For ambiguous rules or
+  interoperability choices, follow its [comparison policy](docs/standards-conformance.md#implementation-comparisons).
+- For security-sensitive work, read [Security](SECURITY.md#scope), fail closed
+  and add regression tests.
+- For terminology and ownership, use the [domain context](docs/agents/domain.md).
+  For issues, use the [tracker](docs/agents/issue-tracker.md) and
+  [triage labels](docs/agents/triage-labels.md).
 
-## Before handoff
+For SCIM changes, cite the RFC section in the PR and add a test. Update
+[RFC support](docs/support-matrix.md) when a capability or gap changes.
+Check affected public claims, examples and security guidance. Leave version
+numbers to release-plz.
 
-- For SCIM changes, cite the RFC section in the PR and add a test. If a
-  capability or gap changes, update its page in
-  [RFC support](docs/support-matrix.md) in the same PR.
-- When a public claim changes, check the README, guides, examples, generated
-  reference, and security policy.
-  Leave future version numbers to release-plz.
-- Run focused tests, then `scripts/check`. See [Contributing](CONTRIBUTING.md)
-  for prerequisites, optional checks, and the nextest fallback. Report gaps.
-- In your final message, list each past decision that looks wrong or has no
-  stated reason, with the evidence and your recommendation.
-
-## Agent skills
-
-### Issue tracker
-
-Use [GitHub Issues](docs/agents/issue-tracker.md) for tickets and specs.
-
-### Triage labels
-
-Use the [five default states](docs/agents/triage-labels.md) for triage.
-
-### Domain docs
-
-Scimera has [one domain context](docs/agents/domain.md).
+Run focused tests, then `scripts/check`. See [Contributing](CONTRIBUTING.md)
+for setup and fallback checks. Report gaps and any questionable past decisions
+with evidence and a recommendation.

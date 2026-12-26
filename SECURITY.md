@@ -60,5 +60,5 @@ writeOnly SCIM input, but it must never be logged, echoed, or disclosed.
 
 For the public support boundary, see
 [`docs/support-matrix.md`](docs/support-matrix.md). The
-[adapter and deployment contract](docs/guides/adapter-and-deployment-contract.md)
+[adapter and deployment contract](docs/adapter-contract.md)
 defines the framework-neutral request and operational boundary.

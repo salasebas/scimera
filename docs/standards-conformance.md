@@ -103,7 +103,7 @@ For an applicable `should` or `should-not`:
 - avoid a generic `strict` boolean that relaxes unrelated recommendations;
 - document the exact recommendation, the reason for deviation, and understood
   interoperability or security consequences;
-- record the deviation in the guide for that operation; and
+- record the deviation in the operation’s rustdoc; and
 - test both the conforming default and any supported exception.
 
 A recommendation is not synonymous with a feature flag. Requirement strength
@@ -156,7 +156,7 @@ Existing behavior is not a reason to keep a gap. Change defaults, accepted
 inputs, outputs, errors, and public APIs when the standard or the caller's
 need calls for it. In the PR, cite the source and describe the old and new
 behavior, the interoperability and security impact, and the affected callers.
-Add regression tests, and document the migration for a breaking change.
+Add regression tests, and explain migration in the PR for a breaking change.
 Distinguish deliberate compatibility policy from a gap. Keep mandatory
 guarantees intact on new paths.
 
