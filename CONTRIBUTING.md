@@ -13,7 +13,7 @@ scripts/check quick
 scripts/check
 ```
 
-The quick check runs rustfmt, Clippy, and offline RFC checks. The full check
+The quick check runs rustfmt and Clippy. The full check
 also builds both packages with and without optional features, shows the feature
 tree, runs tests and examples, builds docs, and checks the generated reference.
 If nextest is unavailable, the script falls back to Cargo's test runner.
