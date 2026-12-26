@@ -35,6 +35,10 @@ What evidence would make another option better?
 What becomes easier, harder, required, or intentionally unsupported?
 ```
 
+## Proposed API
+
+- [Resource construction and operation checks](resource-construction.md)
+
 ## RFC 9944 proposals
 
 Device support does not exist yet. These proposals record the questions to
