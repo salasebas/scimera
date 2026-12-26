@@ -59,21 +59,6 @@ fn bulk_request_validation_accepts_valid_message() -> Result<(), Box<dyn std::er
 }
 
 #[test]
-fn bulk_request_validation_accepts_standard_resource_targets(
-) -> Result<(), Box<dyn std::error::Error>> {
-    Scim::default().bulk_tolerant(
-        json!({
-        "Operations": [
-            {"method": "POST", "bulkId": "schema1", "path": "/Schemas", "data": {"id": "urn:example:schemas:Custom"}},
-            {"method": "PUT", "path": "/ResourceTypes/Custom", "data": {"name": "Custom"}}
-        ]
-    })
-        .to_string(),
-    )?;
-    Ok(())
-}
-
-#[test]
 fn bulk_request_strict_helpers_reject_missing_schemas() {
     let result = Scim::default().bulk(json!({"Operations": []}).to_string());
 
@@ -471,50 +456,6 @@ fn bulk_request_validation_enforces_operation_limit() -> Result<(), Box<dyn std:
             actual: 2,
             maximum: 1
         })
-    ));
-    Ok(())
-}
-
-#[test]
-fn rejects_bulk_cycles() -> Result<(), Box<dyn std::error::Error>> {
-    let body = json!({
-        "Operations": [
-            {"method": "POST", "bulkId": "a", "path": "/Users", "data": {"ref": "bulkId:b"}},
-            {"method": "POST", "bulkId": "b", "path": "/Users", "data": {"ref": "bulkId:a"}}
-        ]
-    });
-
-    let error = Scim::default()
-        .bulk_tolerant(body.to_string())
-        .err()
-        .ok_or("expected dependency cycle")?;
-    assert!(matches!(
-        error,
-        scimera::v2::ScimError::Bulk(BulkError::DependencyCycle { ref indices })
-            if indices == &[0, 1]
-    ));
-    Ok(())
-}
-
-#[test]
-fn bulk_cycle_error_excludes_operations_leading_into_the_cycle(
-) -> Result<(), Box<dyn std::error::Error>> {
-    let body = json!({
-        "Operations": [
-            {"method": "POST", "bulkId": "a", "path": "/Users", "data": {"ref": "bulkId:b"}},
-            {"method": "POST", "bulkId": "b", "path": "/Users", "data": {"ref": "bulkId:c"}},
-            {"method": "POST", "bulkId": "c", "path": "/Users", "data": {"ref": "bulkId:b"}}
-        ]
-    });
-
-    let error = Scim::default()
-        .bulk_tolerant(body.to_string())
-        .err()
-        .ok_or("expected dependency cycle")?;
-    assert!(matches!(
-        error,
-        scimera::v2::ScimError::Bulk(BulkError::DependencyCycle { ref indices })
-            if indices == &[1, 2]
     ));
     Ok(())
 }

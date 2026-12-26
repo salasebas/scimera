@@ -69,7 +69,7 @@ pub trait Document
 pub struct ExternalId
 ```
 
-Trait implementations: `Any`, `AsRef<str>`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Comparable<K>`, `Debug`, `Deref`, `Deserialize<'de>`, `DeserializeOwned`, `Display`, `Eq`, `Equivalent<K>`, `From<&str>`, `From<String>`, `From<T>`, `Hash`, `Into<U>`, `Ord`, `PartialEq`, `PartialOrd`, `Receiver`, `Same`, `Serialize`, `StructuralPartialEq`, `ToOwned`, `ToString`, `TryFrom<U>`, `TryInto<U>`
+Trait implementations: `Any`, `AsRef<str>`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Comparable<K>`, `Debug`, `Deref`, `Deserialize<'de>`, `DeserializeOwned`, `Display`, `Eq`, `Equivalent<K>`, `From<&str>`, `From<String>`, `From<T>`, `Hash`, `Into<U>`, `Ord`, `PartialEq`, `PartialOrd`, `Receiver`, `Same`, `Serialize`, `StructuralPartialEq`, `ToOwned`, `ToString`, `ToStringFallible`, `TryFrom<U>`, `TryInto<U>`
 
 </details>
 
@@ -140,7 +140,7 @@ pub type ScimDateTime = time::OffsetDateTime
 pub struct ScimId
 ```
 
-Trait implementations: `Any`, `AsRef<str>`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Comparable<K>`, `Debug`, `Deref`, `Deserialize<'de>`, `DeserializeOwned`, `Display`, `Eq`, `Equivalent<K>`, `From<&str>`, `From<String>`, `From<T>`, `Hash`, `Into<U>`, `Ord`, `PartialEq`, `PartialOrd`, `Receiver`, `Same`, `Serialize`, `StructuralPartialEq`, `ToOwned`, `ToString`, `TryFrom<U>`, `TryInto<U>`
+Trait implementations: `Any`, `AsRef<str>`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Comparable<K>`, `Debug`, `Deref`, `Deserialize<'de>`, `DeserializeOwned`, `Display`, `Eq`, `Equivalent<K>`, `From<&str>`, `From<String>`, `From<T>`, `Hash`, `Into<U>`, `Ord`, `PartialEq`, `PartialOrd`, `Receiver`, `Same`, `Serialize`, `StructuralPartialEq`, `ToOwned`, `ToString`, `ToStringFallible`, `TryFrom<U>`, `TryInto<U>`
 
 </details>
 

@@ -129,6 +129,11 @@ the schema URNs, and paths such as `v2::filter::ast::Filter` or
 | `BulkPlanner` setters `max_operations` and `max_payload_size` | `ScimLimits::max_bulk_operations` and `max_bulk_payload_size` |
 | `BulkPlanner::payload_size_bytes(size)` | `scim.bulk(body)` measures the original request bytes |
 | `plan.operations()`, `plan.dependencies()` | `bulk.next_step()`, `step.operation()`, `step.references()` |
+| Manually edit `step.data_mut()` and parse the target path | Call `step.resolve_references(\|id\| ids.get(id).cloned())?` before executing the step |
+| Reject a cycle at parse time | Try to reserve `step.deferred_references()` and record a failed lookup as 409 |
+| Raw spaces or malformed percent escapes in Bulk resource ids | Percent-encode the id as one UTF-8 path segment |
+| Reference a `bulkId` on PUT, PATCH, or DELETE | Reference a POST instead. Other methods do not supply permanent ids and references to them return `UnknownBulkId` |
+| Hard-coded Bulk endpoints | Register custom resource types and send discovery requests separately |
 | `BulkOperationResponse { .. }` for a success | `BulkSuccess::created(url)`, `ok(url)`, or `no_content(url)` |
 | `BulkOperationResponse { .. }` for a failure | `BulkFailure::from(error)`, or `?` in a function that returns it |
 | `plan.should_stop_after_errors(..)` | `next_step` returns `None` |

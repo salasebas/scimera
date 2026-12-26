@@ -352,7 +352,7 @@ pub enum BulkError {
         /// The operation containing the unresolved reference.
         context: OperationContext,
     },
-    /// Bulk dependencies contain a cycle.
+    /// The adapter could not resolve a circular Bulk reference.
     #[error("Bulk dependency cycle involves operation indices {indices:?}")]
     DependencyCycle {
         /// Zero-based operation indices participating in the cycle.

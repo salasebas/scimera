@@ -2,7 +2,7 @@
 
 mod ast;
 pub(crate) mod evaluate;
-mod lexer;
+pub(crate) mod lexer;
 mod mapped;
 pub(crate) mod parser;
 mod path;
