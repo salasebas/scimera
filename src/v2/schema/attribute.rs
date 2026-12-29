@@ -58,7 +58,8 @@ impl<'de> serde::Deserialize<'de> for AttributeType {
 /// SCIM schema attribute definition.
 ///
 /// Deserialization gives an omitted characteristic the default that
-/// [`Self::builder`] uses.
+/// [`Self::builder`] uses. Serialization omits `caseExact` and `uniqueness` from
+/// a complex attribute, which has neither (RFC 7643 section 2.3.8).
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 #[serde(from = "AttributeDocument", into = "AttributeDocument")]
 pub struct SchemaAttribute {
@@ -100,9 +101,11 @@ struct AttributeDocument {
     required: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     canonical_values: Option<Vec<String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     case_exact: Option<bool>,
     mutability: Option<Mutability>,
     returned: Option<Returned>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     uniqueness: Option<Uniqueness>,
     #[serde(skip_serializing_if = "Option::is_none")]
     sub_attributes: Option<Vec<SchemaAttribute>>,
@@ -132,6 +135,7 @@ impl From<AttributeDocument> for SchemaAttribute {
 
 impl From<SchemaAttribute> for AttributeDocument {
     fn from(attribute: SchemaAttribute) -> Self {
+        let is_simple = attribute.attribute_type != AttributeType::Complex;
         Self {
             name: attribute.name,
             attribute_type: Some(attribute.attribute_type),
@@ -139,10 +143,10 @@ impl From<SchemaAttribute> for AttributeDocument {
             description: attribute.description,
             required: Some(attribute.required),
             canonical_values: assigned(attribute.canonical_values),
-            case_exact: Some(attribute.case_exact),
+            case_exact: is_simple.then_some(attribute.case_exact),
             mutability: Some(attribute.mutability),
             returned: Some(attribute.returned),
-            uniqueness: Some(attribute.uniqueness),
+            uniqueness: is_simple.then_some(attribute.uniqueness),
             sub_attributes: assigned(attribute.sub_attributes),
             reference_types: assigned(attribute.reference_types),
         }
