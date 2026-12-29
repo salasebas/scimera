@@ -119,18 +119,20 @@ pairs.
 | Resource missing or resource conflict | 404 / 409 | absent |
 | Failed precondition | 412 | absent |
 | Unacceptable or unsupported media | 406 / 415 | absent |
-| Server resource, output, registry, serialization, or invariant fault, including output that holds a protected attribute | 500 | absent |
+| Server resource, output, registry, serialization, or invariant fault, including output that holds a protected attribute and an invalid `ErrorResponse` | 500 | absent |
 
 Two rows are project policy, because RFC 7644 leaves the choice open:
 
 - **Uniqueness.** §3.3 requires 409 for create. For PUT and PATCH, Table 9 lists
-  `uniqueness` under 400, while Table 8 also applies 409 to both methods. The
-  crate sends 409 for all three, so one condition has one status.
-  `ErrorResponse::validate` accepts both, and also 400 and 403 for `sensitive`.
+  `uniqueness` under 400. Table 8 allows 409 for both methods but does not
+  mention a duplicate value there. The crate sends 409 for all three, so one
+  condition has one status. `ErrorResponse::validate` accepts both, and also
+  400 and 403 for `sensitive`.
 - **Local limits.** Table 9 defines `tooMany` as a filter that yields too many
   results, so a client reacts by narrowing the filter. That does not shorten a long
-  filter or a PATCH request, so a limit in `ScimLimits` has no `scimType`. The
-  number of terms in a filter has no limit of its own. `max_filter_length` bounds it.
+  filter or a PATCH request, so a filter, PATCH, or projection limit has no
+  `scimType`. The number of terms in a filter has no limit of its own.
+  `max_filter_length` bounds it.
 
 Request-operation wrappers delegate `status()` and `scim_type()` to their
 source so a typed filter, path, schema, or value failure keeps its protocol

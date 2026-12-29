@@ -10,7 +10,7 @@ use scimera::v2::{
         BodyPresence, ScimAsyncAcceptedResponse, ScimAsyncPreference, ScimHttpMethod,
         ScimHttpRequest, ScimRequestTarget, ScimResourceEndpoint,
     },
-    Scim, ScimError, ScimLimits, ScimStatus, ScimType,
+    Scim, ScimError, ScimLimits, ScimType,
 };
 
 fn request(
@@ -80,8 +80,6 @@ fn rejects_too_many_projection_paths_during_collection_get_parse(
         error,
         ScimError::Projection(ProjectionError::LimitExceeded { .. })
     ));
-    assert_eq!(error.status(), ScimStatus::BAD_REQUEST);
-    assert_eq!(error.scim_type(), None);
     Ok(())
 }
 

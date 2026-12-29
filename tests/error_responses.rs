@@ -4,11 +4,12 @@ use std::error::Error as _;
 use scimera::v2::error::HttpError;
 use scimera::v2::error::{
     BulkError, FilterError, InternalError, JsonError, MutabilityError, OperationContext,
-    PatchError, PathError, ProtocolError, RedactedJsonError, ResourceError, SchemaError,
-    SearchError, SensitiveError, ServiceError, UniquenessScope,
+    PatchError, PathError, ProjectionError, ProtocolError, RedactedJsonError, ResourceError,
+    SchemaError, SearchError, SensitiveError, ServiceError, UniquenessScope,
 };
 use scimera::v2::{
-    ErrorResponse, Scim, ScimError, ScimStatus, ScimType, ERROR_SCHEMA, PATCH_OP_SCHEMA,
+    BulkOperationResponse, ErrorResponse, Scim, ScimError, ScimStatus, ScimType, ERROR_SCHEMA,
+    PATCH_OP_SCHEMA,
 };
 use serde_json::json;
 
@@ -111,6 +112,26 @@ fn core_semantic_errors_follow_the_protocol_matrix() -> Result<(), Box<dyn std::
         (
             "bounded parser",
             FilterError::LimitExceeded {
+                actual: 11,
+                maximum: 10,
+            }
+            .into(),
+            400,
+            None,
+        ),
+        (
+            "projection paths",
+            ProjectionError::LimitExceeded {
+                actual: 11,
+                maximum: 10,
+            }
+            .into(),
+            400,
+            None,
+        ),
+        (
+            "PATCH operations",
+            PatchError::LimitExceeded {
                 actual: 11,
                 maximum: 10,
             }
@@ -498,6 +519,47 @@ fn raw_error_response_accepts_only_three_digit_error_statuses(
             ),
             "{status:?}"
         );
+    }
+    Ok(())
+}
+
+#[test]
+fn a_malformed_error_response_is_a_server_fault() -> Result<(), Box<dyn std::error::Error>> {
+    let mut wrong_schema = raw_error("400", None);
+    wrong_schema.schemas.clear();
+
+    for error in [
+        raw_error("500", Some("invalidFilter")).validate().err(),
+        raw_error("400", Some("type-sentinel")).validate().err(),
+        raw_error("0400", None).validate().err(),
+        wrong_schema.validate().err(),
+        ScimStatus::try_from(200).err(),
+    ] {
+        let error = error.ok_or("expected an invalid error response")?;
+        assert_eq!(error.status(), ScimStatus::INTERNAL_SERVER_ERROR);
+        assert_eq!(error.scim_type(), None);
+        assert_eq!(error.public_detail(), "An internal server error occurred.");
+    }
+    Ok(())
+}
+
+#[test]
+fn bulk_operation_status_must_have_three_digits() -> Result<(), Box<dyn std::error::Error>> {
+    let response = |status: &str| BulkOperationResponse {
+        method: "DELETE".to_owned(),
+        bulk_id: None,
+        version: None,
+        location: Some("/Users/1".to_owned()),
+        status: status.to_owned(),
+        response: None,
+    };
+    response("204").validate()?;
+    for status in ["+204", "0204"] {
+        let error = response(status).validate().err().ok_or(status)?;
+        assert!(matches!(
+            error,
+            ScimError::Bulk(BulkError::ResponseValidation { .. })
+        ));
     }
     Ok(())
 }

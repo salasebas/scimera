@@ -49,6 +49,11 @@ impl ErrorResponse {
     ///
     /// The status is three digits from 400 to 599. A `scimType` needs status
     /// 400, and `uniqueness` also accepts 409 and `sensitive` also accepts 403.
+    ///
+    /// # Errors
+    ///
+    /// Returns a [`ProtocolError`] with HTTP status 500, because the service
+    /// builds this body and no SCIM request carries one.
     pub fn validate(&self) -> Result<(), ScimError> {
         if self.schemas.as_slice() != [ERROR_SCHEMA] {
             return Err(ProtocolError::InvalidErrorResponseSchema {
@@ -97,7 +102,7 @@ fn parse_status_string(status: &str) -> Result<u16, ScimError> {
 }
 
 fn validate_status_type(status: ScimStatus, scim_type: ScimType) -> Result<(), ScimError> {
-    let section_status = match scim_type {
+    let alternate_status = match scim_type {
         ScimType::Uniqueness => Some(ScimStatus::CONFLICT),
         ScimType::Sensitive => Some(ScimStatus::FORBIDDEN),
         ScimType::InvalidFilter
@@ -113,7 +118,7 @@ fn validate_status_type(status: ScimStatus, scim_type: ScimType) -> Result<(), S
         | ScimType::InvalidCount => None,
     };
 
-    if status == ScimStatus::BAD_REQUEST || Some(status) == section_status {
+    if status == ScimStatus::BAD_REQUEST || Some(status) == alternate_status {
         Ok(())
     } else {
         Err(ProtocolError::ContradictoryStatusType {

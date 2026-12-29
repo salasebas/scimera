@@ -54,6 +54,7 @@ impl std::fmt::Display for ScimStatus {
     }
 }
 
+/// Converts to the same numeric status. Requires the `http` feature.
 #[cfg(feature = "http")]
 impl From<ScimStatus> for http::StatusCode {
     fn from(value: ScimStatus) -> Self {

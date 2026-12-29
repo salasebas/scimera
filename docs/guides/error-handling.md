@@ -45,16 +45,19 @@ cargo run --example build_error
    | The query matches too many results | `ScimError::too_many_results()` | 400 `tooMany` |
    | The URL carries sensitive information | `ScimError::sensitive_uri()` | 403 `sensitive` |
 
-4. Send `error.to_http_response()` with the `http` feature. It sets the HTTP
-   status, the body, and the `Content-Type`. Without the feature, send
-   `error.to_error_response()` with the status from `error.status()`.
+4. Build the response with `error.to_http_response()` (`http` feature). It sets
+   the HTTP status, an `ErrorResponse` body, and an `application/scim+json`
+   `Content-Type`. Replace that header if `negotiate_scim_media_type` selected
+   `application/json`. Serialize the body with `to_json_string()` or the JSON type
+   of your framework. Without the feature, send `error.to_error_response()` with
+   the status from `error.status()`.
 5. Log diagnostics separately under the adapter's sensitive-data policy.
 
 ## Validation and error behavior
 
 | Boundary | Result |
 |---|---|
-| Malformed status or `scimType` | `ProtocolError` through `ScimError` |
+| Malformed status, `scimType`, or `ErrorResponse` | `ProtocolError` through `ScimError`, HTTP 500 without a `scimType` |
 | Semantic error conversion | Central status, optional `scimType`, and allowlisted public detail |
 | Raw adapter-owned outcome | `ErrorResponse::new`, followed by `validate` |
 | Filter, PATCH, or projection limit | HTTP 400, no `scimType` |

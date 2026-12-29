@@ -69,8 +69,8 @@ fn error_response_shape_matches_scim() -> Result<(), Box<dyn std::error::Error>>
         value["schemas"][0],
         "urn:ietf:params:scim:api:messages:2.0:Error"
     );
-    assert_eq!(value["status"], "400");
-    assert_eq!(value["scimType"], "invalidValue");
+    assert_eq!(value["status"], "500");
+    assert!(value.get("scimType").is_none());
     assert!(!value["detail"]
         .as_str()
         .unwrap_or_default()

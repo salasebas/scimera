@@ -122,7 +122,18 @@ impl ScimError {
     #[must_use]
     pub fn status(&self) -> ScimStatus {
         match self {
-            Self::Protocol(_) | Self::Path(_) => ScimStatus::BAD_REQUEST,
+            Self::Protocol(reason) => match reason {
+                ProtocolError::VersionMismatch { .. } => ScimStatus::BAD_REQUEST,
+                ProtocolError::InvalidStatusCode { .. }
+                | ProtocolError::InvalidErrorResponseStatus { .. }
+                | ProtocolError::InvalidErrorResponseSchema { .. }
+                | ProtocolError::InvalidErrorResponseShape { .. }
+                | ProtocolError::UnknownScimType { .. }
+                | ProtocolError::ContradictoryStatusType { .. } => {
+                    ScimStatus::INTERNAL_SERVER_ERROR
+                }
+            },
+            Self::Path(_) => ScimStatus::BAD_REQUEST,
             Self::Filter(reason) => match reason {
                 FilterError::ResourceDateTime { .. }
                 | FilterError::ResourceFault { .. }
@@ -275,15 +286,15 @@ impl ScimError {
     #[must_use]
     pub fn scim_type(&self) -> Option<ScimType> {
         match self {
-            Self::Protocol(reason) => Some(match reason {
-                ProtocolError::VersionMismatch { .. } => ScimType::InvalidVers,
+            Self::Protocol(reason) => match reason {
+                ProtocolError::VersionMismatch { .. } => Some(ScimType::InvalidVers),
                 ProtocolError::InvalidStatusCode { .. }
                 | ProtocolError::InvalidErrorResponseStatus { .. }
                 | ProtocolError::InvalidErrorResponseSchema { .. }
                 | ProtocolError::InvalidErrorResponseShape { .. }
                 | ProtocolError::UnknownScimType { .. }
-                | ProtocolError::ContradictoryStatusType { .. } => ScimType::InvalidValue,
-            }),
+                | ProtocolError::ContradictoryStatusType { .. } => None,
+            },
             Self::Filter(reason) => match reason {
                 FilterError::Malformed { .. }
                 | FilterError::Lexical { .. }
@@ -439,7 +450,7 @@ impl ScimError {
                 | ProtocolError::InvalidErrorResponseShape { .. }
                 | ProtocolError::UnknownScimType { .. }
                 | ProtocolError::ContradictoryStatusType { .. } => {
-                    "The request contains an invalid value."
+                    "An internal server error occurred."
                 }
             },
             Self::Filter(reason) => match reason {
@@ -625,6 +636,8 @@ impl ScimError {
     /// The `Content-Type` is `application/scim+json`. Replace it if
     /// [`negotiate_scim_media_type`](crate::v2::http::negotiate_scim_media_type)
     /// selected `application/json`.
+    ///
+    /// Requires the `http` feature.
     ///
     /// ```
     /// use scimera::v2::ScimError;
