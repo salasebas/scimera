@@ -8,6 +8,8 @@ use scimera::v2::{
 use serde::Deserialize;
 use serde_json::Value;
 
+const BASE_URL: &str = "https://example.com/v2";
+
 const CASES: &[&str] = &[
     include_str!("../fixtures/conformance/projection_strict_rejects_both.json"),
     include_str!("../fixtures/conformance/filter_parse_valid_rfc_comparison.json"),
@@ -193,7 +195,7 @@ fn run_bulk_response(input: &Value, expect: &Value) -> Result<(), Box<dyn std::e
     }
 
     let input: Input = serde_json::from_value(input.clone())?;
-    let mut bulk = Scim::default().bulk_tolerant(input.request.to_string())?;
+    let mut bulk = Scim::default().bulk_tolerant(input.request.to_string(), BASE_URL)?;
     let mut responses = input.responses.into_iter();
     while let Some(step) = bulk.next_step() {
         let response = responses.next().ok_or("missing response fixture")?;

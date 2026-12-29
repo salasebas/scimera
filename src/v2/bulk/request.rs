@@ -1,5 +1,9 @@
 //! SCIM BulkRequest.
 
+use super::{
+    base_url::BaseUrl,
+    received::{RawOperation, ReceivedOperations},
+};
 use crate::v2::{
     error::{BulkError, JsonError, OperationContext, OperationPhase, PathError, SchemaError},
     resource::schemas::validate_message_schema,
@@ -26,71 +30,6 @@ pub struct BulkRequest {
 }
 
 impl BulkRequest {
-    pub(super) fn from_slice(input: &[u8], scim: &Scim) -> Result<Self, ScimError> {
-        check_payload_size(input, scim.limits())?;
-        let raw: RawBulkRequest = serde_json::from_slice(input).map_err(decode_error)?;
-        Self::from_raw(raw, scim)
-    }
-
-    pub(super) fn from_slice_tolerant(input: &[u8], scim: &Scim) -> Result<Self, ScimError> {
-        check_payload_size(input, scim.limits())?;
-        let mut document: serde_json::Value =
-            serde_json::from_slice(input).map_err(decode_error)?;
-        if let Some(object) = document.as_object_mut() {
-            object
-                .entry("schemas")
-                .or_insert_with(|| serde_json::json!([BULK_REQUEST_SCHEMA]));
-        }
-        let raw: RawBulkRequest = serde_json::from_value(document).map_err(decode_error)?;
-        Self::from_raw(raw, scim)
-    }
-
-    fn from_raw(raw: RawBulkRequest, scim: &Scim) -> Result<Self, ScimError> {
-        let request = Self {
-            schemas: raw.schemas,
-            fail_on_errors: raw.fail_on_errors,
-            operations: raw.operations,
-        };
-        request.validate(scim)?;
-        Ok(request)
-    }
-
-    fn validate(&self, scim: &Scim) -> Result<(), ScimError> {
-        let limits = scim.limits();
-        validate_message_schema(&self.schemas, BULK_REQUEST_SCHEMA, "BulkRequest")?;
-        if self.operations.is_empty() {
-            return Err(SchemaError::InvalidValue {
-                path: "Operations".to_owned(),
-            }
-            .into());
-        }
-        if self.operations.len() > limits.max_bulk_operations {
-            return Err(BulkError::OperationLimit {
-                actual: self.operations.len(),
-                maximum: limits.max_bulk_operations,
-            }
-            .into());
-        }
-        let mut bulk_ids = std::collections::BTreeMap::new();
-        for (index, operation) in self.operations.iter().enumerate() {
-            validate_operation(index, operation, scim.registry())?;
-            if let Some(bulk_id) = &operation.bulk_id {
-                if let Some(first_index) = bulk_ids.insert(bulk_id.as_str(), index) {
-                    return Err(BulkError::DuplicateBulkId {
-                        first_index,
-                        context: operation_context(
-                            index,
-                            operation.method,
-                            OperationPhase::RequestValidation,
-                        ),
-                    }
-                    .into());
-                }
-            }
-        }
-        Ok(())
-    }
-
     /// Serializes this BulkRequest to a JSON string.
     pub fn to_json_string(&self) -> Result<String, ScimError> {
         serde_json::to_string(self).map_err(|source| {
@@ -114,13 +53,103 @@ impl BulkRequest {
     }
 }
 
+/// A received request whose envelope is valid.
+pub(super) struct ReceivedRequest {
+    pub(super) fail_on_errors: Option<usize>,
+    pub(super) operations: ReceivedOperations,
+}
+
+impl ReceivedRequest {
+    pub(super) fn from_slice(
+        input: &[u8],
+        base_url: BaseUrl,
+        scim: &Scim,
+    ) -> Result<Self, ScimError> {
+        check_payload_size(input, scim.limits())?;
+        let raw: RawBulkRequest = serde_json::from_slice(input).map_err(decode_error)?;
+        Self::from_raw(raw, base_url, scim)
+    }
+
+    pub(super) fn from_slice_tolerant(
+        input: &[u8],
+        base_url: BaseUrl,
+        scim: &Scim,
+    ) -> Result<Self, ScimError> {
+        check_payload_size(input, scim.limits())?;
+        let mut document: serde_json::Value =
+            serde_json::from_slice(input).map_err(decode_error)?;
+        if let Some(object) = document.as_object_mut() {
+            object
+                .entry("schemas")
+                .or_insert_with(|| serde_json::json!([BULK_REQUEST_SCHEMA]));
+        }
+        let raw: RawBulkRequest = serde_json::from_value(document).map_err(decode_error)?;
+        Self::from_raw(raw, base_url, scim)
+    }
+
+    fn from_raw(raw: RawBulkRequest, base_url: BaseUrl, scim: &Scim) -> Result<Self, ScimError> {
+        raw.validate(scim.limits())?;
+        let mut operations = ReceivedOperations::new(base_url);
+        for (index, raw) in raw.operations.into_iter().enumerate() {
+            let method = raw.method().to_owned();
+            let bulk_id = raw.text("bulkId").map(str::to_owned);
+            let path = raw.text("path").unwrap_or_default().to_owned();
+            let checked = raw
+                .decode(operation_context(index, &method))
+                .and_then(|operation| {
+                    validate_operation(index, &operation, scim.registry())?;
+                    Ok(operation)
+                });
+            let entry = match checked {
+                Ok(operation) => Ok(operation),
+                Err(error) => Err(operations.reject(&method, bulk_id, &path, error)?),
+            };
+            operations.entries.push(entry);
+        }
+        Ok(Self {
+            fail_on_errors: raw.fail_on_errors,
+            operations,
+        })
+    }
+}
+
 #[derive(serde::Deserialize)]
 #[serde(rename = "BulkRequest", rename_all = "camelCase")]
 struct RawBulkRequest {
     schemas: Vec<String>,
     fail_on_errors: Option<usize>,
     #[serde(rename = "Operations")]
-    operations: Vec<BulkOperation>,
+    operations: Vec<RawOperation>,
+}
+
+impl RawBulkRequest {
+    fn validate(&self, limits: ScimLimits) -> Result<(), ScimError> {
+        validate_message_schema(&self.schemas, BULK_REQUEST_SCHEMA, "BulkRequest")?;
+        if self.operations.is_empty() {
+            return Err(invalid_field("Operations"));
+        }
+        if self.operations.len() > limits.max_bulk_operations {
+            return Err(BulkError::OperationLimit {
+                actual: self.operations.len(),
+                maximum: limits.max_bulk_operations,
+            }
+            .into());
+        }
+        let mut bulk_ids = std::collections::BTreeMap::new();
+        for (index, operation) in self.operations.iter().enumerate() {
+            let Some(bulk_id) = operation.text("bulkId").filter(|id| !id.trim().is_empty()) else {
+                continue;
+            };
+            if let Some(first_index) = bulk_ids.insert(bulk_id, index) {
+                return Err(BulkError::DuplicateBulkId {
+                    first_index,
+                    context: operation_context(index, operation.method()),
+                }
+                .into());
+            }
+        }
+        Ok(())
+    }
 }
 
 fn check_payload_size(input: &[u8], limits: ScimLimits) -> Result<(), ScimError> {
@@ -139,7 +168,7 @@ fn validate_operation(
     operation: &BulkOperation,
     registry: &SchemaRegistry,
 ) -> Result<(), ScimError> {
-    let context = || operation_context(index, operation.method, OperationPhase::RequestValidation);
+    let context = || operation_context(index, operation.method.as_str());
     validate_bulk_path(operation.method, &operation.path, registry).map_err(|source| {
         BulkError::PathRule {
             context: context(),
@@ -215,29 +244,15 @@ fn validate_bulk_id(operation: &BulkOperation) -> Result<(), ScimError> {
 }
 
 fn validate_bulk_data(operation: &BulkOperation) -> Result<(), ScimError> {
-    match operation.method {
-        BulkMethod::Post | BulkMethod::Put | BulkMethod::Patch if operation.data.is_some() => {
-            Ok(())
-        }
-        BulkMethod::Post | BulkMethod::Put | BulkMethod::Patch => {
-            Err(invalid_field("Operations.data"))
-        }
-        BulkMethod::Delete if operation.data.is_none() => Ok(()),
-        BulkMethod::Delete => Err(invalid_field("Operations.data")),
+    if operation.method != BulkMethod::Delete && operation.data.is_none() {
+        return Err(invalid_field("Operations.data"));
     }
+    Ok(())
 }
 
 fn validate_version(operation: &BulkOperation) -> Result<(), ScimError> {
-    match (operation.method, operation.version.as_deref()) {
-        (BulkMethod::Post, Some(_)) => Err(invalid_field("Operations.version")),
-        (BulkMethod::Put | BulkMethod::Patch | BulkMethod::Delete, Some(version)) => {
-            ETag::parse(version)?;
-            Ok(())
-        }
-        (BulkMethod::Post | BulkMethod::Put | BulkMethod::Patch | BulkMethod::Delete, None) => {
-            Ok(())
-        }
-    }
+    operation.version.as_deref().map(ETag::parse).transpose()?;
+    Ok(())
 }
 
 fn decode_error(source: serde_json::Error) -> ScimError {
@@ -267,6 +282,6 @@ fn path_error(diagnostic: &'static str) -> ScimError {
     .into()
 }
 
-fn operation_context(index: usize, method: BulkMethod, phase: OperationPhase) -> OperationContext {
-    OperationContext::new(index, method.as_str()).with_phase(phase)
+fn operation_context(index: usize, method: &str) -> OperationContext {
+    OperationContext::new(index, method).with_phase(OperationPhase::RequestValidation)
 }

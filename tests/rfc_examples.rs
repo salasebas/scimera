@@ -13,6 +13,8 @@ use scimera::v2::{
 };
 use serde_json::json;
 
+const BASE_URL: &str = "https://example.com/v2";
+
 #[test]
 fn patch_request_matches_scim_shape() -> Result<(), Box<dyn std::error::Error>> {
     let patch = Scim::default().patch(
@@ -466,7 +468,11 @@ fn rfc7643_resource_fixtures_validate_strictly() -> Result<(), Box<dyn std::erro
 #[test]
 fn rfc7644_message_fixtures_validate() -> Result<(), Box<dyn std::error::Error>> {
     let scim = Scim::default();
-    scim.bulk(include_str!("../fixtures/rfc7644/bulk_request.json"))?;
+    let bulk = scim.bulk(
+        include_str!("../fixtures/rfc7644/bulk_request.json"),
+        BASE_URL,
+    )?;
+    assert!(bulk.rejections().is_empty());
 
     let error: ErrorResponse =
         decode_unvalidated(include_str!("../fixtures/rfc7644/error_response.json"))?;

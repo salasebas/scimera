@@ -518,7 +518,7 @@ impl SecurityEventPayload {
             Self::ProvisioningCreateNotice(payload)
             | Self::ProvisioningPatchNotice(payload)
             | Self::ProvisioningPutNotice(payload) => payload.validate_notice(),
-            Self::AsyncResponse(payload) => payload.validate(),
+            Self::AsyncResponse(payload) => payload.validate_event(),
             Self::Unknown(_) => Ok(()),
         }
     }

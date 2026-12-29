@@ -12,10 +12,10 @@ use petgraph::{
     Direction::Incoming,
 };
 
-use super::references;
+use super::{received::ReceivedOperations, references};
 use crate::v2::{
     error::{BulkError, OperationContext, OperationPhase},
-    BulkMethod, BulkOperation, ScimError, ScimLimits,
+    BulkMethod, ScimError, ScimLimits,
 };
 
 #[derive(Debug)]
@@ -29,37 +29,56 @@ pub(super) struct Plan {
 
 impl Plan {
     pub(super) fn new(
-        operations: &mut [BulkOperation],
+        operations: &mut ReceivedOperations,
         limits: ScimLimits,
     ) -> Result<Self, ScimError> {
-        let count = operations.len();
+        let count = operations.entries.len();
         let mut graph = DiGraph::<(), (), usize>::with_capacity(count, count);
         let mut ids = HashMap::new();
-        for operation in operations.iter() {
+        for entry in &operations.entries {
             let node = graph.add_node(());
-            if operation.method == BulkMethod::Post {
-                if let Some(id) = &operation.bulk_id {
-                    ids.insert(id.clone(), node);
-                }
+            let (method, bulk_id) = match entry {
+                Ok(operation) => (operation.method.as_str(), &operation.bulk_id),
+                Err(rejected) => (rejected.method.as_str(), &rejected.bulk_id),
+            };
+            if let (true, Some(id)) = (method == BulkMethod::Post.as_str(), bulk_id) {
+                ids.insert(id.clone(), node);
             }
         }
 
         let mut references = Vec::with_capacity(count);
         let mut previous = HashMap::new();
         let mut consumers = vec![Vec::new(); count];
-        for (index, operation) in operations.iter_mut().enumerate() {
+        for index in 0..count {
             let node = NodeIndex::new(index);
+            let Ok(operation) = &mut operations.entries[index] else {
+                references.push(Vec::new());
+                continue;
+            };
             let mut found = IndexSet::new();
             references::visit(operation, limits, |id| {
                 found.insert(id.to_owned());
                 None
             })?;
-            for id in &found {
-                let target = ids.get(id).ok_or_else(|| BulkError::UnknownBulkId {
-                    context: OperationContext::new(index, operation.method.as_str())
+            let targets: Option<Vec<_>> = found.iter().map(|id| ids.get(id).copied()).collect();
+            let Some(targets) = targets else {
+                let operation = operation.clone();
+                let method = operation.method.as_str();
+                let error = BulkError::UnknownBulkId {
+                    context: OperationContext::new(index, method)
                         .with_phase(OperationPhase::Planning),
-                })?;
-                graph.add_edge(*target, node, ());
+                };
+                operations.entries[index] = Err(operations.reject(
+                    method,
+                    operation.bulk_id,
+                    &operation.path,
+                    error.into(),
+                )?);
+                references.push(Vec::new());
+                continue;
+            };
+            for target in targets {
+                graph.add_edge(target, node, ());
                 let uses = &mut consumers[target.index()];
                 if operation.method == BulkMethod::Delete {
                     for earlier in uses.drain(..) {
@@ -69,8 +88,8 @@ impl Plan {
                 uses.push(node);
             }
             if operation.method != BulkMethod::Post {
-                let target = references::resource_key(&operation.path)?;
-                if let Some(earlier) = previous.insert(target, node) {
+                let (endpoint, id) = references::resource_key(&operation.path)?;
+                if let Some(earlier) = previous.insert((endpoint.to_owned(), id), node) {
                     graph.add_edge(earlier, node, ());
                 }
             }

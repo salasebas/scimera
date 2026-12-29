@@ -1,24 +1,29 @@
 //! Execution of one Bulk request.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
 use serde_json::Value;
 
 use crate::v2::{
-    bulk::{planner::Plan, references},
+    bulk::{
+        base_url::BaseUrl, planner::Plan, received::Received, references, request::ReceivedRequest,
+    },
     error::{
         BulkError, InternalError, OperationContext, OperationPhase, SchemaError, ServiceError,
     },
     redaction::Redacted,
     resource::json,
-    BulkMethod, BulkOperation, BulkOperationResponse, BulkRequest, BulkResponse, ETag,
-    ErrorResponse, Patch, Resource, ResourceOperation, Scim, ScimError,
+    BulkMethod, BulkOperation, BulkOperationResponse, BulkResponse, ETag, ErrorResponse, Patch,
+    Resource, ResourceOperation, Scim, ScimError,
 };
 
 /// A checked Bulk request, bound to the [`Scim`] that parsed it.
 ///
 /// Execute the steps in the order that [`Self::next_step`] returns them. Use
 /// [`BulkStep::deferred_references`] to identify circular dependencies.
+///
+/// An operation that cannot run, for example because of its path, gets no step.
+/// Its error is in the response and counts toward `failOnErrors`.
 ///
 /// ```
 /// use scimera::v2::{BulkFailure, BulkStep, BulkSuccess, Scim, User};
@@ -41,6 +46,7 @@ use crate::v2::{
 ///             }
 ///         }]
 ///     }"#,
+///     "https://example.com/v2",
 /// )?;
 /// while let Some(step) = bulk.next_step() {
 ///     let outcome = execute(&step);
@@ -54,26 +60,30 @@ use crate::v2::{
 #[derive(Debug)]
 pub struct Bulk {
     scim: Scim,
-    operations: Vec<BulkOperation>,
+    base_url: BaseUrl,
+    operations: Vec<Option<Received>>,
+    rejections: Vec<ScimError>,
     plan: Plan,
     error_limit: Option<usize>,
     started: usize,
     failures: usize,
-    outcomes: Vec<BulkOperationResponse>,
+    outcomes: BTreeMap<usize, BulkOperationResponse>,
     fault: Option<ScimError>,
 }
 
 impl Bulk {
-    fn new(scim: &Scim, mut request: BulkRequest) -> Result<Self, ScimError> {
+    fn new(scim: &Scim, mut request: ReceivedRequest) -> Result<Self, ScimError> {
         let plan = Plan::new(&mut request.operations, scim.limits())?;
         Ok(Self {
             scim: scim.clone(),
             plan,
-            operations: request.operations,
+            base_url: request.operations.base_url,
+            operations: request.operations.entries.into_iter().map(Some).collect(),
+            rejections: request.operations.rejections,
             error_limit: request.fail_on_errors.map(|limit| limit.max(1)),
             started: 0,
             failures: 0,
-            outcomes: Vec::new(),
+            outcomes: BTreeMap::new(),
             fault: None,
         })
     }
@@ -85,39 +95,62 @@ impl Bulk {
     /// without [`BulkStep::record`] or got an outcome that does not fit it. In
     /// those cases [`Self::finish`] fails.
     pub fn next_step(&mut self) -> Option<BulkStep<'_>> {
-        if self.fault.is_some() || self.stopped() || self.started != self.outcomes.len() {
-            return None;
+        while self.fault.is_none() && !self.stopped() && self.started == self.outcomes.len() {
+            let index = *self.plan.order.get(self.started)?;
+            let received = self.operations.get_mut(index)?.take()?;
+            self.started += 1;
+            match received {
+                Ok(operation) => {
+                    return Some(BulkStep {
+                        bulk: self,
+                        index,
+                        operation,
+                        resolved: false,
+                    })
+                }
+                Err(rejected) => self.report(index, rejected),
+            }
         }
-        let index = *self.plan.order.get(self.started)?;
-        self.started += 1;
-        Some(BulkStep {
-            bulk: self,
-            index,
-            resolved: false,
-        })
+        None
     }
 
-    /// Builds the response, with one entry for each recorded step.
+    /// Returns why each rejected operation cannot run, for example for a log.
     ///
-    /// Entries follow the execution order.
+    /// The error context holds the zero-based position in the request. The
+    /// response reports these errors, up to the `failOnErrors` limit.
+    #[must_use]
+    pub fn rejections(&self) -> &[ScimError] {
+        &self.rejections
+    }
+
+    /// Builds the response, with one entry for each processed operation.
+    ///
+    /// Entries follow the request order, which can differ from the execution
+    /// order. Operations that `failOnErrors` stopped have no entry.
     ///
     /// # Errors
     ///
     /// Returns a server error when a planned operation has no outcome, or when
-    /// an outcome has a status that does not fit it.
-    pub fn finish(self) -> Result<BulkResponse, ScimError> {
-        let stopped = self.stopped();
+    /// an outcome does not fit it, for example a created resource without a
+    /// location.
+    pub fn finish(mut self) -> Result<BulkResponse, ScimError> {
+        drop(self.next_step());
         if let Some(fault) = self.fault {
             return Err(fault);
         }
-        if !stopped && self.outcomes.len() != self.plan.order.len() {
+        if self.started != self.outcomes.len() {
             return Err(response_fault(
-                self.outcomes.len(),
+                self.plan.order[self.outcomes.len()],
                 "",
                 "a planned Bulk operation has no recorded outcome",
             ));
         }
-        Ok(BulkResponse::new(self.outcomes))
+        Ok(BulkResponse::new(self.outcomes.into_values().collect()))
+    }
+
+    fn report(&mut self, index: usize, response: BulkOperationResponse) {
+        self.failures += usize::from(response.is_failure());
+        self.outcomes.insert(index, response);
     }
 
     fn stopped(&self) -> bool {
@@ -133,6 +166,7 @@ impl Bulk {
 pub struct BulkStep<'b> {
     bulk: &'b mut Bulk,
     index: usize,
+    operation: BulkOperation,
     resolved: bool,
 }
 
@@ -146,13 +180,13 @@ impl BulkStep<'_> {
     /// Returns the operation method.
     #[must_use]
     pub fn method(&self) -> BulkMethod {
-        self.operation().method
+        self.operation.method
     }
 
     /// Returns the operation.
     #[must_use]
-    pub fn operation(&self) -> &BulkOperation {
-        &self.bulk.operations[self.index]
+    pub const fn operation(&self) -> &BulkOperation {
+        &self.operation
     }
 
     /// Returns the bulk ids that the path or the data refers to.
@@ -215,11 +249,11 @@ impl BulkStep<'_> {
             }
             ids.insert(id.as_str(), permanent);
         }
-        let mut operation = self.operation().clone();
+        let mut operation = self.operation.clone();
         references::visit(&mut operation, self.bulk.scim.limits(), |id| {
             ids.get(id).map(String::as_str)
         })?;
-        self.bulk.operations[self.index] = operation;
+        self.operation = operation;
         self.resolved = true;
         Ok(())
     }
@@ -227,7 +261,7 @@ impl BulkStep<'_> {
     /// Returns the operation data for adapter-specific edits after substitution.
     #[must_use]
     pub fn data_mut(&mut self) -> Option<&mut Value> {
-        self.bulk.operations[self.index].data.as_mut()
+        self.operation.data.as_mut()
     }
 
     /// Reads the data of a POST operation like [`Scim::create`].
@@ -268,12 +302,8 @@ impl BulkStep<'_> {
     /// that does not fit the operation ends the request: no other step starts
     /// and [`Bulk::finish`] returns the server error.
     pub fn record(self, outcome: Result<BulkSuccess, BulkFailure>) {
-        let failed = outcome.is_err();
-        match response(self.bulk.outcomes.len(), self.operation(), outcome) {
-            Ok(response) => {
-                self.bulk.failures += usize::from(failed);
-                self.bulk.outcomes.push(response);
-            }
+        match response(self.index, &self.operation, &self.bulk.base_url, outcome) {
+            Ok(response) => self.bulk.report(self.index, response),
             Err(fault) => self.bulk.fault = Some(fault),
         }
     }
@@ -281,12 +311,12 @@ impl BulkStep<'_> {
     fn data(&self, expected: BulkMethod) -> Result<&Value, ScimError> {
         if self.method() != expected {
             return Err(response_fault(
-                self.bulk.outcomes.len(),
+                self.index,
                 self.method().as_str(),
                 "the adapter read a Bulk operation as another method",
             ));
         }
-        self.operation().data.as_ref().ok_or_else(|| {
+        self.operation.data.as_ref().ok_or_else(|| {
             SchemaError::InvalidValue {
                 path: "Operations.data".to_owned(),
             }
@@ -319,8 +349,10 @@ pub struct BulkSuccess {
 impl BulkSuccess {
     /// Reports any status from 100 to 399.
     ///
-    /// Another status stops the request and makes [`Bulk::finish`] fail. Prefer [`Self::created`],
-    /// [`Self::ok`], and [`Self::no_content`], which also set the location.
+    /// Another status stops the request and makes [`Bulk::finish`] fail. So do a
+    /// missing [`Self::location`] and a status outside 200 to 299 without a
+    /// [`Self::response`]. Prefer [`Self::created`], [`Self::ok`], and
+    /// [`Self::no_content`], which also set the location.
     #[must_use]
     pub const fn new(status: u16) -> Self {
         Self {
@@ -402,6 +434,9 @@ pub struct BulkFailure {
 
 impl BulkFailure {
     /// Sets the location of an existing resource. A failed create has none.
+    ///
+    /// Without it, a failed PUT, PATCH, or DELETE uses the base URL and the
+    /// operation path.
     #[must_use]
     pub fn location(mut self, location: impl Into<String>) -> Self {
         self.location = Some(location.into());
@@ -434,8 +469,9 @@ impl From<ScimError> for BulkFailure {
 }
 
 fn response(
-    position: usize,
+    index: usize,
     operation: &BulkOperation,
+    base_url: &BaseUrl,
     outcome: Result<BulkSuccess, BulkFailure>,
 ) -> Result<BulkOperationResponse, ScimError> {
     let failed = outcome.is_err();
@@ -448,7 +484,9 @@ fn response(
         ),
         Err(failure) => (
             failure.error.status.clone(),
-            failure.location,
+            failure
+                .location
+                .or_else(|| base_url.target(operation.method.as_str(), &operation.path)),
             failure.version.map(|version| version.to_string()),
             Some(failure.error.to_json_value()?),
         ),
@@ -461,15 +499,10 @@ fn response(
         status,
         response,
     };
-    response.validate_at(position)?;
-    if response
-        .status
-        .parse::<u16>()
-        .is_ok_and(|status| status >= 400)
-        != failed
-    {
+    response.validate_at(index)?;
+    if response.is_failure() != failed {
         return Err(response_fault(
-            position,
+            index,
             operation.method.as_str(),
             "a Bulk outcome has a status of the other kind",
         ));
@@ -477,9 +510,9 @@ fn response(
     Ok(response)
 }
 
-fn response_fault(position: usize, method: &'static str, diagnostic: &str) -> ScimError {
+fn response_fault(index: usize, method: &'static str, diagnostic: &str) -> ScimError {
     BulkError::ResponseValidation {
-        context: OperationContext::new(position, method)
+        context: OperationContext::new(index, method)
             .with_phase(OperationPhase::ResponseValidation),
         source: Box::new(
             InternalError::Invariant {
@@ -494,14 +527,24 @@ fn response_fault(position: usize, method: &'static str, diagnostic: &str) -> Sc
 impl Scim {
     /// Parses a Bulk request body and orders its operations.
     ///
-    /// The payload limit is checked before the body is decoded.
+    /// The payload limit is checked before the body is decoded. `base_url` is the
+    /// absolute URL of your service root, such as `https://example.com/scim/v2`.
+    /// The response needs it to locate the target of a failed operation.
     ///
     /// # Errors
     ///
-    /// Returns an error when the body is not a valid BulkRequest message,
-    /// exceeds a limit, or refers to a missing POST `bulkId`.
-    pub fn bulk(&self, body: impl AsRef<[u8]>) -> Result<Bulk, ScimError> {
-        Bulk::new(self, BulkRequest::from_slice(body.as_ref(), self)?)
+    /// Returns an error when `schemas` or `Operations` is invalid, an entry has
+    /// no `method`, two operations have the same `bulkId`, or the request
+    /// exceeds a limit. Any other fault rejects only its operation. See
+    /// [`Bulk::rejections`]. Returns a server error for an invalid `base_url`.
+    pub fn bulk(
+        &self,
+        body: impl AsRef<[u8]>,
+        base_url: impl AsRef<str>,
+    ) -> Result<Bulk, ScimError> {
+        let base_url = BaseUrl::parse(base_url.as_ref())?;
+        let request = ReceivedRequest::from_slice(body.as_ref(), base_url, self)?;
+        Bulk::new(self, request)
     }
 
     /// Parses a Bulk request like [`Self::bulk`] and accepts a body without
@@ -510,8 +553,13 @@ impl Scim {
     /// # Errors
     ///
     /// Returns an error for every other deviation that [`Self::bulk`] rejects.
-    pub fn bulk_tolerant(&self, body: impl AsRef<[u8]>) -> Result<Bulk, ScimError> {
-        let request = BulkRequest::from_slice_tolerant(body.as_ref(), self)?;
+    pub fn bulk_tolerant(
+        &self,
+        body: impl AsRef<[u8]>,
+        base_url: impl AsRef<str>,
+    ) -> Result<Bulk, ScimError> {
+        let base_url = BaseUrl::parse(base_url.as_ref())?;
+        let request = ReceivedRequest::from_slice_tolerant(body.as_ref(), base_url, self)?;
         Bulk::new(self, request)
     }
 }

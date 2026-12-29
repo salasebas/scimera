@@ -29,6 +29,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 {"method": "DELETE", "path": "/Users/unknown"}
             ]
         }"#,
+        "https://example.com/scim/v2",
     )?;
 
     while let Some(mut step) = bulk.next_step() {

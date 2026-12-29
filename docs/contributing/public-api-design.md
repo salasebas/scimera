@@ -54,7 +54,7 @@ Return a value that keeps its configuration when an operation has several
 steps. `Bulk` holds the `Scim` that parsed it, so no step can use other limits:
 
 ```rust,ignore
-let mut bulk = scim.bulk(body)?;
+let mut bulk = scim.bulk(body, base_url)?;
 while let Some(mut step) = bulk.next_step() {
     let outcome = execute(&mut step);
     step.record(outcome);

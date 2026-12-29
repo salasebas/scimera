@@ -6,6 +6,8 @@ use scimera::v2::{
 };
 use serde_json::{json, Value};
 
+const BASE_URL: &str = "https://example.com/v2";
+
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 
 const TENANT: &str = "urn:example:params:scim:schemas:extension:tenant:2.0:User";
@@ -207,11 +209,14 @@ fn every_parser_uses_the_configured_limits() -> TestResult {
         assert_eq!(scim.patch(patch(filtered_path.clone())).is_ok(), accepts);
         assert_eq!(scim.patch(patch(json!([remove, remove]))).is_ok(), accepts);
 
-        assert_eq!(scim.bulk(bulk(json!([delete, delete]))).is_ok(), accepts);
+        assert_eq!(
+            scim.bulk(bulk(json!([delete, delete])), BASE_URL).is_ok(),
+            accepts
+        );
         let padded = format!("{nested}{}", " ".repeat(1_000));
-        assert_eq!(scim.bulk(&padded).is_ok(), accepts);
-        assert_eq!(scim.bulk_tolerant(&padded).is_ok(), accepts);
-        let mut session = scim.bulk(&nested)?;
+        assert_eq!(scim.bulk(&padded, BASE_URL).is_ok(), accepts);
+        assert_eq!(scim.bulk_tolerant(&padded, BASE_URL).is_ok(), accepts);
+        let mut session = scim.bulk(&nested, BASE_URL)?;
         let step = session.next_step().ok_or("one planned step")?;
         assert_eq!(step.patch().is_ok(), accepts);
     }
@@ -359,11 +364,14 @@ fn malformed_filter_stays_visible_in_a_tolerant_query() -> TestResult {
 fn bulk_steps_keep_their_own_method_and_bulk_id() -> TestResult {
     let scim = Scim::default();
     let user = |name: &str| json!({"schemas": [CORE_USER_SCHEMA], "userName": name});
-    let mut session = scim.bulk(bulk(json!([
-        {"method": "PUT", "path": "/Users/bulkId:b", "data": user("ada")},
-        {"method": "POST", "path": "/Users", "bulkId": "a", "data": user("ada")},
-        {"method": "POST", "path": "/Users", "bulkId": "b", "data": user("grace")}
-    ])))?;
+    let mut session = scim.bulk(
+        bulk(json!([
+            {"method": "PUT", "path": "/Users/bulkId:b", "data": user("ada")},
+            {"method": "POST", "path": "/Users", "bulkId": "a", "data": user("ada")},
+            {"method": "POST", "path": "/Users", "bulkId": "b", "data": user("grace")}
+        ])),
+        BASE_URL,
+    )?;
 
     let mut executed = Vec::new();
     while let Some(step) = session.next_step() {
@@ -371,7 +379,7 @@ fn bulk_steps_keep_their_own_method_and_bulk_id() -> TestResult {
         let outcome = match step.index() {
             0 => {
                 assert_eq!(step.references(), ["b"]);
-                Ok(BulkSuccess::new(202))
+                Ok(BulkSuccess::new(202).location("/Users/1"))
             }
             1 => Err(BulkFailure::from(ScimError::not_unique("userName"))),
             _ => {
@@ -387,14 +395,14 @@ fn bulk_steps_keep_their_own_method_and_bulk_id() -> TestResult {
     assert_eq!(
         response.to_json_value()?["Operations"],
         json!([
+            {"method": "PUT", "location": "/Users/1", "status": "202"},
             {"method": "POST", "bulkId": "a", "status": "409", "response": {
                 "schemas": ["urn:ietf:params:scim:api:messages:2.0:Error"],
                 "status": "409",
                 "scimType": "uniqueness",
                 "detail": "The request violates a uniqueness constraint."
             }},
-            {"method": "POST", "bulkId": "b", "location": "/Users/2", "status": "201"},
-            {"method": "PUT", "status": "202"}
+            {"method": "POST", "bulkId": "b", "location": "/Users/2", "status": "201"}
         ])
     );
     Ok(())
@@ -406,11 +414,14 @@ fn bulk_step_reads_data_only_as_its_own_method() -> TestResult {
     let patch_op: Value = serde_json::from_str(&patch(json!([
         {"op": "replace", "path": "active", "value": false}
     ])))?;
-    let mut session = Scim::default().bulk(bulk(json!([
-        {"method": "PUT", "path": "/Users/1", "data": user},
-        {"method": "POST", "path": "/Users", "bulkId": "a", "data": user},
-        {"method": "POST", "path": "/Users", "bulkId": "b", "data": patch_op}
-    ])))?;
+    let mut session = Scim::default().bulk(
+        bulk(json!([
+            {"method": "PUT", "path": "/Users/1", "data": user},
+            {"method": "POST", "path": "/Users", "bulkId": "a", "data": user},
+            {"method": "POST", "path": "/Users", "bulkId": "b", "data": patch_op}
+        ])),
+        BASE_URL,
+    )?;
     let status = |error: Option<ScimError>| error.map(|e| e.status().as_u16());
 
     let put = session.next_step().ok_or("PUT step")?;
@@ -448,18 +459,18 @@ fn bulk_cannot_finish_with_a_missing_or_contradictory_outcome() -> TestResult {
     ]));
     let status = |result: Result<_, ScimError>| result.err().map(|e| e.status().as_u16());
 
-    let mut dropped = Scim::default().bulk(&body)?;
+    let mut dropped = Scim::default().bulk(&body, BASE_URL)?;
     assert!(dropped.next_step().is_some());
     assert!(dropped.next_step().is_none());
     assert_eq!(status(dropped.finish()), Some(500));
 
-    let mut early = Scim::default().bulk(&body)?;
+    let mut early = Scim::default().bulk(&body, BASE_URL)?;
     if let Some(step) = early.next_step() {
         step.record(Ok(BulkSuccess::no_content("/Users/1")));
     }
     assert_eq!(status(early.finish()), Some(500));
 
-    let mut contradictory = Scim::default().bulk(&body)?;
+    let mut contradictory = Scim::default().bulk(&body, BASE_URL)?;
     if let Some(step) = contradictory.next_step() {
         step.record(Ok(BulkSuccess::new(404)));
     }
@@ -489,9 +500,12 @@ fn patch_remove_distinguishes_missing_and_empty_paths_in_bulk_and_directly() -> 
         (json!({"op": "remove", "path": ""}), ScimType::InvalidPath),
     ] {
         let data = json!({"schemas": [PATCH], "Operations": [operation]});
-        let mut session = scim.bulk(bulk(json!([{
-            "method": "PATCH", "path": "/Users/1", "data": data
-        }])))?;
+        let mut session = scim.bulk(
+            bulk(json!([{
+                "method": "PATCH", "path": "/Users/1", "data": data
+            }])),
+            BASE_URL,
+        )?;
         let step = session.next_step().ok_or("expected a PATCH step")?;
         for result in [scim.patch(data.to_string()), step.patch()] {
             let error = result.err().ok_or("expected a remove path error")?;

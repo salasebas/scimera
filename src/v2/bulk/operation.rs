@@ -26,6 +26,12 @@ impl BulkMethod {
             Self::Delete => "DELETE",
         }
     }
+
+    pub(super) fn from_name(name: &str) -> Option<Self> {
+        [Self::Post, Self::Put, Self::Patch, Self::Delete]
+            .into_iter()
+            .find(|method| name.eq_ignore_ascii_case(method.as_str()))
+    }
 }
 
 impl<'de> serde::Deserialize<'de> for BulkMethod {
@@ -34,15 +40,8 @@ impl<'de> serde::Deserialize<'de> for BulkMethod {
         D: serde::Deserializer<'de>,
     {
         let value = <String as serde::Deserialize>::deserialize(deserializer)?;
-        match value.to_ascii_uppercase().as_str() {
-            "POST" => Ok(Self::Post),
-            "PUT" => Ok(Self::Put),
-            "PATCH" => Ok(Self::Patch),
-            "DELETE" => Ok(Self::Delete),
-            _ => Err(serde::de::Error::custom(format!(
-                "unsupported bulk method: {value}"
-            ))),
-        }
+        Self::from_name(&value)
+            .ok_or_else(|| serde::de::Error::custom(format!("unsupported bulk method: {value}")))
     }
 }
 
