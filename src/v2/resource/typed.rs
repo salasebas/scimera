@@ -6,10 +6,10 @@ use serde::de::DeserializeOwned;
 use serde_json::Value;
 
 use crate::v2::{
-    error::SchemaError,
+    error::{SchemaError, SchemaSetError},
     resource::json,
     schema::validation::{is_unassigned, Validator},
-    Group, ResourceOperation, Scim, ScimError, User,
+    Group, ResourceOperation, Scim, ScimError, User, CORE_GROUP_SCHEMA, CORE_USER_SCHEMA,
 };
 
 /// A resource that [`Scim`] can validate, patch, match, sort, and project.
@@ -25,12 +25,13 @@ impl Resource for Value {}
 
 pub(crate) mod sealed {
     use super::{
-        first_lost_path, json, Cow, DeserializeOwned, ResourceOperation, SchemaError, ScimError,
-        Validator, Value,
+        first_lost_path, json, require_schema, Cow, DeserializeOwned, ResourceOperation,
+        SchemaError, ScimError, Validator, Value,
     };
 
     pub trait Resource: DeserializeOwned {
         const NAME: &'static str;
+        const CORE_SCHEMA: Option<&'static str> = None;
 
         fn document(&self) -> Result<Cow<'_, Value>, serde_json::Error>;
 
@@ -55,6 +56,9 @@ pub(crate) mod sealed {
             validator: &Validator<'_>,
             operation: ResourceOperation,
         ) -> Result<Self, ScimError> {
+            if let Some(expected) = Self::CORE_SCHEMA {
+                require_schema(&document, expected)?;
+            }
             let resource = json::from_json_value::<Self>(document.clone())?;
             let kept =
                 resource
@@ -70,6 +74,17 @@ pub(crate) mod sealed {
             Ok(resource)
         }
     }
+}
+
+fn require_schema(document: &Value, expected: &str) -> Result<(), SchemaError> {
+    let declared = document["schemas"].as_array();
+    if declared.is_some_and(|schemas| schemas.iter().any(|schema| schema == expected)) {
+        return Ok(());
+    }
+    Err(SchemaSetError::MissingRequired {
+        expected: expected.to_owned(),
+    }
+    .into())
 }
 
 fn first_lost_path(path: &str, input: &Value, kept: Option<&Value>) -> Option<String> {
@@ -92,6 +107,7 @@ fn first_lost_path(path: &str, input: &Value, kept: Option<&Value>) -> Option<St
 
 impl sealed::Resource for User {
     const NAME: &'static str = "User";
+    const CORE_SCHEMA: Option<&'static str> = Some(CORE_USER_SCHEMA);
 
     fn document(&self) -> Result<Cow<'_, Value>, serde_json::Error> {
         serde_json::to_value(self).map(Cow::Owned)
@@ -122,6 +138,7 @@ impl sealed::Resource for User {
 
 impl sealed::Resource for Group {
     const NAME: &'static str = "Group";
+    const CORE_SCHEMA: Option<&'static str> = Some(CORE_GROUP_SCHEMA);
 
     fn document(&self) -> Result<Cow<'_, Value>, serde_json::Error> {
         serde_json::to_value(self).map(Cow::Owned)

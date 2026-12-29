@@ -1,7 +1,7 @@
 use scimera::v2::{
     decode_unvalidated,
-    error::{AttributeError, JsonError, SchemaError},
-    AttributeType, BulkSuccess, Group, Mutability, Resource, Schema, SchemaAttribute,
+    error::{AttributeError, JsonError, SchemaError, SchemaSetError},
+    AttributeType, BulkSuccess, Group, Mutability, Resource, ResourceType, Schema, SchemaAttribute,
     SchemaRegistry, Scim, ScimError, ScimType, User, CORE_GROUP_SCHEMA, CORE_USER_SCHEMA,
     ENTERPRISE_USER_SCHEMA,
 };
@@ -161,6 +161,53 @@ fn a_registered_attribute_without_a_typed_field_is_a_server_error() -> TestResul
 }
 
 #[test]
+fn another_resource_type_is_a_client_error_for_a_typed_target() -> TestResult {
+    const DEVICE: &str = "urn:example:params:scim:schemas:core:2.0:Device";
+    let mut registry = SchemaRegistry::scim_v2();
+    registry.register_schema(
+        Schema::builder(DEVICE)
+            .schema_attribute(
+                SchemaAttribute::builder("schemas", AttributeType::String)
+                    .multi_valued(true)
+                    .build(),
+            )
+            .schema_attribute(
+                SchemaAttribute::builder("name", AttributeType::Complex)
+                    .sub_attribute(
+                        SchemaAttribute::builder("assetTag", AttributeType::String).build(),
+                    )
+                    .build(),
+            )
+            .build()?,
+    )?;
+    registry.register_resource_type(ResourceType {
+        schema: DEVICE.to_owned(),
+        name: "Device".to_owned(),
+        endpoint: "/Devices".to_owned(),
+        ..ResourceType::user()
+    })?;
+    let scim = Scim::new(registry);
+
+    let resource = json!({"schemas": [DEVICE], "name": {"assetTag": SECRET}});
+    for result in read_every_way::<Value>(&scim, "/Devices", &resource)? {
+        assert_eq!(result?, resource);
+    }
+    for result in read_every_way::<User>(&scim, "/Devices", &resource)? {
+        let error = result.err().ok_or("a Device is not a User")?;
+        assert!(
+            matches!(
+                &error,
+                ScimError::Schema(SchemaError::SchemaSet(SchemaSetError::MissingRequired { expected }))
+                    if expected == CORE_USER_SCHEMA
+            ),
+            "{error:?}"
+        );
+        assert_eq!(error.status().as_u16(), 400);
+    }
+    Ok(())
+}
+
+#[test]
 fn a_null_attribute_without_a_typed_field_is_unassigned() -> TestResult {
     let scim = scim_with_middle_initial(false)?;
     let resource = user("name", json!({"givenName": "Ada", "middleInitial": null}));
@@ -283,6 +330,7 @@ fn repeated_names_fail_before_one_copy_is_lost() -> TestResult {
         format!(r#"{tenant},"name":{{"givenName":"{SECRET}","given\u004eame":"b"}}"#),
         format!(r#"{tenant},"emails":[{{"value":"{SECRET}","value":"b"}}]"#),
         format!(r#""{TENANT}":{{"unknown":"{SECRET}"}},{tenant}"#),
+        format!(r#"{tenant},"urn:undeclared":{{"unknown":"{SECRET}"}},"urn:undeclared":{{}}"#),
     ] {
         let body = user(&repeated);
         assert_repeated::<Value>(&scim, &body)?;
