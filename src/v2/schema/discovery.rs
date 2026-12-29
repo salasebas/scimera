@@ -18,7 +18,7 @@ impl Scim {
     /// Starts the `/ServiceProviderConfig` response.
     ///
     /// It advertises nothing until you enable what the service implements.
-    /// Bulk and filter support carry the limits that this value enforces.
+    /// Bulk and filter support carry the limits of this value.
     ///
     /// ```
     /// use scimera::v2::{AuthenticationScheme, Scim};

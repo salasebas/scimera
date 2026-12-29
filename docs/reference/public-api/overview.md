@@ -1882,7 +1882,7 @@ impl ServiceProviderConfigBuilder {
     const fn etag_supported(self) -> Self;
     /// Sets ETag as unsupported.
     const fn etag_unsupported(self) -> Self;
-    /// Sets filter support with the result limit that the `Scim` enforces.
+    /// Sets filter support with `ScimLimits::max_search_results` as the limit.
     const fn filter_supported(self) -> Self;
     /// Sets filter as unsupported.
     const fn filter_unsupported(self) -> Self;

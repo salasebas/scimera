@@ -440,7 +440,11 @@ impl ServiceProviderConfigBuilder {
         self
     }
 
-    /// Sets filter support with the result limit that the `Scim` enforces.
+    /// Sets filter support with [`ScimLimits::max_search_results`] as the limit.
+    ///
+    /// [`Query`](crate::v2::Query) caps each page at that limit. A complete
+    /// result for a request without `startIndex` and `count` can still exceed
+    /// it, so return a page in that case.
     #[must_use]
     pub const fn filter_supported(mut self) -> Self {
         self.config.filter = FilterConfig::enabled(self.limits.max_search_results);

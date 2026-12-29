@@ -536,7 +536,7 @@ pub fn json_schema_for_schema(schema: &crate::v2::Schema) -> serde_json::Value
 | scimera::v2::ServiceProviderConfigBuilder | chainable builder method | documentation_uri | self: Self, value: impl Into<String> | Self | Sets documentation URI. |
 | scimera::v2::ServiceProviderConfigBuilder | chainable builder method | etag_supported | self: Self | Self | Sets ETag support. |
 | scimera::v2::ServiceProviderConfigBuilder | chainable builder method | etag_unsupported | self: Self | Self | Sets ETag as unsupported. |
-| scimera::v2::ServiceProviderConfigBuilder | chainable builder method | filter_supported | self: Self | Self | Sets filter support with the result limit that the `Scim` enforces. |
+| scimera::v2::ServiceProviderConfigBuilder | chainable builder method | filter_supported | self: Self | Self | Sets filter support with [`ScimLimits::max_search_results`] as the limit. |
 | scimera::v2::ServiceProviderConfigBuilder | chainable builder method | filter_unsupported | self: Self | Self | Sets filter as unsupported. |
 | scimera::v2::ServiceProviderConfigBuilder | chainable builder method | meta | self: Self, meta: Meta | Self | Sets metadata. |
 | scimera::v2::ServiceProviderConfigBuilder | chainable builder method | pagination | self: Self, pagination: PaginationConfig | Self | Sets RFC 9865 pagination capability advertisement. |
