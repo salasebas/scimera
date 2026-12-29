@@ -472,7 +472,9 @@ fn bulk_cannot_finish_with_a_missing_or_contradictory_outcome() -> TestResult {
 
     let mut contradictory = Scim::default().bulk(&body, BASE_URL)?;
     if let Some(step) = contradictory.next_step() {
-        step.record(Ok(BulkSuccess::new(404)));
+        let error = ErrorResponse::new(ScimStatus::NOT_FOUND, None, "missing");
+        let outcome = BulkSuccess::new(404).location("https://example.com/v2/Users/1");
+        step.record(Ok(outcome.response(error.to_json_value()?)));
     }
     assert!(contradictory.next_step().is_none());
     assert_eq!(status(contradictory.finish()), Some(500));

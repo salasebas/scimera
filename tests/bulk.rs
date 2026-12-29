@@ -550,8 +550,8 @@ fn build_response_honors_fail_on_errors_limit() -> Result<(), Box<dyn std::error
     assert_eq!(outcomes.len(), 1);
     let bulk_response = bulk.finish()?;
 
-    assert_eq!(bulk_response.operations.len(), 2);
-    assert_eq!(bulk_response.operations[1].status, "400");
+    let statuses: Vec<_> = bulk_response.operations.iter().map(|o| &o.status).collect();
+    assert_eq!(statuses, ["201", "400"]);
     Ok(())
 }
 

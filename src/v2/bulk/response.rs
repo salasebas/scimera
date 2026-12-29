@@ -1,5 +1,7 @@
 //! SCIM BulkResponse.
 
+use serde_json::Value;
+
 use crate::v2::{
     error::{
         error_response::validate_status_string, BulkError, OperationContext, OperationPhase,
@@ -7,7 +9,7 @@ use crate::v2::{
     },
     redaction::Redacted,
     resource::schemas::validate_message_schema,
-    BulkMethod, ETag, ErrorResponse, ScimError, BULK_RESPONSE_SCHEMA, ERROR_SCHEMA,
+    BulkMethod, ETag, ErrorResponse, ScimError, ScimStatus, BULK_RESPONSE_SCHEMA, ERROR_SCHEMA,
 };
 
 /// Standard SCIM BulkResponse body.
@@ -87,7 +89,7 @@ pub struct BulkOperationResponse {
     pub status: String,
     /// Optional response body.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub response: Option<serde_json::Value>,
+    pub response: Option<Value>,
 }
 
 impl std::fmt::Debug for BulkOperationResponse {
@@ -166,22 +168,24 @@ impl BulkOperationResponse {
         }
         self.response
             .as_ref()
+            .filter(|body| body.is_object())
             .and_then(|body| <ErrorResponse as serde::Deserialize>::deserialize(body).ok())
-            .filter(|error| error.schemas == [ERROR_SCHEMA])
+            .filter(|error| error.schemas == [ERROR_SCHEMA] && is_error_status(&error.status))
             .map(Some)
             .ok_or_else(|| invalid_field("BulkResponse.Operations.response"))
     }
 
     fn check_result(&self, error: Option<ErrorResponse>) -> Result<(), ScimError> {
         let post = self.method == BulkMethod::Post.as_str();
-        if post && error.is_none() && self.bulk_id.is_none() {
+        if post && error.is_none() && self.bulk_id.as_deref().is_none_or(is_blank) {
             return Err(invalid_field("BulkResponse.Operations.bulkId"));
         }
-        let located = self.location.as_deref().is_some_and(|url| !url.is_empty());
-        if !located && !(post && error.is_some()) {
+        let unlocated = self.location.as_deref().is_none_or(is_blank);
+        if unlocated && !(post && error.is_some()) {
             return Err(invalid_field("BulkResponse.Operations.location"));
         }
-        if self.response.is_none() && !self.status.starts_with('2') {
+        let empty = self.response.as_ref().is_none_or(Value::is_null);
+        if empty && !self.status.starts_with('2') {
             return Err(invalid_field("BulkResponse.Operations.response"));
         }
         if error.is_some_and(|error| error.status != self.status) {
@@ -198,6 +202,16 @@ impl BulkOperationResponse {
         }
         .into()
     }
+}
+
+fn is_blank(text: &str) -> bool {
+    text.trim().is_empty()
+}
+
+fn is_error_status(status: &str) -> bool {
+    status
+        .parse::<u16>()
+        .is_ok_and(|status| ScimStatus::try_from(status).is_ok())
 }
 
 fn is_bulk_method(method: &str) -> bool {

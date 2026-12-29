@@ -43,7 +43,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .iter()
         .map(|o| o.status.as_str())
         .collect();
-    assert_eq!(statuses, ["201", "200", "404"]);
+    assert_eq!(statuses, ["200", "201", "404"]);
     Ok(())
 }
 

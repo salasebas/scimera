@@ -5,9 +5,7 @@ use std::collections::{BTreeMap, HashMap};
 use serde_json::Value;
 
 use crate::v2::{
-    bulk::{
-        base_url::BaseUrl, planner::Plan, received::Received, references, request::ReceivedRequest,
-    },
+    bulk::{base_url::BaseUrl, planner::Plan, references, request::ReceivedRequest},
     error::{
         BulkError, InternalError, OperationContext, OperationPhase, SchemaError, ServiceError,
     },
@@ -61,7 +59,7 @@ use crate::v2::{
 pub struct Bulk {
     scim: Scim,
     base_url: BaseUrl,
-    operations: Vec<Option<Received>>,
+    operations: Vec<Option<Result<BulkOperation, BulkOperationResponse>>>,
     rejections: Vec<ScimError>,
     plan: Plan,
     error_limit: Option<usize>,
@@ -72,14 +70,37 @@ pub struct Bulk {
 }
 
 impl Bulk {
-    fn new(scim: &Scim, mut request: ReceivedRequest) -> Result<Self, ScimError> {
+    fn new(
+        scim: &Scim,
+        base_url: BaseUrl,
+        mut request: ReceivedRequest,
+    ) -> Result<Self, ScimError> {
         let plan = Plan::new(&mut request.operations, scim.limits())?;
+        let mut operations = Vec::with_capacity(request.operations.len());
+        let mut rejections = Vec::new();
+        for (index, entry) in request.operations.into_iter().enumerate() {
+            operations.push(Some(match entry {
+                Ok(operation) => Ok(operation),
+                Err(rejected) => {
+                    let failure = rejected.error.to_error_response().into();
+                    rejections.push(rejected.error);
+                    Err(response(
+                        index,
+                        &rejected.method,
+                        rejected.bulk_id,
+                        &rejected.path,
+                        &base_url,
+                        Err(failure),
+                    )?)
+                }
+            }));
+        }
         Ok(Self {
             scim: scim.clone(),
             plan,
-            base_url: request.operations.base_url,
-            operations: request.operations.entries.into_iter().map(Some).collect(),
-            rejections: request.operations.rejections,
+            base_url,
+            operations,
+            rejections,
             error_limit: request.fail_on_errors.map(|limit| limit.max(1)),
             started: 0,
             failures: 0,
@@ -134,11 +155,11 @@ impl Bulk {
     /// an outcome does not fit it, for example a created resource without a
     /// location.
     pub fn finish(mut self) -> Result<BulkResponse, ScimError> {
-        drop(self.next_step());
+        let unfinished = self.next_step().is_some();
         if let Some(fault) = self.fault {
             return Err(fault);
         }
-        if self.started != self.outcomes.len() {
+        if unfinished || self.started != self.outcomes.len() {
             return Err(response_fault(
                 self.plan.order[self.outcomes.len()],
                 "",
@@ -302,7 +323,20 @@ impl BulkStep<'_> {
     /// that does not fit the operation ends the request: no other step starts
     /// and [`Bulk::finish`] returns the server error.
     pub fn record(self, outcome: Result<BulkSuccess, BulkFailure>) {
-        match response(self.index, &self.operation, &self.bulk.base_url, outcome) {
+        let BulkOperation {
+            method,
+            bulk_id,
+            path,
+            ..
+        } = self.operation;
+        match response(
+            self.index,
+            method.as_str(),
+            bulk_id,
+            &path,
+            &self.bulk.base_url,
+            outcome,
+        ) {
             Ok(response) => self.bulk.report(self.index, response),
             Err(fault) => self.bulk.fault = Some(fault),
         }
@@ -395,7 +429,7 @@ impl BulkSuccess {
         self
     }
 
-    /// Sets the response body. SCIM needs one only for failures.
+    /// Sets the response body. Required for a status outside 200 to 299.
     #[must_use]
     pub fn response(mut self, response: Value) -> Self {
         self.response = Some(response);
@@ -470,7 +504,9 @@ impl From<ScimError> for BulkFailure {
 
 fn response(
     index: usize,
-    operation: &BulkOperation,
+    method: &str,
+    bulk_id: Option<String>,
+    path: &str,
     base_url: &BaseUrl,
     outcome: Result<BulkSuccess, BulkFailure>,
 ) -> Result<BulkOperationResponse, ScimError> {
@@ -484,16 +520,14 @@ fn response(
         ),
         Err(failure) => (
             failure.error.status.clone(),
-            failure
-                .location
-                .or_else(|| base_url.target(operation.method.as_str(), &operation.path)),
+            failure.location.or_else(|| base_url.target(method, path)),
             failure.version.map(|version| version.to_string()),
             Some(failure.error.to_json_value()?),
         ),
     };
     let response = BulkOperationResponse {
-        method: operation.method.as_str().to_owned(),
-        bulk_id: operation.bulk_id.clone(),
+        method: method.to_owned(),
+        bulk_id,
         version,
         location,
         status,
@@ -503,14 +537,14 @@ fn response(
     if response.is_failure() != failed {
         return Err(response_fault(
             index,
-            operation.method.as_str(),
+            method,
             "a Bulk outcome has a status of the other kind",
         ));
     }
     Ok(response)
 }
 
-fn response_fault(index: usize, method: &'static str, diagnostic: &str) -> ScimError {
+fn response_fault(index: usize, method: &str, diagnostic: &str) -> ScimError {
     BulkError::ResponseValidation {
         context: OperationContext::new(index, method)
             .with_phase(OperationPhase::ResponseValidation),
@@ -543,8 +577,8 @@ impl Scim {
         base_url: impl AsRef<str>,
     ) -> Result<Bulk, ScimError> {
         let base_url = BaseUrl::parse(base_url.as_ref())?;
-        let request = ReceivedRequest::from_slice(body.as_ref(), base_url, self)?;
-        Bulk::new(self, request)
+        let request = ReceivedRequest::from_slice(body.as_ref(), self)?;
+        Bulk::new(self, base_url, request)
     }
 
     /// Parses a Bulk request like [`Self::bulk`] and accepts a body without
@@ -559,7 +593,7 @@ impl Scim {
         base_url: impl AsRef<str>,
     ) -> Result<Bulk, ScimError> {
         let base_url = BaseUrl::parse(base_url.as_ref())?;
-        let request = ReceivedRequest::from_slice_tolerant(body.as_ref(), base_url, self)?;
-        Bulk::new(self, request)
+        let request = ReceivedRequest::from_slice_tolerant(body.as_ref(), self)?;
+        Bulk::new(self, base_url, request)
     }
 }

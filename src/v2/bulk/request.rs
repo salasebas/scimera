@@ -1,9 +1,6 @@
 //! SCIM BulkRequest.
 
-use super::{
-    base_url::BaseUrl,
-    received::{RawOperation, ReceivedOperations},
-};
+use super::received::{RawOperation, Rejected};
 use crate::v2::{
     error::{BulkError, JsonError, OperationContext, OperationPhase, PathError, SchemaError},
     resource::schemas::validate_message_schema,
@@ -53,43 +50,30 @@ impl BulkRequest {
     }
 }
 
-/// A received request whose envelope is valid.
 pub(super) struct ReceivedRequest {
     pub(super) fail_on_errors: Option<usize>,
-    pub(super) operations: ReceivedOperations,
+    pub(super) operations: Vec<Result<BulkOperation, Rejected>>,
 }
 
 impl ReceivedRequest {
-    pub(super) fn from_slice(
-        input: &[u8],
-        base_url: BaseUrl,
-        scim: &Scim,
-    ) -> Result<Self, ScimError> {
+    pub(super) fn from_slice(input: &[u8], scim: &Scim) -> Result<Self, ScimError> {
         check_payload_size(input, scim.limits())?;
         let raw: RawBulkRequest = serde_json::from_slice(input).map_err(decode_error)?;
-        Self::from_raw(raw, base_url, scim)
-    }
-
-    pub(super) fn from_slice_tolerant(
-        input: &[u8],
-        base_url: BaseUrl,
-        scim: &Scim,
-    ) -> Result<Self, ScimError> {
-        check_payload_size(input, scim.limits())?;
-        let mut document: serde_json::Value =
-            serde_json::from_slice(input).map_err(decode_error)?;
-        if let Some(object) = document.as_object_mut() {
-            object
-                .entry("schemas")
-                .or_insert_with(|| serde_json::json!([BULK_REQUEST_SCHEMA]));
+        if raw.schemas.is_none() {
+            return Err(decode_error(serde::de::Error::missing_field("schemas")));
         }
-        let raw: RawBulkRequest = serde_json::from_value(document).map_err(decode_error)?;
-        Self::from_raw(raw, base_url, scim)
+        Self::from_raw(raw, scim)
     }
 
-    fn from_raw(raw: RawBulkRequest, base_url: BaseUrl, scim: &Scim) -> Result<Self, ScimError> {
+    pub(super) fn from_slice_tolerant(input: &[u8], scim: &Scim) -> Result<Self, ScimError> {
+        check_payload_size(input, scim.limits())?;
+        let raw = serde_json::from_slice(input).map_err(decode_error)?;
+        Self::from_raw(raw, scim)
+    }
+
+    fn from_raw(raw: RawBulkRequest, scim: &Scim) -> Result<Self, ScimError> {
         raw.validate(scim.limits())?;
-        let mut operations = ReceivedOperations::new(base_url);
+        let mut operations = Vec::with_capacity(raw.operations.len());
         for (index, raw) in raw.operations.into_iter().enumerate() {
             let method = raw.method().to_owned();
             let bulk_id = raw.text("bulkId").map(str::to_owned);
@@ -100,11 +84,12 @@ impl ReceivedRequest {
                     validate_operation(index, &operation, scim.registry())?;
                     Ok(operation)
                 });
-            let entry = match checked {
-                Ok(operation) => Ok(operation),
-                Err(error) => Err(operations.reject(&method, bulk_id, &path, error)?),
-            };
-            operations.entries.push(entry);
+            operations.push(checked.map_err(|error| Rejected {
+                method,
+                bulk_id,
+                path,
+                error,
+            }));
         }
         Ok(Self {
             fail_on_errors: raw.fail_on_errors,
@@ -116,7 +101,8 @@ impl ReceivedRequest {
 #[derive(serde::Deserialize)]
 #[serde(rename = "BulkRequest", rename_all = "camelCase")]
 struct RawBulkRequest {
-    schemas: Vec<String>,
+    #[serde(default, deserialize_with = "non_null")]
+    schemas: Option<Vec<String>>,
     fail_on_errors: Option<usize>,
     #[serde(rename = "Operations")]
     operations: Vec<RawOperation>,
@@ -124,7 +110,9 @@ struct RawBulkRequest {
 
 impl RawBulkRequest {
     fn validate(&self, limits: ScimLimits) -> Result<(), ScimError> {
-        validate_message_schema(&self.schemas, BULK_REQUEST_SCHEMA, "BulkRequest")?;
+        if let Some(schemas) = &self.schemas {
+            validate_message_schema(schemas, BULK_REQUEST_SCHEMA, "BulkRequest")?;
+        }
         if self.operations.is_empty() {
             return Err(invalid_field("Operations"));
         }
@@ -150,6 +138,13 @@ impl RawBulkRequest {
         }
         Ok(())
     }
+}
+
+fn non_null<'de, D>(deserializer: D) -> Result<Option<Vec<String>>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    serde::Deserialize::deserialize(deserializer).map(Some)
 }
 
 fn check_payload_size(input: &[u8], limits: ScimLimits) -> Result<(), ScimError> {

@@ -12,10 +12,10 @@ use petgraph::{
     Direction::Incoming,
 };
 
-use super::{received::ReceivedOperations, references};
+use super::{received::Rejected, references};
 use crate::v2::{
     error::{BulkError, OperationContext, OperationPhase},
-    BulkMethod, ScimError, ScimLimits,
+    BulkMethod, BulkOperation, ScimError, ScimLimits,
 };
 
 #[derive(Debug)]
@@ -29,13 +29,13 @@ pub(super) struct Plan {
 
 impl Plan {
     pub(super) fn new(
-        operations: &mut ReceivedOperations,
+        operations: &mut [Result<BulkOperation, Rejected>],
         limits: ScimLimits,
     ) -> Result<Self, ScimError> {
-        let count = operations.entries.len();
+        let count = operations.len();
         let mut graph = DiGraph::<(), (), usize>::with_capacity(count, count);
         let mut ids = HashMap::new();
-        for entry in &operations.entries {
+        for entry in operations.iter() {
             let node = graph.add_node(());
             let (method, bulk_id) = match entry {
                 Ok(operation) => (operation.method.as_str(), &operation.bulk_id),
@@ -49,9 +49,9 @@ impl Plan {
         let mut references = Vec::with_capacity(count);
         let mut previous = HashMap::new();
         let mut consumers = vec![Vec::new(); count];
-        for index in 0..count {
+        for (index, entry) in operations.iter_mut().enumerate() {
             let node = NodeIndex::new(index);
-            let Ok(operation) = &mut operations.entries[index] else {
+            let Ok(operation) = entry else {
                 references.push(Vec::new());
                 continue;
             };
@@ -62,18 +62,17 @@ impl Plan {
             })?;
             let targets: Option<Vec<_>> = found.iter().map(|id| ids.get(id).copied()).collect();
             let Some(targets) = targets else {
-                let operation = operation.clone();
                 let method = operation.method.as_str();
-                let error = BulkError::UnknownBulkId {
-                    context: OperationContext::new(index, method)
-                        .with_phase(OperationPhase::Planning),
-                };
-                operations.entries[index] = Err(operations.reject(
-                    method,
-                    operation.bulk_id,
-                    &operation.path,
-                    error.into(),
-                )?);
+                *entry = Err(Rejected {
+                    method: method.to_owned(),
+                    bulk_id: operation.bulk_id.take(),
+                    path: std::mem::take(&mut operation.path),
+                    error: BulkError::UnknownBulkId {
+                        context: OperationContext::new(index, method)
+                            .with_phase(OperationPhase::Planning),
+                    }
+                    .into(),
+                });
                 references.push(Vec::new());
                 continue;
             };

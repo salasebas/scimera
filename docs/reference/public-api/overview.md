@@ -324,7 +324,7 @@ impl BulkSuccess {
     fn ok(location: impl Into<String>) -> Self;
     /// Sets the resource location.
     fn location(self, location: impl Into<String>) -> Self;
-    /// Sets the response body. SCIM needs one only for failures.
+    /// Sets the response body. Required for a status outside 200 to 299.
     fn response(self, response: Value) -> Self;
     /// Sets the resource version.
     fn version(self, version: ETag) -> Self;

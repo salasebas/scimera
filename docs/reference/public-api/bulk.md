@@ -31,7 +31,7 @@ Domain key: `bulk`. See the [global index](README.md) for scope and regeneration
 <summary><code>scimera::v2::Bulk</code> — struct</summary>
 
 - Summary: A checked Bulk request, bound to the [`Scim`] that parsed it.
-- Source: `src/v2/bulk/session.rs:61`
+- Source: `src/v2/bulk/session.rs:59`
 - Feature: `core`
 
 ```rust
@@ -46,7 +46,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `From<T>`, `
 <summary><code>scimera::v2::BulkFailure</code> — struct</summary>
 
 - Summary: A failed Bulk operation.
-- Source: `src/v2/bulk/session.rs:429`
+- Source: `src/v2/bulk/session.rs:463`
 - Feature: `core`
 
 ```rust
@@ -91,7 +91,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::BulkOperationResponse</code> — struct</summary>
 
 - Summary: SCIM Bulk operation response.
-- Source: `src/v2/bulk/response.rs:70`
+- Source: `src/v2/bulk/response.rs:72`
 - Feature: `core`
 
 ```rust
@@ -106,7 +106,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::BulkRequest</code> — struct</summary>
 
 - Summary: Bulk request message for clients to send.
-- Source: `src/v2/bulk/request.rs:21`
+- Source: `src/v2/bulk/request.rs:18`
 - Feature: `core`
 
 ```rust
@@ -121,7 +121,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::BulkResponse</code> — struct</summary>
 
 - Summary: Standard SCIM BulkResponse body.
-- Source: `src/v2/bulk/response.rs:17`
+- Source: `src/v2/bulk/response.rs:19`
 - Feature: `core`
 
 ```rust
@@ -136,7 +136,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::BulkStep</code> — struct</summary>
 
 - Summary: One operation of a [`Bulk`] request.
-- Source: `src/v2/bulk/session.rs:166`
+- Source: `src/v2/bulk/session.rs:187`
 - Feature: `core`
 
 ```rust
@@ -151,7 +151,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `From<T>`, `
 <summary><code>scimera::v2::BulkSuccess</code> — struct</summary>
 
 - Summary: A completed Bulk operation.
-- Source: `src/v2/bulk/session.rs:342`
+- Source: `src/v2/bulk/session.rs:376`
 - Feature: `core`
 
 ```rust
@@ -204,7 +204,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 | scimera::v2::BulkFailure | chainable builder method | location | self: Self, location: impl Into<String> | Self | Sets the location of an existing resource. A failed create has none. |
 | scimera::v2::BulkFailure | chainable builder method | version | self: Self, version: ETag | Self | Sets the current version of an existing resource, for example after a failed precondition. |
 | scimera::v2::BulkSuccess | chainable builder method | location | self: Self, location: impl Into<String> | Self | Sets the resource location. |
-| scimera::v2::BulkSuccess | chainable builder method | response | self: Self, response: Value | Self | Sets the response body. SCIM needs one only for failures. |
+| scimera::v2::BulkSuccess | chainable builder method | response | self: Self, response: Value | Self | Sets the response body. Required for a status outside 200 to 299. |
 | scimera::v2::BulkSuccess | chainable builder method | version | self: Self, version: ETag | Self | Sets the resource version. |
 
 ## Methods, trait members, and re-exports

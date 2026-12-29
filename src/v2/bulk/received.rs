@@ -3,54 +3,20 @@
 use serde::de::{Error as _, IgnoredAny, MapAccess, Visitor};
 use serde_json::{Map, Value};
 
-use super::base_url::BaseUrl;
 use crate::v2::{
     error::{BulkError, JsonError, OperationContext},
-    BulkMethod, BulkOperation, BulkOperationResponse, ScimError,
+    BulkMethod, BulkOperation, ScimError,
 };
 
 const FIELDS: [&str; 5] = ["method", "bulkId", "version", "path", "data"];
 
-/// An operation to run, or the result that reports why it cannot run.
-pub(super) type Received = Result<BulkOperation, BulkOperationResponse>;
-
-#[derive(Debug)]
-pub(super) struct ReceivedOperations {
-    pub(super) base_url: BaseUrl,
-    pub(super) entries: Vec<Received>,
-    pub(super) rejections: Vec<ScimError>,
+pub(super) struct Rejected {
+    pub(super) method: String,
+    pub(super) bulk_id: Option<String>,
+    pub(super) path: String,
+    pub(super) error: ScimError,
 }
 
-impl ReceivedOperations {
-    pub(super) fn new(base_url: BaseUrl) -> Self {
-        Self {
-            base_url,
-            entries: Vec::new(),
-            rejections: Vec::new(),
-        }
-    }
-
-    pub(super) fn reject(
-        &mut self,
-        method: &str,
-        bulk_id: Option<String>,
-        path: &str,
-        error: ScimError,
-    ) -> Result<BulkOperationResponse, ScimError> {
-        let body = error.to_error_response();
-        self.rejections.push(error);
-        Ok(BulkOperationResponse {
-            method: method.to_owned(),
-            bulk_id,
-            version: None,
-            location: self.base_url.target(method, path),
-            status: body.status.clone(),
-            response: Some(body.to_json_value()?),
-        })
-    }
-}
-
-/// An entry of `Operations` that names its method, so a result can report it.
 pub(super) struct RawOperation {
     method: String,
     fields: Map<String, Value>,

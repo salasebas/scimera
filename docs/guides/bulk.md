@@ -100,6 +100,8 @@ breaks a response rule:
 
 The method and `bulkId` of each entry come from the request. A failed PUT,
 PATCH, or DELETE without a `location` gets the base URL and the operation path.
+The path of an operation that never ran keeps its `bulkId:` reference, because
+Scimera does not know the permanent id.
 The diagnostic source and zero-based request index remain available in the Rust
 error chain, while raw response values remain out of wire detail.
 

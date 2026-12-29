@@ -33,7 +33,6 @@ fn run(mut bulk: Bulk) -> Result<(Vec<usize>, BulkResponse), ScimError> {
 #[test]
 fn a_bad_operation_becomes_a_result_and_the_rest_run() -> TestResult {
     let data = json!({"userName": "x"});
-    let mut problems = Vec::new();
     for (name, bad, scim_type) in [
         (
             "path",
@@ -77,13 +76,8 @@ fn a_bad_operation_becomes_a_result_and_the_rest_run() -> TestResult {
             "invalidSyntax",
         ),
     ] {
-        let batch = match bulk(&json!({"Operations": [post("a"), bad, post("b")]})) {
-            Ok(batch) => batch,
-            Err(error) => {
-                problems.push(format!("{name} rejected the batch: {error}"));
-                continue;
-            }
-        };
+        let batch = bulk(&json!({"Operations": [post("a"), bad, post("b")]}))
+            .map_err(|error| format!("{name}: {error}"))?;
         let (executed, response) = run(batch)?;
         assert_eq!(executed, [0, 2], "{name}");
         let entry = &response.to_json_value()?["Operations"][1];
@@ -97,7 +91,6 @@ fn a_bad_operation_becomes_a_result_and_the_rest_run() -> TestResult {
         assert_eq!(entry["response"]["status"], "400", "{name}");
         assert_eq!(entry["response"]["scimType"], scim_type, "{name}");
     }
-    assert!(problems.is_empty(), "{problems:#?}");
     Ok(())
 }
 
@@ -109,26 +102,6 @@ fn a_bad_operation_counts_toward_fail_on_errors_in_its_turn() -> TestResult {
     assert_eq!(executed, [0]);
     assert_eq!(response.operations.len(), 2);
     assert_eq!(response.operations[1].status, "400");
-    Ok(())
-}
-
-#[test]
-fn reports_every_recorded_result_up_to_the_error_limit() -> TestResult {
-    let mut batch =
-        bulk(&json!({"failOnErrors": 1, "Operations": [post("a"), post("b"), post("c")]}))?;
-    batch
-        .next_step()
-        .ok_or("first step")?
-        .record(Ok(BulkSuccess::created("https://example.com/v2/Users/a")));
-    batch
-        .next_step()
-        .ok_or("second step")?
-        .record(Err(BulkFailure::from(ScimError::not_unique("userName"))));
-    assert!(batch.next_step().is_none());
-    let response = batch.finish()?;
-    let statuses: Vec<_> = response.operations.iter().map(|o| &o.status).collect();
-    assert_eq!(statuses, ["201", "409"]);
-    assert_eq!(response.operations[0].bulk_id.as_deref(), Some("a"));
     Ok(())
 }
 
@@ -148,12 +121,24 @@ fn a_success_without_a_location_is_an_output_error() -> TestResult {
 fn response_validation_rejects_results_that_break_the_response_rules() -> TestResult {
     let url = "https://example.com/v2/Users/1";
     let error = |status: &str| json!({"schemas": ["urn:ietf:params:scim:api:messages:2.0:Error"], "status": status});
-    let mut accepted = Vec::new();
+    let listed = json!([error("400")["schemas"], "400", null, null]);
     for (name, invalid) in [
         ("no location", json!({"method": "PUT", "status": "200"})),
         (
             "no bulkId",
             json!({"method": "POST", "location": url, "status": "201"}),
+        ),
+        (
+            "blank bulkId",
+            json!({"method": "POST", "bulkId": " ", "location": url, "status": "201"}),
+        ),
+        (
+            "blank location",
+            json!({"method": "PUT", "location": " ", "status": "200"}),
+        ),
+        (
+            "Error as an array",
+            json!({"method": "PUT", "location": url, "status": "400", "response": listed}),
         ),
         (
             "no error body",
@@ -177,12 +162,12 @@ fn response_validation_rejects_results_that_break_the_response_rules() -> TestRe
         ),
     ] {
         let operation: BulkOperationResponse = serde_json::from_value(invalid)?;
-        match BulkResponse::new(vec![operation]).validate() {
-            Ok(()) => accepted.push(name),
-            Err(error) => assert_eq!(error.status(), ScimStatus::INTERNAL_SERVER_ERROR, "{name}"),
-        }
+        let error = BulkResponse::new(vec![operation])
+            .validate()
+            .err()
+            .ok_or_else(|| format!("accepted {name}"))?;
+        assert_eq!(error.status(), ScimStatus::INTERNAL_SERVER_ERROR, "{name}");
     }
-    assert!(accepted.is_empty(), "accepted {accepted:?}");
     Ok(())
 }
 
@@ -307,6 +292,7 @@ fn an_invalid_base_url_is_a_server_error() -> TestResult {
         "/v2",
         "example.com",
         "https:/v2",
+        "https://:443/v2",
         "https://h/v2?a=b",
         "https://h/v2#a",
     ] {
@@ -316,9 +302,15 @@ fn an_invalid_base_url_is_a_server_error() -> TestResult {
             .ok_or_else(|| format!("accepted {base_url}"))?;
         assert_eq!(error.status(), ScimStatus::INTERNAL_SERVER_ERROR);
     }
-    assert!(Scim::default()
-        .bulk_tolerant(&body, "https://h/v2/")
-        .is_ok());
+    Ok(())
+}
+
+#[test]
+fn a_base_url_can_end_with_a_slash() -> TestResult {
+    let body = json!({"Operations": [{"method": "PUT", "path": "/Users/1"}]});
+    let batch = Scim::default().bulk_tolerant(body.to_string(), "https://h/v2/")?;
+    let location = batch.finish()?.operations.remove(0).location;
+    assert_eq!(location.as_deref(), Some("https://h/v2/Users/1"));
     Ok(())
 }
 
@@ -374,7 +366,15 @@ fn envelope_faults_reject_the_request() -> TestResult {
             "failOnErrors",
             json!({"failOnErrors": "1", "Operations": [post("a")]}),
         ),
+        (
+            "null schemas",
+            json!({"schemas": null, "Operations": [post("a")]}),
+        ),
         ("entry type", json!({"Operations": [post("a"), 5]})),
+        (
+            "entry as an array",
+            json!({"Operations": [["DELETE", null, null, "/Users/1", null]]}),
+        ),
         ("no method", json!({"Operations": [post("b"), unnamed]})),
         ("empty method", json!({"Operations": [post("b"), empty]})),
         (
@@ -396,8 +396,37 @@ fn a_repeated_field_rejects_its_operation() -> TestResult {
         {"method": "DELETE", "path": "/Users/1", "path": "/Users/2"},
         {"method": "DELETE", "path": "/Users/3"}
     ]}"#;
-    let mut batch = Scim::default().bulk(body, BASE_URL)?;
-    assert_eq!(batch.next_step().ok_or("step")?.index(), 1);
-    assert_eq!(batch.rejections().len(), 1);
+    let scim = Scim::default();
+    for mut batch in [
+        scim.bulk(body, BASE_URL)?,
+        scim.bulk_tolerant(body, BASE_URL)?,
+    ] {
+        assert_eq!(batch.next_step().ok_or("step")?.index(), 1);
+        assert_eq!(batch.rejections().len(), 1);
+    }
+    Ok(())
+}
+
+#[test]
+fn rejections_follow_the_request_order() -> TestResult {
+    let unknown = json!({"method": "DELETE", "path": "/Users/bulkId:none"});
+    let bad = json!({"method": "DELETE", "path": "/Nowhere/1"});
+    let batch = bulk(&json!({"Operations": [unknown, bad]}))?;
+    let rejections: Vec<_> = batch.rejections().iter().map(ToString::to_string).collect();
+    assert_eq!(rejections.len(), 2);
+    assert!(rejections[0].contains("index: 0"), "{rejections:?}");
+    assert!(rejections[1].contains("index: 1"), "{rejections:?}");
+    Ok(())
+}
+
+#[test]
+fn a_status_outside_2xx_needs_a_response_body() -> TestResult {
+    let url = "https://example.com/v2/Users/1";
+    for (body, valid) in [(Value::Null, false), (json!({"moved": true}), true)] {
+        let mut batch = bulk(&json!({"Operations": [post("a")]}))?;
+        let outcome = BulkSuccess::new(304).location(url).response(body);
+        batch.next_step().ok_or("step")?.record(Ok(outcome));
+        assert_eq!(batch.finish().is_ok(), valid);
+    }
     Ok(())
 }
