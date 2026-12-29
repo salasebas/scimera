@@ -23,13 +23,14 @@ related paths, tests, and gaps. Read the sections that govern the change.
 ## Requirement vocabulary
 
 Keywords carry their [BCP 14](https://www.rfc-editor.org/info/bcp14) meaning
-only in uppercase, and only when the RFC invokes it. A schema, table, ABNF
-rule, or invariant without a keyword still binds, according to its actor,
-condition, and owner. A definition gives context, not a duty.
+only in uppercase, and only when the RFC invokes it. Normative prose, schemas,
+tables, ABNF, and invariants can bind without a keyword. Check their source,
+actor, condition, and owner. A definition gives context, not a duty.
 
-An optional field can activate mandatory behavior. Once an optional attribute
-is present, the rules for parsing, validating, comparing, and disclosing it
-apply.
+An optional attribute or capability can activate mandatory rules. Once the
+attribute is present or the capability is selected, enforce every mandatory
+rule that applies to it, including rules for parsing, validation, comparison,
+processing, and privacy.
 
 ## Interpret the rule before implementing it
 
@@ -62,9 +63,10 @@ date. Test the default behavior separately from any opt-in accommodation.
 Search open and closed issues and pull requests for an earlier decision on the
 same question. Before you implement a behavior change, state the decision, the
 RFC text behind it, and the strongest objection to it. Ask an independent
-agent, on a different model when one is available, to challenge it. Wait for the
-response before you edit the implementation. Resolve each objection with
-evidence or change the decision. Skip the challenge for trivial fixes.
+reviewer to challenge it. An agent asks another agent, on a different model
+when one is available. Wait for the response before you edit the
+implementation. Resolve each objection with evidence or change the decision.
+Skip the challenge for trivial fixes.
 
 ## Policy by requirement level
 
@@ -73,12 +75,17 @@ evidence or change the decision. Skip the challenge for trivial fixes.
 For an applicable `MUST`, `MUST NOT`, `REQUIRED`, `SHALL`, `SHALL NOT`, or
 binding rule without a keyword:
 
-- enforce it at the boundary that owns it, with no switch that disables it;
+- enforce it at the boundary that owns it, and only for its actor, condition,
+  and scope;
+- offer no switch that disables it in an API that claims the behavior. A
+  separate API that skips a check says so in its name;
 - make invalid crate-owned states unrepresentable, or return an explicit crate
   error when the RFC requires failure;
 - expose the data or control that the adapter or deployment needs for its part,
   and do not claim complete enforcement; and
-- test the narrowest accepted and rejected cases that prove the boundary.
+- test the narrowest positive and negative cases that prove the boundary.
+  Expect a rejection only when the rule or a documented local policy requires
+  it.
 
 ### Recommendations
 
@@ -105,7 +112,8 @@ For one that it supports:
 ### Unspecified and application policy
 
 `Implementation-defined`, `application-specific`, and `out of scope` leave a
-decision to another boundary. Do not invent an RFC rule or a rejection for it.
+decision to another boundary. Do not present a local validation or rejection
+policy as an RFC requirement.
 Expose a typed policy or adapter hook when callers must decide. Document crate
 defaults as project policy, not as standards conformance.
 
