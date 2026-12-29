@@ -23,7 +23,11 @@ pub struct ResourceType {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub meta: Option<Meta>,
     /// Extension descriptors.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(
+        default,
+        deserialize_with = "super::null_as_default",
+        skip_serializing_if = "Vec::is_empty"
+    )]
     pub schema_extensions: Vec<ResourceTypeExtension>,
 }
 

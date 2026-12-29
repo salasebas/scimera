@@ -30,7 +30,7 @@ pub struct ServiceProviderConfig {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub security_events: Option<SecurityEventsConfig>,
     /// Authentication schemes.
-    #[serde(default)]
+    #[serde(default, deserialize_with = "super::null_as_default")]
     pub authentication_schemes: Vec<AuthenticationScheme>,
     /// Resource metadata.
     #[serde(skip_serializing_if = "Option::is_none")]
