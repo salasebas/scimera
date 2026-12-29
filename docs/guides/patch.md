@@ -54,7 +54,7 @@ The final check tolerates a required top-level attribute that was already absent
 and that the request leaves untouched.
 
 `Patch::apply` requires registered resource schemas and paths.
-Filtered paths are checked against multi-valued complex metadata, extension
+Filtered paths need a multi-valued attribute. Extension
 paths and pathless extension objects may add the registered extension URN, and
 pathless writes update registered extension attributes without replacing the
 whole container. Attempts to mutate read-only protocol attributes such as
@@ -70,6 +70,14 @@ does not require a server to accept every change.
 It rejects `schemas` changes and extension writes, and accepts core names such as
 `urn:ietf:params:scim:schemas:core:2.0:User:title`. Register the schema and use
 `Patch::apply` to write extension attributes.
+
+In a list of simple values, `value` names the item itself. For example,
+`tags[value eq "a"]` selects the matching strings. A remove deletes them, and an
+add or a replace changes each one to the value you send. RFC 7644 §3.5.2.2 lets
+a filter compare a "value" of any multi-valued attribute, but §3.5.2 describes
+such paths only for complex ones. Scimera accepts both. It rejects
+`tags eq "a"`, the syntax that held
+[erratum 7122](https://www.rfc-editor.org/errata/eid7122) proposes.
 
 Adding a value to an absent multi-valued attribute wraps it in an array;
 pathless adds append to existing multi-valued values. An add skips a value that
@@ -130,7 +138,8 @@ without `value` still fails with `invalidValue`.
   holds an `immutable` or `readOnly` value. For example, you cannot clear a
   `manager` with a stored `displayName`. Values inside list items do not count,
   because a client may clear the list itself. A remove checks the named attribute
-  only, so removing `manager` can also delete its stored `displayName`.
+  and its parents, not its children, so removing `manager` can also delete its
+  stored `displayName`.
 
 ### Result and errors
 
@@ -149,8 +158,18 @@ runs. For an absent list, `Patch::apply` first checks that the schema places
 the list at that path. Qualify extension paths with the schema URN.
 `schema_free::apply_patch` returns `noTarget` for an absent list.
 A filtered add or replace with no match
-returns `noTarget`. Invalid filter content returns `invalidFilter`. An unknown
-schema on the stored resource returns HTTP 500 without a `scimType`. Public
+returns `noTarget`. Invalid filter content returns `invalidFilter`.
+
+A path cannot enter a list without a filter. `Patch::apply` returns
+`invalidPath` for `emails.type`, or `mutability` when the sub-attribute is
+protected. Use `emails[type eq "work"].value` or replace the whole list.
+`schema_free::apply_patch` has no schema to check, so a path that does not fit
+the stored data returns `noTarget`.
+
+An operation that cannot read stored data because it contradicts the schema
+returns HTTP 500 without a `scimType`, for example an unknown schema or a string
+in place of a list. If an earlier operation of the request wrote the bad value,
+the request fails with `invalidValue`. Public
 details omit rejected values.
 
 Patch application transforms a provided value; it does not create a storage

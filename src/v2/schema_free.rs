@@ -17,7 +17,8 @@ use crate::v2::{Filter, Patch, Projection, ScimError, SortSpec};
 ///
 /// # Errors
 ///
-/// Returns an error when an operation cannot be applied. Writing an extension
+/// Returns an error when an operation cannot be applied. A path that does not
+/// fit the stored JSON returns `noTarget`. Writing an extension
 /// attribute returns `invalidPath`, because only a registry can tell an
 /// extension from a custom core schema. Use [`Patch::apply`] for extensions.
 pub fn apply_patch(patch: &Patch, resource: &mut Value) -> Result<(), ScimError> {

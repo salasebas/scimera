@@ -4,7 +4,6 @@ use serde_json::{Map, Value};
 
 use crate::v2::{
     error::{MutabilityRule, OperationContext},
-    filter::evaluate::evaluate_item,
     schema::{AttributeType, Mutability, SchemaAttribute},
     PatchPath, SchemaRegistry, ScimError, ScimPath, CORE_GROUP_SCHEMA,
 };
@@ -14,6 +13,8 @@ use super::{
         malformed_target, mutability_failure, path_failure, required_failure,
         resource_value_failure, target_absent,
     },
+    filtered::{matching_items, remove_selected, selected},
+    json_value::shape_mismatch,
     multi_valued::{add_values, into_values, is_primary, move_primary, same_state, ValueIdentity},
     mutability::ensure_unprotected_path,
     schema_lookup::{
@@ -193,16 +194,12 @@ impl Writer<'_> {
         let Some((step, rest)) = steps.split_first() else {
             return Err(resource_value_failure("Operations.path"));
         };
-        if parent.is_array() {
-            let leaf = rest.last().unwrap_or(step);
-            if let Some(rule) = leaf.attribute.and_then(protection) {
-                return Err(mutability_failure(label, rule));
-            }
-        }
         with_object(parent, |object| {
             write_guarded(object, &step.name, step.attribute, label, |slot| {
                 if rest.is_empty() {
                     write(slot, step.attribute)
+                } else if !(slot.is_object() || slot.is_null()) {
+                    Err(self.shape_mismatch("PATCH path parent is not an object"))
                 } else {
                     self.write_steps(slot, rest, label, write)
                 }
@@ -335,6 +332,10 @@ impl Writer<'_> {
         Ok(())
     }
 
+    fn shape_mismatch(&self, diagnostic: &str) -> ScimError {
+        shape_mismatch(self.registry, self.context, diagnostic)
+    }
+
     fn write_matching(
         &self,
         slot: &mut Value,
@@ -348,34 +349,38 @@ impl Writer<'_> {
         };
         let items = slot
             .as_array_mut()
-            .ok_or_else(|| malformed_target("filtered PATCH path target must be an array"))?;
-        let matched = items
-            .iter()
-            .map(|item| evaluate_item(filter, item, attribute))
-            .collect::<Result<Vec<_>, _>>()?;
+            .ok_or_else(|| self.shape_mismatch("filtered PATCH path target must be an array"))?;
+        let matched = matching_items(items, filter, attribute)?;
         if !matched.contains(&true) {
             return Err(target_absent(self.context));
         }
 
+        let selects_non_objects = selected(items, &matched).any(|item| !item.is_object());
         let members = match (&path.sub_attribute, value) {
+            (Some(_), _) if selects_non_objects => {
+                return Err(self
+                    .shape_mismatch("filtered PATCH path selects an item without sub-attributes"));
+            }
             (Some(name), value) => Map::from_iter([(name.clone(), value)]),
-            (None, Value::Object(members)) => members,
+            (None, Value::Object(members)) if !selects_non_objects => members,
             (None, Value::Null) => {
-                let mut matched = matched.into_iter();
-                items.retain(|_| matched.next() != Some(true));
+                remove_selected(items, &matched);
                 return Ok(());
             }
-            (None, _) => return Err(resource_value_failure("Operations.value")),
+            (None, value) => {
+                let is_nested = |value: &Value| value.is_object() || value.is_array();
+                if is_nested(&value) || selected(items, &matched).any(|item| is_nested(item)) {
+                    return Err(resource_value_failure("Operations.value"));
+                }
+                selected(items, &matched).for_each(|item| item.clone_from(&value));
+                return Ok(());
+            }
         };
         let sets_primary = members.get("primary") == Some(&Value::Bool(true));
         if sets_primary && matched.iter().filter(|matched| **matched).count() > 1 {
             return Err(resource_value_failure("Operations.value"));
         }
-        for (item, _) in items
-            .iter_mut()
-            .zip(&matched)
-            .filter(|(_, matched)| **matched)
-        {
+        for item in selected(items, &matched) {
             self.write_members(item, attribute, label, members.clone())?;
         }
         if sets_primary {
@@ -524,7 +529,7 @@ pub(super) fn is_assigned(value: &Value) -> bool {
     }
 }
 
-fn protection(attribute: &SchemaAttribute) -> Option<MutabilityRule> {
+pub(super) fn protection(attribute: &SchemaAttribute) -> Option<MutabilityRule> {
     match attribute.mutability {
         Mutability::ReadOnly => Some(MutabilityRule::ReadOnly),
         Mutability::Immutable => Some(MutabilityRule::Immutable),

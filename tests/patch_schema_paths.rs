@@ -1,6 +1,6 @@
 use scimera::v2::{
     error::{OperationKind, PatchError, PatchOperationKind},
-    schema_free, PatchPath, Projection, SchemaRegistry, Scim, ScimError, ScimStatus, ScimType,
+    schema_free, PatchPath, Projection, SchemaRegistry, Scim, ScimError, ScimType,
     CORE_GROUP_SCHEMA, CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA, PATCH_OP_SCHEMA,
 };
 use serde_json::{json, Value};
@@ -88,34 +88,6 @@ fn filtered_replace_without_match_returns_no_target() -> Result<(), Box<dyn std:
     };
     assert_eq!(context.index, 0);
     assert_eq!(context.path.as_deref(), Some("emails.value"));
-    assert_eq!(user, original);
-    Ok(())
-}
-
-#[test]
-fn filtered_path_on_non_array_is_an_existing_target_fault() -> Result<(), Box<dyn std::error::Error>>
-{
-    let mut user = json!({
-        "emails": {
-            "type": "work",
-            "value": "old@example.com"
-        }
-    });
-    let original = user.clone();
-    let body = patch_body(json!([
-        {"op": "replace", "path": "emails[type eq \"work\"].value", "value": "new@example.com"}
-    ]));
-
-    let error = schema_free::apply_patch(&Scim::default().patch(&body)?, &mut user)
-        .err()
-        .ok_or_else(|| std::io::Error::other("expected existing target error"))?;
-
-    assert_eq!(error.status(), ScimStatus::INTERNAL_SERVER_ERROR);
-    assert_eq!(error.scim_type(), None);
-    assert!(matches!(
-        error,
-        ScimError::Patch(PatchError::ExistingTarget { .. })
-    ));
     assert_eq!(user, original);
     Ok(())
 }

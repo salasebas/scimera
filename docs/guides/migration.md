@@ -36,6 +36,9 @@ Check these before you replace names.
 | A filtered remove that looks for an extension list at a missing top-level key now returns `invalidPath` instead of `noTarget`. | Prefix the path with the extension URN |
 | Removing a required value now fails with `mutability`, even before a later add. | Replace the value in one operation |
 | A remove filter that matches no records now succeeds. Later operations run. An absent list still returns `noTarget` without a registry. | Compare the resource before and after PATCH to detect changes |
+| A PATCH path that enters a list without a filter, such as `emails.type`, now returns `invalidPath`, or `noTarget` without a registry. It used to return 500 when the list had items. | Add a filter, or replace the whole list |
+| `schema_free::apply_patch` returns `noTarget` instead of 500 when a path does not fit the stored JSON. | Stop treating this error as a server fault |
+| A PATCH filter on `value` selects items of a simple list, such as `tags[value eq "a"]`. It used to return `invalidPath`, or 500 without a registry. | Nothing, unless you relied on the error |
 | PATCH `replace` keeps the sub-attributes that a complex value omits. It used to delete them. | Send `null` for each sub-attribute you want to clear |
 | `display` in group `members` is `immutable`. | Remove the member and add it again to change its `display` |
 | `null` in a PATCH add or replace removes the key, and fails with `mutability` on a required attribute. | Do not expect `null` in the stored JSON |

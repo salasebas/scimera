@@ -192,7 +192,7 @@ fn a_filtered_remove_cannot_treat_an_array_parent_as_an_absent_list() -> TestRes
         .apply(&mut target)
         .err()
         .ok_or("skipped a nested list")?;
-    assert_eq!(error.scim_type(), Some(ScimType::NoTarget));
+    assert_eq!(error.scim_type(), Some(ScimType::InvalidPath));
     assert_eq!(target, original);
     Ok(())
 }

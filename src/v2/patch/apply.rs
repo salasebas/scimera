@@ -8,7 +8,7 @@ use crate::v2::{
     PatchOperation, PatchRequest, Resource, SchemaRegistry, Scim, ScimError,
 };
 
-use super::json_applier;
+use super::{error::resource_value_failure, json_applier};
 
 /// A checked PATCH request, bound to the [`Scim`] that parsed it.
 ///
@@ -86,7 +86,8 @@ impl Patch {
                         .into(),
                     ),
                 })?;
-        apply_document(&mut document, &self.operations, Some(self.scim.registry()))?;
+        apply_document(&mut document, &self.operations, Some(self.scim.registry()))
+            .map_err(|error| self.blame_request(error, resource))?;
         *resource = T::from_document(document).map_err(|source| PatchError::ResultValidation {
             source: Box::new(
                 ResourceError::Decode {
@@ -97,6 +98,43 @@ impl Patch {
             ),
         })?;
         Ok(())
+    }
+
+    fn blame_request<T: Resource>(&self, error: ScimError, stored: &T) -> ScimError {
+        match error {
+            ScimError::Patch(PatchError::ExistingTarget { context, .. })
+                if !self.faults_on_stored_data(context.index, stored) =>
+            {
+                PatchError::ResultValidation {
+                    source: Box::new(resource_value_failure("Operations.value")),
+                }
+                .into()
+            }
+            error => error,
+        }
+    }
+
+    fn faults_on_stored_data<T: Resource>(&self, index: usize, stored: &T) -> bool {
+        let (Some(operation), Ok(mut document)) =
+            (self.operations.get(index), stored.complete_document())
+        else {
+            return true;
+        };
+        let registry = self.scim.registry();
+        if Validator::tolerant(registry)
+            .validate_resource(&document)
+            .is_err()
+        {
+            return true;
+        }
+        matches!(
+            json_applier::apply_operations(
+                &mut document,
+                std::slice::from_ref(operation),
+                Some(registry),
+            ),
+            Err(ScimError::Patch(PatchError::ExistingTarget { .. }))
+        )
     }
 }
 
