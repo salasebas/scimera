@@ -37,7 +37,7 @@ Check these before you replace names.
 | Removing a required value now fails with `mutability`, even before a later add. | Replace the value in one operation |
 | A remove filter that matches no records now succeeds. Later operations run. An absent list still returns `noTarget` without a registry. | Compare the resource before and after PATCH to detect changes |
 | PATCH `replace` keeps the sub-attributes that a complex value omits. It used to delete them. | Send `null` for each sub-attribute you want to clear |
-| `ne` now matches an attribute without a value, and `eq null` matches an absent one. A PATCH path such as `emails[type ne "work"]` therefore also selects emails without a `type`. | Write `emails[type pr and type ne "work"]` to keep the old set |
+| `ne` now matches an attribute without a value, and `eq null` matches an absent one. A PATCH path such as `emails[type ne "work"]` therefore also selects emails without a `type`. | Write `emails[type pr and type ne "work"]` to select only emails that have a type other than `work` |
 | `pr` is false for `""` and for lists and objects that hold only empty values. | Compare with `eq ""` to find empty strings |
 | An item without `primary` matches `primary eq false`. | Write `not (primary eq true)` if you support both versions |
 | `display` in group `members` is `immutable`. | Remove the member and add it again to change its `display` |
