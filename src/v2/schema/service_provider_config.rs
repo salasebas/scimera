@@ -1,6 +1,6 @@
 //! SCIM ServiceProviderConfig document.
 
-use crate::v2::{search::PaginationMethod, Meta};
+use crate::v2::{search::PaginationMethod, Meta, ScimLimits};
 
 /// SCIM ServiceProviderConfig document.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
@@ -373,12 +373,24 @@ impl AuthenticationScheme {
 }
 
 /// Builder for [`ServiceProviderConfig`].
+///
+/// [`Scim::service_provider_config`](crate::v2::Scim::service_provider_config)
+/// starts one that advertises nothing. Enable each capability that the service
+/// implements.
 #[derive(Debug, Clone)]
 pub struct ServiceProviderConfigBuilder {
     config: ServiceProviderConfig,
+    limits: ScimLimits,
 }
 
 impl ServiceProviderConfigBuilder {
+    pub(crate) fn new(limits: ScimLimits) -> Self {
+        Self {
+            config: ServiceProviderConfig::default(),
+            limits,
+        }
+    }
+
     /// Sets documentation URI.
     #[must_use]
     pub fn documentation_uri(mut self, value: impl Into<String>) -> Self {
@@ -400,10 +412,13 @@ impl ServiceProviderConfigBuilder {
         self
     }
 
-    /// Sets Bulk support and limits.
+    /// Sets Bulk support with the limits that the `Scim` enforces.
     #[must_use]
-    pub const fn bulk_supported(mut self, max_operations: usize, max_payload_size: usize) -> Self {
-        self.config.bulk = BulkConfig::enabled(max_operations, max_payload_size);
+    pub const fn bulk_supported(mut self) -> Self {
+        self.config.bulk = BulkConfig::enabled(
+            self.limits.max_bulk_operations,
+            self.limits.max_bulk_payload_size,
+        );
         self
     }
 
@@ -414,10 +429,10 @@ impl ServiceProviderConfigBuilder {
         self
     }
 
-    /// Sets filter support and maximum result count.
+    /// Sets filter support with the result limit that the `Scim` enforces.
     #[must_use]
-    pub const fn filter_supported(mut self, max_results: usize) -> Self {
-        self.config.filter = FilterConfig::enabled(max_results);
+    pub const fn filter_supported(mut self) -> Self {
+        self.config.filter = FilterConfig::enabled(self.limits.max_search_results);
         self
     }
 
@@ -506,17 +521,17 @@ impl ServiceProviderConfigBuilder {
 }
 
 impl Default for ServiceProviderConfig {
+    /// Advertises no capability and no authentication scheme.
     fn default() -> Self {
-        let limits = crate::v2::ScimLimits::default();
         Self {
             schemas: vec![crate::v2::SERVICE_PROVIDER_CONFIG_SCHEMA.to_owned()],
             documentation_uri: None,
-            patch: Supported::enabled(),
-            bulk: BulkConfig::enabled(limits.max_bulk_operations, limits.max_bulk_payload_size),
-            filter: FilterConfig::enabled(limits.max_search_results),
+            patch: Supported::disabled(),
+            bulk: BulkConfig::disabled(),
+            filter: FilterConfig::disabled(),
             change_password: Supported::disabled(),
-            sort: Supported::enabled(),
-            etag: Supported::enabled(),
+            sort: Supported::disabled(),
+            etag: Supported::disabled(),
             pagination: None,
             security_events: None,
             authentication_schemes: Vec::new(),
@@ -526,14 +541,6 @@ impl Default for ServiceProviderConfig {
 }
 
 impl ServiceProviderConfig {
-    /// Starts a ServiceProviderConfig builder with default capabilities.
-    #[must_use]
-    pub fn builder() -> ServiceProviderConfigBuilder {
-        ServiceProviderConfigBuilder {
-            config: Self::default(),
-        }
-    }
-
     /// Serializes this ServiceProviderConfig to a JSON string.
     pub fn to_json_string(&self) -> Result<String, crate::v2::ScimError> {
         crate::v2::resource::json::to_json_string(self)

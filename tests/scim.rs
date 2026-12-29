@@ -216,7 +216,11 @@ fn every_parser_uses_the_configured_limits() -> TestResult {
         assert_eq!(step.patch().is_ok(), accepts);
     }
 
-    let config = strict.service_provider_config().build();
+    let config = strict
+        .service_provider_config()
+        .bulk_supported()
+        .filter_supported()
+        .build();
     assert_eq!(config.bulk.max_operations, 1);
     assert_eq!(config.bulk.max_payload_size, 1_000);
     assert_eq!(config.filter.max_results, 1);

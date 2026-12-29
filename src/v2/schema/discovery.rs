@@ -1,8 +1,6 @@
 //! Discovery responses built from the configured registry and limits.
 
-use crate::v2::{
-    ListResponse, ResourceType, Schema, Scim, ServiceProviderConfig, ServiceProviderConfigBuilder,
-};
+use crate::v2::{ListResponse, ResourceType, Schema, Scim, ServiceProviderConfigBuilder};
 
 impl Scim {
     /// Builds the `/Schemas` response from the registered schemas.
@@ -17,17 +15,27 @@ impl Scim {
         ListResponse::complete(self.registry().resource_types().cloned().collect())
     }
 
-    /// Starts the `/ServiceProviderConfig` response with the Bulk and filter
-    /// limits that this value enforces.
+    /// Starts the `/ServiceProviderConfig` response.
     ///
-    /// The other capabilities come from [`ServiceProviderConfig::default`],
-    /// which advertises PATCH, Bulk, filter, sort, and ETag. Turn off what the
-    /// service does not implement.
+    /// It advertises nothing until you enable what the service implements.
+    /// Bulk and filter support carry the limits that this value enforces.
+    ///
+    /// ```
+    /// use scimera::v2::{AuthenticationScheme, Scim};
+    ///
+    /// let scim = Scim::default();
+    /// let config = scim
+    ///     .service_provider_config()
+    ///     .patch_supported()
+    ///     .filter_supported()
+    ///     .authentication_scheme(AuthenticationScheme::oauth_bearer())
+    ///     .build();
+    ///
+    /// assert_eq!(config.filter.max_results, scim.limits().max_search_results);
+    /// assert!(!config.bulk.supported);
+    /// ```
     #[must_use]
     pub fn service_provider_config(&self) -> ServiceProviderConfigBuilder {
-        let limits = self.limits();
-        ServiceProviderConfig::builder()
-            .bulk_supported(limits.max_bulk_operations, limits.max_bulk_payload_size)
-            .filter_supported(limits.max_search_results)
+        ServiceProviderConfigBuilder::new(self.limits())
     }
 }

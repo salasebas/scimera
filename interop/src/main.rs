@@ -46,8 +46,9 @@ impl Server {
                 let body = match kind {
                     Endpoint::ServiceProviderConfig => json!(scim
                         .service_provider_config()
-                        .bulk_unsupported()
-                        .etag_unsupported()
+                        .patch_supported()
+                        .filter_supported()
+                        .sort_supported()
                         .build()),
                     Endpoint::Schemas => json!(scim.schemas_response()),
                     Endpoint::ResourceTypes => json!(scim.resource_types_response()),

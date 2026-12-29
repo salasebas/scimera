@@ -533,7 +533,8 @@ fn strict_validation_accepts_serialized_discovery_resources(
         ResourceOperation::Response,
     )?;
 
-    let config = ServiceProviderConfig::builder()
+    let config = scim
+        .service_provider_config()
         .authentication_scheme(AuthenticationScheme::oauth_bearer().primary(true))
         .build();
     scim.validate(&serde_json::to_value(config)?, ResourceOperation::Response)?;
@@ -555,7 +556,7 @@ fn strict_validation_accepts_optional_discovery_attributes(
         ResourceOperation::Response,
     )?;
 
-    let mut config = serde_json::to_value(ServiceProviderConfig::builder().build())?;
+    let mut config = serde_json::to_value(ServiceProviderConfig::default())?;
     for security_events in [
         json!({"asyncRequest": "none"}),
         json!({"eventUris": ["urn:ietf:params:scim:event:prov:create:full"]}),

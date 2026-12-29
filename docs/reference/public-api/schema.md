@@ -330,7 +330,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::ServiceProviderConfigBuilder</code> — struct</summary>
 
 - Summary: Builder for [`ServiceProviderConfig`].
-- Source: `src/v2/schema/service_provider_config.rs:377`
+- Source: `src/v2/schema/service_provider_config.rs:381`
 - Feature: `core`
 
 ```rust
@@ -496,7 +496,6 @@ pub fn json_schema_for_schema(schema: &crate::v2::Schema) -> serde_json::Value
 | scimera::v2::SchemaRegistry | constructor | empty | — | Self | Creates a registry without schemas or resource types. |
 | scimera::v2::SchemaRegistry | constructor | scim_v2 | — | Self | Creates a registry populated with standard SCIM v2 schemas. |
 | scimera::v2::SecurityEventsConfig | constructor | new | async_request: SecurityEventsAsyncRequest | Self | Creates a security events capability config. |
-| scimera::v2::ServiceProviderConfig | associated function | builder | — | ServiceProviderConfigBuilder | Starts a ServiceProviderConfig builder with default capabilities. |
 | scimera::v2::Supported | constructor | disabled | — | Self | Creates a disabled support flag. |
 | scimera::v2::Supported | constructor | enabled | — | Self | Creates an enabled support flag. |
 
@@ -529,14 +528,14 @@ pub fn json_schema_for_schema(schema: &crate::v2::Schema) -> serde_json::Value
 | scimera::v2::SecurityEventsConfig | chainable builder method | event_uri | self: Self, value: impl Into<String> | Self | Adds a supported SET Event URI. |
 | scimera::v2::SecurityEventsConfig | chainable builder method | event_uris | self: Self, values: I | Self | Adds supported SET Event URIs. |
 | scimera::v2::ServiceProviderConfigBuilder | chainable builder method | authentication_scheme | self: Self, scheme: AuthenticationScheme | Self | Adds an authentication scheme. |
-| scimera::v2::ServiceProviderConfigBuilder | chainable builder method | bulk_supported | self: Self, max_operations: usize, max_payload_size: usize | Self | Sets Bulk support and limits. |
+| scimera::v2::ServiceProviderConfigBuilder | chainable builder method | bulk_supported | self: Self | Self | Sets Bulk support with the limits that the `Scim` enforces. |
 | scimera::v2::ServiceProviderConfigBuilder | chainable builder method | bulk_unsupported | self: Self | Self | Sets Bulk as unsupported. |
 | scimera::v2::ServiceProviderConfigBuilder | chainable builder method | change_password_supported | self: Self | Self | Sets change password support. |
 | scimera::v2::ServiceProviderConfigBuilder | chainable builder method | change_password_unsupported | self: Self | Self | Sets change password as unsupported. |
 | scimera::v2::ServiceProviderConfigBuilder | chainable builder method | documentation_uri | self: Self, value: impl Into<String> | Self | Sets documentation URI. |
 | scimera::v2::ServiceProviderConfigBuilder | chainable builder method | etag_supported | self: Self | Self | Sets ETag support. |
 | scimera::v2::ServiceProviderConfigBuilder | chainable builder method | etag_unsupported | self: Self | Self | Sets ETag as unsupported. |
-| scimera::v2::ServiceProviderConfigBuilder | chainable builder method | filter_supported | self: Self, max_results: usize | Self | Sets filter support and maximum result count. |
+| scimera::v2::ServiceProviderConfigBuilder | chainable builder method | filter_supported | self: Self | Self | Sets filter support with the result limit that the `Scim` enforces. |
 | scimera::v2::ServiceProviderConfigBuilder | chainable builder method | filter_unsupported | self: Self | Self | Sets filter as unsupported. |
 | scimera::v2::ServiceProviderConfigBuilder | chainable builder method | meta | self: Self, meta: Meta | Self | Sets metadata. |
 | scimera::v2::ServiceProviderConfigBuilder | chainable builder method | pagination | self: Self, pagination: PaginationConfig | Self | Sets RFC 9865 pagination capability advertisement. |

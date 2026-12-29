@@ -80,7 +80,7 @@ impl Scim {
     fn search(&self, body: impl AsRef<[u8]>) -> Result<Query, ScimError>;
     /// Parses a `.search` body like `Self::search` and keeps a malformed filter as data.
     fn search_tolerant(&self, body: impl AsRef<[u8]>) -> Result<TolerantQuery, ScimError>;
-    /// Starts the `/ServiceProviderConfig` response with the Bulk and filter limits that this value enforces.
+    /// Starts the `/ServiceProviderConfig` response.
     fn service_provider_config(&self) -> ServiceProviderConfigBuilder;
     /// Validates a resource that did not arrive through `Self::create` or `Self::replace`, such as a response or a normalized vendor payload.
     fn validate<T: Resource>(&self, resource: &T, operation: ResourceOperation) -> Result<(), ScimError>;
@@ -1839,8 +1839,6 @@ struct ServiceProviderConfig {
 }
 
 impl ServiceProviderConfig {
-    /// Starts a ServiceProviderConfig builder with default capabilities.
-    fn builder() -> ServiceProviderConfigBuilder;
     /// Serializes this ServiceProviderConfig to a JSON string.
     fn to_json_string(&self) -> Result<String, ScimError>;
     /// Serializes this ServiceProviderConfig to a JSON value.
@@ -1862,8 +1860,8 @@ struct ServiceProviderConfigBuilder {
 impl ServiceProviderConfigBuilder {
     /// Adds an authentication scheme.
     fn authentication_scheme(self, scheme: AuthenticationScheme) -> Self;
-    /// Sets Bulk support and limits.
-    const fn bulk_supported(self, max_operations: usize, max_payload_size: usize) -> Self;
+    /// Sets Bulk support with the limits that the `Scim` enforces.
+    const fn bulk_supported(self) -> Self;
     /// Sets Bulk as unsupported.
     const fn bulk_unsupported(self) -> Self;
     /// Sets change password support.
@@ -1876,8 +1874,8 @@ impl ServiceProviderConfigBuilder {
     const fn etag_supported(self) -> Self;
     /// Sets ETag as unsupported.
     const fn etag_unsupported(self) -> Self;
-    /// Sets filter support and maximum result count.
-    const fn filter_supported(self, max_results: usize) -> Self;
+    /// Sets filter support with the result limit that the `Scim` enforces.
+    const fn filter_supported(self) -> Self;
     /// Sets filter as unsupported.
     const fn filter_unsupported(self) -> Self;
     /// Sets metadata.
