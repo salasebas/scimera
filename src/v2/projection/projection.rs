@@ -53,7 +53,7 @@ impl Projection {
     ///     r#"{"schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"], "userName": "ada"}"#,
     /// )?;
     /// let mut stored = request.clone();
-    /// stored.id = Some("2819c223".to_owned());
+    /// stored.id = Some("2819c223".into());
     ///
     /// let projection = scim.projection([("attributes", "id")])?.for_write(&request)?;
     /// let body = scim.project(&stored, &projection)?;
