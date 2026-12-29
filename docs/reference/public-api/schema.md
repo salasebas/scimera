@@ -62,7 +62,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::AuthenticationScheme</code> — struct</summary>
 
 - Summary: Authentication scheme descriptor.
-- Source: `src/v2/schema/service_provider_config.rs:314`
+- Source: `src/v2/schema/service_provider_config.rs:316`
 - Feature: `core`
 
 ```rust
@@ -77,7 +77,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::BulkConfig</code> — struct</summary>
 
 - Summary: Bulk capability config.
-- Source: `src/v2/schema/service_provider_config.rs:64`
+- Source: `src/v2/schema/service_provider_config.rs:66`
 - Feature: `core`
 
 ```rust
@@ -92,7 +92,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::FilterConfig</code> — struct</summary>
 
 - Summary: Filter capability config.
-- Source: `src/v2/schema/service_provider_config.rs:98`
+- Source: `src/v2/schema/service_provider_config.rs:100`
 - Feature: `core`
 
 ```rust
@@ -135,7 +135,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::PaginationConfig</code> — struct</summary>
 
 - Summary: RFC 9865 pagination capability config.
-- Source: `src/v2/schema/service_provider_config.rs:128`
+- Source: `src/v2/schema/service_provider_config.rs:130`
 - Feature: `core`
 
 ```rust
@@ -285,7 +285,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::SecurityEventsAsyncRequest</code> — enum</summary>
 
 - Summary: RFC 9967 SCIM security event async request support.
-- Source: `src/v2/schema/service_provider_config.rs:219`
+- Source: `src/v2/schema/service_provider_config.rs:221`
 - Feature: `core`
 
 ```rust
@@ -300,7 +300,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::SecurityEventsConfig</code> — struct</summary>
 
 - Summary: RFC 9967 SCIM security event capability config.
-- Source: `src/v2/schema/service_provider_config.rs:269`
+- Source: `src/v2/schema/service_provider_config.rs:271`
 - Feature: `core`
 
 ```rust
@@ -315,7 +315,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::ServiceProviderConfig</code> — struct</summary>
 
 - Summary: SCIM ServiceProviderConfig document.
-- Source: `src/v2/schema/service_provider_config.rs:8`
+- Source: `src/v2/schema/service_provider_config.rs:10`
 - Feature: `core`
 
 ```rust
@@ -330,7 +330,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::ServiceProviderConfigBuilder</code> — struct</summary>
 
 - Summary: Builder for [`ServiceProviderConfig`].
-- Source: `src/v2/schema/service_provider_config.rs:390`
+- Source: `src/v2/schema/service_provider_config.rs:392`
 - Feature: `core`
 
 ```rust
@@ -345,7 +345,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::Supported</code> — struct</summary>
 
 - Summary: Boolean support flag.
-- Source: `src/v2/schema/service_provider_config.rs:42`
+- Source: `src/v2/schema/service_provider_config.rs:44`
 - Feature: `core`
 
 ```rust
@@ -414,9 +414,9 @@ pub fn json_schema_for_schema(schema: &crate::v2::Schema) -> serde_json::Value
 | scimera::v2::PaginationConfig | field | cursor | bool | Whether cursor pagination is supported. |
 | scimera::v2::PaginationConfig | field | index | bool | Whether index pagination is supported. |
 | scimera::v2::PaginationConfig | field | default_pagination_method | Option<crate::v2::search::PaginationMethod> | Default pagination method when a request supplies neither `startIndex` nor `cursor`. |
-| scimera::v2::PaginationConfig | field | default_page_size | Option<usize> | Default page size. |
-| scimera::v2::PaginationConfig | field | max_page_size | Option<usize> | Maximum page size. |
-| scimera::v2::PaginationConfig | field | cursor_timeout | Option<usize> | Cursor lifetime in seconds. |
+| scimera::v2::PaginationConfig | field | default_page_size | Option<std::num::NonZeroUsize> | Default page size. |
+| scimera::v2::PaginationConfig | field | max_page_size | Option<std::num::NonZeroUsize> | Maximum page size. |
+| scimera::v2::PaginationConfig | field | cursor_timeout | Option<std::num::NonZeroUsize> | Cursor lifetime in seconds. |
 | scimera::v2::ResourceOperation | variant | CreateRequest | — | Client resource body submitted to create a resource. |
 | scimera::v2::ResourceOperation | variant | ReplaceRequest | — | Client resource body submitted to replace a resource. |
 | scimera::v2::ResourceOperation | variant | PatchResult | — | Resource to store after applying a PATCH request. |
@@ -506,10 +506,10 @@ pub fn json_schema_for_schema(schema: &crate::v2::Schema) -> serde_json::Value
 | scimera::v2::AuthenticationScheme | chainable builder method | documentation_uri | self: Self, value: impl Into<String> | Self | Sets documentation URL. |
 | scimera::v2::AuthenticationScheme | chainable builder method | primary | self: Self, value: bool | Self | Marks this scheme as primary or non-primary. |
 | scimera::v2::AuthenticationScheme | chainable builder method | spec_uri | self: Self, value: impl Into<String> | Self | Sets specification URL. |
-| scimera::v2::PaginationConfig | chainable builder method | cursor_timeout | self: Self, value: usize | Self | Sets the cursor lifetime in seconds. |
-| scimera::v2::PaginationConfig | chainable builder method | default_page_size | self: Self, value: usize | Self | Sets the default page size. |
+| scimera::v2::PaginationConfig | chainable builder method | cursor_timeout | self: Self, value: NonZeroUsize | Self | Sets the cursor lifetime in seconds. |
+| scimera::v2::PaginationConfig | chainable builder method | default_page_size | self: Self, value: NonZeroUsize | Self | Sets the default page size. |
 | scimera::v2::PaginationConfig | chainable builder method | default_pagination_method | self: Self, value: PaginationMethod | Self | Sets the default pagination method. |
-| scimera::v2::PaginationConfig | chainable builder method | max_page_size | self: Self, value: usize | Self | Sets the maximum page size. |
+| scimera::v2::PaginationConfig | chainable builder method | max_page_size | self: Self, value: NonZeroUsize | Self | Sets the maximum page size. |
 | scimera::v2::ResourceType | chainable builder method | meta | self: Self, meta: Meta | Self | Sets resource metadata. |
 | scimera::v2::SchemaAttributeBuilder | chainable builder method | canonical_values | self: Self, values: I | Self | Sets canonical values. |
 | scimera::v2::SchemaAttributeBuilder | chainable builder method | case_exact | self: Self, value: bool | Self | Sets caseExact. |

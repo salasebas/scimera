@@ -1471,11 +1471,11 @@ struct PaginationConfig {
     /// Default pagination method when a request supplies neither `startIndex` nor `cursor`.
     default_pagination_method: Option<PaginationMethod>,
     /// Default page size.
-    default_page_size: Option<usize>,
+    default_page_size: Option<std::num::NonZeroUsize>,
     /// Maximum page size.
-    max_page_size: Option<usize>,
+    max_page_size: Option<std::num::NonZeroUsize>,
     /// Cursor lifetime in seconds.
-    cursor_timeout: Option<usize>,
+    cursor_timeout: Option<std::num::NonZeroUsize>,
 }
 
 impl PaginationConfig {
@@ -1486,13 +1486,13 @@ impl PaginationConfig {
     /// Creates an index-only compatibility config.
     const fn index_only() -> Self;
     /// Sets the cursor lifetime in seconds.
-    const fn cursor_timeout(self, value: usize) -> Self;
+    const fn cursor_timeout(self, value: NonZeroUsize) -> Self;
     /// Sets the default page size.
-    const fn default_page_size(self, value: usize) -> Self;
+    const fn default_page_size(self, value: NonZeroUsize) -> Self;
     /// Sets the default pagination method.
     const fn default_pagination_method(self, value: PaginationMethod) -> Self;
     /// Sets the maximum page size.
-    const fn max_page_size(self, value: usize) -> Self;
+    const fn max_page_size(self, value: NonZeroUsize) -> Self;
 }
 ```
 

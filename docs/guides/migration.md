@@ -78,6 +78,8 @@ the schema URNs, and paths such as `v2::filter::ast::Filter` or
 | `registry.schemas_list_response()` | `scim.schemas_response()` |
 | `ResourceType::standard_list_response()` | `scim.resource_types_response()` |
 | `schema.name`, `resource_type.id` as `String` | `Option<String>`, because RFC 7643 lets a provider omit them |
+| `PaginationConfig` page sizes and cursor timeout as `usize` | `NonZeroUsize`, because RFC 9865 requires positive integers |
+| `security_events.async_request` as `SecurityEventsAsyncRequest` | `Option<SecurityEventsAsyncRequest>`. `SecurityEventsConfig::default()` publishes only event URIs |
 | `ResourceType::standard()` | `ResourceType::user()`, `ResourceType::group()` |
 | `ServiceProviderConfig::from_limits(limits)`, `BulkConfig::from_limits`, builder `bulk_from_limits` and `filter_from_limits` | `scim.service_provider_config()` with `bulk_supported()` and `filter_supported()`, which use the limits of `scim` |
 | `ServiceProviderConfig::builder()`, which advertised PATCH, Bulk, filters, sorting, and ETags | `scim.service_provider_config()`, which advertises nothing. Call `patch_supported()`, `bulk_supported()`, `filter_supported()`, `sort_supported()`, and `etag_supported()` for what the service implements |

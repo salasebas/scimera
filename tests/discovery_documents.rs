@@ -296,6 +296,27 @@ fn pagination_numbers_must_be_positive() -> TestResult {
 }
 
 #[test]
+fn default_pagination_method_ignores_case() -> TestResult {
+    let scim = Scim::default();
+    let mut config = serde_json::to_value(ServiceProviderConfig::default())?;
+    for (method, valid) in [("cursor", true), ("Cursor", true), ("page", false)] {
+        config["pagination"] =
+            json!({"cursor": true, "index": true, "defaultPaginationMethod": method});
+        assert_eq!(
+            serde_json::from_value::<ServiceProviderConfig>(config.clone()).is_ok(),
+            valid,
+            "{method}"
+        );
+        assert_eq!(
+            scim.validate(&config, ResourceOperation::Response).is_ok(),
+            valid,
+            "{method}"
+        );
+    }
+    Ok(())
+}
+
+#[test]
 fn the_schema_schema_describes_nested_attributes() -> TestResult {
     let list = serde_json::to_value(Scim::default().schemas_response())?;
     let schema = items(&list["Resources"])?

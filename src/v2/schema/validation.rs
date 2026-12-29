@@ -218,6 +218,9 @@ impl<'a> Validator<'a> {
             if self.registry.is_top_level_resource_schema(schema_id) {
                 validate_schema_object(schema, value, schema_id, self.strict, false)?;
                 validate_meta_version(value, schema_id)?;
+                if *schema_id == crate::v2::SERVICE_PROVIDER_CONFIG_SCHEMA {
+                    validate_pagination_numbers(value, schema_id)?;
+                }
                 allowed_top_level.extend(
                     schema
                         .attributes
@@ -691,6 +694,22 @@ fn validate_meta_version(value: &serde_json::Value, schema_id: &str) -> Result<(
             source: Box::new(source),
         })
     })?;
+    Ok(())
+}
+
+fn validate_pagination_numbers(
+    value: &serde_json::Value,
+    schema_id: &str,
+) -> Result<(), ScimError> {
+    for name in ["defaultPageSize", "maxPageSize", "cursorTimeout"] {
+        let number = &value["pagination"][name];
+        if number.is_number() && number.as_u64().is_none_or(|number| number == 0) {
+            return Err(schema_error(AttributeError::Policy {
+                path: format!("{schema_id}.pagination.{name}"),
+                rule: "positive".to_owned(),
+            }));
+        }
+    }
     Ok(())
 }
 

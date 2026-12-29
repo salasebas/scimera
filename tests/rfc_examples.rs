@@ -12,6 +12,7 @@ use scimera::v2::{
     SERVICE_PROVIDER_CONFIG_SCHEMA,
 };
 use serde_json::json;
+use std::num::NonZeroUsize;
 
 #[test]
 fn patch_request_matches_scim_shape() -> Result<(), Box<dyn std::error::Error>> {
@@ -191,9 +192,9 @@ fn service_provider_config_builder_enables_cursor_pagination(
         .pagination(
             PaginationConfig::cursor_and_index()
                 .default_pagination_method(PaginationMethod::Cursor)
-                .default_page_size(25)
-                .max_page_size(200)
-                .cursor_timeout(600),
+                .default_page_size(NonZeroUsize::new(25).ok_or("zero page size")?)
+                .max_page_size(NonZeroUsize::new(200).ok_or("zero page size")?)
+                .cursor_timeout(NonZeroUsize::new(600).ok_or("zero timeout")?),
         )
         .build();
 

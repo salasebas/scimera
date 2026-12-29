@@ -1,5 +1,7 @@
 //! SCIM ServiceProviderConfig document.
 
+use std::num::NonZeroUsize;
+
 use crate::v2::{search::PaginationMethod, Meta, ScimLimits};
 
 /// SCIM ServiceProviderConfig document.
@@ -135,13 +137,13 @@ pub struct PaginationConfig {
     pub default_pagination_method: Option<PaginationMethod>,
     /// Default page size.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub default_page_size: Option<usize>,
+    pub default_page_size: Option<NonZeroUsize>,
     /// Maximum page size.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub max_page_size: Option<usize>,
+    pub max_page_size: Option<NonZeroUsize>,
     /// Cursor lifetime in seconds.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub cursor_timeout: Option<usize>,
+    pub cursor_timeout: Option<NonZeroUsize>,
 }
 
 impl PaginationConfig {
@@ -193,21 +195,21 @@ impl PaginationConfig {
 
     /// Sets the default page size.
     #[must_use]
-    pub const fn default_page_size(mut self, value: usize) -> Self {
+    pub const fn default_page_size(mut self, value: NonZeroUsize) -> Self {
         self.default_page_size = Some(value);
         self
     }
 
     /// Sets the maximum page size.
     #[must_use]
-    pub const fn max_page_size(mut self, value: usize) -> Self {
+    pub const fn max_page_size(mut self, value: NonZeroUsize) -> Self {
         self.max_page_size = Some(value);
         self
     }
 
     /// Sets the cursor lifetime in seconds.
     #[must_use]
-    pub const fn cursor_timeout(mut self, value: usize) -> Self {
+    pub const fn cursor_timeout(mut self, value: NonZeroUsize) -> Self {
         self.cursor_timeout = Some(value);
         self
     }
