@@ -13,6 +13,8 @@ use super::standard::{
     service_provider_config_schema, user_schema,
 };
 
+const MESSAGE_SCHEMA_PREFIX: &str = "urn:ietf:params:scim:api:";
+
 /// Registry of SCIM schemas and extensions.
 #[derive(Debug, Clone)]
 pub struct SchemaRegistry {
@@ -52,7 +54,7 @@ impl SchemaRegistry {
     /// # Errors
     ///
     /// Returns an error when `core_schema` has no registered [`ResourceType`]
-    /// or the schema has no id.
+    /// or [`Self::register_schema`] rejects the schema.
     pub fn register_optional_extension(
         &mut self,
         core_schema: &str,
@@ -66,7 +68,7 @@ impl SchemaRegistry {
     /// # Errors
     ///
     /// Returns an error when `core_schema` has no registered [`ResourceType`]
-    /// or the schema has no id.
+    /// or [`Self::register_schema`] rejects the schema.
     pub fn register_required_extension(
         &mut self,
         core_schema: &str,
@@ -117,8 +119,18 @@ impl SchemaRegistry {
     /// Strict validation rejects extension data whose schema is not attached. Use
     /// [`Self::register_optional_extension`] or
     /// [`Self::register_required_extension`] for extensions.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the schema has no id or its id names a protocol
+    /// message. RFC 7644 section 3.1 keeps `urn:ietf:params:scim:api:` schemas
+    /// out of `/Schemas`.
     pub fn register_schema(&mut self, schema: Schema) -> Result<(), ScimError> {
-        if schema.id.is_empty() {
+        let names_message = schema
+            .id
+            .get(..MESSAGE_SCHEMA_PREFIX.len())
+            .is_some_and(|prefix| prefix.eq_ignore_ascii_case(MESSAGE_SCHEMA_PREFIX));
+        if schema.id.is_empty() || names_message {
             return Err(SchemaError::Definition {
                 path: "Schema.id".to_owned(),
             }

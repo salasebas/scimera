@@ -270,7 +270,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `From<T>`, `
 <summary><code>scimera::v2::SchemaRegistry</code> — struct</summary>
 
 - Summary: Registry of SCIM schemas and extensions.
-- Source: `src/v2/schema/registry.rs:18`
+- Source: `src/v2/schema/registry.rs:20`
 - Feature: `core`
 
 ```rust
