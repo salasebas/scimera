@@ -57,7 +57,7 @@ _None._
 | scimera::v2::Scim | method | bulk_tolerant | self: &Self, body: impl AsRef<[u8]> | Result<Bulk, ScimError> | Parses a Bulk request like [`Self::bulk`] and accepts a body without `schemas`. |
 | scimera::v2::Scim | method | create | self: &Self, body: impl AsRef<[u8]> | Result<T, ScimError> | Parses and validates the body of a create request. Stores nothing. |
 | scimera::v2::Scim | method | filter | self: &Self, input: &str | Result<Filter, ScimError> | Parses a filter from request text. |
-| scimera::v2::Scim | method | http_request | self: &Self, method: ScimHttpMethod, path: &str, query: Option<&str> | Result<ScimHttpRequest, ScimError> | Classifies a request and parses the query of a collection `GET`. |
+| scimera::v2::Scim | method | http_request | self: &Self, method: ScimHttpMethod, path: &str, query: Option<&str> | Result<ScimHttpRequest, ScimError> | Classifies a request and parses its query. |
 | scimera::v2::Scim | method | limits | self: &Self | ScimLimits | Returns the protocol limits. |
 | scimera::v2::Scim | method | matches | self: &Self, filter: &Filter, resource: &T | Result<bool, ScimError> | Tests whether `resource` matches `filter`. |
 | scimera::v2::Scim | method | patch | self: &Self, body: impl AsRef<[u8]> | Result<Patch, ScimError> | Parses and checks a PATCH request body. |

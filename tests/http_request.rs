@@ -10,7 +10,7 @@ use scimera::v2::{
         BodyPresence, ScimAsyncAcceptedResponse, ScimAsyncPreference, ScimHttpMethod,
         ScimHttpRequest, ScimRequestTarget, ScimResourceEndpoint,
     },
-    Scim, ScimError, ScimLimits, ScimType,
+    ResourceType, Schema, SchemaRegistry, Scim, ScimError, ScimLimits, ScimType,
 };
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
@@ -170,6 +170,14 @@ fn rejects_malformed_query_encoding() -> TestResult {
             .ok_or(query)?;
         assert_eq!(error.status().as_u16(), 400, "{query}");
     }
+    for (method, path) in [
+        (ScimHttpMethod::Delete, "/Users/1"),
+        (ScimHttpMethod::Post, "/Bulk"),
+        (ScimHttpMethod::Get, "/Schemas"),
+    ] {
+        let error = request(method, path, Some("count=%zz")).err().ok_or(path)?;
+        assert_eq!(error.status().as_u16(), 400, "{path}");
+    }
     Ok(())
 }
 
@@ -177,6 +185,7 @@ fn rejects_malformed_query_encoding() -> TestResult {
 fn parses_a_query_against_the_service_root() -> TestResult {
     for path in ["/", ""] {
         let parsed = request(ScimHttpMethod::Get, path, Some("count=3"))?;
+        assert_eq!(parsed.target, ScimRequestTarget::Root);
         let query = parsed.list_query.ok_or("missing list query")?;
         assert_eq!(query.count(), Some(3));
     }
@@ -185,18 +194,91 @@ fn parses_a_query_against_the_service_root() -> TestResult {
 
 #[test]
 fn me_is_one_resource() -> TestResult {
-    let parsed = request(
-        ScimHttpMethod::Get,
-        "/Me",
-        Some("startIndex=x&filter=bad%20("),
-    )?;
+    let query = Some("startIndex=x&filter=bad%20(&attributes=userName%2Cemails");
+    let parsed = request(ScimHttpMethod::Get, "/Me", query)?;
+    assert_eq!(parsed.target, ScimRequestTarget::Me);
     assert!(parsed.list_query.is_none());
+    let projection = parsed.projection.ok_or("missing projection")?;
+    assert_eq!(projection.attributes(), ["userName", "emails"]);
+
+    let twice = Some("attributes=userName&attributes=emails");
+    let error = request(ScimHttpMethod::Get, "/Me", twice).err();
+    assert_eq!(
+        error.ok_or("repeated selector")?.scim_type(),
+        Some(ScimType::InvalidValue)
+    );
+    Ok(())
+}
+
+#[test]
+fn parses_selectors_when_the_response_is_one_resource() -> TestResult {
+    use ScimHttpMethod::{Delete, Get, Patch, Post, Put};
+    for (method, path, returns_one) in [
+        (Get, "/Users/1", true),
+        (Put, "/Users/1", true),
+        (Patch, "/Users/1", true),
+        (Delete, "/Users/1", false),
+        (Post, "/Users", true),
+        (Get, "/Users", false),
+        (Post, "/Me", true),
+        (Put, "/Me", true),
+        (Patch, "/Me", true),
+        (Delete, "/Me", false),
+        (Post, "/Bulk", false),
+        (Get, "/ServiceProviderConfig", true),
+        (Get, "/Schemas", false),
+    ] {
+        let parsed = request(method, path, Some("excludedAttributes=name%2Eformatted"))?;
+        let excluded = parsed
+            .projection
+            .map(|projection| projection.excluded_attributes().to_vec());
+        let expected = returns_one.then(|| vec!["name.formatted".to_owned()]);
+        assert_eq!(excluded, expected, "{method:?} {path}");
+    }
+    Ok(())
+}
+
+#[test]
+fn resource_endpoints_come_from_the_registry() -> TestResult {
+    let mut registry = SchemaRegistry::scim_v2();
+    registry.register_schema(Schema::builder("urn:example:Device").build()?)?;
+    let mut device = ResourceType::user();
+    device.schema = "urn:example:Device".to_owned();
+    device.endpoint = "/iot/Devices".to_owned();
+    registry.register_resource_type(device)?;
+    let scim = Scim::new(registry);
+
+    let kind = ScimResourceEndpoint::Custom("iot/Devices".to_owned());
+    for (path, target) in [
+        ("/iot/Devices", ScimRequestTarget::Collection(kind.clone())),
+        (
+            "/iot/Devices/7",
+            ScimRequestTarget::Resource {
+                kind: kind.clone(),
+                id: "7".to_owned(),
+            },
+        ),
+        (
+            "/iot/Devices/.search",
+            ScimRequestTarget::Search { kind: Some(kind) },
+        ),
+    ] {
+        let parsed = scim.http_request(ScimHttpMethod::Get, path, None)?;
+        assert_eq!(parsed.target, target, "{path}");
+    }
+    let parent = scim.http_request(ScimHttpMethod::Get, "/iot", None);
+    assert_eq!(parent.err().ok_or("/iot")?.status().as_u16(), 404);
+
+    let no_types = Scim::new(SchemaRegistry::empty());
+    let groups = no_types.http_request(ScimHttpMethod::Get, "/Groups", None);
+    assert_eq!(groups.err().ok_or("/Groups")?.status().as_u16(), 404);
     Ok(())
 }
 
 #[test]
 fn unknown_paths_are_not_found() -> TestResult {
     for path in [
+        "/Devices",
         "/v2",
         "/v2/Users",
         "/v2/Bulk",
@@ -207,6 +289,7 @@ fn unknown_paths_are_not_found() -> TestResult {
         "/Me/x",
         "/Me/.search",
         "/Bulk/x",
+        "/ServiceProviderConfig/x",
         "//Users",
         "Users",
     ] {
@@ -249,16 +332,20 @@ fn parses_search_bulk_and_discovery_targets() -> Result<(), Box<dyn std::error::
 }
 
 #[test]
-fn rejects_invalid_path_and_query_shapes() {
+fn rejects_a_path_and_query_that_were_not_separated() -> TestResult {
     for (path, query) in [
-        ("Users", None),
         ("/Users#fragment", None),
         ("/Users?count=1", None),
-        ("/Users/", None),
+        ("/Users/1?attributes=userName", None),
         ("/Users", Some("filter=userName eq \"bjensen\"#fragment")),
     ] {
-        assert!(request(ScimHttpMethod::Get, path, query).is_err());
+        let error = request(ScimHttpMethod::Get, path, query)
+            .err()
+            .ok_or(path)?;
+        assert_eq!(error.status().as_u16(), 400, "{path}");
+        assert_eq!(error.scim_type(), Some(ScimType::InvalidValue), "{path}");
     }
+    Ok(())
 }
 
 #[test]

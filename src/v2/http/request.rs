@@ -1,9 +1,11 @@
 //! Framework-neutral request normalization.
 
+use iri_string::percent_encode::decode::{decode_whatwg_bytes, DecodedFragment};
+
 use crate::v2::{
-    error::{HttpError, HttpField, HttpOrigin, HttpPhase, PathError},
+    error::{HttpError, HttpField, HttpOrigin, HttpPhase},
     redaction::Redacted,
-    Query, Scim, ScimError,
+    Projection, Query, Scim, ScimError,
 };
 
 /// HTTP methods relevant to SCIM request classification.
@@ -37,30 +39,19 @@ pub enum ScimResourceEndpoint {
     Schemas,
     /// `/ServiceProviderConfig`.
     ServiceProviderConfig,
-    /// `/Me`.
-    Me,
-    /// Adapter-owned extension endpoint.
+    /// Endpoint of another resource type in the registry, without the leading
+    /// `/`.
     Custom(String),
-}
-
-impl ScimResourceEndpoint {
-    fn parse(value: &str) -> Self {
-        match value {
-            "Users" => Self::Users,
-            "Groups" => Self::Groups,
-            "ResourceTypes" => Self::ResourceTypes,
-            "Schemas" => Self::Schemas,
-            "ServiceProviderConfig" => Self::ServiceProviderConfig,
-            "Me" => Self::Me,
-            value => Self::Custom(value.to_owned()),
-        }
-    }
 }
 
 /// Parsed SCIM request target.
 #[derive(Debug, Clone, Eq, PartialEq, Hash)]
 #[non_exhaustive]
 pub enum ScimRequestTarget {
+    /// The service root. A query against it covers every resource type.
+    Root,
+    /// `/Me`, an alias for the one resource of the authenticated subject.
+    Me,
     /// Collection endpoint such as `/Users`.
     Collection(ScimResourceEndpoint),
     /// Resource endpoint such as `/Users/{id}`.
@@ -88,14 +79,17 @@ pub enum ScimRequestTarget {
 pub struct ScimHttpRequest {
     /// Request method.
     pub method: ScimHttpMethod,
-    /// Request path without query or fragment.
+    /// Request path relative to the service root.
     pub path: String,
-    /// Query string without `?`.
+    /// Raw query string without `?`, as the client sent it.
     pub query: Option<String>,
     /// Parsed request target.
     pub target: ScimRequestTarget,
-    /// Parsed list query for GET collection requests.
+    /// Parsed query of a GET on the root or a collection.
     pub list_query: Option<Query>,
+    /// Parsed `attributes` and `excludedAttributes` of a request that returns
+    /// one resource.
+    pub projection: Option<Projection>,
 }
 
 impl std::fmt::Debug for ScimHttpRequest {
@@ -106,6 +100,7 @@ impl std::fmt::Debug for ScimHttpRequest {
             query,
             target,
             list_query,
+            projection,
         } = self;
         formatter
             .debug_struct("ScimHttpRequest")
@@ -114,32 +109,74 @@ impl std::fmt::Debug for ScimHttpRequest {
             .field("query", &query.as_ref().map(|_| Redacted))
             .field("target", target)
             .field("list_query", list_query)
+            .field("projection", projection)
             .finish()
     }
 }
 
 impl Scim {
-    /// Classifies a request and parses the query of a collection `GET`.
+    /// Classifies a request and parses its query.
     ///
-    /// The query is split into raw pairs. This does not percent-decode them.
+    /// `path` is relative to the service root. Strip a prefix such as `/v2`
+    /// first. An empty path and `/` both name the root.
+    ///
+    /// `query` is the raw string from the URL. Do not decode it. This splits it
+    /// at `&` and `=`, then percent-decodes each part once. `+` becomes a space,
+    /// so a literal plus arrives as `%2B`.
+    ///
+    /// ```
+    /// use scimera::v2::{
+    ///     http::{ScimHttpMethod, ScimRequestTarget},
+    ///     Scim,
+    /// };
+    ///
+    /// # fn main() -> Result<(), scimera::v2::ScimError> {
+    /// let scim = Scim::default();
+    /// let raw = Some("attributes=userName%2Cemails");
+    ///
+    /// let request = scim.http_request(ScimHttpMethod::Get, "/Me", raw)?;
+    /// assert_eq!(request.target, ScimRequestTarget::Me);
+    /// let projection = request.projection.unwrap_or_default();
+    /// assert_eq!(projection.attributes(), ["userName", "emails"]);
+    ///
+    /// let unknown = scim.http_request(ScimHttpMethod::Get, "/v2/Users", None);
+    /// assert!(unknown.is_err_and(|error| error.status().as_u16() == 404));
+    /// # Ok(())
+    /// # }
+    /// ```
     ///
     /// # Errors
     ///
-    /// Returns an error when the path has no SCIM shape or the query is
-    /// malformed or exceeds a limit.
+    /// Returns 404 when the path has no SCIM shape or names an endpoint that is
+    /// not in the registry. Returns 400 when `path` contains `?` or `#`, and
+    /// when the query has an invalid escape, is not UTF-8, repeats a known
+    /// parameter, or fails [`Self::query`] or [`Self::projection`].
     pub fn http_request(
         &self,
         method: ScimHttpMethod,
         path: &str,
         query: Option<&str>,
     ) -> Result<ScimHttpRequest, ScimError> {
-        validate_path_and_query(path, query)?;
-        let target = parse_target(path)?;
-        let list_query = match (method, &target) {
-            (ScimHttpMethod::Get, ScimRequestTarget::Collection(_)) => {
-                Some(self.query(raw_pairs(query.unwrap_or_default()))?)
-            }
-            _ => None,
+        use ScimHttpMethod::{Get, Patch, Post, Put};
+        use ScimRequestTarget::{Collection, Discovery, Me, Resource, Root};
+
+        if path.contains(['?', '#']) {
+            return Err(invalid_field(HttpField::Path));
+        }
+        if query.is_some_and(|query| query.contains('#')) {
+            return Err(invalid_field(HttpField::Query));
+        }
+        let target = self
+            .request_target(path)
+            .ok_or_else(|| ScimError::not_found("endpoint"))?;
+        let parameters = decode_query(query.unwrap_or_default())?;
+        let (list_query, projection) = match (method, &target) {
+            (Get, Root | Collection(_)) => (Some(self.query(parameters)?), None),
+            (Get | Post | Put | Patch, Me)
+            | (Get | Put | Patch, Resource { .. })
+            | (Get, Discovery(ScimResourceEndpoint::ServiceProviderConfig))
+            | (Post, Collection(_)) => (None, Some(self.projection(parameters)?)),
+            _ => (None, None),
         };
         Ok(ScimHttpRequest {
             method,
@@ -147,80 +184,87 @@ impl Scim {
             query: query.map(ToOwned::to_owned),
             target,
             list_query,
+            projection,
         })
     }
-}
 
-fn validate_path_and_query(path: &str, query: Option<&str>) -> Result<(), ScimError> {
-    if !path.starts_with('/') {
-        return Err(PathError::Malformed {
-            diagnostic: "SCIM path must start with `/`".to_owned(),
-        }
-        .into());
-    }
-    if path.contains('#') {
-        return Err(PathError::Malformed {
-            diagnostic: "SCIM path must not include a fragment".to_owned(),
-        }
-        .into());
-    }
-    if path.contains('?') {
-        return Err(PathError::Malformed {
-            diagnostic: "SCIM query must be supplied separately from the path".to_owned(),
-        }
-        .into());
-    }
-    if query.is_some_and(|query| query.contains('#')) {
-        return Err(HttpError::InvalidField {
-            field: HttpField::Query,
-            phase: HttpPhase::Validate,
-            origin: HttpOrigin::Request,
-        }
-        .into());
-    }
-    Ok(())
-}
-
-fn parse_target(path: &str) -> Result<ScimRequestTarget, ScimError> {
-    let components = path
-        .strip_prefix('/')
-        .unwrap_or_default()
-        .split('/')
-        .collect::<Vec<_>>();
-    if components.is_empty() || components.iter().any(|component| component.is_empty()) {
-        return Err(PathError::Empty.into());
+    fn request_target(&self, path: &str) -> Option<ScimRequestTarget> {
+        Some(match path {
+            "" | "/" => ScimRequestTarget::Root,
+            "/Me" => ScimRequestTarget::Me,
+            "/Bulk" => ScimRequestTarget::Bulk,
+            "/.search" => ScimRequestTarget::Search { kind: None },
+            "/ServiceProviderConfig" => {
+                ScimRequestTarget::Discovery(ScimResourceEndpoint::ServiceProviderConfig)
+            }
+            "/ResourceTypes" => ScimRequestTarget::Discovery(ScimResourceEndpoint::ResourceTypes),
+            "/Schemas" => ScimRequestTarget::Discovery(ScimResourceEndpoint::Schemas),
+            _ => {
+                if let Some(kind) = self.resource_endpoint(path) {
+                    return Some(ScimRequestTarget::Collection(kind));
+                }
+                let (endpoint, id) = path.rsplit_once('/')?;
+                let kind = self.resource_endpoint(endpoint)?;
+                match id {
+                    "" => return None,
+                    ".search" => ScimRequestTarget::Search { kind: Some(kind) },
+                    id => ScimRequestTarget::Resource {
+                        kind,
+                        id: id.to_owned(),
+                    },
+                }
+            }
+        })
     }
 
-    match components.as_slice() {
-        [".search"] => Ok(ScimRequestTarget::Search { kind: None }),
-        ["Bulk"] => Ok(ScimRequestTarget::Bulk),
-        ["ServiceProviderConfig"] => Ok(ScimRequestTarget::Discovery(
-            ScimResourceEndpoint::ServiceProviderConfig,
-        )),
-        ["Schemas"] => Ok(ScimRequestTarget::Discovery(ScimResourceEndpoint::Schemas)),
-        ["ResourceTypes"] => Ok(ScimRequestTarget::Discovery(
-            ScimResourceEndpoint::ResourceTypes,
-        )),
-        [kind, ".search"] => Ok(ScimRequestTarget::Search {
-            kind: Some(ScimResourceEndpoint::parse(kind)),
-        }),
-        [kind] => Ok(ScimRequestTarget::Collection(ScimResourceEndpoint::parse(
-            kind,
-        ))),
-        [kind, id] => Ok(ScimRequestTarget::Resource {
-            kind: ScimResourceEndpoint::parse(kind),
-            id: (*id).to_owned(),
-        }),
-        _ => Err(PathError::Malformed {
-            diagnostic: "unsupported SCIM path shape".to_owned(),
+    fn resource_endpoint(&self, path: &str) -> Option<ScimResourceEndpoint> {
+        let name = path.strip_prefix('/')?;
+        match name {
+            "ResourceTypes" => return Some(ScimResourceEndpoint::ResourceTypes),
+            "Schemas" => return Some(ScimResourceEndpoint::Schemas),
+            _ => {}
         }
-        .into()),
+        self.registry()
+            .resource_types()
+            .any(|ty| ty.endpoint.strip_prefix('/').unwrap_or(&ty.endpoint) == name)
+            .then(|| match name {
+                "Users" => ScimResourceEndpoint::Users,
+                "Groups" => ScimResourceEndpoint::Groups,
+                _ => ScimResourceEndpoint::Custom(name.to_owned()),
+            })
     }
 }
 
-fn raw_pairs(query: &str) -> impl Iterator<Item = (&str, &str)> {
+fn invalid_field(field: HttpField) -> ScimError {
+    HttpError::InvalidField {
+        field,
+        phase: HttpPhase::Validate,
+        origin: HttpOrigin::Request,
+    }
+    .into()
+}
+
+fn decode_query(query: &str) -> Result<Vec<(String, String)>, ScimError> {
     query
         .split('&')
         .filter(|pair| !pair.is_empty())
-        .map(|pair| pair.split_once('=').unwrap_or((pair, "")))
+        .map(|pair| {
+            let (name, value) = pair.split_once('=').unwrap_or((pair, ""));
+            Ok((decode(name)?, decode(value)?))
+        })
+        .collect()
+}
+
+fn decode(part: &str) -> Result<String, ScimError> {
+    let part = part.replace('+', " ");
+    let decoded = decode_whatwg_bytes(part.as_bytes());
+    if decoded
+        .bytes_fragments()
+        .any(|fragment| matches!(fragment, DecodedFragment::StrayPercent))
+    {
+        return Err(invalid_field(HttpField::Query));
+    }
+    decoded
+        .into_string()
+        .map_err(|_| invalid_field(HttpField::Query))
 }

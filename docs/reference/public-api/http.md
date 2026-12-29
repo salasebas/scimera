@@ -157,7 +157,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::http::ScimHttpMethod</code> — enum</summary>
 
 - Summary: HTTP methods relevant to SCIM request classification.
-- Source: `src/v2/http/request.rs:11`
+- Source: `src/v2/http/request.rs:13`
 - Feature: `http`
 
 ```rust
@@ -172,7 +172,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::http::ScimHttpRequest</code> — struct</summary>
 
 - Summary: Normalized SCIM HTTP request data.
-- Source: `src/v2/http/request.rs:88`
+- Source: `src/v2/http/request.rs:79`
 - Feature: `http`
 
 ```rust
@@ -187,7 +187,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::http::ScimRequestTarget</code> — enum</summary>
 
 - Summary: Parsed SCIM request target.
-- Source: `src/v2/http/request.rs:63`
+- Source: `src/v2/http/request.rs:50`
 - Feature: `http`
 
 ```rust
@@ -202,7 +202,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::http::ScimResourceEndpoint</code> — enum</summary>
 
 - Summary: Known SCIM resource or discovery endpoint.
-- Source: `src/v2/http/request.rs:29`
+- Source: `src/v2/http/request.rs:31`
 - Feature: `http`
 
 ```rust
@@ -281,10 +281,13 @@ pub fn validate_request_content_type(body: BodyPresence, content_type: Option<&s
 | scimera::v2::http::ScimHttpMethod | variant | Patch | — | PATCH. |
 | scimera::v2::http::ScimHttpMethod | variant | Delete | — | DELETE. |
 | scimera::v2::http::ScimHttpRequest | field | method | ScimHttpMethod | Request method. |
-| scimera::v2::http::ScimHttpRequest | field | path | String | Request path without query or fragment. |
-| scimera::v2::http::ScimHttpRequest | field | query | Option<String> | Query string without `?`. |
+| scimera::v2::http::ScimHttpRequest | field | path | String | Request path relative to the service root. |
+| scimera::v2::http::ScimHttpRequest | field | query | Option<String> | Raw query string without `?`, as the client sent it. |
 | scimera::v2::http::ScimHttpRequest | field | target | ScimRequestTarget | Parsed request target. |
-| scimera::v2::http::ScimHttpRequest | field | list_query | Option<crate::v2::Query> | Parsed list query for GET collection requests. |
+| scimera::v2::http::ScimHttpRequest | field | list_query | Option<crate::v2::Query> | Parsed query of a GET on the root or a collection. |
+| scimera::v2::http::ScimHttpRequest | field | projection | Option<crate::v2::Projection> | Parsed `attributes` and `excludedAttributes` of a request that returns one resource. |
+| scimera::v2::http::ScimRequestTarget | variant | Root | — | The service root. A query against it covers every resource type. |
+| scimera::v2::http::ScimRequestTarget | variant | Me | — | `/Me`, an alias for the one resource of the authenticated subject. |
 | scimera::v2::http::ScimRequestTarget | variant | Collection | (ScimResourceEndpoint) | Collection endpoint such as `/Users`. |
 | scimera::v2::http::ScimRequestTarget | variant | Resource | { kind: ScimResourceEndpoint, id: String } | Resource endpoint such as `/Users/{id}`. |
 | scimera::v2::http::ScimRequestTarget | variant | Search | { kind: Option<ScimResourceEndpoint> } | Search endpoint such as `/.search` or `/Users/.search`. |
@@ -295,8 +298,7 @@ pub fn validate_request_content_type(body: BodyPresence, content_type: Option<&s
 | scimera::v2::http::ScimResourceEndpoint | variant | ResourceTypes | — | `/ResourceTypes`. |
 | scimera::v2::http::ScimResourceEndpoint | variant | Schemas | — | `/Schemas`. |
 | scimera::v2::http::ScimResourceEndpoint | variant | ServiceProviderConfig | — | `/ServiceProviderConfig`. |
-| scimera::v2::http::ScimResourceEndpoint | variant | Me | — | `/Me`. |
-| scimera::v2::http::ScimResourceEndpoint | variant | Custom | (String) | Adapter-owned extension endpoint. |
+| scimera::v2::http::ScimResourceEndpoint | variant | Custom | (String) | Endpoint of another resource type in the registry, without the leading `/`. |
 
 ## Constructors and associated functions
 

@@ -73,8 +73,9 @@ side effect, the adapter establishes all applicable preconditions:
 - The deployment has established protected transport and peer/proxy trust, and
   the request is within operational quotas.
 - The framework request target, headers, query, and bounded body have been
-  decoded exactly once into the expected protocol inputs. Split the raw query
-  into pairs before decoding, so an encoded `&` stays inside its value.
+  decoded exactly once into the expected protocol inputs. `Scim::http_request`
+  takes the raw query. For `Scim::query`, split the raw query into pairs before
+  decoding, so an encoded `&` stays inside its value.
 - A GET filter that carries sensitive data is refused. Read
   `Query::filter`, return 403 with `ScimType::Sensitive`, and accept the
   same search through POST ([RFC 7644 §7.5.2](https://www.rfc-editor.org/rfc/rfc7644.html#section-7.5.2)).

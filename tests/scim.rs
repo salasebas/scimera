@@ -358,6 +358,10 @@ fn a_repeated_known_parameter_is_rejected() -> TestResult {
         assert_eq!(error.scim_type(), Some(ScimType::InvalidValue), "{name}");
     }
 
+    let malformed_second = [("filter", "active eq true"), ("filter", "(")];
+    let error = scim.query(malformed_second).err().ok_or("two filters")?;
+    assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
+
     let unknown = [
         ("vendor", "1"),
         ("vendor", "2"),

@@ -7,7 +7,7 @@ use serde_json::Value;
 use crate::v2::{
     error::{JsonError, JsonValueKind, ProjectionSelector, SearchError},
     filter::evaluate::{evaluate_json, resource_document},
-    projection::parser::{parse_list, reject_conflicting_selectors},
+    projection::parser::{parse_list, reject_conflicting_selectors, set_once},
     redaction::Redacted,
     search::{
         pagination::validate_optional_cursor,
@@ -380,11 +380,13 @@ impl TolerantQuery {
 impl Scim {
     /// Parses the decoded query pairs of a list request.
     ///
-    /// Unknown keys are ignored and the last value of a repeated key wins.
+    /// Unknown keys are ignored.
     ///
     /// # Errors
     ///
     /// Returns an error when a parameter is malformed or exceeds a limit.
+    /// Parsing stops at the first error. A second value for a known parameter
+    /// is `invalidValue`.
     pub fn query<K, V>(&self, pairs: impl IntoIterator<Item = (K, V)>) -> Result<Query, ScimError>
     where
         K: AsRef<str>,
@@ -468,26 +470,27 @@ where
     V: AsRef<str>,
 {
     let mut request = SearchRequest::default();
-    let mut filter = None;
+    let (mut attributes, mut excluded_attributes, mut filter) = (None, None, None);
     for (key, value) in pairs {
-        let value = value.as_ref();
-        match key.as_ref() {
-            "attributes" => {
-                request.attributes = parse_list(value, ProjectionSelector::Attributes, limits)?;
-            }
-            "excludedAttributes" => {
-                request.excluded_attributes =
-                    parse_list(value, ProjectionSelector::ExcludedAttributes, limits)?;
-            }
-            "filter" => filter = Some(parse_filter(value)?),
-            "sortBy" => request.sort_by = Some(value.to_owned()),
-            "sortOrder" => request.sort_order = Some(parse_sort_order(value)?),
-            "startIndex" => request.start_index = Some(parse_start_index(value)?),
-            "count" => request.count = Some(parse_count(value)?),
-            "cursor" => request.cursor = Some(value.to_owned()),
-            _ => {}
-        }
+        let (key, value) = (key.as_ref(), value.as_ref());
+        match key {
+            "attributes" => set_once(&mut attributes, key, || {
+                parse_list(value, ProjectionSelector::Attributes, limits)
+            }),
+            "excludedAttributes" => set_once(&mut excluded_attributes, key, || {
+                parse_list(value, ProjectionSelector::ExcludedAttributes, limits)
+            }),
+            "filter" => set_once(&mut filter, key, || parse_filter(value)),
+            "sortBy" => set_once(&mut request.sort_by, key, || Ok(value.to_owned())),
+            "sortOrder" => set_once(&mut request.sort_order, key, || parse_sort_order(value)),
+            "startIndex" => set_once(&mut request.start_index, key, || parse_start_index(value)),
+            "count" => set_once(&mut request.count, key, || parse_count(value)),
+            "cursor" => set_once(&mut request.cursor, key, || Ok(value.to_owned())),
+            _ => Ok(()),
+        }?;
     }
+    request.attributes = attributes.unwrap_or_default();
+    request.excluded_attributes = excluded_attributes.unwrap_or_default();
     reject_conflicting_selectors(&request.attributes, &request.excluded_attributes)?;
     Ok((request, filter))
 }

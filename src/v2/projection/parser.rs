@@ -1,9 +1,24 @@
 //! Projection query parser.
 
 use crate::v2::{
-    error::{PathBoundary, ProjectionError, ProjectionSelector},
+    error::{PathBoundary, ProjectionError, ProjectionSelector, SearchError},
     ScimError, ScimLimits, ScimPath,
 };
+
+pub(crate) fn set_once<T>(
+    slot: &mut Option<T>,
+    parameter: &str,
+    parse: impl FnOnce() -> Result<T, ScimError>,
+) -> Result<(), ScimError> {
+    if slot.is_some() {
+        return Err(SearchError::InvalidValue {
+            field: parameter.to_owned(),
+        }
+        .into());
+    }
+    *slot = Some(parse()?);
+    Ok(())
+}
 
 pub(crate) fn reject_conflicting_selectors(
     attributes: &[String],

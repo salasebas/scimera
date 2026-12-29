@@ -44,6 +44,9 @@ Check these before you replace names.
 | An add skips a value that the attribute already contains. [Validation and semantics](patch.md#validation-and-semantics) lists the rules. | Use a filtered path to edit a stored value |
 | `schema_free::apply_patch` rejects extension writes and marks one value as `primary`. | Register the extension and use `Patch::apply` |
 | `Query::index_response` projects every resource, so each one needs `schemas`. `ListResponse::page` did not read them. | Keep `schemas` on stored resources |
+| `Scim::http_request` decodes the query. | Pass the raw query string. Remove your own decoding |
+| `Scim::http_request` returns 404 without a `scimType` for an unknown path. Every resource endpoint, including `/Users` and `/Groups`, must be in the registry. | Register the resource type, or route the path before the call |
+| `Scim::query` and `Scim::projection` reject a repeated known parameter with `invalidValue`. The last value used to win. | Send each parameter once |
 | `query_tolerant` and `search_tolerant` accept only a malformed filter. Every other error is a structured `ScimError`. | Remove separate validation calls |
 | `index_response` and `cursor_response` fail with 500 when the page has more resources than the client's `count`. | Load at most the count that `index_page` or `page` returns |
 | `index_response` fails with 500 if a nonempty page extends past `totalResults`. | Read the page and total from the same snapshot |
@@ -158,6 +161,7 @@ others before you send it, replace `message.validate()?` with
 | Free `parse_etag(text)?`, `weak_sha256(&value)?` | `ETag::parse(text)?`, `ETag::weak_sha256(&value)?` |
 | `invalid_filter.into_scim_error()` | `ScimError::from(invalid_filter)` |
 | `ScimHttpRequest::from_parts(method, path, query)?` | `scim.http_request(method, path, query.as_deref())?`, where `query` is the old `Option<String>` |
+| `ScimRequestTarget::Collection(ScimResourceEndpoint::Me)`, `ScimResourceEndpoint::Me` | `ScimRequestTarget::Me`, with selectors in `request.projection` |
 | `evaluate_conditional_headers(method, if_match, if_none_match, Some(&tag))?` | `ConditionalHeaders { if_match, if_none_match }.evaluate(method, CurrentResource::Tagged(&tag))?` |
 | `validate_scim_json_content_type(value)?` | `validate_request_content_type(BodyPresence::Present, Some(value))?` |
 | `validate_request_content_type(method, content_type)?` | Pass `BodyPresence::Present` or `BodyPresence::Absent` instead of the method. See [media types](http-and-etag.md#media-types) for the new defaults. |

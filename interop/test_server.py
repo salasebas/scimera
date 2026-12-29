@@ -13,7 +13,7 @@ from collections.abc import Iterator
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from threading import Thread
-from urllib.parse import parse_qsl, unquote, urlsplit
+from urllib.parse import unquote, urlsplit
 
 import httpx2
 import pytest
@@ -38,7 +38,7 @@ def scim_client() -> Iterator[SyncSCIMClient]:
             request = {
                 "method": self.command,
                 "path": unquote(url.path),
-                "query": parse_qsl(url.query, keep_blank_values=True),
+                "query": url.query,
                 "body": self.rfile.read(length).decode(),
             }
             assert reader is not None and writer is not None

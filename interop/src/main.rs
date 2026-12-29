@@ -14,7 +14,7 @@ use serde_json::{json, Value};
 struct Request {
     method: String,
     path: String,
-    query: Vec<(String, String)>,
+    query: String,
     body: String,
 }
 
@@ -40,8 +40,8 @@ impl Server {
             _ => return method_not_allowed("GET"),
         };
         let scim = &self.scim;
-        let target = scim.http_request(method, &req.path, None)?.target;
-        let (endpoint, id) = match target {
+        let request = scim.http_request(method, &req.path, Some(&req.query))?;
+        let (endpoint, id) = match request.target {
             Target::Discovery(kind) if method == Get => {
                 let body = match kind {
                     Endpoint::ServiceProviderConfig => json!(scim
@@ -99,14 +99,14 @@ impl Server {
             Endpoint::Groups => (&mut self.groups, Meta::group(), "Groups"),
             _ => return Err(ScimError::not_found(req.path)),
         };
-        let query = scim.query(req.query)?;
-        if id.is_none() && method == Get {
+        if let Some(query) = request.list_query {
             return list(query, store.values());
         }
+        let projection = request.projection.unwrap_or_default();
         let (id, mut document) = if let Some(id) = id {
             let current = store.get(&id).ok_or_else(|| ScimError::not_found(&id))?;
             let document = match method {
-                Get => return Ok((200, scim.project(current, query.projection())?, None)),
+                Get => return Ok((200, scim.project(current, &projection)?, None)),
                 Delete => {
                     store.remove(&id);
                     return Ok((204, Value::Null, None));
@@ -134,7 +134,7 @@ impl Server {
             object.remove("password");
         }
         scim.validate(&document, ResourceOperation::Response)?;
-        let body = scim.project(&document, query.projection())?;
+        let body = scim.project(&document, &projection)?;
         store.insert(id, document);
         if method == Post {
             Ok((201, body, Some(("Location", location))))

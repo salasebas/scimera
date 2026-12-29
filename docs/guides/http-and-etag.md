@@ -29,8 +29,8 @@ use scimera::v2::http::{ConditionalHeaders, ScimHttpMethod, ScimRequestTarget};
 
 - `ETag::parse`, `strong`, `weak`, and `weak_sha256` construct or parse SCIM
   version values. `ETagStrength` records weak versus strong semantics.
-- `Scim::http_request` classifies a request target and parses the query of a
-  collection GET with your limits.
+- `Scim::http_request` classifies a request target, then decodes and parses its
+  query with your limits.
 - `validate_request_content_type` and `negotiate_scim_media_type` enforce SCIM
   media-type rules.
 - `ConditionalHeaders::evaluate` produces a typed
@@ -76,15 +76,26 @@ For example, `application/scim+json;q=0, */*` selects `application/json`.
 ## Request targets and response metadata
 
 `Scim::http_request` receives framework-owned method, path, and query
-data and recognizes collection, resource, search, Bulk, discovery, and `/Me`
-targets. Resource identifiers remain raw path segments: URL decoding,
+data and recognizes root, collection, resource, search, Bulk, discovery, and
+`/Me` targets. Resource identifiers remain raw path segments: URL decoding,
 normalization, tenant scoping, and subject resolution are adapter-owned so the
 protocol layer does not accidentally reinterpret identifier boundaries.
 
-Pass a path relative to the service root. Strip a prefix such as `/v2` first:
-the helper reads `/v2/Users` as a resource named `Users` under `/v2`. The
-helper does not decode the query. For an encoded query, split the raw string,
-decode each name and value once, and call `Scim::query`.
+Pass a path relative to the service root. Strip a prefix such as `/v2` first.
+The helper returns 404 for a path that it does not recognize, such as
+`/Users/1/x`, or whose endpoint is not in the registry, such as `/v2/Users`.
+Register a custom resource type to receive its requests as
+`ScimResourceEndpoint::Custom`. Return 404 yourself for any target that you do
+not serve, custom targets included. For `/Me`, RFC 7644 §3.11 recommends 501.
+
+Pass the raw query string. The helper splits it, then decodes each name and
+value once. An invalid escape or invalid UTF-8 returns 400. `+` becomes a space,
+because common HTTP clients encode a space that way. A client that means a plus
+must send `%2B`. To keep a raw `+`, decode the pairs yourself and call
+`Scim::query` or `Scim::projection`.
+
+A GET on the root or a collection fills `list_query`. A request that returns one
+resource, including `/Me`, fills `projection`.
 
 ## Check a resource version
 
