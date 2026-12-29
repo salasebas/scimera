@@ -209,6 +209,15 @@ impl SchemaAttributeBuilder {
         self
     }
 
+    /// Sets the human-readable description.
+    ///
+    /// RFC 7643 section 7 asks a service provider to describe each attribute.
+    #[must_use]
+    pub fn description(mut self, value: impl Into<String>) -> Self {
+        self.attribute.description = Some(value.into());
+        self
+    }
+
     /// Sets required.
     #[must_use]
     pub fn required(mut self, value: bool) -> Self {

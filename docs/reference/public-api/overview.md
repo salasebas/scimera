@@ -1675,6 +1675,8 @@ impl SchemaAttributeBuilder {
     fn canonical_values<I, S>(self, values: I) -> Self where I: IntoIterator<Item = S>, S: Into<String>;
     /// Sets caseExact.
     fn case_exact(self, value: bool) -> Self;
+    /// Sets the human-readable description.
+    fn description(self, value: impl Into<String>) -> Self;
     /// Marks attribute as multi-valued.
     fn multi_valued(self, value: bool) -> Self;
     /// Sets mutability.

@@ -513,6 +513,7 @@ pub fn json_schema_for_schema(schema: &crate::v2::Schema) -> serde_json::Value
 | scimera::v2::ResourceType | chainable builder method | meta | self: Self, meta: Meta | Self | Sets resource metadata. |
 | scimera::v2::SchemaAttributeBuilder | chainable builder method | canonical_values | self: Self, values: I | Self | Sets canonical values. |
 | scimera::v2::SchemaAttributeBuilder | chainable builder method | case_exact | self: Self, value: bool | Self | Sets caseExact. |
+| scimera::v2::SchemaAttributeBuilder | chainable builder method | description | self: Self, value: impl Into<String> | Self | Sets the human-readable description. |
 | scimera::v2::SchemaAttributeBuilder | chainable builder method | multi_valued | self: Self, value: bool | Self | Marks attribute as multi-valued. |
 | scimera::v2::SchemaAttributeBuilder | chainable builder method | mutability | self: Self, value: Mutability | Self | Sets mutability. |
 | scimera::v2::SchemaAttributeBuilder | chainable builder method | reference_type | self: Self, value: impl Into<String> | Self | Adds a reference type. |

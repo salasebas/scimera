@@ -4,6 +4,7 @@ use scimera::v2::{
     CORE_USER_SCHEMA, RESOURCE_TYPE_SCHEMA, SCHEMA_SCHEMA, SERVICE_PROVIDER_CONFIG_SCHEMA,
 };
 use serde_json::{json, Value};
+use std::collections::BTreeMap;
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 
@@ -74,6 +75,46 @@ fn every_standard_attribute_has_a_description() {
         });
     }
     assert!(missing.is_empty(), "{} missing: {missing:?}", missing.len());
+}
+
+#[test]
+fn descriptions_repeat_the_published_text() -> TestResult {
+    const CORRECTED: [&str; 5] = [
+        "User.preferredLanguage",
+        "ResourceType.name",
+        "Schema.description",
+        "Schema.attributes.type",
+        "Schema.attributes.subAttributes.type",
+    ];
+    let registry = SchemaRegistry::scim_v2();
+    let mut differences = Vec::new();
+    for mut document in items(&published()?["schemas"])?.clone() {
+        document["schemas"] = json!([SCHEMA_SCHEMA]);
+        let published: Schema = serde_json::from_value(document)?;
+        let name = published.name.as_deref().unwrap_or_default();
+        let schema = registry.get(&published.id).ok_or("missing schema")?;
+        let mut ours = BTreeMap::new();
+        visit(name, &schema.attributes, &mut |path, attribute| {
+            ours.insert(path, attribute.description.as_deref());
+        });
+        visit(name, &published.attributes, &mut |path, attribute| {
+            let text = attribute.description.as_deref().map(|text| {
+                ["OPTIONAL and READ-ONLY.", "READ-ONLY.", "REQUIRED."]
+                    .iter()
+                    .find_map(|keyword| text.strip_suffix(keyword))
+                    .unwrap_or(text)
+                    .trim_end()
+            });
+            if ours.get(&path) != Some(&text) {
+                differences.push(path);
+            }
+        });
+    }
+    differences.sort();
+    let mut corrected = CORRECTED.map(str::to_owned);
+    corrected.sort();
+    assert_eq!(differences, corrected);
+    Ok(())
 }
 
 #[test]
