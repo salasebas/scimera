@@ -1788,14 +1788,14 @@ RFC 9967 SCIM security event capability config.
 
 ```rust
 struct SecurityEventsConfig {
-    /// Async request support mode.
-    async_request: SecurityEventsAsyncRequest,
+    /// Async request support mode, when published.
+    async_request: Option<SecurityEventsAsyncRequest>,
     /// SET Event URIs the service provider can generate.
     event_uris: Vec<String>,
 }
 
 impl SecurityEventsConfig {
-    /// Creates a security events capability config.
+    /// Creates a config that publishes an async request mode.
     fn new(async_request: SecurityEventsAsyncRequest) -> Self;
     /// Adds a supported SET Event URI.
     fn event_uri(self, value: impl Into<String>) -> Self;
@@ -1804,7 +1804,7 @@ impl SecurityEventsConfig {
 }
 ```
 
-Implements `Deserialize<'de>`, `Serialize`.
+Implements `Default`, `Deserialize<'de>`, `Serialize`.
 
 ### <a id="scimera-v2-serviceproviderconfig"></a>`v2::ServiceProviderConfig`
 

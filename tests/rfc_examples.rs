@@ -239,7 +239,7 @@ fn service_provider_config_builder_enables_security_events(
         roundtrip
             .security_events
             .as_ref()
-            .map(|security_events| security_events.async_request),
+            .and_then(|security_events| security_events.async_request),
         Some(SecurityEventsAsyncRequest::Request)
     );
 
@@ -249,7 +249,7 @@ fn service_provider_config_builder_enables_security_events(
     }))?;
     assert_eq!(
         mixed_case.async_request,
-        SecurityEventsAsyncRequest::Request
+        Some(SecurityEventsAsyncRequest::Request)
     );
 
     let scim = Scim::default();

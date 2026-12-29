@@ -261,21 +261,30 @@ impl<'de> serde::Deserialize<'de> for SecurityEventsAsyncRequest {
 }
 
 /// RFC 9967 SCIM security event capability config.
-#[derive(Debug, Clone, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
+///
+/// Each member is optional. Start from [`Self::default`] to publish only event
+/// URIs.
+#[derive(Debug, Clone, Default, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SecurityEventsConfig {
-    /// Async request support mode.
-    pub async_request: SecurityEventsAsyncRequest,
+    /// Async request support mode, when published.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub async_request: Option<SecurityEventsAsyncRequest>,
     /// SET Event URIs the service provider can generate.
+    #[serde(
+        default,
+        deserialize_with = "super::null_as_default",
+        skip_serializing_if = "Vec::is_empty"
+    )]
     pub event_uris: Vec<String>,
 }
 
 impl SecurityEventsConfig {
-    /// Creates a security events capability config.
+    /// Creates a config that publishes an async request mode.
     #[must_use]
     pub fn new(async_request: SecurityEventsAsyncRequest) -> Self {
         Self {
-            async_request,
+            async_request: Some(async_request),
             event_uris: Vec::new(),
         }
     }

@@ -62,7 +62,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::AuthenticationScheme</code> — struct</summary>
 
 - Summary: Authentication scheme descriptor.
-- Source: `src/v2/schema/service_provider_config.rs:305`
+- Source: `src/v2/schema/service_provider_config.rs:314`
 - Feature: `core`
 
 ```rust
@@ -300,14 +300,14 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::SecurityEventsConfig</code> — struct</summary>
 
 - Summary: RFC 9967 SCIM security event capability config.
-- Source: `src/v2/schema/service_provider_config.rs:266`
+- Source: `src/v2/schema/service_provider_config.rs:269`
 - Feature: `core`
 
 ```rust
 pub struct SecurityEventsConfig
 ```
 
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `Deserialize<'de>`, `DeserializeOwned`, `Eq`, `Equivalent<K>`, `From<T>`, `Into<U>`, `PartialEq`, `Same`, `Serialize`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `Default`, `Deserialize<'de>`, `DeserializeOwned`, `Eq`, `Equivalent<K>`, `From<T>`, `Into<U>`, `PartialEq`, `Same`, `Serialize`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
 
 </details>
 
@@ -330,7 +330,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::ServiceProviderConfigBuilder</code> — struct</summary>
 
 - Summary: Builder for [`ServiceProviderConfig`].
-- Source: `src/v2/schema/service_provider_config.rs:381`
+- Source: `src/v2/schema/service_provider_config.rs:390`
 - Feature: `core`
 
 ```rust
@@ -456,7 +456,7 @@ pub fn json_schema_for_schema(schema: &crate::v2::Schema) -> serde_json::Value
 | scimera::v2::SecurityEventsAsyncRequest | variant | None | — | The service provider does not support asynchronous SCIM requests. |
 | scimera::v2::SecurityEventsAsyncRequest | variant | Long | — | The service provider supports long-running asynchronous HTTP requests. |
 | scimera::v2::SecurityEventsAsyncRequest | variant | Request | — | The service provider supports asynchronous requests when requested by the client. |
-| scimera::v2::SecurityEventsConfig | field | async_request | SecurityEventsAsyncRequest | Async request support mode. |
+| scimera::v2::SecurityEventsConfig | field | async_request | Option<SecurityEventsAsyncRequest> | Async request support mode, when published. |
 | scimera::v2::SecurityEventsConfig | field | event_uris | Vec<String> | SET Event URIs the service provider can generate. |
 | scimera::v2::ServiceProviderConfig | field | schemas | Vec<String> | Config schema URN. |
 | scimera::v2::ServiceProviderConfig | field | documentation_uri | Option<String> | Human-readable documentation URL. |
@@ -495,7 +495,7 @@ pub fn json_schema_for_schema(schema: &crate::v2::Schema) -> serde_json::Value
 | scimera::v2::SchemaAttribute | associated function | builder | name: impl Into<String>, attribute_type: AttributeType | SchemaAttributeBuilder | Starts an attribute builder with the RFC 7643 section 2.2 defaults. |
 | scimera::v2::SchemaRegistry | constructor | empty | — | Self | Creates a registry without schemas or resource types. |
 | scimera::v2::SchemaRegistry | constructor | scim_v2 | — | Self | Creates a registry populated with standard SCIM v2 schemas. |
-| scimera::v2::SecurityEventsConfig | constructor | new | async_request: SecurityEventsAsyncRequest | Self | Creates a security events capability config. |
+| scimera::v2::SecurityEventsConfig | constructor | new | async_request: SecurityEventsAsyncRequest | Self | Creates a config that publishes an async request mode. |
 | scimera::v2::Supported | constructor | disabled | — | Self | Creates a disabled support flag. |
 | scimera::v2::Supported | constructor | enabled | — | Self | Creates an enabled support flag. |
 
