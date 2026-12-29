@@ -6,8 +6,10 @@ use serde::de::DeserializeOwned;
 use serde_json::Value;
 
 use crate::v2::{
-    error::SchemaError, resource::json, schema::validation::Validator, Group, ResourceOperation,
-    Scim, ScimError, User,
+    error::SchemaError,
+    resource::json,
+    schema::validation::{is_unassigned, Validator},
+    Group, ResourceOperation, Scim, ScimError, User,
 };
 
 /// A resource that [`Scim`] can validate, patch, match, sort, and project.
@@ -58,7 +60,6 @@ pub(crate) mod sealed {
             operation: ResourceOperation,
         ) -> Result<Self, ScimError> {
             let resource = json::from_json_value::<Self>(document.clone())?;
-            resource.validate(validator, operation)?;
             let kept =
                 resource
                     .complete_document()
@@ -66,10 +67,11 @@ pub(crate) mod sealed {
                         target: Self::NAME.to_owned(),
                         source: source.into(),
                     })?;
-            match lost_value(Self::NAME, &document, Some(&kept)) {
-                Some(subject) => Err(SchemaError::RegistryFault { subject }.into()),
-                None => Ok(resource),
+            if let Some(subject) = lost_value(Self::NAME, &document, Some(&kept)) {
+                return Err(SchemaError::RegistryFault { subject }.into());
             }
+            resource.validate(validator, operation)?;
+            Ok(resource)
         }
     }
 }
@@ -89,11 +91,6 @@ fn lost_value(path: &str, input: &Value, kept: Option<&Value>) -> Option<String>
         }
         _ => None,
     }
-}
-
-/// RFC 7643 §2.5 treats null and an empty array as no value.
-fn is_unassigned(value: &Value) -> bool {
-    value.is_null() || value.as_array().is_some_and(Vec::is_empty)
 }
 
 impl sealed::Resource for User {

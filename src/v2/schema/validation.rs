@@ -457,7 +457,10 @@ fn reject_read_only_in_object(
     })?;
 
     for attribute in &schema.attributes {
-        let Some(value) = object.get(&attribute.name).filter(|value| !value.is_null()) else {
+        let Some(value) = object
+            .get(&attribute.name)
+            .filter(|value| !is_unassigned(value))
+        else {
             continue;
         };
         reject_read_only_attribute(
@@ -514,7 +517,7 @@ fn reject_read_only_sub_attributes(
     for sub_attribute in &attribute.sub_attributes {
         let Some(value) = object
             .get(&sub_attribute.name)
-            .filter(|value| !value.is_null())
+            .filter(|value| !is_unassigned(value))
         else {
             continue;
         };
@@ -526,6 +529,11 @@ fn reject_read_only_sub_attributes(
         )?;
     }
     Ok(())
+}
+
+/// RFC 7643 §2.5 treats null and an empty array as no value.
+pub(crate) fn is_unassigned(value: &serde_json::Value) -> bool {
+    value.is_null() || value.as_array().is_some_and(Vec::is_empty)
 }
 
 fn validate_schema_set(registry: &SchemaRegistry, schema_ids: &[&str]) -> Result<(), ScimError> {

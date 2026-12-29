@@ -120,6 +120,13 @@ fn name_components_of_the_schema_survive_typed_and_generic_input() -> TestResult
 
 #[test]
 fn typed_input_never_drops_an_attribute_that_a_custom_registry_declares() -> TestResult {
+    for required in [false, true] {
+        assert_middle_initial_is_not_dropped(required)?;
+    }
+    Ok(())
+}
+
+fn assert_middle_initial_is_not_dropped(required: bool) -> TestResult {
     let mut registry = SchemaRegistry::scim_v2();
     let mut schema = registry.get(CORE_USER_SCHEMA).ok_or("User schema")?.clone();
     schema
@@ -128,7 +135,11 @@ fn typed_input_never_drops_an_attribute_that_a_custom_registry_declares() -> Tes
         .find(|attribute| attribute.name == "name")
         .ok_or("name attribute")?
         .sub_attributes
-        .push(SchemaAttribute::builder("middleInitial", AttributeType::String).build());
+        .push(
+            SchemaAttribute::builder("middleInitial", AttributeType::String)
+                .required(required)
+                .build(),
+        );
     registry.register_schema(schema)?;
     let scim = Scim::new(registry);
 
@@ -150,12 +161,33 @@ fn typed_input_never_drops_an_attribute_that_a_custom_registry_declares() -> Tes
         assert!(!format!("{error:?} {error}").contains(SECRET));
     }
 
+    if required {
+        return Ok(());
+    }
     let unassigned = user("name", json!({"givenName": "Ada", "middleInitial": null}));
     for result in read::<User>(&scim, "/Users", &unassigned)? {
         assert_eq!(
             result?.name.and_then(|name| name.given_name),
             Some("Ada".into())
         );
+    }
+    Ok(())
+}
+
+#[test]
+fn an_empty_read_only_list_is_unassigned() -> TestResult {
+    let resource = user("groups", json!([]));
+    for result in read::<Value>(&Scim::default(), "/Users", &resource)? {
+        result?;
+    }
+    for result in read::<User>(&Scim::default(), "/Users", &resource)? {
+        result?;
+    }
+
+    let resource = user("groups", json!([{"value": "1"}]));
+    for result in read::<User>(&Scim::default(), "/Users", &resource)? {
+        let error = result.err().ok_or("groups are read-only")?;
+        assert_eq!(error.scim_type(), Some(ScimType::Mutability));
     }
     Ok(())
 }
