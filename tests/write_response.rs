@@ -509,6 +509,62 @@ fn response_validation_rejects_what_the_projection_cannot_explain() -> TestResul
     assert!(scim
         .validate(&without("userName"), ResourceOperation::Response)
         .is_err());
+    let empty_extension = {
+        let mut user = user_with_badge(json!({}));
+        if let Some(user) = user.as_object_mut() {
+            user.remove(BADGE);
+        }
+        user
+    };
+    scim.validate(&empty_extension, ResourceOperation::Response)?;
+    assert!(scim
+        .validate(&empty_extension, ResourceOperation::PatchResult)
+        .is_err());
+    Ok(())
+}
+
+#[test]
+fn response_may_hold_a_required_attribute_with_a_dollar_sign() -> TestResult {
+    let scim = badge_scim(vec![SchemaAttribute::builder(
+        "cost$center",
+        AttributeType::String,
+    )
+    .required(true)
+    .build()])?;
+    scim.validate(
+        &user_with_badge(json!({"cost$center": "42"})),
+        ResourceOperation::Response,
+    )?;
+    assert!(scim
+        .validate(&user_with_badge(json!({})), ResourceOperation::Response)
+        .is_err());
+    Ok(())
+}
+
+#[test]
+fn a_written_child_returns_its_request_only_parent_whole() -> TestResult {
+    let scim = badge_scim(vec![SchemaAttribute::builder(
+        "visit",
+        AttributeType::Complex,
+    )
+    .returned(Returned::Request)
+    .sub_attribute(attribute("room", Returned::Default))
+    .sub_attribute(attribute("host", Returned::Request))
+    .sub_attribute(attribute("note", Returned::Request))
+    .build()])?;
+    let stored = user_with_badge(json!({"visit": {"room": "4B", "host": "grace", "note": "vip"}}));
+    let request = user_with_badge(json!({"visit": {"host": "grace"}}));
+    for paths in ["", "displayName"] {
+        let projection = scim
+            .projection([("attributes", paths)])?
+            .for_write(&request)?;
+        let body = scim.project(&stored, &projection)?;
+        assert_eq!(
+            body[BADGE],
+            json!({"visit": {"room": "4B", "host": "grace"}})
+        );
+        scim.validate_response(&body, &projection)?;
+    }
     Ok(())
 }
 

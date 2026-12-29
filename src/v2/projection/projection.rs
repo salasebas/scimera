@@ -40,7 +40,8 @@ impl Projection {
     /// [RFC 7643 §7](https://www.rfc-editor.org/rfc/rfc7643.html#section-7)
     /// returns a `returned: request` attribute after a write when the client
     /// specified it. Pass the resource that [`Scim::create`] or
-    /// [`Scim::replace`] returned, not the stored one. `excludedAttributes` can
+    /// [`Scim::replace`] returned. The stored resource would expose every
+    /// `returned: request` attribute that it holds. `excludedAttributes` can
     /// still remove these attributes. `returned: never` and `writeOnly`
     /// attributes stay hidden.
     ///
@@ -78,7 +79,8 @@ impl Projection {
 
     /// Records the attributes that a PATCH request targets.
     ///
-    /// The rules of [`Self::for_write`] apply.
+    /// The rules of [`Self::for_write`] apply. Do not pass the patched resource
+    /// to [`Self::for_write`].
     #[must_use]
     pub fn for_patch(mut self, patch: &Patch) -> Self {
         for operation in patch.operations() {
@@ -202,8 +204,8 @@ impl Scim {
     /// is `writeOnly`, `returned: never`, or not selected by the projection.
     /// Validation is strict, as in [`Self::validate`].
     ///
-    /// Without a projection, use [`Self::validate`] with
-    /// [`ResourceOperation::Response`](crate::v2::ResourceOperation::Response).
+    /// For a response without selectors, pass the default projection, and add
+    /// [`Projection::for_write`] or [`Projection::for_patch`] after a write.
     ///
     /// # Errors
     ///

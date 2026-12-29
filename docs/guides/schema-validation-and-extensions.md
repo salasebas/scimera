@@ -51,7 +51,8 @@ Operation-aware create and replace validation rejects supplied `readOnly`
 attributes such as `id`, `meta`, and `groups`. The RFC says to ignore them. Remove them before validation. Response
 validation rejects `writeOnly` or `returned: never` attributes such as
 `password` before output, in any letter case. It accepts a response without a required
-attribute that must not be returned. For a response with selectors, use
+attribute that must not be returned. It does not check whether the client asked for a
+`returned: request` value. Check the body that you send with
 [`Scim::validate_response`](projection.md#responses-to-writes). PATCH-result validation accepts
 them, because it checks the resource that you store. `validate` and `validate_tolerant`
 both require a registered top-level resource schema in `schemas`. An
@@ -87,7 +88,8 @@ schemas are top-level resources; EnterpriseUser and custom extension schemas
 are extension containers. The `schemas` array must contain unique known
 URNs, exactly one top-level resource schema, and only extensions allowed by the
 matched `ResourceType.schemaExtensions`. A declared extension requires its
-matching top-level object, and extensions marked required must be present.
+matching top-level object, except in a response, where projection drops an empty
+one. The schemas of extensions marked required must be listed.
 Registering schema metadata alone does not allow that extension for every
 resource type.
 

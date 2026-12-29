@@ -3,14 +3,14 @@
 //! A location lists the JSON keys from the root of the response: the schema URN
 //! of an extension, then attribute names.
 
-use std::collections::BTreeSet;
+use std::{borrow::Cow, collections::BTreeSet};
 
 use serde_json::{json, Map, Value};
 
 use super::apply::{is_empty_container, is_prefix, parse_projection_path, select, set_components};
 use crate::v2::{
     error::ProjectionError,
-    schema::{Returned, SchemaAttribute},
+    schema::{Returned, Schema, SchemaAttribute},
     Projection, SchemaRegistry, ScimError, ScimPath,
 };
 
@@ -18,11 +18,11 @@ pub(crate) struct Selection<'a> {
     pub(super) registry: &'a SchemaRegistry,
     pub(super) schemas: Vec<String>,
     attributes: Vec<Vec<String>>,
-    pub(super) excluded: Vec<Exclusion<'a>>,
+    pub(super) excluded: Vec<Selector<'a>>,
     asserted: BTreeSet<Assertion>,
 }
 
-pub(super) struct Exclusion<'a> {
+pub(super) struct Selector<'a> {
     pub(super) location: Vec<String>,
     pub(super) attribute: &'a SchemaAttribute,
 }
@@ -90,7 +90,7 @@ impl<'a> Selection<'a> {
         }
     }
 
-    fn resolve_selector(&self, path: &str) -> Result<Exclusion<'a>, ScimError> {
+    fn resolve_selector(&self, path: &str) -> Result<Selector<'a>, ScimError> {
         let parsed = parse_projection_path(path)?;
         let attribute = self
             .registry
@@ -98,7 +98,7 @@ impl<'a> Selection<'a> {
             .ok_or_else(|| ProjectionError::UnknownAttribute {
                 path: path.to_owned(),
             })?;
-        Ok(Exclusion {
+        Ok(Selector {
             location: self
                 .registry
                 .json_components_for_path(&self.schemas, &parsed),
@@ -188,23 +188,40 @@ impl<'a> Selection<'a> {
             .any(|requested| is_prefix(location, requested))
     }
 
-    pub(crate) fn withholds(
-        &self,
-        attribute: &SchemaAttribute,
-        location: &[String],
-    ) -> Result<bool, ScimError> {
-        for value in smallest_values(attribute) {
-            let mut resource = json!({ "schemas": self.schemas });
-            set_components(&mut resource, location, value)?;
-            let projected = select(self, &resource)?;
-            let kept = location
-                .iter()
-                .try_fold(&projected, |value, name| value.get(name));
-            if kept.is_none() {
-                return Ok(true);
-            }
+    pub(crate) fn response_schema<'s>(&self, schema: &'s Schema) -> Cow<'s, Schema> {
+        if !has_required(&schema.attributes) {
+            return Cow::Borrowed(schema);
         }
-        Ok(false)
+        let mut schema = schema.clone();
+        let mut location = Vec::new();
+        if !self.registry.is_top_level_resource_schema(&schema.id) {
+            location.push(schema.id.clone());
+        }
+        self.relax(&mut schema.attributes, &mut location);
+        Cow::Owned(schema)
+    }
+
+    fn relax(&self, attributes: &mut [SchemaAttribute], location: &mut Vec<String>) {
+        for attribute in attributes {
+            location.push(attribute.name.clone());
+            attribute.required = attribute.required && !self.withholds(attribute, location);
+            self.relax(&mut attribute.sub_attributes, location);
+            location.pop();
+        }
+    }
+
+    fn withholds(&self, attribute: &SchemaAttribute, location: &[String]) -> bool {
+        smallest_values(attribute).into_iter().any(|value| {
+            let mut resource = json!({ "schemas": self.schemas });
+            let projected = set_components(&mut resource, location, value)
+                .and_then(|()| select(self, &resource));
+            projected.is_ok_and(|projected| {
+                location
+                    .iter()
+                    .try_fold(&projected, |value, name| value.get(name))
+                    .is_none()
+            })
+        })
     }
 
     pub(crate) fn first_unselected(&self, response: &Value) -> Result<Option<String>, ScimError> {
@@ -265,4 +282,10 @@ fn removed_location(original: &Value, projected: &Value) -> Option<Vec<String>> 
             .find_map(|(original, projected)| removed_location(original, projected)),
         _ => None,
     }
+}
+
+fn has_required(attributes: &[SchemaAttribute]) -> bool {
+    attributes
+        .iter()
+        .any(|attribute| attribute.required || has_required(&attribute.sub_attributes))
 }

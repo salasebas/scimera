@@ -46,7 +46,9 @@ let response = scim.project(&stored, &projection)?;
 scim.validate_response(&response, &projection)?;
 ```
 
-After a PATCH, call `for_patch(&patch)` instead of `for_write(&request)`.
+After a PATCH, call `for_patch(&patch)` instead of `for_write(&request)`. Never pass
+the stored or patched resource to `for_write`. That exposes every `returned: request`
+attribute that it holds.
 
 [RFC 7643 §7](https://www.rfc-editor.org/rfc/rfc7643.html#section-7) returns a
 `returned: request` attribute after a write if the client specified it. `attributes`

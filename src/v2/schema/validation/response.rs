@@ -1,17 +1,24 @@
 //! Rules that apply only to a resource sent to a client.
-//!
-//! A response may lack a required attribute that its projection removes, and must
-//! not hold one that the projection does not select.
+
+use std::borrow::Cow;
 
 use super::{operation_owned_error, schema_error, ResourceOperation, Validator};
 use crate::v2::{
-    error::{AttributeError, SensitiveError, SensitiveRule},
-    projection::selection::Selection,
-    schema::SchemaAttribute,
-    SchemaRegistry, ScimError, User, CORE_USER_SCHEMA,
+    error::AttributeError, projection::selection::Selection, schema::Schema, SchemaRegistry,
+    ScimError,
 };
 
 impl Validator<'_> {
+    pub(super) fn validate_structure(
+        &self,
+        value: &serde_json::Value,
+        operation: ResourceOperation,
+    ) -> Result<(), ScimError> {
+        let response = (operation == ResourceOperation::Response)
+            .then(|| Selection::without_selectors(value, self.registry));
+        self.validate_document(value, response.as_ref())
+    }
+
     pub(crate) fn validate_projected_response(
         &self,
         value: &serde_json::Value,
@@ -34,79 +41,24 @@ impl Validator<'_> {
     }
 }
 
-pub(super) fn validate_user_operation_constraints(
-    value: &User,
-    operation: ResourceOperation,
-) -> Result<(), ScimError> {
-    match operation {
-        ResourceOperation::CreateRequest
-        | ResourceOperation::ReplaceRequest
-        | ResourceOperation::PatchResult => Ok(()),
-        ResourceOperation::Response => {
-            if value.password.is_some() {
-                return Err(schema_error(SensitiveError::Policy {
-                    path: format!("{CORE_USER_SCHEMA}.password"),
-                    rule: SensitiveRule::WriteOnly,
-                    operation,
-                }));
-            }
-            Ok(())
-        }
+pub(super) fn effective_schema<'s>(
+    schema: &'s Schema,
+    response: Option<&Selection<'_>>,
+) -> Cow<'s, Schema> {
+    match response {
+        Some(selection) => selection.response_schema(schema),
+        None => Cow::Borrowed(schema),
     }
 }
 
-pub(super) struct Position<'a> {
-    selection: &'a Selection<'a>,
-    location: Vec<String>,
-}
-
-impl<'a> Position<'a> {
-    pub(super) fn new(selection: &'a Selection<'a>, extension: Option<&str>) -> Self {
-        Self {
-            selection,
-            location: extension.map(ToOwned::to_owned).into_iter().collect(),
-        }
-    }
-
-    pub(super) fn child(&self, name: &str) -> Self {
-        let mut location = self.location.clone();
-        location.push(name.to_owned());
-        Self {
-            selection: self.selection,
-            location,
-        }
-    }
-}
-
-pub(super) fn must_be_present(
-    attribute: &SchemaAttribute,
-    parent: Option<&Position<'_>>,
-) -> Result<bool, ScimError> {
-    if !attribute.required {
-        return Ok(false);
-    }
-    let Some(position) = parent.map(|parent| parent.child(&attribute.name)) else {
-        return Ok(true);
-    };
-    let withheld = position
-        .selection
-        .withholds(attribute, &position.location)?;
-    Ok(!withheld)
-}
-
-pub(super) fn extension_must_be_present(
+pub(super) fn may_omit_extension(
     registry: &SchemaRegistry,
     schema_id: &str,
-    selection: Option<&Selection<'_>>,
-) -> Result<bool, ScimError> {
-    let (Some(selection), Some(schema)) = (selection, registry.get(schema_id)) else {
-        return Ok(true);
+    response: Option<&Selection<'_>>,
+) -> bool {
+    let (Some(selection), Some(schema)) = (response, registry.get(schema_id)) else {
+        return false;
     };
-    let position = Position::new(selection, Some(schema_id));
-    for attribute in &schema.attributes {
-        if must_be_present(attribute, Some(&position))? {
-            return Ok(true);
-        }
-    }
-    Ok(false)
+    let schema = selection.response_schema(schema);
+    !schema.attributes.iter().any(|attribute| attribute.required)
 }

@@ -4,20 +4,16 @@ use crate::v2::{
     enterprise_user,
     error::{
         AttributeError, ExtensionError, JsonValueKind, MutabilityError, MutabilityRule,
-        SchemaError, SchemaSetError, SensitiveError,
+        SchemaError, SchemaSetError, SensitiveError, SensitiveRule,
     },
     group,
     projection::selection::Selection,
     resource::typed::sealed::Resource as _,
     schema::{protected::protected_values, AttributeType, Mutability, Schema, SchemaAttribute},
-    user, ETag, Group, SchemaRegistry, ScimError, User, ENTERPRISE_USER_SCHEMA,
+    user, ETag, Group, SchemaRegistry, ScimError, User, CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA,
 };
 
 mod response;
-
-use response::{
-    extension_must_be_present, must_be_present, validate_user_operation_constraints, Position,
-};
 
 fn schema_error(reason: impl Into<SchemaError>) -> ScimError {
     ScimError::from(reason.into())
@@ -51,8 +47,11 @@ pub enum ResourceOperation {
     /// Resource being returned to a SCIM client.
     ///
     /// Values that are `writeOnly` or `returned: never` are rejected. A required
-    /// attribute may be absent only when `returned` or `writeOnly` keeps it out
-    /// of a response without selectors. Check a projected body with
+    /// attribute may be absent when `returned` or `writeOnly` can keep it out of
+    /// the response, and so may the object of a declared extension.
+    ///
+    /// This check does not know what the client requested or wrote, so it accepts
+    /// every `returned: request` value. Check the body you send with
     /// [`Scim::validate_response`](crate::v2::Scim::validate_response).
     Response,
 }
@@ -182,22 +181,6 @@ impl<'a> Validator<'a> {
         self.validate_document(value, None)
     }
 
-    fn validate_structure(
-        &self,
-        value: &serde_json::Value,
-        operation: ResourceOperation,
-    ) -> Result<(), ScimError> {
-        match operation {
-            ResourceOperation::Response => {
-                let selection = Selection::without_selectors(value, self.registry);
-                self.validate_document(value, Some(&selection))
-            }
-            ResourceOperation::CreateRequest
-            | ResourceOperation::ReplaceRequest
-            | ResourceOperation::PatchResult => self.validate_document(value, None),
-        }
-    }
-
     fn validate_document(
         &self,
         value: &serde_json::Value,
@@ -257,16 +240,9 @@ impl<'a> Validator<'a> {
                     subject: (*schema_id).to_owned(),
                 })
             })?;
+            let schema = &*response::effective_schema(schema, response);
             if self.registry.is_top_level_resource_schema(schema_id) {
-                let position = response.map(|selection| Position::new(selection, None));
-                validate_schema_object(
-                    schema,
-                    value,
-                    schema_id,
-                    self.strict,
-                    false,
-                    position.as_ref(),
-                )?;
+                validate_schema_object(schema, value, schema_id, self.strict, false)?;
                 validate_meta_version(value, schema_id)?;
                 allowed_top_level.extend(
                     schema
@@ -275,14 +251,12 @@ impl<'a> Validator<'a> {
                         .map(|attribute| attribute.name.clone()),
                 );
             } else if let Some(extension_value) = value.get(*schema_id) {
-                let position = response.map(|selection| Position::new(selection, Some(schema_id)));
                 validate_schema_object(
                     schema,
                     extension_value,
                     schema_id,
                     self.strict,
                     self.strict,
-                    position.as_ref(),
                 )?;
                 allowed_top_level.insert((*schema_id).to_owned());
             }
@@ -407,6 +381,27 @@ impl<'a> Validator<'a> {
             }
         }
         Ok(())
+    }
+}
+
+fn validate_user_operation_constraints(
+    value: &User,
+    operation: ResourceOperation,
+) -> Result<(), ScimError> {
+    match operation {
+        ResourceOperation::CreateRequest
+        | ResourceOperation::ReplaceRequest
+        | ResourceOperation::PatchResult => Ok(()),
+        ResourceOperation::Response => {
+            if value.password.is_some() {
+                return Err(schema_error(SensitiveError::Policy {
+                    path: format!("{CORE_USER_SCHEMA}.password"),
+                    rule: SensitiveRule::WriteOnly,
+                    operation,
+                }));
+            }
+            Ok(())
+        }
     }
 }
 
@@ -616,7 +611,7 @@ fn validate_declared_extensions(
 
     for schema_id in &extension_schema_ids {
         if !resource.contains_key(*schema_id)
-            && extension_must_be_present(registry, schema_id, response)?
+            && !response::may_omit_extension(registry, schema_id, response)
         {
             return Err(schema_error(ExtensionError::MissingObject {
                 schema: (*schema_id).to_owned(),
@@ -663,7 +658,6 @@ fn validate_schema_object(
     schema_id: &str,
     enforce_required: bool,
     reject_unknown: bool,
-    position: Option<&Position<'_>>,
 ) -> Result<(), ScimError> {
     let object = value.as_object().ok_or_else(|| {
         schema_error(AttributeError::Type {
@@ -676,14 +670,11 @@ fn validate_schema_object(
     for attribute in &schema.attributes {
         let path = format!("{schema_id}.{}", attribute.name);
         match object.get(&attribute.name) {
-            Some(value) if !value.is_null() => {
-                validate_attribute(attribute, value, &path, position)?;
+            Some(value) if !value.is_null() => validate_attribute(attribute, value, &path)?,
+            Some(_) | None if enforce_required && attribute.required => {
+                return Err(schema_error(AttributeError::MissingRequired { path }));
             }
-            Some(_) | None => {
-                if enforce_required && must_be_present(attribute, position)? {
-                    return Err(schema_error(AttributeError::MissingRequired { path }));
-                }
-            }
+            Some(_) | None => {}
         }
     }
 
@@ -731,7 +722,6 @@ fn validate_attribute(
     attribute: &SchemaAttribute,
     value: &serde_json::Value,
     path: &str,
-    parent: Option<&Position<'_>>,
 ) -> Result<(), ScimError> {
     if attribute.multi_valued {
         let values = value.as_array().ok_or_else(|| {
@@ -743,7 +733,7 @@ fn validate_attribute(
         })?;
         let mut primary_count = 0usize;
         for item in values {
-            validate_item(attribute, item, path, parent)?;
+            validate_single_attribute(attribute, item, path)?;
             if item
                 .get("primary")
                 .and_then(serde_json::Value::as_bool)
@@ -760,7 +750,7 @@ fn validate_attribute(
             }));
         }
     } else {
-        validate_item(attribute, value, path, parent)?;
+        validate_single_attribute(attribute, value, path)?;
     }
     Ok(())
 }
@@ -769,15 +759,6 @@ pub(crate) fn validate_single_attribute(
     attribute: &SchemaAttribute,
     value: &serde_json::Value,
     path: &str,
-) -> Result<(), ScimError> {
-    validate_item(attribute, value, path, None)
-}
-
-fn validate_item(
-    attribute: &SchemaAttribute,
-    value: &serde_json::Value,
-    path: &str,
-    parent: Option<&Position<'_>>,
 ) -> Result<(), ScimError> {
     match attribute.attribute_type {
         AttributeType::String | AttributeType::Reference => {
@@ -842,7 +823,7 @@ fn validate_item(
                     })
                 })?;
         }
-        AttributeType::Complex => validate_complex_attribute(attribute, value, path, parent)?,
+        AttributeType::Complex => validate_complex_attribute(attribute, value, path)?,
     }
     Ok(())
 }
@@ -851,7 +832,6 @@ fn validate_complex_attribute(
     attribute: &SchemaAttribute,
     value: &serde_json::Value,
     path: &str,
-    parent: Option<&Position<'_>>,
 ) -> Result<(), ScimError> {
     let object = value.as_object().ok_or_else(|| {
         schema_error(AttributeError::Type {
@@ -861,20 +841,18 @@ fn validate_complex_attribute(
         })
     })?;
 
-    let position = parent.map(|parent| parent.child(&attribute.name));
     for sub_attribute in &attribute.sub_attributes {
         let sub_path = format!("{path}.{}", sub_attribute.name);
         match object.get(&sub_attribute.name) {
             Some(value) if !value.is_null() => {
-                validate_attribute(sub_attribute, value, &sub_path, position.as_ref())?;
+                validate_attribute(sub_attribute, value, &sub_path)?;
             }
-            Some(_) | None => {
-                if must_be_present(sub_attribute, position.as_ref())? {
-                    return Err(schema_error(AttributeError::MissingRequired {
-                        path: sub_path,
-                    }));
-                }
+            Some(_) | None if sub_attribute.required => {
+                return Err(schema_error(AttributeError::MissingRequired {
+                    path: sub_path,
+                }));
             }
+            Some(_) | None => {}
         }
     }
 
