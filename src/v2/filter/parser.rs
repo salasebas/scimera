@@ -90,7 +90,7 @@ impl Parser {
     }
 
     fn parse_not(&mut self) -> Result<Filter, ScimError> {
-        if self.consume_not_operator()? {
+        if self.consume_not_operator() {
             self.depth += 1;
             if self.depth > self.limits.max_filter_depth {
                 let actual = self.depth;
@@ -175,7 +175,7 @@ impl Parser {
     }
 
     fn parse_val_not(&mut self) -> Result<Filter, ScimError> {
-        if self.consume_not_operator()? {
+        if self.consume_not_operator() {
             self.depth += 1;
             if self.depth > self.limits.max_filter_depth {
                 let actual = self.depth;
@@ -284,20 +284,13 @@ impl Parser {
         }
     }
 
-    fn consume_not_operator(&mut self) -> Result<bool, ScimError> {
-        let Some(token) = self.peek() else {
-            return Ok(false);
-        };
-        match &token.kind {
-            TokenKind::Word(value) if value.eq_ignore_ascii_case("not") => {
-                if !token.trailing_space {
-                    return Err(grammar(self.index, "whitespace after not"));
-                }
-                self.index += 1;
-                Ok(true)
-            }
-            _ => Ok(false),
-        }
+    fn consume_not_operator(&mut self) -> bool {
+        let is_not = matches!(
+            self.peek_kind(),
+            Some(TokenKind::Word(value)) if value.eq_ignore_ascii_case("not")
+        );
+        self.index += usize::from(is_not);
+        is_not
     }
 
     fn consume_presence_operator(&mut self) -> Result<bool, ScimError> {
