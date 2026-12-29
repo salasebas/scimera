@@ -437,7 +437,7 @@ fn values_at_components<'a>(
     let values = match value {
         serde_json::Value::Array(items) => items
             .iter()
-            .filter(|item| !item.is_null())
+            .filter(|item| item.is_object())
             .flat_map(|item| values_at_components(item, components, true, omitted))
             .collect(),
         _ => match member(value, name).filter(|next| !is_unassigned(next)) {

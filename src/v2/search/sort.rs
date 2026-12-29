@@ -209,7 +209,11 @@ fn sort_value<'a>(
         _ => value_at_exact_components(base_value, rest_components),
     };
     Ok(match value {
-        serde_json::Value::Array(items) => primary_or_first(items),
+        serde_json::Value::Array(items)
+            if is_unassigned(value) || attribute.is_none_or(|attribute| attribute.multi_valued) =>
+        {
+            primary_or_first(items)
+        }
         _ => value,
     })
 }
@@ -307,7 +311,7 @@ fn bool_sort_key(value: &serde_json::Value, spec: &SortSpec) -> Result<SortKey, 
 fn number_sort_key(value: &serde_json::Value, spec: &SortSpec) -> Result<SortKey, ScimError> {
     value
         .as_number()
-        .filter(|number| number.as_i128().is_some() || number.as_f64().is_some())
+        .filter(|number| number.as_f64().is_some())
         .cloned()
         .map(SortKey::Number)
         .ok_or_else(|| sort_value_type_error(value, spec, "number"))

@@ -632,6 +632,7 @@ fn dates_without_a_zone_follow_the_xsd_order() -> TestResult {
         "2025-01-01T24:00:01Z",
         "2025-01-01T24:00:00.5Z",
         "2025-01-01T12:00:00.Z",
+        "2025-01-01T12:00:00.0.0Z",
         "2025.5-01-01T12:00:00Z",
         "12:00",
     ] {
@@ -726,6 +727,11 @@ fn a_stored_value_of_the_wrong_type_is_a_server_fault() -> TestResult {
         assert_eq!(error.status().as_u16(), 500, "{filter}");
         assert_eq!(error.scim_type(), None, "{filter}");
     }
+
+    assert!(!eval(&scim, r#"emails.type ne "work""#, &corrupt_item)?);
+    let list_in_singular = user(json!({"id": "a", "emails": [{"value": ["a"]}]}));
+    assert!(sorted_ids(&scim, "emails.value", vec![list_in_singular.clone()]).is_err());
+    assert!(eval(&scim, r#"emails.value eq "a""#, &list_in_singular).is_err());
 
     let patch = scim.patch(
         json!({

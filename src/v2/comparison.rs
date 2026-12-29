@@ -73,10 +73,10 @@ fn is_standard_case_exact(components: &[String]) -> bool {
 
 /// Orders two JSON numbers by their exact value.
 ///
-/// Returns `None` for a number that neither `i128` nor `f64` holds, which needs
-/// the `arbitrary_precision` feature of `serde_json`.
+/// Returns `None` for a number outside the range of `f64`, which only the
+/// `arbitrary_precision` feature of `serde_json` keeps.
 pub(crate) fn compare_numbers(left: &Number, right: &Number) -> Option<Ordering> {
-    match (left.as_i128(), right.as_i128()) {
+    match (integer(left), integer(right)) {
         (Some(left), Some(right)) => Some(left.cmp(&right)),
         (Some(left), None) => compare_integer_to_float(left, right.as_f64()?),
         (None, Some(right)) => {
@@ -84,6 +84,13 @@ pub(crate) fn compare_numbers(left: &Number, right: &Number) -> Option<Ordering>
         }
         (None, None) => left.as_f64()?.partial_cmp(&right.as_f64()?),
     }
+}
+
+fn integer(number: &Number) -> Option<i128> {
+    number
+        .as_i64()
+        .map(i128::from)
+        .or_else(|| number.as_u64().map(i128::from))
 }
 
 fn compare_integer_to_float(integer: i128, float: f64) -> Option<Ordering> {
@@ -139,7 +146,7 @@ fn split_fraction(text: &str) -> (String, String) {
     if let Some((seconds, rest)) = text.split_once('.') {
         let zone = rest.trim_start_matches(|digit: char| digit.is_ascii_digit());
         let fraction = &rest[..rest.len() - zone.len()];
-        if seconds.len() == SECONDS_END && !fraction.is_empty() {
+        if seconds.len() == SECONDS_END && !fraction.is_empty() && !zone.contains('.') {
             return (
                 format!("{seconds}{zone}"),
                 fraction.trim_end_matches('0').to_owned(),
