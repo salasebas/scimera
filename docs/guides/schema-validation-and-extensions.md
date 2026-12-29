@@ -50,7 +50,9 @@ result, and response boundaries.
 Operation-aware create and replace validation rejects supplied `readOnly`
 attributes such as `id`, `meta`, and `groups`. The RFC says to ignore them. Remove them before validation. Response
 validation rejects `writeOnly` or `returned: never` attributes such as
-`password` before output, in any letter case. PATCH-result validation accepts
+`password` before output, in any letter case. It accepts a response without a required
+attribute that must not be returned. For a response with selectors, use
+[`Scim::validate_response`](projection.md#responses-to-writes). PATCH-result validation accepts
 them, because it checks the resource that you store. `validate` and `validate_tolerant`
 both require a registered top-level resource schema in `schemas`. An
 empty or extension-only `schemas` array is rejected. Structural validation also parses top-level

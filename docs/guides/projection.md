@@ -29,15 +29,37 @@ let body = scim.project(&user, &projection)?;
 - `Scim::project` applies the projection to a `User`, a `Group`, or a JSON value
   with schema metadata and returns the response body.
 - `schema_free::project` applies it to JSON without schema metadata.
+- `Projection::for_write` and `Projection::for_patch` record what the client wrote,
+  so the response can include `returned: request` attributes.
+- `Scim::validate_response` checks a projected body against its projection.
+
+## Responses to writes
+
+POST, PUT, and PATCH accept the same selectors as GET. Build the response from
+the stored resource, and pass the parsed request to the projection:
+
+```rust
+let request: User = scim.create(body)?;
+let stored = store(&request)?;
+let projection = scim.projection(query)?.for_write(&request)?;
+let response = scim.project(&stored, &projection)?;
+scim.validate_response(&response, &projection)?;
+```
+
+After a PATCH, call `for_patch(&patch)` instead of `for_write(&request)`.
+
+[RFC 7643 §7](https://www.rfc-editor.org/rfc/rfc7643.html#section-7) returns a
+`returned: request` attribute after a write if the client specified it. `attributes`
+replaces only the default set, so it does not remove these attributes.
+`excludedAttributes` does.
 
 ## Boundary and limits
 
 Projection parsing bounds comma-separated paths with
 `ScimLimits::max_projection_paths`. A projection controls fields selected from
 the supplied value; it does not authorize a response. Before sending a SCIM
-response, adapters should apply operation-aware validation so writeOnly and
-`returned: never` attributes do not escape through an otherwise valid
-projection.
+response, adapters should call `Scim::validate_response` so writeOnly and
+`returned: never` attributes do not escape through a later change to the body.
 
 Structural `schemas` and `id` are retained when available and cannot be
 removed through exclusions. Projection removes `password` in any letter case.
@@ -60,7 +82,8 @@ The `returned` characteristic is applied recursively:
 - `never` values are removed even when explicitly requested.
 - `writeOnly` values are removed for every `returned` value, including `always`.
 - `request` values appear only for that exact requested path or a descendant;
-  requesting a parent complex value does not leak request-only children.
+  requesting a parent complex value does not leak request-only children. The
+  same rule covers the paths that `for_write` and `for_patch` record.
 
 Removal of `never` and `writeOnly` values ignores letter case in attribute names.
 `Scim::project` applies it to every schema that the registry resolves.
@@ -96,14 +119,13 @@ cargo run --example project_resource
 1. Parse the selectors with `Scim::projection`.
 2. Authorize the full resource before projection.
 3. Apply with `Scim::project`.
-4. Check the exact response that you will send.
+4. Check the exact response with `Scim::validate_response` and the same projection.
 5. Serialize only the checked response.
 
-Strict validation rejects a legal partial response, because required
-attributes are absent. Run Strict
-validation before you apply a client selector. This does not replace step 4.
-Check the final output yourself: confirm that it holds only attributes that the
-caller may read. Follow the
+`validate_response` accepts a missing required attribute only when the projection
+can remove it. It also rejects attributes that the projection does not select.
+It does not know who the caller is, so confirm that the response holds only
+attributes that the caller may read. Follow the
 [adapter contract](adapter-and-deployment-contract.md).
 
 ## Validation, limits, and errors
@@ -112,8 +134,9 @@ caller may read. Follow the
 |---|---|
 | Malformed or over-limit selector | Structured projection/path error |
 | Both controls with values | `invalidValue` |
-| `returned = never` output | Projection filters it by registry metadata. Check the final output |
-| `writeOnly` output | Projection filters it by registry metadata, and response validation rejects it. Check the final output |
+| `returned = never` or `writeOnly` output | Projection filters it by registry metadata, and response validation rejects it |
+| Required attribute missing from a response | Accepted only when the projection can remove it. Otherwise a server error |
+| Attribute that the projection does not select | `Scim::validate_response` returns a server error |
 | Unauthorized field | Adapter must remove/deny before serialization |
 
 ## Ownership boundary
