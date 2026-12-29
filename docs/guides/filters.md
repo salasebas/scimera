@@ -138,27 +138,28 @@ The RFC does not say what `ne` returns here. Scimera makes it the opposite of
 and for lists and objects that hold only those. It is true for `false` and `0`.
 
 A list matches when any item matches, also with `ne`. `emails.type ne "work"`
-finds users with some email that is not of type `work`. Write
+finds users with at least one email that is not of type `work`. Write
 `not (emails.type eq "work")` to find users without a `work` email. An item that
-omits `type` compares as `null`, so it matches `ne "work"`. A list item that
-omits `primary` compares as `false`, as RFC 7643 §2.4 requires, so
-`emails.primary pr` is true for it.
+omits `type` compares as `null`, so it matches `ne "work"`. RFC 7643 §2.4 makes
+an omitted `primary` false, so an item without it matches `primary eq false` and
+`primary pr`.
 
 A value path tests stored items only. `emails[type ne "work"]` does not match a
 user without emails, but `emails.type ne "work"` does.
 
 ### Numbers and dates
 
-Integers compare exactly, without going through `f64`. Date-times compare as
-instants, so the same moment in two time zones is equal. A stored or requested
-date-time can omit its time zone. It then compares with a zoned value only when
-they are more than 14 hours apart, as
+Integers compare exactly. Date-times compare as instants, so the same moment in
+two time zones is equal. Stored values and filters can omit the time zone. A
+date-time without a zone and one with a zone have an order only when they are
+more than 14 hours apart, as
 [XSD](https://www.w3.org/TR/xmlschema11-2/#dateTime) defines. Closer values match
 no operator except `ne`. Resource validation still requires a time zone.
 `schema_free::matches` compares date-times as text.
 
-A stored value of the wrong type, such as `"yes"` in a boolean attribute, is a
-server fault for `Scim::matches`: HTTP 500 without a `scimType`.
+`Scim::matches` returns HTTP 500 without a `scimType` when a stored value has the
+wrong type, such as `"yes"` in a boolean attribute. A dotted path such as
+`emails.type` skips a list item that is not an object.
 
 ### Filters in your own store
 

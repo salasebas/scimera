@@ -31,7 +31,8 @@ pub fn apply_patch(patch: &Patch, resource: &mut Value) -> Result<(), ScimError>
 ///
 /// A comparison on a bare array of objects tests each stored `value`. An
 /// absent attribute compares as `null`, so it matches `eq null` and `ne "x"`.
-/// Date-times compare as text.
+/// A `primary` that a list item omits compares as `false`. Date-times compare as
+/// text.
 ///
 /// # Errors
 ///

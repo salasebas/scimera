@@ -45,7 +45,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::Filter</code> — enum</summary>
 
 - Summary: SCIM filter expression.
-- Source: `src/v2/filter/ast.rs:147`
+- Source: `src/v2/filter/ast.rs:148`
 - Feature: `core`
 
 ```rust

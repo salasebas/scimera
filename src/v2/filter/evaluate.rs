@@ -50,7 +50,8 @@ impl Scim {
     /// Attribute types and `caseExact` come from the schema registry. A
     /// comparison on a bare multi-valued complex attribute, such as
     /// `emails co "example.com"`, tests its `value` sub-attribute. An absent
-    /// attribute, `null`, and `[]` all compare as `null`.
+    /// attribute, `null`, and `[]` all compare as `null`. A `primary` that
+    /// a list item omits compares as `false`.
     ///
     /// # Errors
     ///
@@ -127,7 +128,7 @@ impl<'a> EvaluationContext<'a> {
                     attribute,
                     case_exact: self.is_case_exact(path, attribute),
                 };
-                for actual in self.values_at_path(value, path, attribute) {
+                for actual in self.values_or_defaults_at_path(value, path, attribute) {
                     if compare(actual, *op, expected, &target)? {
                         return Ok(true);
                     }
@@ -137,7 +138,7 @@ impl<'a> EvaluationContext<'a> {
             Filter::Present { path } => {
                 let attribute = self.attribute_for_path(path)?;
                 Ok(self
-                    .values_at_path(value, path, attribute)
+                    .values_or_defaults_at_path(value, path, attribute)
                     .into_iter()
                     .any(is_present))
             }
@@ -175,7 +176,7 @@ impl<'a> EvaluationContext<'a> {
                         attribute: relative_attribute,
                     },
                 };
-                for candidate in self.values_at_path(value, path, relative_attribute) {
+                for candidate in self.values_or_defaults_at_path(value, path, relative_attribute) {
                     if let serde_json::Value::Array(items) = candidate {
                         for item in items {
                             if scoped_context.evaluate_item(filter, item)?
@@ -242,7 +243,7 @@ impl<'a> EvaluationContext<'a> {
     }
 
     fn stores_items_with_value(&self, value: &serde_json::Value, path: &ScimPath) -> bool {
-        self.values_at_path(value, path, None)
+        self.values_or_defaults_at_path(value, path, None)
             .into_iter()
             .filter_map(serde_json::Value::as_array)
             .any(|items| {
@@ -252,10 +253,7 @@ impl<'a> EvaluationContext<'a> {
             })
     }
 
-    /// Returns each value that `path` reaches, or one `null` when it reaches none.
-    ///
-    /// An item of a list that omits the attribute gives its own `null`.
-    fn values_at_path<'v>(
+    fn values_or_defaults_at_path<'v>(
         &self,
         value: &'v serde_json::Value,
         path: &ScimPath,
@@ -264,7 +262,7 @@ impl<'a> EvaluationContext<'a> {
         let components = path.json_components();
         let is_item = matches!(self.scope, Scope::Item { .. });
         let omitted = omitted_member(attribute, &components);
-        values_at_components(value, &components, is_item, omitted)
+        values_or_defaults_at_components(value, &components, is_item, omitted)
     }
 
     fn attribute_for_path(
@@ -425,7 +423,7 @@ fn find_attribute<'a>(
         .find(|attribute| attribute.name.eq_ignore_ascii_case(name))
 }
 
-fn values_at_components<'a>(
+fn values_or_defaults_at_components<'a>(
     value: &'a serde_json::Value,
     components: &[String],
     is_item: bool,
@@ -438,10 +436,10 @@ fn values_at_components<'a>(
         serde_json::Value::Array(items) => items
             .iter()
             .filter(|item| item.is_object())
-            .flat_map(|item| values_at_components(item, components, true, omitted))
+            .flat_map(|item| values_or_defaults_at_components(item, components, true, omitted))
             .collect(),
         _ => match member(value, name).filter(|next| !is_unassigned(next)) {
-            Some(next) => values_at_components(next, rest, false, omitted),
+            Some(next) => values_or_defaults_at_components(next, rest, false, omitted),
             None if is_item && rest.is_empty() => vec![omitted],
             None => Vec::new(),
         },

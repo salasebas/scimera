@@ -414,9 +414,7 @@ fn compare_present_keys(left: &SortKey, right: &SortKey) -> Ordering {
             compare_numbers(left, right).unwrap_or(Ordering::Equal)
         }
         (SortKey::String(left), SortKey::String(right)) => left.cmp(right),
-        (SortKey::DateTime(left), SortKey::DateTime(right)) => {
-            left.timeline().cmp(right.timeline())
-        }
+        (SortKey::DateTime(left), SortKey::DateTime(right)) => left.as_utc().cmp(right.as_utc()),
         _ => Ordering::Equal,
     }
 }

@@ -1,5 +1,3 @@
-//! One comparison rule for filters and sorting: RFC 7643 §2.5 and RFC 7644 §3.4.2.
-
 use scimera::v2::{
     schema_free, AttributeType, Filter, Schema, SchemaAttribute, SchemaRegistry, Scim, ScimError,
     ScimType, SortOrder, SortSpec, User, CORE_GROUP_SCHEMA, CORE_USER_SCHEMA,
@@ -12,7 +10,6 @@ type TestResult = Result<(), Box<dyn std::error::Error>>;
 const EXT: &str = "urn:example:params:scim:schemas:extension:types:2.0:User";
 const OPERATORS: [&str; 9] = ["eq", "ne", "co", "sw", "ew", "gt", "ge", "lt", "le"];
 
-/// Attribute name, type, and a literal of that type.
 const TYPES: [(&str, AttributeType, &str); 7] = [
     ("text", AttributeType::String, r#""x""#),
     ("flag", AttributeType::Boolean, "false"),
@@ -27,7 +24,6 @@ const TYPES: [(&str, AttributeType, &str); 7] = [
     ),
 ];
 
-/// Registers each type once as a singular attribute and once as a list.
 fn scim() -> Result<Scim, ScimError> {
     let mut schema = Schema::builder(EXT);
     for (name, attribute_type, _) in TYPES {
@@ -64,7 +60,6 @@ fn eval(scim: &Scim, filter: &str, resource: &Value) -> Result<bool, ScimError> 
     scim.matches(&filter.parse::<Filter>()?, resource)
 }
 
-/// The match, or `None` for `invalidFilter`. Any other error fails the test.
 fn outcome(result: Result<bool, ScimError>) -> Result<Option<bool>, ScimError> {
     match result {
         Ok(matched) => Ok(Some(matched)),
@@ -73,8 +68,7 @@ fn outcome(result: Result<bool, ScimError>) -> Result<Option<bool>, ScimError> {
     }
 }
 
-/// Tests whether RFC 7644 §3.4.2.2 defines `op` for the type and literal.
-fn supports(attribute_type: AttributeType, op: &str, literal: &str) -> bool {
+fn scimera_accepts(attribute_type: AttributeType, op: &str, literal: &str) -> bool {
     use AttributeType::{Binary, DateTime, Decimal, Integer, Reference, String};
     match op {
         "eq" | "ne" => true,
@@ -119,7 +113,7 @@ fn unassigned_states_give_the_same_row_for_every_operator_and_type() -> TestResu
                     };
                     assert_eq!(
                         outcome(eval(&scim, &filter, resource))?,
-                        supports(attribute_type, op, literal).then_some(expected),
+                        scimera_accepts(attribute_type, op, literal).then_some(expected),
                         "{state}: {filter}"
                     );
                     assert_eq!(
@@ -283,7 +277,6 @@ fn sorting_places_every_unassigned_state_last() -> TestResult {
     Ok(())
 }
 
-/// Sets `value` at a dotted path, wrapping it for a multi-valued parent.
 fn resource_with(schema: &Schema, path: &[&SchemaAttribute], value: Value) -> Value {
     let nested = path.iter().rev().fold(value, |value, attribute| {
         let value = if attribute.multi_valued {
@@ -335,7 +328,6 @@ fn every_evaluator_follows_the_standard_metadata() -> TestResult {
             } else {
                 names.join(".")
             };
-            // Each pair holds a stored value and a literal that differ only in form.
             let (stored, literal, equal) = match attribute.attribute_type {
                 AttributeType::String | AttributeType::Reference | AttributeType::Binary => {
                     strings += 1;
@@ -368,7 +360,6 @@ fn every_evaluator_follows_the_standard_metadata() -> TestResult {
                 }
             }
 
-            // Equal keys keep the input order. Different keys put "TWFu" first.
             let mut lower = resource_with(schema, &path, json!(literal));
             let mut upper = resource;
             if names != ["id"] {
@@ -414,35 +405,36 @@ fn every_evaluator_follows_the_standard_metadata() -> TestResult {
 #[test]
 fn a_list_matches_when_any_item_matches() -> TestResult {
     let scim = scim()?;
-    // Each row holds the dotted `eq null`, the bracket `eq null`, the dotted `ne "x"`,
-    // and the bracket `ne "x"`. Brackets select items, so an empty list never matches.
-    for (emails, expected) in [
-        (Value::Null, [true, false, true, false]),
-        (json!([]), [true, false, true, false]),
-        (json!([null]), [true, false, true, false]),
-        (json!([{"type": "work"}]), [true, true, true, true]),
-        (json!([{"value": null}]), [true, true, true, true]),
-        (json!([{"value": "x"}]), [false, false, false, false]),
-        (json!([null, {"value": "x"}]), [false, false, false, false]),
+    for (emails, dotted_null, bracket_null, dotted_not_x, bracket_not_x) in [
+        (Value::Null, true, false, true, false),
+        (json!([]), true, false, true, false),
+        (json!([null]), true, false, true, false),
+        (json!([{"type": "work"}]), true, true, true, true),
+        (json!([{"value": null}]), true, true, true, true),
+        (json!([{"value": "x"}]), false, false, false, false),
+        (json!([null, {"value": "x"}]), false, false, false, false),
         (
             json!([{"value": "x"}, {"type": "work"}]),
-            [true, true, true, true],
+            true,
+            true,
+            true,
+            true,
         ),
         (
             json!([{"value": "x"}, {"value": "y"}]),
-            [false, false, true, true],
+            false,
+            false,
+            true,
+            true,
         ),
     ] {
         let resource = user(json!({ "emails": emails }));
         for (filter, expected) in [
-            "emails.value eq null",
-            "emails[value eq null]",
-            r#"emails.value ne "x""#,
-            r#"emails[value ne "x"]"#,
-        ]
-        .into_iter()
-        .zip(expected)
-        {
+            ("emails.value eq null", dotted_null),
+            ("emails[value eq null]", bracket_null),
+            (r#"emails.value ne "x""#, dotted_not_x),
+            (r#"emails[value ne "x"]"#, bracket_not_x),
+        ] {
             assert_eq!(
                 eval(&scim, filter, &resource)?,
                 expected,

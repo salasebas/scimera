@@ -1,5 +1,3 @@
-//! Value comparison that filters and sorting share.
-
 use std::cmp::Ordering;
 
 use serde_json::{Number, Value};
@@ -16,8 +14,6 @@ pub(crate) fn is_unassigned(value: &Value) -> bool {
     }
 }
 
-/// Returns the value that an item of a list has when it omits the member at `path`.
-///
 /// RFC 7643 §2.4 assumes an unspecified `primary` to be false. A schema can
 /// define `primary` with another type, and then it has no default.
 pub(crate) fn omitted_member(
@@ -37,9 +33,6 @@ pub(crate) fn omitted_member(
     }
 }
 
-/// Tests whether strings at the JSON path `components` compare with case.
-///
-/// Without a schema, the standard attributes keep their standard rule.
 pub(crate) fn is_case_exact(attribute: Option<&SchemaAttribute>, components: &[String]) -> bool {
     match attribute {
         Some(attribute) => {
@@ -71,8 +64,6 @@ fn is_standard_case_exact(components: &[String]) -> bool {
     )
 }
 
-/// Orders two JSON numbers by their exact value.
-///
 /// Returns `None` for a number outside the range of `f64`, which only the
 /// `arbitrary_precision` feature of `serde_json` keeps.
 pub(crate) fn compare_numbers(left: &Number, right: &Number) -> Option<Ordering> {
@@ -104,13 +95,15 @@ fn compare_integer_to_float(integer: i128, float: f64) -> Option<Ordering> {
 /// An `xsd:dateTime` value, which can omit its time zone (RFC 7643 §2.3.5).
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct DateTime {
-    timeline: Timeline,
+    utc: UtcInstant,
     zoned: bool,
 }
 
-/// Nanoseconds since the Unix epoch, reading a missing time zone as UTC, then
-/// the digits of the fraction of a second without trailing zeros.
-type Timeline = (i128, String);
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) struct UtcInstant {
+    epoch_nanoseconds: i128,
+    fraction_digits: String,
+}
 
 impl DateTime {
     pub(crate) fn parse(text: &str) -> Result<Self, time::error::Parse> {
@@ -126,18 +119,19 @@ impl DateTime {
                 Err(_) => return Err(error),
             },
         };
-        let nanoseconds = value.unix_timestamp_nanos() + Duration::days(days).whole_nanoseconds();
+        let epoch_nanoseconds =
+            value.unix_timestamp_nanos() + Duration::days(days).whole_nanoseconds();
         Ok(Self {
-            timeline: (nanoseconds, fraction),
+            utc: UtcInstant {
+                epoch_nanoseconds,
+                fraction_digits: fraction,
+            },
             zoned,
         })
     }
 
-    /// Position in the total order that sorting needs.
-    ///
-    /// It never contradicts [`PartialOrd`], which filters use.
-    pub(crate) const fn timeline(&self) -> &Timeline {
-        &self.timeline
+    pub(crate) const fn as_utc(&self) -> &UtcInstant {
+        &self.utc
     }
 }
 
@@ -161,15 +155,19 @@ fn split_fraction(text: &str) -> (String, String) {
 impl PartialOrd for DateTime {
     fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
         const MAX_OFFSET: i128 = Duration::hours(14).whole_nanoseconds();
-        let ordering = self.timeline.cmp(&other.timeline);
+        let ordering = self.utc.cmp(&other.utc);
         if self.zoned == other.zoned {
             return Some(ordering);
         }
         let (earlier, later) = if ordering.is_lt() {
-            (&self.timeline, &other.timeline)
+            (&self.utc, &other.utc)
         } else {
-            (&other.timeline, &self.timeline)
+            (&other.utc, &self.utc)
         };
-        ((earlier.0 + MAX_OFFSET, &earlier.1) < (later.0, &later.1)).then_some(ordering)
+        let latest_possible = UtcInstant {
+            epoch_nanoseconds: earlier.epoch_nanoseconds + MAX_OFFSET,
+            fraction_digits: earlier.fraction_digits.clone(),
+        };
+        (latest_possible < *later).then_some(ordering)
     }
 }
