@@ -4,8 +4,8 @@ use proptest::prelude::*;
 use scimera::v2::{
     schema_free, AttributeType, CompareOp, Filter, QueryFieldMapping, Schema, SchemaAttribute,
     SchemaRegistry, Scim, ScimError, ScimPath, ScimType, ScimValue, SortOrder, SortSpec,
-    CORE_GROUP_SCHEMA, CORE_USER_SCHEMA, PATCH_OP_SCHEMA, RESOURCE_TYPE_SCHEMA,
-    SERVICE_PROVIDER_CONFIG_SCHEMA,
+    CORE_GROUP_SCHEMA, CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA, PATCH_OP_SCHEMA,
+    RESOURCE_TYPE_SCHEMA, SERVICE_PROVIDER_CONFIG_SCHEMA,
 };
 use serde_json::{json, Value};
 
@@ -49,10 +49,12 @@ fn scim() -> Result<Scim, ScimError> {
     let code = SchemaAttribute::builder("code", AttributeType::String)
         .case_exact(true)
         .build();
+    let cost_center = SchemaAttribute::builder("cost$center", AttributeType::String).build();
     let mut registry = SchemaRegistry::scim_v2();
     let badge = Schema::builder(BADGE)
         .schema_attribute(name())
         .schema_attribute(code)
+        .schema_attribute(cost_center)
         .build()?;
     registry.register_optional_extension(CORE_USER_SCHEMA, badge)?;
     registry.register_schema(Schema::builder(DEVICE).schema_attribute(name()).build()?)?;
@@ -313,6 +315,57 @@ fn schema_free_prepares_a_password_only_for_users() -> TestResult {
     let folded = compare("password", CompareOp::Eq, "SECRET")?;
     let resource = json!({"schemas": [DEVICE], "password": "secret"});
     assert!(!schema_free::matches(&folded, &resource)?);
+    Ok(())
+}
+
+#[test]
+fn names_with_a_dollar_sign_follow_the_type_of_their_attribute() -> TestResult {
+    let scim = scim()?;
+    let manager = format!("{ENTERPRISE_USER_SCHEMA}:manager.$ref");
+    let cost_center = format!("{BADGE}:cost$center");
+    for (schema, path, resource, folds_case) in [
+        (
+            CORE_GROUP_SCHEMA,
+            "members.$ref",
+            json!({"schemas": [CORE_GROUP_SCHEMA], "members": [{"$ref": "É"}]}),
+            false,
+        ),
+        (
+            ENTERPRISE_USER_SCHEMA,
+            &manager,
+            json!({
+                "schemas": [CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA],
+                ENTERPRISE_USER_SCHEMA: {"manager": {"$ref": "É"}},
+            }),
+            false,
+        ),
+        (
+            BADGE,
+            &cost_center,
+            json!({"schemas": [CORE_USER_SCHEMA, BADGE], BADGE: {"cost$center": "É"}}),
+            true,
+        ),
+    ] {
+        let mapping = [QueryFieldMapping::new(path, "key")?.comparison_keys(&scim, schema)?];
+        let stored = scim.comparison_key(schema, &ScimPath::parse(path)?, "É")?;
+        for (literal, equal) in [("É", true), ("é", folds_case), ("E\u{301}", folds_case)] {
+            let filter = compare(path, CompareOp::Eq, literal)?;
+            let mapped = filter
+                .compile_mapped_filter(&mapping)?
+                .ok_or("expected a mapped filter")?;
+            assert_eq!(
+                mapped.value == ScimValue::String(stored.to_string()),
+                equal,
+                "mapped: {filter}"
+            );
+            assert_eq!(scim.matches(&filter, &resource)?, equal, "{filter}");
+            assert_eq!(
+                schema_free::matches(&filter, &resource)?,
+                equal,
+                "schema-free: {filter}"
+            );
+        }
+    }
     Ok(())
 }
 
