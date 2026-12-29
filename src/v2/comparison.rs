@@ -61,6 +61,7 @@ fn is_standard_case_exact(components: &[String]) -> bool {
                 "value"
             ]
             | [_, "manager", "value"]
+            | [.., "$ref"]
     )
 }
 

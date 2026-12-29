@@ -320,7 +320,7 @@ fn every_evaluator_follows_the_standard_metadata() -> TestResult {
                 .iter()
                 .map(|part| part.name.as_str())
                 .collect::<Vec<_>>();
-            if names == ["schemas"] || names.contains(&"$ref") {
+            if names == ["schemas"] {
                 continue;
             }
             let dotted = if id == ENTERPRISE_USER_SCHEMA {
