@@ -351,7 +351,7 @@ impl Writer<'_> {
             .ok_or_else(|| malformed_target("filtered PATCH path target must be an array"))?;
         let matched = items
             .iter()
-            .map(|item| evaluate_item(filter, item, attribute))
+            .map(|item| evaluate_item(filter, item, &path.base, attribute))
             .collect::<Result<Vec<_>, _>>()?;
         if !matched.contains(&true) {
             return Err(target_absent(self.context));

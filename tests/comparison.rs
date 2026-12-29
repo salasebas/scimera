@@ -73,6 +73,17 @@ fn outcome(result: Result<bool, ScimError>) -> Result<Option<bool>, ScimError> {
     }
 }
 
+/// Tests whether RFC 7644 §3.4.2.2 defines `op` for the type and literal.
+fn supports(attribute_type: AttributeType, op: &str, literal: &str) -> bool {
+    use AttributeType::{Binary, DateTime, Decimal, Integer, Reference, String};
+    match op {
+        "eq" | "ne" => true,
+        _ if literal == "null" => false,
+        "co" | "sw" | "ew" => matches!(attribute_type, String | Binary | Reference),
+        _ => matches!(attribute_type, String | Decimal | Integer | DateTime),
+    }
+}
+
 fn sorted_ids(scim: &Scim, path: &str, resources: Vec<Value>) -> Result<Vec<String>, ScimError> {
     Ok(ids(&scim.query([("sortBy", path)])?.select(resources)?))
 }
@@ -87,7 +98,7 @@ fn ids(resources: &[Value]) -> Vec<String> {
 #[test]
 fn unassigned_states_give_the_same_row_for_every_operator_and_type() -> TestResult {
     let scim = scim()?;
-    for (name, _, typed_literal) in TYPES {
+    for (name, attribute_type, typed_literal) in TYPES {
         for name in [name.to_owned(), format!("{name}s")] {
             let path = format!("{EXT}:{name}");
             let states = [
@@ -106,14 +117,9 @@ fn unassigned_states_give_the_same_row_for_every_operator_and_type() -> TestResu
                         ("ne", literal) => literal != "null",
                         _ => false,
                     };
-                    let registry = outcome(eval(&scim, &filter, resource))?;
                     assert_eq!(
-                        registry,
-                        outcome(eval(&scim, &filter, &states[0].1))?,
-                        "{state}: {filter}"
-                    );
-                    assert!(
-                        registry.is_none_or(|matched| matched == expected),
+                        outcome(eval(&scim, &filter, resource))?,
+                        supports(attribute_type, op, literal).then_some(expected),
                         "{state}: {filter}"
                     );
                     assert_eq!(
@@ -127,9 +133,6 @@ fn unassigned_states_give_the_same_row_for_every_operator_and_type() -> TestResu
                     format!("not ({path} ne {typed_literal})"),
                 ] {
                     assert!(!eval(&scim, &filter, resource)?, "{state}: {filter}");
-                }
-                for op in ["eq", "ne"] {
-                    assert!(eval(&scim, &format!("{path} {op} null"), resource).is_ok());
                 }
             }
         }
@@ -352,6 +355,19 @@ fn every_evaluator_follows_the_standard_metadata() -> TestResult {
                 "registry: {filter}"
             );
 
+            if let ([list, item], true) = (names.as_slice(), path[0].multi_valued) {
+                let base = dotted.strip_suffix(&format!(".{item}")).ok_or(*list)?;
+                let bracket = format!("{base}[{item} eq \"{literal}\"]").parse::<Filter>()?;
+                assert_eq!(scim.matches(&bracket, &resource)?, equal, "{bracket}");
+                if attribute.attribute_type != AttributeType::DateTime {
+                    assert_eq!(
+                        schema_free::matches(&bracket, &resource)?,
+                        equal,
+                        "schema-free: {bracket}"
+                    );
+                }
+            }
+
             // Equal keys keep the input order. Different keys put "TWFu" first.
             let mut lower = resource_with(schema, &path, json!(literal));
             let mut upper = resource;
@@ -448,6 +464,7 @@ fn an_item_without_primary_is_not_primary() -> TestResult {
     for (email, expected) in [
         (json!({"value": "a"}), [true, true, false, true]),
         (json!({"primary": null}), [true, true, false, true]),
+        (json!({"primary": []}), [true, true, false, true]),
         (json!({"primary": false}), [true, true, false, true]),
         (json!({"primary": true}), [false, false, false, true]),
     ] {
@@ -480,14 +497,15 @@ fn an_item_without_primary_is_not_primary() -> TestResult {
     let mut resources = [
         json!(null),
         json!([{"value": "a"}]),
+        json!([{"primary": []}]),
         json!([{"primary": true}]),
     ]
     .into_iter()
-    .zip(["none", "implicit", "primary"])
+    .zip(["none", "implicit", "empty", "primary"])
     .map(|(emails, id)| user(json!({"id": id, "emails": emails})))
     .rev()
     .collect::<Vec<_>>();
-    let expected = ["implicit", "primary", "none"];
+    let expected = ["empty", "implicit", "primary", "none"];
     assert_eq!(
         sorted_ids(&scim, "emails.primary", resources.clone())?,
         expected
@@ -570,6 +588,22 @@ fn dates_without_a_zone_follow_the_xsd_order() -> TestResult {
     for (stored, literal, matching) in [
         (local, local, "eq ge le"),
         (local, "2025-01-01T12:00:00.5", "ne lt le"),
+        (
+            "2025-01-01T12:00:00.0000000001Z",
+            "2025-01-01T12:00:00.0000000002Z",
+            "ne lt le",
+        ),
+        (
+            "2025-01-01T12:00:00.50Z",
+            "2025-01-01T12:00:00.5Z",
+            "eq ge le",
+        ),
+        (
+            "1969-12-31T23:59:59.9Z",
+            "1969-12-31T23:59:59.25Z",
+            "ne gt ge",
+        ),
+        (local, "2025-01-02T02:00:00.0000000001Z", "ne lt le"),
         (local, "2025-01-01T12:00:00Z", "ne"),
         (local, "2025-01-02T02:00:00Z", "ne"),
         (local, "2025-01-02T02:00:01Z", "ne lt le"),
@@ -597,6 +631,8 @@ fn dates_without_a_zone_follow_the_xsd_order() -> TestResult {
         "2025-01-01",
         "2025-01-01T24:00:01Z",
         "2025-01-01T24:00:00.5Z",
+        "2025-01-01T12:00:00.Z",
+        "2025.5-01-01T12:00:00Z",
         "12:00",
     ] {
         let filter = format!("{EXT}:at eq \"{literal}\"");
@@ -657,5 +693,87 @@ fn filtered_patch_selects_stored_items_by_the_same_rule() -> TestResult {
         schema_free::apply_patch(&patch, &mut without_registry)?;
         assert_eq!(without_registry, with_null(&kept), "schema-free: {filter}");
     }
+    Ok(())
+}
+
+#[test]
+fn schema_free_patch_keeps_members_that_differ_in_case() -> TestResult {
+    let patch = Scim::default().patch(
+        json!({
+            "schemas": [PATCH_OP_SCHEMA],
+            "Operations": [{"op": "remove", "path": r#"members[type eq null and value eq "a"]"#}],
+        })
+        .to_string(),
+    )?;
+    let group = |members: Value| json!({"schemas": [CORE_GROUP_SCHEMA], "displayName": "g", "members": members});
+    let mut resource = group(json!([{"value": "a"}, {"value": "A"}, {"value": "B"}]));
+    schema_free::apply_patch(&patch, &mut resource)?;
+    assert_eq!(resource, group(json!([{"value": "A"}, {"value": "B"}])));
+    Ok(())
+}
+
+#[test]
+fn a_stored_value_of_the_wrong_type_is_a_server_fault() -> TestResult {
+    let scim = scim()?;
+    let corrupt_item = user(json!({"emails": ["legacy", {"type": "work"}]}));
+    let corrupt_date = extended("at", Some(json!("not a date")));
+    for (filter, resource) in [
+        (r#"emails[type ne "work"]"#.to_owned(), &corrupt_item),
+        (format!("{EXT}:at ne null"), &corrupt_date),
+        (format!("{EXT}:at eq null"), &corrupt_date),
+    ] {
+        let error = eval(&scim, &filter, resource).err().ok_or("no error")?;
+        assert_eq!(error.status().as_u16(), 500, "{filter}");
+        assert_eq!(error.scim_type(), None, "{filter}");
+    }
+
+    let patch = scim.patch(
+        json!({
+            "schemas": [PATCH_OP_SCHEMA],
+            "Operations": [{"op": "remove", "path": r#"emails[type ne "work"]"#}],
+        })
+        .to_string(),
+    )?;
+    let mut resource = corrupt_item.clone();
+    assert!(patch.apply(&mut resource).is_err());
+    assert_eq!(resource, corrupt_item);
+    Ok(())
+}
+
+#[test]
+fn a_list_inside_a_singular_attribute_sorts_like_any_list() -> TestResult {
+    let mut registry = SchemaRegistry::scim_v2();
+    registry.register_schema(
+        Schema::builder(EXT)
+            .schema_attribute(
+                SchemaAttribute::builder("profile", AttributeType::Complex)
+                    .sub_attribute(
+                        SchemaAttribute::builder("tags", AttributeType::String)
+                            .multi_valued(true)
+                            .build(),
+                    )
+                    .build(),
+            )
+            .build()?,
+    )?;
+    let scim = Scim::new(registry);
+    let mut resources = [
+        ("null", json!(null)),
+        ("empty", json!([])),
+        ("nulls", json!([null])),
+        ("b", json!([null, "b"])),
+        ("a", json!(["a"])),
+    ]
+    .map(|(id, tags)| {
+        let mut resource = extended("profile", Some(json!({ "tags": tags })));
+        resource["id"] = json!(id);
+        resource
+    })
+    .to_vec();
+    let path = format!("{EXT}:profile.tags");
+    let expected = ["a", "b", "null", "empty", "nulls"];
+    assert_eq!(sorted_ids(&scim, &path, resources.clone())?, expected);
+    schema_free::sort(&mut resources, &SortSpec::new(&path, SortOrder::Ascending)?)?;
+    assert_eq!(ids(&resources), expected, "schema-free");
     Ok(())
 }

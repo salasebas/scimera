@@ -289,7 +289,9 @@ impl Parser {
             self.peek_kind(),
             Some(TokenKind::Word(value)) if value.eq_ignore_ascii_case("not")
         );
-        self.index += usize::from(is_not);
+        if is_not {
+            self.index += 1;
+        }
         is_not
     }
 

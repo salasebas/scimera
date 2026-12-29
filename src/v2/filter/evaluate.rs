@@ -78,21 +78,16 @@ fn ensure_resource_object(value: &serde_json::Value) -> Result<(), ScimError> {
 
 pub(crate) fn evaluate_item(
     filter: &Filter,
-    value: &serde_json::Value,
+    item: &serde_json::Value,
+    base: &ScimPath,
     attribute: Option<&SchemaAttribute>,
 ) -> Result<bool, ScimError> {
-    if value.is_null() {
-        return Ok(false);
-    }
-    if attribute.is_none() {
-        ensure_resource_object(value)?;
-    }
     EvaluationContext {
         registry: None,
-        root: value,
-        scope: Scope::Item(attribute),
+        root: item,
+        scope: Scope::Item { base, attribute },
     }
-    .evaluate(filter, value)
+    .evaluate_item(filter, item)
 }
 
 struct EvaluationContext<'a> {
@@ -104,7 +99,10 @@ struct EvaluationContext<'a> {
 #[derive(Clone, Copy)]
 enum Scope<'a> {
     Resource,
-    Item(Option<&'a SchemaAttribute>),
+    Item {
+        base: &'a ScimPath,
+        attribute: Option<&'a SchemaAttribute>,
+    },
 }
 
 impl<'a> EvaluationContext<'a> {
@@ -124,8 +122,13 @@ impl<'a> EvaluationContext<'a> {
                 if let Some(attribute) = attribute {
                     validate_compare_filter_for_attribute(*op, expected, attribute, path)?;
                 }
+                let target = Target {
+                    path,
+                    attribute,
+                    case_exact: self.is_case_exact(path, attribute),
+                };
                 for actual in self.values_at_path(value, path, attribute) {
-                    if compare(actual, *op, expected, path, attribute)? {
+                    if compare(actual, *op, expected, &target)? {
                         return Ok(true);
                     }
                 }
@@ -164,22 +167,23 @@ impl<'a> EvaluationContext<'a> {
                 if let Some(sub_attr) = sub_attr {
                     ensure_known_value_path_sub_attribute(relative_attribute, sub_attr)?;
                 }
-                let scoped_context = Self {
+                let scoped_context = EvaluationContext {
                     registry: self.registry,
                     root: self.root,
-                    scope: Scope::Item(relative_attribute),
+                    scope: Scope::Item {
+                        base: path,
+                        attribute: relative_attribute,
+                    },
                 };
                 for candidate in self.values_at_path(value, path, relative_attribute) {
                     if let serde_json::Value::Array(items) = candidate {
-                        for item in items.iter().filter(|item| !item.is_null()) {
-                            if scoped_context.evaluate(filter, item)? {
-                                if let Some(sub_attr) = sub_attr {
-                                    if member(item, sub_attr).is_some_and(is_present) {
-                                        return Ok(true);
-                                    }
-                                } else {
-                                    return Ok(true);
-                                }
+                        for item in items {
+                            if scoped_context.evaluate_item(filter, item)?
+                                && sub_attr.as_ref().is_none_or(|sub_attr| {
+                                    member(item, sub_attr).is_some_and(is_present)
+                                })
+                            {
+                                return Ok(true);
                             }
                         }
                     }
@@ -187,6 +191,30 @@ impl<'a> EvaluationContext<'a> {
                 Ok(false)
             }
         }
+    }
+
+    fn evaluate_item(&self, filter: &Filter, item: &serde_json::Value) -> Result<bool, ScimError> {
+        if item.is_object() {
+            return self.evaluate(filter, item);
+        }
+        if let Scope::Item {
+            base,
+            attribute: Some(attribute),
+        } = self.scope
+        {
+            if !item.is_null() {
+                validate_resource_value_for_attribute(item, attribute, base)?;
+            }
+        }
+        Ok(false)
+    }
+
+    fn is_case_exact(&self, path: &ScimPath, attribute: Option<&SchemaAttribute>) -> bool {
+        let mut components = path.json_components();
+        if let (Scope::Item { base, .. }, false) = (self.scope, path.is_schema_qualified()) {
+            components.splice(0..0, base.json_components());
+        }
+        is_case_exact(attribute, &components)
     }
 
     fn value_target(
@@ -234,7 +262,7 @@ impl<'a> EvaluationContext<'a> {
         attribute: Option<&SchemaAttribute>,
     ) -> Vec<&'v serde_json::Value> {
         let components = path.json_components();
-        let is_item = matches!(self.scope, Scope::Item(_));
+        let is_item = matches!(self.scope, Scope::Item { .. });
         let omitted = omitted_member(attribute, &components);
         values_at_components(value, &components, is_item, omitted)
     }
@@ -243,7 +271,11 @@ impl<'a> EvaluationContext<'a> {
         &self,
         path: &ScimPath,
     ) -> Result<Option<&'a SchemaAttribute>, ScimError> {
-        if let Scope::Item(Some(attribute)) = self.scope {
+        if let Scope::Item {
+            attribute: Some(attribute),
+            ..
+        } = self.scope
+        {
             if let Some(attribute) = attribute_for_relative_path(attribute, path) {
                 return Ok(Some(attribute));
             }
@@ -408,7 +440,7 @@ fn values_at_components<'a>(
             .filter(|item| !item.is_null())
             .flat_map(|item| values_at_components(item, components, true, omitted))
             .collect(),
-        _ => match member(value, name).filter(|next| !next.is_null()) {
+        _ => match member(value, name).filter(|next| !is_unassigned(next)) {
             Some(next) => values_at_components(next, rest, false, omitted),
             None if is_item && rest.is_empty() => vec![omitted],
             None => Vec::new(),
@@ -444,12 +476,17 @@ fn is_present(value: &serde_json::Value) -> bool {
     }
 }
 
+struct Target<'a> {
+    path: &'a ScimPath,
+    attribute: Option<&'a SchemaAttribute>,
+    case_exact: bool,
+}
+
 fn compare(
     actual: &serde_json::Value,
     op: CompareOp,
     expected: &ScimValue,
-    path: &ScimPath,
-    attribute: Option<&SchemaAttribute>,
+    target: &Target<'_>,
 ) -> Result<bool, ScimError> {
     if is_unassigned(actual) {
         return Ok(match op {
@@ -458,35 +495,50 @@ fn compare(
             _ => false,
         });
     }
-    if let Some(attribute) = attribute {
-        if let (serde_json::Value::Array(values), true) = (actual, attribute.multi_valued) {
-            return compare_any(values, op, expected, path, Some(attribute));
-        }
-        validate_resource_value_for_attribute(actual, attribute, path)?;
-    }
-    let Some(actual) = ScimValue::from_json(actual) else {
-        return match actual {
-            serde_json::Value::Array(values)
-                if !values.iter().any(serde_json::Value::is_object) =>
-            {
-                compare_any(values, op, expected, path, attribute)
-            }
-            _ => Err(complex_comparison(path)),
+    if let serde_json::Value::Array(items) = actual {
+        let is_list = match target.attribute {
+            Some(attribute) => attribute.multi_valued,
+            None => !items.iter().any(serde_json::Value::is_object),
         };
-    };
-
-    let ordering = match (&actual, expected) {
-        (ScimValue::String(actual), ScimValue::String(expected))
-            if attribute
-                .is_some_and(|attribute| attribute.attribute_type == AttributeType::DateTime) =>
-        {
-            let actual = parse_resource_datetime(actual, path)?;
-            actual.partial_cmp(&parse_filter_datetime(expected, path)?)
+        if is_list {
+            for item in items.iter().filter(|item| !item.is_null()) {
+                if compare(item, op, expected, target)? {
+                    return Ok(true);
+                }
+            }
+            return Ok(false);
         }
-        (ScimValue::String(actual), ScimValue::String(expected)) => {
-            let case_exact = is_case_exact(attribute, path);
+    }
+    compare_scalar(actual, op, expected, target)
+}
+
+fn compare_scalar(
+    actual: &serde_json::Value,
+    op: CompareOp,
+    expected: &ScimValue,
+    target: &Target<'_>,
+) -> Result<bool, ScimError> {
+    use serde_json::Value;
+
+    if let Some(attribute) = target.attribute {
+        validate_resource_value_for_attribute(actual, attribute, target.path)?;
+    }
+    let is_datetime = target
+        .attribute
+        .is_some_and(|attribute| attribute.attribute_type == AttributeType::DateTime);
+    let ordering = match (actual, expected) {
+        (Value::String(actual), expected) if is_datetime => {
+            let actual = parse_resource_datetime(actual, target.path)?;
+            match expected {
+                ScimValue::String(expected) => {
+                    actual.partial_cmp(&parse_filter_datetime(expected, target.path)?)
+                }
+                _ => None,
+            }
+        }
+        (Value::String(actual), ScimValue::String(expected)) => {
             let fold = |text: &str| {
-                if case_exact {
+                if target.case_exact {
                     text.to_owned()
                 } else {
                     text.to_ascii_lowercase()
@@ -500,14 +552,13 @@ fn compare(
                 _ => Some(actual.cmp(&expected)),
             }
         }
-        (ScimValue::Number(actual), ScimValue::Number(expected)) => {
-            compare_numbers(actual, expected)
-        }
-        (ScimValue::Bool(actual), ScimValue::Bool(expected))
+        (Value::Number(actual), ScimValue::Number(expected)) => compare_numbers(actual, expected),
+        (Value::Bool(actual), ScimValue::Bool(expected))
             if matches!(op, CompareOp::Eq | CompareOp::Ne) =>
         {
             Some(actual.cmp(expected))
         }
+        (Value::Array(_) | Value::Object(_), _) => return Err(complex_comparison(target.path)),
         _ => None,
     };
     Ok(match op {
@@ -519,21 +570,6 @@ fn compare(
         CompareOp::Le => ordering.is_some_and(Ordering::is_le),
         CompareOp::Co | CompareOp::Sw | CompareOp::Ew => false,
     })
-}
-
-fn compare_any(
-    values: &[serde_json::Value],
-    op: CompareOp,
-    expected: &ScimValue,
-    path: &ScimPath,
-    attribute: Option<&SchemaAttribute>,
-) -> Result<bool, ScimError> {
-    for value in values.iter().filter(|value| !value.is_null()) {
-        if compare(value, op, expected, path, attribute)? {
-            return Ok(true);
-        }
-    }
-    Ok(false)
 }
 
 fn complex_comparison(path: &ScimPath) -> ScimError {
@@ -557,9 +593,7 @@ fn validate_resource_value_for_attribute(
         | AttributeType::Reference => value.is_string(),
         AttributeType::Boolean => value.is_boolean(),
         AttributeType::Decimal => value.is_number(),
-        AttributeType::Integer => value
-            .as_number()
-            .is_some_and(|number| number.as_i64().is_some() || number.as_u64().is_some()),
+        AttributeType::Integer => value.as_number().is_some_and(is_integer),
         AttributeType::Complex => value.is_object(),
     };
     if valid {
@@ -665,7 +699,7 @@ fn validate_literal_for_attribute(
             }
         }
         AttributeType::Integer => {
-            if matches!(expected, ScimValue::Number(value) if is_integer_literal(value)) {
+            if matches!(expected, ScimValue::Number(value) if is_integer(value)) {
                 Ok(())
             } else {
                 Err(invalid_literal_for_attribute(expected, attribute, path))
@@ -681,7 +715,7 @@ fn validate_literal_for_attribute(
     }
 }
 
-fn is_integer_literal(value: &serde_json::Number) -> bool {
+fn is_integer(value: &serde_json::Number) -> bool {
     value.as_i64().is_some() || value.as_u64().is_some()
 }
 
