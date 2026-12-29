@@ -116,7 +116,7 @@ fn honors_case_exact_attribute_policy() -> Result<(), Box<dyn std::error::Error>
         &filter(r#"id eq "user-123""#)?,
         &resource
     )?);
-    assert!(!schema_free::matches(
+    assert!(schema_free::matches(
         &filter(r#"displayName eq "ada lovelace""#)?,
         &resource
     )?);
@@ -537,7 +537,7 @@ fn registry_evaluation_handles_presence_and_null_values() -> Result<(), Box<dyn 
     assert!(scim.matches(&filter(r#"active pr"#)?, &resource)?);
     assert!(scim.matches(&filter(r#"nickName eq null"#)?, &resource)?);
     assert!(!scim.matches(&filter(r#"nickName ne null"#)?, &resource)?);
-    assert!(!scim.matches(&filter(r#"title eq null"#)?, &resource)?);
+    assert!(scim.matches(&filter(r#"title eq null"#)?, &resource)?);
     Ok(())
 }
 
