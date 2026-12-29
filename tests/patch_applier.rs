@@ -1,6 +1,6 @@
 use scimera::v2::{
     error::{OperationKind, OperationPhase, PatchError, PatchOperationKind},
-    PatchPath, Scim, ScimError, ScimLimits, ScimType, PATCH_OP_SCHEMA,
+    PatchPath, Scim, ScimError, ScimLimits, ScimStatus, ScimType, PATCH_OP_SCHEMA,
 };
 use serde_json::json;
 
@@ -130,7 +130,12 @@ fn apply_validated_json_uses_configured_patch_operation_limit(
         .err()
         .ok_or_else(|| std::io::Error::other("expected operation limit error"))?;
 
-    assert_eq!(error.scim_type(), Some(ScimType::TooMany));
+    assert!(matches!(
+        error,
+        ScimError::Patch(PatchError::LimitExceeded { .. })
+    ));
+    assert_eq!(error.status(), ScimStatus::BAD_REQUEST);
+    assert_eq!(error.scim_type(), None);
     assert_eq!(user, original);
     Ok(())
 }

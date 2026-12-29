@@ -46,7 +46,12 @@ fn list_query_rejects_projection_path_overflow_during_parse(
         .err()
         .ok_or("expected projection path limit error")?;
 
-    assert_eq!(error.scim_type(), Some(ScimType::TooMany));
+    assert!(matches!(
+        error,
+        ScimError::Projection(ProjectionError::LimitExceeded { .. })
+    ));
+    assert_eq!(error.status(), ScimStatus::BAD_REQUEST);
+    assert_eq!(error.scim_type(), None);
     Ok(())
 }
 
@@ -63,7 +68,12 @@ fn list_query_projection_with_limits_rejects_path_overflow(
         .err()
         .ok_or("expected projection path limit error")?;
 
-    assert_eq!(error.scim_type(), Some(ScimType::TooMany));
+    assert!(matches!(
+        error,
+        ScimError::Projection(ProjectionError::LimitExceeded { .. })
+    ));
+    assert_eq!(error.status(), ScimStatus::BAD_REQUEST);
+    assert_eq!(error.scim_type(), None);
     Ok(())
 }
 
@@ -311,7 +321,12 @@ fn get_and_post_report_a_path_limit_before_a_selector_conflict() -> TestResult {
         ("excludedAttributes", "emails"),
     ];
     for error in every_error(&scim, pairs)? {
-        assert_eq!(error.scim_type(), Some(ScimType::TooMany));
+        assert!(matches!(
+            error,
+            ScimError::Projection(ProjectionError::LimitExceeded { .. })
+        ));
+        assert_eq!(error.status(), ScimStatus::BAD_REQUEST);
+        assert_eq!(error.scim_type(), None);
     }
     Ok(())
 }

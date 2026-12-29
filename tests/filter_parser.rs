@@ -444,3 +444,24 @@ fn rejects_patch_only_suffixes_in_normal_filters() -> Result<(), Box<dyn std::er
     }
     Ok(())
 }
+
+#[test]
+fn filter_limits_are_not_reported_as_too_many_results() -> Result<(), Box<dyn std::error::Error>> {
+    let too_long = Scim::default().with_limits(ScimLimits {
+        max_filter_length: 8,
+        ..ScimLimits::default()
+    });
+    for error in [
+        with_depth(1).filter("not (active eq true)").err(),
+        too_long.filter("userName pr").err(),
+    ] {
+        let response = error.ok_or("expected a filter limit")?.to_error_response();
+        assert_eq!(response.status, "400");
+        assert_eq!(response.scim_type, None);
+        assert_eq!(
+            response.detail.as_deref(),
+            Some("The request exceeds a configured limit.")
+        );
+    }
+    Ok(())
+}

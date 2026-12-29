@@ -7,7 +7,9 @@ use scimera::v2::error::{
     PatchError, PathError, ProtocolError, RedactedJsonError, ResourceError, SchemaError,
     SearchError, SensitiveError, ServiceError, UniquenessScope,
 };
-use scimera::v2::{ErrorResponse, ScimError, ScimStatus, ScimType, ERROR_SCHEMA};
+use scimera::v2::{
+    ErrorResponse, Scim, ScimError, ScimStatus, ScimType, ERROR_SCHEMA, PATCH_OP_SCHEMA,
+};
 use serde_json::json;
 
 #[test]
@@ -114,7 +116,7 @@ fn core_semantic_errors_follow_the_protocol_matrix() -> Result<(), Box<dyn std::
             }
             .into(),
             400,
-            Some(ScimType::TooMany),
+            None,
         ),
         (
             "bulk operations",
@@ -170,8 +172,8 @@ fn core_semantic_errors_follow_the_protocol_matrix() -> Result<(), Box<dyn std::
                 path: "password".to_owned(),
             })
             .into(),
-            403,
-            Some(ScimType::Sensitive),
+            500,
+            None,
         ),
         (
             "missing resource",
@@ -420,6 +422,105 @@ fn raw_error_response_rejects_invalid_protocol_fields() {
     for response in cases {
         assert!(response.validate().is_err());
     }
+}
+
+fn raw_error(status: &str, scim_type: Option<&str>) -> ErrorResponse {
+    ErrorResponse {
+        schemas: vec![ERROR_SCHEMA.to_owned()],
+        status: status.to_owned(),
+        scim_type: scim_type.map(str::to_owned),
+        detail: None,
+    }
+}
+
+#[test]
+fn raw_error_response_accepts_only_three_digit_error_statuses(
+) -> Result<(), Box<dyn std::error::Error>> {
+    for status in ["400", "599"] {
+        raw_error(status, None).validate()?;
+    }
+    for status in [
+        "",
+        "+400",
+        "0400",
+        "0000404",
+        "40",
+        " 400",
+        "400 ",
+        "4e2",
+        "\u{664}00",
+        "399",
+        "600",
+    ] {
+        assert!(
+            matches!(
+                raw_error(status, None).validate(),
+                Err(ScimError::Protocol(
+                    ProtocolError::InvalidErrorResponseStatus { .. }
+                        | ProtocolError::InvalidStatusCode { .. }
+                ))
+            ),
+            "{status:?}"
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn raw_error_response_accepts_each_status_the_rfc_gives_a_type(
+) -> Result<(), Box<dyn std::error::Error>> {
+    for (status, scim_type, valid) in [
+        ("400", "uniqueness", true),
+        ("409", "uniqueness", true),
+        ("403", "uniqueness", false),
+        ("400", "sensitive", true),
+        ("403", "sensitive", true),
+        ("409", "sensitive", false),
+        ("400", "tooMany", true),
+        ("413", "tooMany", false),
+    ] {
+        assert_eq!(
+            raw_error(status, Some(scim_type)).validate().is_ok(),
+            valid,
+            "{status} {scim_type}"
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn unknown_filter_operator_is_named_as_the_cause_without_echoing_input(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let scim = Scim::default();
+    let patch = json!({
+        "schemas": [PATCH_OP_SCHEMA],
+        "Operations": [{
+            "op": "remove",
+            "path": "emails[value regex-sentinel \"literal-sentinel\"]"
+        }]
+    });
+    for error in [
+        scim.filter(r#"userName regex-sentinel "literal-sentinel""#)
+            .err(),
+        scim.patch(patch.to_string()).err(),
+    ] {
+        let response = error
+            .ok_or("expected an unsupported operator")?
+            .to_error_response();
+        assert_eq!(response.status, "400");
+        assert_eq!(response.scim_type.as_deref(), Some("invalidFilter"));
+        assert_eq!(
+            response.detail.as_deref(),
+            Some("The filter uses an unsupported operator.")
+        );
+    }
+
+    let malformed = scim
+        .filter("userName eq")
+        .err()
+        .ok_or("expected a malformed filter")?;
+    assert_eq!(malformed.public_detail(), "The filter is invalid.");
+    Ok(())
 }
 
 #[test]

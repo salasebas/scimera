@@ -608,8 +608,8 @@ fn response_operation_validation_rejects_user_password() -> Result<(), Box<dyn s
         .err()
         .ok_or_else(|| std::io::Error::other("expected sensitive response error"))?;
 
-    assert_eq!(error.scim_type(), Some(ScimType::Sensitive));
-    assert_eq!(error.status(), ScimStatus::FORBIDDEN);
+    assert_eq!(error.scim_type(), None);
+    assert_eq!(error.status(), ScimStatus::INTERNAL_SERVER_ERROR);
     assert!(matches!(
         &error,
         ScimError::Schema(SchemaError::Sensitive(SensitiveError::Policy {
@@ -627,7 +627,8 @@ fn response_operation_validation_rejects_user_password() -> Result<(), Box<dyn s
         .validate_tolerant(&user, ResourceOperation::Response)
         .err()
         .ok_or_else(|| std::io::Error::other("expected sensitive user response error"))?;
-    assert_eq!(error.scim_type(), Some(ScimType::Sensitive));
+    assert_eq!(error.scim_type(), None);
+    assert_eq!(error.status(), ScimStatus::INTERNAL_SERVER_ERROR);
     Ok(())
 }
 
@@ -788,7 +789,8 @@ fn response_operation_validation_rejects_sensitive_extension_metadata(
             .err()
             .ok_or_else(|| std::io::Error::other("expected sensitive extension error"))?;
 
-        assert_eq!(error.scim_type(), Some(ScimType::Sensitive));
+        assert_eq!(error.scim_type(), None);
+        assert_eq!(error.status(), ScimStatus::INTERNAL_SERVER_ERROR);
         let expected_rule = if attribute == "apiToken" {
             SensitiveRule::WriteOnly
         } else {
