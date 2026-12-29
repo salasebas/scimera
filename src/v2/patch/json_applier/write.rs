@@ -14,8 +14,13 @@ use super::{
         malformed_target, mutability_failure, path_failure, required_failure,
         resource_value_failure, target_absent,
     },
-    multi_valued::{add_values, into_values, is_primary, move_primary, same_state, ValueIdentity},
-    mutability::ensure_unprotected_path,
+    multi_valued::{
+        add_values, into_values, is_primary, move_primary, same_state, Records, ValueIdentity,
+    },
+    mutability::{
+        ensure_unchanged, is_misplaced, is_read_only, names_read_only_member, protected_attribute,
+        repeats, repeats_target,
+    },
     schema_lookup::{
         ensure_schema_applies, is_extension, json_components_for_patch_path, resolve_steps, Step,
     },
@@ -120,7 +125,12 @@ impl Writer<'_> {
                 return self.write_schemas(document, registry, value);
             }
         }
-        ensure_unprotected_path(&path.base)?;
+        if let Some(name) = protected_attribute(&path.base) {
+            let unchanged = !name.eq_ignore_ascii_case("schemas")
+                && resolve_steps(document, self.registry, path)
+                    .is_ok_and(|steps| repeats_target(self, document, &steps, path, &value));
+            return ensure_unchanged(unchanged, &name);
+        }
         if self.registry.is_none() && names.first().is_some_and(|name| name.starts_with("urn:")) {
             return Err(path_failure(
                 "schema-free PATCH cannot write extension attributes",
@@ -128,6 +138,17 @@ impl Writer<'_> {
         }
         let steps = resolve_steps(document, self.registry, path)?;
         let label = path.base.as_str();
+        let names_read_only = path.filter.is_none()
+            && steps
+                .last()
+                .and_then(|step| step.attribute)
+                .is_some_and(|attribute| names_read_only_member(attribute, &value));
+        if names_read_only && is_misplaced(self.registry, document, path) {
+            return ensure_unchanged(false, label);
+        }
+        if steps.iter().any(|step| is_read_only(step.attribute)) {
+            return ensure_unchanged(repeats_target(self, document, &steps, path, &value), label);
+        }
         let is_member_list = names == ["members"] && is_group(document);
         self.write_steps(document, &steps, label, |slot, attribute| {
             if path.filter.is_some() {
@@ -218,6 +239,12 @@ impl Writer<'_> {
         label: &str,
         value: Value,
     ) -> Result<(), ScimError> {
+        if is_read_only(attribute) {
+            let stored = object.get(name).unwrap_or(&Value::Null);
+            let unchanged = !matches!(self.stored_items, StoredItems::Absent)
+                && repeats(stored, &value, attribute, self.stored_items);
+            return ensure_unchanged(unchanged, label);
+        }
         write_guarded(object, name, attribute, label, |slot| {
             self.write(slot, ValueIdentity::Content(attribute), label, value)
         })
@@ -302,8 +329,21 @@ impl Writer<'_> {
             stored_items: StoredItems::Absent,
             ..*self
         };
+        let stored = slot.as_array().map_or(&[][..], Vec::as_slice);
+        let mut records = None;
         for item in &mut incoming {
-            if let Value::Object(members) = item {
+            let repeated = attribute
+                .filter(|attribute| names_read_only_member(attribute, item))
+                .and_then(|_| {
+                    let records = records.get_or_insert_with(|| Records::new(stored, attribute));
+                    match self.stored_items {
+                        StoredItems::Discard => records.take(item),
+                        StoredItems::Keep | StoredItems::Absent => records.get(item),
+                    }
+                });
+            if let Some(record) = repeated {
+                *item = record.clone();
+            } else if let Value::Object(members) = item {
                 let members = std::mem::take(members);
                 new_item.write_members(item, attribute, label, members)?;
             }

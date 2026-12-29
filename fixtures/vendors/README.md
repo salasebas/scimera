@@ -22,6 +22,9 @@ Synthetic fixtures derived from public provider documentation:
 - `okta_user_create.json`
 - `okta_group_create.json`
 - `okta_group_patch_members.json`
+- `okta_group_patch_rename.json`: `PATCH /Groups/{id}` that renames a group,
+  from [Okta's SCIM 2.0 reference](https://developer.okta.com/docs/api/openapi/okta-scim/guides/scim-20/),
+  section "Update a specific group name", read on 2026-12-28
 - `entra_patch_legacy_replace.json`
 - `entra_patch_scim_job_replace.json`
 - `onelogin_user_custom_fields.json`

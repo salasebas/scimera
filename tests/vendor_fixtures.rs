@@ -124,6 +124,24 @@ fn okta_group_membership_patch_fixture_applies() -> Result<(), Box<dyn std::erro
 }
 
 #[test]
+fn okta_group_rename_patch_fixture_applies() -> Result<(), Box<dyn std::error::Error>> {
+    let mut group: Group = serde_json::from_value(json!({
+        "schemas": ["urn:ietf:params:scim:schemas:core:2.0:Group"],
+        "id": "grp_engineering",
+        "displayName": "Engineering"
+    }))?;
+    Scim::default()
+        .patch(include_str!(
+            "../fixtures/vendors/okta_group_patch_rename.json"
+        ))?
+        .apply(&mut group)?;
+
+    assert_eq!(group.id.as_deref(), Some("grp_engineering"));
+    assert_eq!(group.display_name(), Some("Platform Engineering"));
+    Ok(())
+}
+
+#[test]
 fn entra_patch_replace_fixtures_apply() -> Result<(), Box<dyn std::error::Error>> {
     for fixture_body in [
         include_str!("../fixtures/vendors/entra_patch_legacy_replace.json"),

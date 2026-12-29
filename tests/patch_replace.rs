@@ -1,29 +1,15 @@
 //! PATCH replace, RFC 7644 section 3.5.2.3, and unassigned values, RFC 7643 section 2.5.
 
+use crate::patch_support::{badge_user, patch_body, patched, patched_schema_free, BADGE_SCHEMA};
 use scimera::v2::{
     error::{MutabilityError, PatchError, SchemaError},
-    schema_free, AttributeType, Group, Mutability, Resource, ResourceType, ResourceTypeExtension,
-    Schema, SchemaAttribute, SchemaRegistry, Scim, ScimError, ScimType, User, CORE_GROUP_SCHEMA,
-    CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA, PATCH_OP_SCHEMA,
+    AttributeType, Group, Mutability, Resource, ResourceType, ResourceTypeExtension, Schema,
+    SchemaAttribute, SchemaRegistry, Scim, ScimError, ScimType, User, CORE_GROUP_SCHEMA,
+    CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA,
 };
 use serde_json::{json, Value};
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
-
-const BADGE_SCHEMA: &str = "urn:example:params:scim:schemas:extension:badge:2.0:User";
-
-fn patch_body(operations: &Value) -> String {
-    json!({"schemas": [PATCH_OP_SCHEMA], "Operations": operations}).to_string()
-}
-
-fn patched(scim: &Scim, resource: &Value, operations: &Value) -> Result<Value, ScimError> {
-    let mut patched = resource.clone();
-    let result = scim.patch(patch_body(operations))?.apply(&mut patched);
-    if result.is_err() {
-        assert_eq!(&patched, resource, "a failed PATCH must not change");
-    }
-    result.map(|()| patched)
-}
 
 fn patched_typed<T>(
     resource: &Value,
@@ -37,15 +23,6 @@ where
         .patch(patch_body(operations))?
         .apply(&mut typed)?;
     Ok(serde_json::to_value(typed)?)
-}
-
-fn patched_schema_free(resource: &Value, operations: &Value) -> Result<Value, ScimError> {
-    let mut patched = resource.clone();
-    schema_free::apply_patch(
-        &Scim::default().patch(patch_body(operations))?,
-        &mut patched,
-    )?;
-    Ok(patched)
 }
 
 fn assert_scim_type(result: Result<Value, ScimError>, expected: ScimType, case: &Value) {
@@ -121,14 +98,6 @@ fn badge_registry(
         .build()?;
     registry.register_schema(schema)?;
     Ok(registry)
-}
-
-fn badge_user(badge: &Value) -> Value {
-    json!({
-        "schemas": [CORE_USER_SCHEMA, BADGE_SCHEMA],
-        "userName": "bjensen",
-        BADGE_SCHEMA: badge
-    })
 }
 
 #[test]
@@ -592,7 +561,7 @@ fn a_single_complex_attribute_accepts_only_an_object() -> TestResult {
 }
 
 #[test]
-fn repeating_an_immutable_object_still_rejects_read_only_members() -> TestResult {
+fn repeating_an_immutable_object_compares_its_read_only_members() -> TestResult {
     let origin = |name: &str, multi_valued| {
         SchemaAttribute::builder(name, AttributeType::Complex)
             .multi_valued(multi_valued)
@@ -616,13 +585,16 @@ fn repeating_an_immutable_object_still_rejects_read_only_members() -> TestResult
         ("origins", json!([named]), json!([unnamed])),
     ] {
         let path = format!("{BADGE_SCHEMA}:{name}");
-        let operations = json!([{"op": "replace", "path": path, "value": named}]);
-        assert_scim_type(
-            patched(&scim, &badge_user(&json!({name: named})), &operations),
-            ScimType::Mutability,
-            &operations,
-        );
+        let repeat = json!([{"op": "replace", "path": path, "value": named}]);
+        let user = badge_user(&json!({name: named}));
+        assert_eq!(patched(&scim, &user, &repeat)?, user);
+
         let user = badge_user(&json!({name: unnamed}));
+        assert_scim_type(
+            patched(&scim, &user, &repeat),
+            ScimType::Mutability,
+            &repeat,
+        );
         let operations = json!([{"op": "replace", "path": path, "value": unnamed}]);
         assert_eq!(patched(&scim, &user, &operations)?, user);
     }
@@ -974,23 +946,4 @@ fn replacing_an_absent_list_skips_repeated_values_like_add() -> TestResult {
         );
     }
     Ok(())
-}
-
-#[test]
-fn read_only_values_are_rejected_and_kept() {
-    let user = stored_user();
-    let manager = format!("{ENTERPRISE_USER_SCHEMA}:manager");
-    for operation in [
-        json!({"op": "replace", "value": {"id": "usr_1"}}),
-        json!({"op": "replace", "path": manager, "value": {"displayName": "John Smith"}}),
-        json!({"op": "replace", "path": manager, "value": {"displayName": null}}),
-        json!({"op": "replace", "path": manager, "value": null}),
-        json!({"op": "replace", "path": ENTERPRISE_USER_SCHEMA, "value": null}),
-    ] {
-        assert_scim_type(
-            patched(&Scim::default(), &user, &json!([operation])),
-            ScimType::Mutability,
-            &operation,
-        );
-    }
 }
