@@ -43,6 +43,7 @@ mod serde_roundtrip;
 mod sorting;
 mod validation;
 mod vendor_fixtures;
+mod write_response;
 
 #[test]
 fn every_test_file_is_a_module() -> Result<(), Box<dyn std::error::Error>> {

@@ -150,7 +150,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::ResourceOperation</code> — enum</summary>
 
 - Summary: Boundary-specific resource validation context.
-- Source: `src/v2/schema/validation.rs:38`
+- Source: `src/v2/schema/validation.rs:41`
 - Feature: `core`
 
 ```rust

@@ -73,6 +73,7 @@ _None._
 | scimera::v2::Scim | method | search_tolerant | self: &Self, body: impl AsRef<[u8]> | Result<TolerantQuery, ScimError> | Parses a `.search` body like [`Self::search`] and keeps a malformed filter as data. |
 | scimera::v2::Scim | method | service_provider_config | self: &Self | ServiceProviderConfigBuilder | Starts the `/ServiceProviderConfig` response. |
 | scimera::v2::Scim | method | validate | self: &Self, resource: &T, operation: ResourceOperation | Result<(), ScimError> | Validates a resource that did not arrive through [`Self::create`] or [`Self::replace`], such as a response or a normalized vendor payload. |
+| scimera::v2::Scim | method | validate_response | self: &Self, response: &Value, projection: &Projection | Result<(), ScimError> | Checks the exact body that a client will receive. |
 | scimera::v2::Scim | method | validate_tolerant | self: &Self, resource: &T, operation: ResourceOperation | Result<(), ScimError> | Validates a resource and accepts common deviations in vendor payloads. |
 
 ### Re-exports
