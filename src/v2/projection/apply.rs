@@ -291,20 +291,15 @@ fn reject_inactive_extension_objects(
     let Some(object) = value.as_object() else {
         return Ok(());
     };
-    let is_declared = |name: &String| {
-        schemas.contains(name)
-            || schemas
-                .iter()
-                .filter_map(|id| registry.get(id))
-                .any(|schema| attribute_named(schema, name).is_some())
-    };
-    for urn in object
-        .keys()
-        .filter(|key| key.contains(':') || registry.contains(key))
-    {
-        if !is_declared(urn) {
+    let active = || schemas.iter().filter_map(|id| registry.get(id));
+    for name in object.keys() {
+        let names_extension = name.contains(':') || registry.contains(name);
+        if names_extension
+            && !schemas.contains(name)
+            && !active().any(|schema| attribute_named(schema, name).is_some())
+        {
             return Err(ProjectionError::ResourceFault {
-                diagnostic: format!("extension data is inactive for schema {urn}"),
+                diagnostic: format!("extension data is inactive for schema {name}"),
             }
             .into());
         }
@@ -316,35 +311,35 @@ fn prune_returned_metadata(value: &mut Value, selection: &Selection<'_>) {
     let Some(object) = value.as_object_mut() else {
         return;
     };
-    let schemas = || {
-        let ids = selection.schemas.iter();
-        ids.filter_map(|id| selection.registry.get(id))
-    };
+    let registry = selection.registry;
+    let active = || selection.schemas.iter().filter_map(|id| registry.get(id));
     object.retain(|key, value| {
         if key == "schemas" {
             return true;
         }
         let location = std::slice::from_ref(key);
-        let base_attribute = schemas()
-            .filter(|schema| selection.registry.is_top_level_resource_schema(&schema.id))
+        let base_attribute = active()
+            .filter(|schema| registry.is_top_level_resource_schema(&schema.id))
             .find_map(|schema| attribute_named(schema, key));
-        let extension = schemas().find(|schema| schema.id == *key);
-        if let (None, Some(schema), Value::Object(extension)) =
-            (base_attribute, extension, &mut *value)
-        {
-            prune_attributes(extension, &schema.attributes, location, selection);
-            return !extension.is_empty();
+        if base_attribute.is_none() {
+            let extension_schema = active().find(|schema| schema.id == *key);
+            if let (Some(schema), Value::Object(extension)) = (extension_schema, &mut *value) {
+                prune_attributes(extension, &schema.attributes, location, selection);
+                return !extension.is_empty();
+            }
         }
         let attribute =
-            base_attribute.or_else(|| schemas().find_map(|schema| attribute_named(schema, key)));
+            base_attribute.or_else(|| active().find_map(|schema| attribute_named(schema, key)));
         !attribute
             .is_some_and(|attribute| prune_attribute_value(value, attribute, location, selection))
     });
 }
 
 fn attribute_named<'a>(schema: &'a Schema, name: &str) -> Option<&'a SchemaAttribute> {
-    let mut attributes = schema.attributes.iter();
-    attributes.find(|attribute| attribute.name == name)
+    schema
+        .attributes
+        .iter()
+        .find(|attribute| attribute.name == name)
 }
 
 fn prune_attributes(

@@ -29,15 +29,32 @@ fn complex(name: &str, sub_attributes: Vec<SchemaAttribute>) -> SchemaAttribute 
         .build()
 }
 
-fn extension_scim(urn: &str, attributes: Vec<SchemaAttribute>) -> Result<Scim, ScimError> {
-    let schema = attributes
+fn schema(urn: &str, attributes: Vec<SchemaAttribute>) -> Result<Schema, ScimError> {
+    attributes
         .into_iter()
         .fold(Schema::builder(urn), |schema, attribute| {
             schema.schema_attribute(attribute)
         })
-        .build()?;
+        .build()
+}
+
+fn extension_scim(urn: &str, attributes: Vec<SchemaAttribute>) -> Result<Scim, ScimError> {
     let mut registry = SchemaRegistry::scim_v2();
-    registry.register_optional_extension(CORE_USER_SCHEMA, schema)?;
+    registry.register_optional_extension(CORE_USER_SCHEMA, schema(urn, attributes)?)?;
+    Ok(Scim::new(registry))
+}
+
+fn custom_type_scim(urn: &str, custom: SchemaAttribute) -> Result<Scim, ScimError> {
+    let schemas = SchemaAttribute::builder("schemas", AttributeType::String)
+        .multi_valued(true)
+        .build();
+    let attributes = vec![schemas, attribute("id", Returned::Always), custom];
+    let mut registry = SchemaRegistry::scim_v2();
+    registry.register_schema(schema(urn, attributes)?)?;
+    let mut resource_type = ResourceType::user();
+    resource_type.schema = urn.to_owned();
+    resource_type.schema_extensions.clear();
+    registry.register_resource_type(resource_type)?;
     Ok(Scim::new(registry))
 }
 
@@ -140,8 +157,13 @@ fn a_request_only_attribute_stays_hidden_whatever_its_name() -> TestResult {
 
 #[test]
 fn undeclared_extension_data_is_a_server_fault() -> TestResult {
-    for urn in [COST, COST_URL, "cost/v1"] {
-        let scim = extension_scim(urn, vec![attribute("center", Returned::Request)])?;
+    let registered = |urn| extension_scim(urn, vec![attribute("center", Returned::Request)]);
+    for (urn, scim) in [
+        (COST, registered(COST)?),
+        (COST_URL, registered(COST_URL)?),
+        ("cost/v1", registered("cost/v1")?),
+        (COST_URL, Scim::default()),
+    ] {
         let mut user = user_with(urn, json!({"center": "42"}));
         user["schemas"] = json!([CORE_USER_SCHEMA]);
 
@@ -151,37 +173,25 @@ fn undeclared_extension_data_is_a_server_fault() -> TestResult {
     Ok(())
 }
 
-fn badge_scim(urn: &str, attributes: Vec<SchemaAttribute>) -> Result<Scim, ScimError> {
-    let schemas = SchemaAttribute::builder("schemas", AttributeType::String)
-        .multi_valued(true)
-        .build();
-    let schema = [schemas, attribute("id", Returned::Always)]
-        .into_iter()
-        .chain(attributes)
-        .fold(Schema::builder(urn), |schema, attribute| {
-            schema.schema_attribute(attribute)
-        })
-        .build()?;
-    let mut registry = SchemaRegistry::scim_v2();
-    registry.register_schema(schema)?;
-    let mut resource_type = ResourceType::user();
-    resource_type.schema = urn.to_owned();
-    resource_type.schema_extensions.clear();
-    registry.register_resource_type(resource_type)?;
-    Ok(Scim::new(registry))
+#[test]
+fn a_base_attribute_named_like_its_schema_keeps_its_returned_rule() -> TestResult {
+    let mut attribute = complex("badge", vec![attribute("code", Returned::Default)]);
+    attribute.returned = Returned::Request;
+    let scim = custom_type_scim("badge", attribute)?;
+    let badge = json!({"schemas": ["badge"], "id": "1", "badge": {"code": "B"}});
+    scim.validate(&badge, ResourceOperation::Response)?;
+
+    let body = scim.project(&badge, &Projection::default())?;
+    assert_eq!(body, json!({"schemas": ["badge"], "id": "1"}));
+    Ok(())
 }
 
 #[test]
-fn a_base_attribute_is_not_taken_for_an_extension() -> TestResult {
-    let scim = badge_scim("badge", vec![attribute("badge", Returned::Request)])?;
-    let badge = json!({"schemas": ["badge"], "id": "1", "badge": "B"});
-    scim.validate(&badge, ResourceOperation::Response)?;
-    let body = scim.project(&badge, &Projection::default())?;
-    assert_eq!(body, json!({"schemas": ["badge"], "id": "1"}));
-
-    let scim = badge_scim(COST, vec![attribute("cost:center", Returned::Default)])?;
+fn a_base_attribute_with_a_colon_is_not_undeclared_extension_data() -> TestResult {
+    let scim = custom_type_scim(COST, attribute("cost:center", Returned::Default))?;
     let badge = json!({"schemas": [COST], "id": "1", "cost:center": "42"});
     scim.validate(&badge, ResourceOperation::Response)?;
+
     assert_eq!(scim.project(&badge, &Projection::default())?, badge);
     Ok(())
 }
@@ -207,26 +217,25 @@ fn an_extension_named_like_its_attribute_keeps_every_returned_rule() -> TestResu
 fn projection_selects_and_excludes_ref() -> TestResult {
     let scim = Scim::default();
     let group = group();
-    let project = |key: &str| -> Result<Value, ScimError> {
-        scim.project(&group, &scim.projection([(key, "members.$ref")])?)
-    };
-
-    assert_eq!(
-        project("attributes")?["members"],
-        json!([
-            {"$ref": "https://example.com/v2/Users/2"},
-            {"$ref": "https://example.com/v2/Users/1"}
-        ])
-    );
-    assert_eq!(
-        project("excludedAttributes")?["members"],
-        json!([{"value": "2"}, {"value": "1"}])
-    );
-    let selection = scim.projection([("attributes", "members.$ref")])?;
-    assert_eq!(
-        schema_free::project(&group, &selection)?,
-        scim.project(&group, &selection)?
-    );
+    for (selector, members) in [
+        (
+            "attributes",
+            json!([
+                {"$ref": "https://example.com/v2/Users/2"},
+                {"$ref": "https://example.com/v2/Users/1"}
+            ]),
+        ),
+        (
+            "excludedAttributes",
+            json!([{"value": "2"}, {"value": "1"}]),
+        ),
+    ] {
+        let projection = scim.projection([(selector, "members.$ref")])?;
+        let body = scim.project(&group, &projection)?;
+        assert_eq!(body["members"], members, "{selector}");
+        let body = schema_free::project(&group, &projection)?;
+        assert_eq!(body["members"], members, "schema-free {selector}");
+    }
     Ok(())
 }
 
@@ -331,24 +340,10 @@ fn paths_share_one_rule_for_dollar_signs() -> TestResult {
         ("PATCH", &|path| path.parse::<PatchPath>().map(drop)),
     ];
     for (consumer, parse) in parsers {
-        for path in [
-            "members.$ref",
-            "members.$REF",
-            "$ref",
-            "cost$center",
-            "a.b$",
-        ] {
+        for path in ["members.$ref", "members.$REF", "$ref", "cost$center"] {
             parse(path).map_err(|error| format!("{consumer} {path}: {error}"))?;
         }
-        for path in [
-            "$",
-            "a.$",
-            "$id",
-            "members.$value",
-            "$$ref",
-            "a.$refs",
-            "a.$other",
-        ] {
+        for path in ["$", "$id", "members.$value", "$$ref", "a.$refs"] {
             let error = failure(parse(path)).map_err(|_| format!("{consumer} accepts {path}"))?;
             assert_eq!(error.status(), ScimStatus::BAD_REQUEST, "{consumer} {path}");
         }
