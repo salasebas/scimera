@@ -51,9 +51,15 @@ Operation-aware create and replace validation rejects supplied `readOnly`
 attributes such as `id`, `meta`, and `groups`. The RFC says to ignore them. Remove them before validation. Response
 validation rejects `writeOnly` or `returned: never` attributes such as
 `password` before output, in any letter case. PATCH-result validation accepts
-them, because it checks the resource that you store. `validate` and `validate_tolerant`
-both require a registered top-level resource schema in `schemas`. An
-empty or extension-only `schemas` array is rejected. Structural validation also parses top-level
+them, because it checks the resource that you store.
+
+Response validation accepts a missing required attribute if `writeOnly` or
+`returned` can keep that attribute out of the response. It also accepts every
+`returned: request` value, because it does not see the client's request. Check the
+body that you send with [`Scim::validate_response`](projection.md#responses-to-writes).
+
+`validate` and `validate_tolerant` both require a registered top-level resource
+schema in `schemas`. An empty or extension-only `schemas` array is rejected. Structural validation also parses top-level
 `meta.version` as a SCIM ETag when present.
 
 `writeOnly` is an output-disclosure rule, not a ban on authorized SCIM input.
@@ -85,7 +91,9 @@ schemas are top-level resources; EnterpriseUser and custom extension schemas
 are extension containers. The `schemas` array must contain unique known
 URNs, exactly one top-level resource schema, and only extensions allowed by the
 matched `ResourceType.schemaExtensions`. A declared extension requires its
-matching top-level object, and extensions marked required must be present.
+matching top-level object. A response may omit that object unless it has a
+required attribute that projection must keep. The `schemas` array must list every
+extension marked required.
 Registering schema metadata alone does not allow that extension for every
 resource type.
 
