@@ -101,11 +101,12 @@ fn fold_case(value: &str) -> String {
 
 /// A `userName` prepared for lookup and uniqueness checks.
 ///
-/// It holds the result of the `UsernameCaseMapped` profile of
-/// [RFC 7613 section 3.2](https://www.rfc-editor.org/rfc/rfc7613#section-3.2),
-/// which [RFC 7644 section 5](https://www.rfc-editor.org/rfc/rfc7644#section-5)
-/// requires. Two names are the same when their prepared forms are equal. The
-/// order is by code point, which is Scimera policy.
+/// [RFC 7644 section 5](https://www.rfc-editor.org/rfc/rfc7644#section-5) requires
+/// the username rules of RFC 7613 before names are compared. Scimera uses the
+/// `UsernameCaseMapped` profile of
+/// [section 3.2](https://www.rfc-editor.org/rfc/rfc7613#section-3.2), because
+/// `userName` ignores case. Two names are the same when their prepared forms are
+/// equal. The order is by code point, which is Scimera policy.
 ///
 /// Store it next to the submitted `userName`, not in place of it. Recompute
 /// stored values when the `icu_*` crates in your lockfile move to a new Unicode
@@ -158,10 +159,11 @@ impl PreparedUserName {
 /// A clear-text `password` prepared for hashing or for a password check.
 ///
 /// It holds the result of the `OpaqueString` profile of
-/// [RFC 7613 section 4.2](https://www.rfc-editor.org/rfc/rfc7613#section-4.2),
-/// which [RFC 7643 section 4.1.1](https://www.rfc-editor.org/rfc/rfc7643#section-4.1.1)
-/// requires before a password is hashed or compared. Case, width, and the number
-/// of spaces are kept.
+/// [RFC 7613 section 4.2](https://www.rfc-editor.org/rfc/rfc7613#section-4.2).
+/// [RFC 7644 section 5](https://www.rfc-editor.org/rfc/rfc7644#section-5) requires
+/// this preparation before a comparison, and
+/// [RFC 7643 section 4.1.1](https://www.rfc-editor.org/rfc/rfc7643#section-4.1.1)
+/// recommends it before hashing. Case, width, and the number of spaces are kept.
 ///
 /// Pass it to your password hash, both when you store a password and when you
 /// check one. Debug output hides it.
