@@ -4,6 +4,7 @@ mod any_resource;
 mod attribute_names;
 mod bulk;
 mod bulk_planning;
+mod comparison;
 mod conformance_corpus;
 mod error_responses;
 mod etag;

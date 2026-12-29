@@ -1,0 +1,11 @@
+{
+  "name": "rfc7644 parses not without a space before the group",
+  "kind": "filter-parse",
+  "input": {
+    "filter": "not(active eq true)"
+  },
+  "expect": {
+    "valid": true,
+    "display": "not (active eq true)"
+  }
+}

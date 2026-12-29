@@ -42,7 +42,7 @@ pub(super) fn remove_filtered_path(
         let mut matched = false;
         let mut removed = false;
         for item in items {
-            if evaluate_item(filter, item, attribute)? {
+            if evaluate_item(filter, item, &path.base, attribute)? {
                 matched = true;
                 if let Some(object) = item.as_object_mut() {
                     removed |= object.remove(sub_attr).is_some();
@@ -57,7 +57,7 @@ pub(super) fn remove_filtered_path(
         let had_items = !items.is_empty();
         let mut kept = Vec::with_capacity(items.len());
         for item in std::mem::take(items) {
-            if evaluate_item(filter, &item, attribute)? {
+            if evaluate_item(filter, &item, &path.base, attribute)? {
                 continue;
             }
             kept.push(item);

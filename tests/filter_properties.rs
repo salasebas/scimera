@@ -47,6 +47,7 @@ fn valid_filter() -> BoxedStrategy<String> {
         .prop_recursive(3, 12, 2, |inner| {
             prop_oneof![
                 inner.clone().prop_map(|filter| format!("not ({filter})")),
+                inner.clone().prop_map(|filter| format!("not({filter})")),
                 inner.clone().prop_map(|filter| format!("({filter})")),
                 (inner.clone(), prop_oneof![Just("and"), Just("or")], inner)
                     .prop_map(|(left, op, right)| format!("{left} {op} {right}")),
@@ -59,7 +60,7 @@ fn malformed_spacing_filter() -> BoxedStrategy<String> {
     prop_oneof![
         (attr_name(), simple_literal()).prop_map(|(path, value)| format!("{path} eq{value}")),
         (attr_name(), simple_literal()).prop_map(|(path, value)| format!("{path}eq {value}")),
-        leaf_filter().prop_map(|filter| format!("not({filter})")),
+        leaf_filter().prop_map(|filter| format!("not {filter}")),
         (leaf_filter(), leaf_filter()).prop_map(|(left, right)| format!("{left}and {right}")),
     ]
     .boxed()

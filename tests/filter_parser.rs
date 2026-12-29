@@ -248,7 +248,12 @@ fn parses_not_only_with_parenthesized_filter() -> Result<(), Box<dyn std::error:
     let nested = filter(r#"not (not (active eq true))"#)?;
     assert_eq!(nested.to_string(), "not (not (active eq true))");
 
-    for input in [r#"not active eq true"#, r#"not not (active eq true)"#] {
+    for input in [
+        "not active eq true",
+        "not title pr",
+        "not not (active eq true)",
+        "emails[not type pr]",
+    ] {
         let error = filter(input)
             .err()
             .ok_or_else(|| std::io::Error::other(format!("expected {input:?} to fail")))?;
@@ -258,7 +263,25 @@ fn parses_not_only_with_parenthesized_filter() -> Result<(), Box<dyn std::error:
 }
 
 #[test]
-fn enforces_operator_and_not_spacing() -> Result<(), Box<dyn std::error::Error>> {
+fn not_accepts_a_group_with_or_without_a_space() -> Result<(), Box<dyn std::error::Error>> {
+    for (published, spaced) in [
+        ("not(title pr)", "not (title pr)"),
+        ("NOT(title pr)", "not (title pr)"),
+        ("not(not(title pr))", "not (not (title pr))"),
+        (
+            "title pr and not(userType pr)",
+            "title pr and not (userType pr)",
+        ),
+        ("emails[not(type pr)]", "emails[not (type pr)]"),
+    ] {
+        assert_eq!(filter(published)?, filter(spaced)?, "{published}");
+        assert_eq!(filter(published)?.to_string(), spaced);
+    }
+    Ok(())
+}
+
+#[test]
+fn enforces_operator_spacing() -> Result<(), Box<dyn std::error::Error>> {
     assert_eq!(
         filter(r#"userName eq "bjensen""#)?.to_string(),
         r#"userName eq "bjensen""#
@@ -271,7 +294,6 @@ fn enforces_operator_and_not_spacing() -> Result<(), Box<dyn std::error::Error>>
     for input in [
         r#"userName eq"bjensen""#,
         r#"userNameeq "bjensen""#,
-        "not(active eq true)",
         r#"active eq trueand userName pr"#,
     ] {
         let error = filter(input)

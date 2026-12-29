@@ -137,7 +137,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::SortOrder</code> — enum</summary>
 
 - Summary: SCIM sort order.
-- Source: `src/v2/search/sort.rs:16`
+- Source: `src/v2/search/sort.rs:15`
 - Feature: `core`
 
 ```rust
@@ -152,7 +152,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::SortSpec</code> — struct</summary>
 
 - Summary: Parsed SCIM sorting directive.
-- Source: `src/v2/search/sort.rs:25`
+- Source: `src/v2/search/sort.rs:24`
 - Feature: `core`
 
 ```rust
