@@ -129,6 +129,15 @@ impl SchemaRegistry {
     }
 
     /// Registers a ResourceType document for schema-aware resource validation.
+    ///
+    /// Registering the same `name` and `schema` again updates that type.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when `name` or a schema URI is empty, when a schema is
+    /// not registered, or when another type already uses the `schema`, `name`,
+    /// `endpoint`, or `id`. RFC 7643 section 6 makes the last three unique, and
+    /// validation selects a type by its `schema`.
     pub fn register_resource_type(&mut self, resource_type: ResourceType) -> Result<(), ScimError> {
         if resource_type.schema.is_empty() {
             return Err(SchemaError::Definition {
@@ -161,6 +170,16 @@ impl SchemaRegistry {
                 }
                 .into());
             }
+        }
+        if let Some(existing) = self
+            .resource_types
+            .values()
+            .find(|existing| conflicts(existing, &resource_type))
+        {
+            return Err(SchemaError::RegistryFault {
+                subject: format!("ResourceType {}", existing.name),
+            }
+            .into());
         }
         self.resource_types
             .insert(resource_type.schema.clone(), resource_type);
@@ -323,6 +342,16 @@ impl SchemaRegistry {
         self.resource_types
             .insert(resource_type.schema.clone(), resource_type);
     }
+}
+
+fn conflicts(existing: &ResourceType, new: &ResourceType) -> bool {
+    let same_name = existing.name == new.name;
+    if existing.schema == new.schema {
+        return !same_name;
+    }
+    same_name
+        || existing.id == new.id
+        || existing.endpoint.trim_matches('/') == new.endpoint.trim_matches('/')
 }
 
 fn find_attribute<'a>(
