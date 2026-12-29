@@ -454,7 +454,7 @@ fn strict_generic_validation_accepts_registered_custom_resource_type(
     )?;
     registry.register_resource_type(ResourceType {
         schemas: vec![RESOURCE_TYPE_SCHEMA.to_owned()],
-        id: "Device".to_owned(),
+        id: Some("Device".to_owned()),
         name: "Device".to_owned(),
         endpoint: "/Devices".to_owned(),
         schema: schema_urn.to_owned(),

@@ -77,6 +77,7 @@ the schema URNs, and paths such as `v2::filter::ast::Filter` or
 | `ExtensionRegistry` | `SchemaRegistry` |
 | `registry.schemas_list_response()` | `scim.schemas_response()` |
 | `ResourceType::standard_list_response()` | `scim.resource_types_response()` |
+| `schema.name`, `resource_type.id` as `String` | `Option<String>`, because RFC 7643 lets a provider omit them |
 | `ResourceType::standard()` | `ResourceType::user()`, `ResourceType::group()` |
 | `ServiceProviderConfig::from_limits(limits)`, `BulkConfig::from_limits`, builder `bulk_from_limits` and `filter_from_limits` | `scim.service_provider_config()` with `bulk_supported()` and `filter_supported()`, which use the limits of `scim` |
 | `ServiceProviderConfig::builder()`, which advertised PATCH, Bulk, filters, sorting, and ETags | `scim.service_provider_config()`, which advertises nothing. Call `patch_supported()`, `bulk_supported()`, `filter_supported()`, `sort_supported()`, and `etag_supported()` for what the service implements |

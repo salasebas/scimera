@@ -8,8 +8,9 @@ use crate::v2::{Meta, ResourceKind};
 pub struct ResourceType {
     /// ResourceType schema URN.
     pub schemas: Vec<String>,
-    /// Resource type id.
-    pub id: String,
+    /// Optional resource type id.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
     /// Resource type name.
     pub name: String,
     /// Endpoint path.
@@ -57,7 +58,7 @@ impl ResourceType {
     pub fn user() -> Self {
         Self {
             schemas: vec![crate::v2::RESOURCE_TYPE_SCHEMA.to_owned()],
-            id: "User".to_owned(),
+            id: Some("User".to_owned()),
             name: "User".to_owned(),
             endpoint: "/Users".to_owned(),
             schema: crate::v2::CORE_USER_SCHEMA.to_owned(),
@@ -75,7 +76,7 @@ impl ResourceType {
     pub fn group() -> Self {
         Self {
             schemas: vec![crate::v2::RESOURCE_TYPE_SCHEMA.to_owned()],
-            id: "Group".to_owned(),
+            id: Some("Group".to_owned()),
             name: "Group".to_owned(),
             endpoint: "/Groups".to_owned(),
             schema: crate::v2::CORE_GROUP_SCHEMA.to_owned(),

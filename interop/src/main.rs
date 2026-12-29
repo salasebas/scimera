@@ -74,7 +74,7 @@ impl Server {
                 let resource = scim
                     .registry()
                     .resource_types()
-                    .find(|r| r.id == id)
+                    .find(|r| r.id.as_ref() == Some(&id))
                     .ok_or_else(|| ScimError::not_found(id))?;
                 return Ok((200, json!(resource), None));
             }

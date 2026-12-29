@@ -1523,8 +1523,8 @@ SCIM ResourceType document.
 struct ResourceType {
     /// ResourceType schema URN.
     schemas: Vec<String>,
-    /// Resource type id.
-    id: String,
+    /// Optional resource type id.
+    id: Option<String>,
     /// Resource type name.
     name: String,
     /// Endpoint path.
@@ -1599,8 +1599,8 @@ struct Schema {
     schemas: Vec<String>,
     /// Schema id / URN.
     id: String,
-    /// Display name.
-    name: String,
+    /// Optional display name.
+    name: Option<String>,
     /// Optional description.
     description: Option<String>,
     /// Resource metadata.

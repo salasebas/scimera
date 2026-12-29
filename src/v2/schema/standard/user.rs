@@ -4,7 +4,7 @@ pub(in crate::v2::schema) fn user_schema() -> Schema {
     Schema {
         schemas: vec![crate::v2::SCHEMA_SCHEMA.to_owned()],
         id: crate::v2::CORE_USER_SCHEMA.to_owned(),
-        name: "User".to_owned(),
+        name: Some("User".to_owned()),
         description: Some("User Account".to_owned()),
         meta: Some(schema_meta()),
         attributes: vec![

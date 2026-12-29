@@ -16,7 +16,9 @@ pub fn json_schema_for_schema(schema: &Schema) -> Value {
     let mut document = object_schema(&schema.attributes);
     insert_string(&mut document, "$schema", JSON_SCHEMA_DIALECT);
     insert_string(&mut document, "$id", &schema.id);
-    insert_string(&mut document, "title", &schema.name);
+    if let Some(name) = &schema.name {
+        insert_string(&mut document, "title", name);
+    }
     if let Some(description) = &schema.description {
         insert_string(&mut document, "description", description);
     }

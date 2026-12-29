@@ -4,7 +4,7 @@ pub(in crate::v2::schema) fn schema_schema() -> Schema {
     Schema {
         schemas: vec![crate::v2::SCHEMA_SCHEMA.to_owned()],
         id: crate::v2::SCHEMA_SCHEMA.to_owned(),
-        name: "Schema".to_owned(),
+        name: Some("Schema".to_owned()),
         description: Some("Specifies the schema that describes a SCIM schema".to_owned()),
         meta: Some(schema_meta()),
         attributes: vec![
@@ -96,7 +96,7 @@ pub(in crate::v2::schema) fn resource_type_schema() -> Schema {
     Schema {
         schemas: vec![crate::v2::SCHEMA_SCHEMA.to_owned()],
         id: crate::v2::RESOURCE_TYPE_SCHEMA.to_owned(),
-        name: "ResourceType".to_owned(),
+        name: Some("ResourceType".to_owned()),
         description: Some("Specifies the schema that describes a SCIM resource type".to_owned()),
         meta: Some(schema_meta()),
         attributes: vec![
@@ -140,7 +140,7 @@ pub(in crate::v2::schema) fn service_provider_config_schema() -> Schema {
     Schema {
         schemas: vec![crate::v2::SCHEMA_SCHEMA.to_owned()],
         id: crate::v2::SERVICE_PROVIDER_CONFIG_SCHEMA.to_owned(),
-        name: "Service Provider Configuration".to_owned(),
+        name: Some("Service Provider Configuration".to_owned()),
         description: Some(
             "Schema for representing the service provider's configuration".to_owned(),
         ),

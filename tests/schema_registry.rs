@@ -122,14 +122,19 @@ fn standard_registry_includes_all_scim_v2_resource_schemas(
     assert!(ids.contains(&ENTERPRISE_USER_SCHEMA));
     assert_eq!(ids.len(), 6);
 
-    assert_eq!(schema(&registry, SCHEMA_SCHEMA)?.name, "Schema");
     assert_eq!(
-        schema(&registry, RESOURCE_TYPE_SCHEMA)?.name,
-        "ResourceType"
+        schema(&registry, SCHEMA_SCHEMA)?.name.as_deref(),
+        Some("Schema")
     );
     assert_eq!(
-        schema(&registry, SERVICE_PROVIDER_CONFIG_SCHEMA)?.name,
-        "Service Provider Configuration"
+        schema(&registry, RESOURCE_TYPE_SCHEMA)?.name.as_deref(),
+        Some("ResourceType")
+    );
+    assert_eq!(
+        schema(&registry, SERVICE_PROVIDER_CONFIG_SCHEMA)?
+            .name
+            .as_deref(),
+        Some("Service Provider Configuration")
     );
     Ok(())
 }

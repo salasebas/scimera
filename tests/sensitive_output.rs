@@ -191,7 +191,7 @@ fn custom_resource_may_return_its_own_password_attribute() -> TestResult {
             .build()?,
     )?;
     let mut resource_type = ResourceType::user();
-    resource_type.id = "Door".to_owned();
+    resource_type.id = Some("Door".to_owned());
     resource_type.name = "Door".to_owned();
     resource_type.endpoint = "/Doors".to_owned();
     resource_type.schema = urn.to_owned();

@@ -180,7 +180,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::ResourceTypeExtension</code> — struct</summary>
 
 - Summary: ResourceType extension descriptor.
-- Source: `src/v2/schema/resource_type.rs:37`
+- Source: `src/v2/schema/resource_type.rs:38`
 - Feature: `core`
 
 ```rust
@@ -255,7 +255,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `From<T>`, `
 <summary><code>scimera::v2::SchemaBuilder</code> — struct</summary>
 
 - Summary: Builder for [`Schema`].
-- Source: `src/v2/schema/mod.rs:96`
+- Source: `src/v2/schema/mod.rs:97`
 - Feature: `core`
 
 ```rust
@@ -422,7 +422,7 @@ pub fn json_schema_for_schema(schema: &crate::v2::Schema) -> serde_json::Value
 | scimera::v2::ResourceOperation | variant | PatchResult | — | Resource to store after applying a PATCH request. |
 | scimera::v2::ResourceOperation | variant | Response | — | Resource being returned to a SCIM client. |
 | scimera::v2::ResourceType | field | schemas | Vec<String> | ResourceType schema URN. |
-| scimera::v2::ResourceType | field | id | String | Resource type id. |
+| scimera::v2::ResourceType | field | id | Option<String> | Optional resource type id. |
 | scimera::v2::ResourceType | field | name | String | Resource type name. |
 | scimera::v2::ResourceType | field | endpoint | String | Endpoint path. |
 | scimera::v2::ResourceType | field | schema | String | Core schema URN. |
@@ -437,7 +437,7 @@ pub fn json_schema_for_schema(schema: &crate::v2::Schema) -> serde_json::Value
 | scimera::v2::Returned | variant | Request | — | Returned on request. |
 | scimera::v2::Schema | field | schemas | Vec<String> | Schema document schema URNs. |
 | scimera::v2::Schema | field | id | String | Schema id / URN. |
-| scimera::v2::Schema | field | name | String | Display name. |
+| scimera::v2::Schema | field | name | Option<String> | Optional display name. |
 | scimera::v2::Schema | field | description | Option<String> | Optional description. |
 | scimera::v2::Schema | field | meta | Option<crate::v2::Meta> | Resource metadata. |
 | scimera::v2::Schema | field | attributes | Vec<SchemaAttribute> | Attribute definitions. |

@@ -4,7 +4,7 @@ pub(in crate::v2::schema) fn group_schema() -> Schema {
     Schema {
         schemas: vec![crate::v2::SCHEMA_SCHEMA.to_owned()],
         id: crate::v2::CORE_GROUP_SCHEMA.to_owned(),
-        name: "Group".to_owned(),
+        name: Some("Group".to_owned()),
         description: Some("Group".to_owned()),
         meta: Some(schema_meta()),
         attributes: vec![

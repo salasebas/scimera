@@ -38,8 +38,9 @@ pub struct Schema {
     pub schemas: Vec<String>,
     /// Schema id / URN.
     pub id: String,
-    /// Display name.
-    pub name: String,
+    /// Optional display name.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
     /// Optional description.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
@@ -71,7 +72,7 @@ impl Schema {
         SchemaBuilder {
             schema: Self {
                 schemas: vec![crate::v2::SCHEMA_SCHEMA.to_owned()],
-                name: id.rsplit(':').next().unwrap_or(id.as_str()).to_owned(),
+                name: id.rsplit(':').next().map(ToOwned::to_owned),
                 id,
                 description: None,
                 meta: None,
@@ -101,7 +102,7 @@ impl SchemaBuilder {
     /// Sets the display name.
     #[must_use]
     pub fn name(mut self, name: impl Into<String>) -> Self {
-        self.schema.name = name.into();
+        self.schema.name = Some(name.into());
         self
     }
 

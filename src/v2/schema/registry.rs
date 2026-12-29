@@ -362,7 +362,7 @@ fn conflicts(existing: &ResourceType, new: &ResourceType) -> bool {
         return !same_name;
     }
     same_name
-        || existing.id == new.id
+        || (existing.id.is_some() && existing.id == new.id)
         || existing.endpoint.trim_matches('/') == new.endpoint.trim_matches('/')
 }
 

@@ -426,8 +426,8 @@ fn discovery_list_helpers_return_valid_list_responses() -> Result<(), Box<dyn st
     let resource_types = scim.resource_types_response();
     resource_types.validate()?;
     assert_eq!(resource_types.total_results, Some(2));
-    assert_eq!(resource_types.resources[0].id, "User");
-    assert_eq!(resource_types.resources[1].id, "Group");
+    assert_eq!(resource_types.resources[0].name, "User");
+    assert_eq!(resource_types.resources[1].name, "Group");
     assert!(resource_types
         .resources
         .iter()
