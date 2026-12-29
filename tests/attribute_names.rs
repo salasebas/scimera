@@ -1,0 +1,328 @@
+//! Names with `$`: RFC 7643 section 2.1 attribute names and `$ref`.
+
+use scimera::v2::{
+    schema_free, AttributeType, Filter, PatchPath, Projection, ResourceOperation, Returned, Schema,
+    SchemaAttribute, SchemaRegistry, Scim, ScimError, ScimPath, ScimStatus, ScimType,
+    CORE_GROUP_SCHEMA, CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA,
+};
+use serde_json::{json, Value};
+
+type TestResult = Result<(), Box<dyn std::error::Error>>;
+
+const COST: &str = "urn:example:params:scim:schemas:extension:cost:2.0:User";
+const COST_URL: &str = "https://example.com/schemas/cost";
+
+fn attribute(name: &str, returned: Returned) -> SchemaAttribute {
+    SchemaAttribute::builder(name, AttributeType::String)
+        .returned(returned)
+        .build()
+}
+
+fn complex(name: &str, sub_attributes: Vec<SchemaAttribute>) -> SchemaAttribute {
+    sub_attributes
+        .into_iter()
+        .fold(
+            SchemaAttribute::builder(name, AttributeType::Complex),
+            |parent, sub_attribute| parent.sub_attribute(sub_attribute),
+        )
+        .build()
+}
+
+fn extension_scim(urn: &str, attributes: Vec<SchemaAttribute>) -> Result<Scim, ScimError> {
+    let schema = attributes
+        .into_iter()
+        .fold(Schema::builder(urn), |schema, attribute| {
+            schema.schema_attribute(attribute)
+        })
+        .build()?;
+    let mut registry = SchemaRegistry::scim_v2();
+    registry.register_optional_extension(CORE_USER_SCHEMA, schema)?;
+    Ok(Scim::new(registry))
+}
+
+fn user_with(urn: &str, extension: Value) -> Value {
+    json!({
+        "schemas": [CORE_USER_SCHEMA, urn],
+        "id": "2819c223",
+        "userName": "ada",
+        urn: extension
+    })
+}
+
+fn group() -> Value {
+    json!({
+        "schemas": [CORE_GROUP_SCHEMA],
+        "id": "grp-1",
+        "displayName": "Tour Guides",
+        "members": [
+            {"value": "2", "$ref": "https://example.com/v2/Users/2"},
+            {"value": "1", "$ref": "https://example.com/v2/Users/1"}
+        ]
+    })
+}
+
+fn failure<T>(result: Result<T, ScimError>) -> Result<ScimError, Box<dyn std::error::Error>> {
+    result.err().ok_or_else(|| "expected an error".into())
+}
+
+#[test]
+fn a_strictly_valid_resource_projects_without_selectors() -> TestResult {
+    let nested = complex(
+        "outer",
+        vec![complex("middle", vec![attribute("leaf", Returned::Always)])],
+    );
+    let mut failures = Vec::new();
+    for (urn, attributes, extension) in [
+        (
+            COST,
+            vec![attribute("cost$center", Returned::Default)],
+            json!({"cost$center": "42"}),
+        ),
+        (
+            COST,
+            vec![attribute("cost$center", Returned::Always)],
+            json!({"cost$center": "42"}),
+        ),
+        (
+            COST,
+            vec![complex("owner", vec![attribute("$ref", Returned::Always)])],
+            json!({"owner": {"$ref": "../Users/1"}}),
+        ),
+        (
+            COST,
+            vec![attribute("$id", Returned::Default)],
+            json!({"$id": "42"}),
+        ),
+        (
+            COST,
+            vec![nested],
+            json!({"outer": {"middle": {"leaf": "42"}}}),
+        ),
+        (
+            COST_URL,
+            vec![attribute("center", Returned::Always)],
+            json!({"center": "42"}),
+        ),
+    ] {
+        let case = format!("{urn} {extension}");
+        let scim = extension_scim(urn, attributes)?;
+        let user = user_with(urn, extension);
+        scim.validate(&user, ResourceOperation::Response)?;
+
+        match scim.project(&user, &Projection::default()) {
+            Ok(body) => {
+                assert_eq!(body, user, "{case}");
+                scim.validate_response(&body, &Projection::default())?;
+            }
+            Err(error) => failures.push(format!("{case}: {} {error}", error.status().as_u16())),
+        }
+    }
+    assert_eq!(failures, Vec::<String>::new());
+    Ok(())
+}
+
+#[test]
+fn a_request_only_attribute_stays_hidden_whatever_its_name() -> TestResult {
+    for (urn, name) in [(COST, "cost$center"), (COST, "$id"), (COST_URL, "center")] {
+        let scim = extension_scim(
+            urn,
+            vec![
+                attribute(name, Returned::Request),
+                attribute("site", Returned::Default),
+            ],
+        )?;
+        let user = user_with(urn, json!({name: "42", "site": "MAD"}));
+
+        let body = scim.project(&user, &Projection::default())?;
+        assert_eq!(body, user_with(urn, json!({"site": "MAD"})), "{urn} {name}");
+
+        let written = Projection::default().for_write(&user)?;
+        assert_eq!(scim.project(&user, &written)?, user, "{urn} {name}");
+    }
+    Ok(())
+}
+
+#[test]
+fn projection_selects_and_excludes_ref() -> TestResult {
+    let scim = Scim::default();
+    let group = group();
+    let project = |key: &str| -> Result<Value, ScimError> {
+        scim.project(&group, &scim.projection([(key, "members.$ref")])?)
+    };
+
+    assert_eq!(
+        project("attributes")?["members"],
+        json!([
+            {"$ref": "https://example.com/v2/Users/2"},
+            {"$ref": "https://example.com/v2/Users/1"}
+        ])
+    );
+    assert_eq!(
+        project("excludedAttributes")?["members"],
+        json!([{"value": "2"}, {"value": "1"}])
+    );
+    let selection = scim.projection([("attributes", "members.$ref")])?;
+    assert_eq!(
+        schema_free::project(&group, &selection)?,
+        scim.project(&group, &selection)?
+    );
+    Ok(())
+}
+
+#[test]
+fn filter_compares_ref() -> TestResult {
+    let scim = Scim::default();
+    let group = group();
+    for (text, expected) in [
+        (r#"members.$ref eq "https://example.com/v2/Users/1""#, true),
+        (r#"members[$ref ew "/Users/1" and value eq "1"]"#, true),
+        (r#"members[$ref ew "/Users/1" and value eq "2"]"#, false),
+        ("members.$ref pr", true),
+        (r#"members.$ref eq "https://example.com/v2/Users/3""#, false),
+    ] {
+        let filter = scim.filter(text)?;
+        assert_eq!(filter.to_string(), text);
+        assert_eq!(scim.matches(&filter, &group)?, expected, "{text}");
+        assert_eq!(schema_free::matches(&filter, &group)?, expected, "{text}");
+    }
+    Ok(())
+}
+
+#[test]
+fn sort_orders_by_ref() -> TestResult {
+    let user = |id: &str, manager: &str| {
+        json!({
+            "schemas": [CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA],
+            "id": id,
+            "userName": id,
+            ENTERPRISE_USER_SCHEMA: {"manager": {"$ref": manager}}
+        })
+    };
+    let sort_by = format!("{ENTERPRISE_USER_SCHEMA}:manager.$ref");
+    let sorted = Scim::default()
+        .query([("sortBy", sort_by.as_str())])?
+        .select(vec![user("b", "../Users/2"), user("a", "../Users/1")])?;
+
+    let ids: Vec<_> = sorted.iter().map(|user| &user["id"]).collect();
+    assert_eq!(ids, ["a", "b"]);
+    Ok(())
+}
+
+#[test]
+fn patch_writes_ref_and_keeps_its_mutability() -> TestResult {
+    let scim = Scim::default();
+    let patch = |op: Value| {
+        scim.patch(
+            json!({
+                "schemas": ["urn:ietf:params:scim:api:messages:2.0:PatchOp"],
+                "Operations": [op]
+            })
+            .to_string(),
+        )
+    };
+
+    let mut user = user_with(
+        ENTERPRISE_USER_SCHEMA,
+        json!({"manager": {"value": "1", "$ref": "../Users/1"}}),
+    );
+    patch(json!({
+        "op": "replace",
+        "path": format!("{ENTERPRISE_USER_SCHEMA}:manager.$ref"),
+        "value": "../Users/2"
+    }))?
+    .apply(&mut user)?;
+    assert_eq!(
+        user[ENTERPRISE_USER_SCHEMA]["manager"],
+        json!({"value": "1", "$ref": "../Users/2"})
+    );
+
+    let mut target = group();
+    let immutable = patch(json!({
+        "op": "replace",
+        "path": r#"members[value eq "1"].$ref"#,
+        "value": "../Users/9"
+    }))?;
+    let error = failure(immutable.apply(&mut target))?;
+    assert_eq!(error.scim_type(), Some(ScimType::Mutability));
+    assert_eq!(target, group());
+
+    patch(json!({"op": "remove", "path": r#"members[$ref ew "/Users/1"]"#}))?.apply(&mut target)?;
+    assert_eq!(target["members"].as_array().map(Vec::len), Some(1));
+    assert_eq!(target["members"][0]["value"], "2");
+    Ok(())
+}
+
+#[test]
+fn paths_share_one_rule_for_dollar_signs() -> TestResult {
+    let scim = Scim::default();
+    let parsers: [(&str, &dyn Fn(&str) -> Result<(), ScimError>); 6] = [
+        ("path", &|path| path.parse::<ScimPath>().map(drop)),
+        ("filter", &|path| {
+            format!("{path} pr").parse::<Filter>().map(drop)
+        }),
+        ("sortBy", &|path| scim.query([("sortBy", path)]).map(drop)),
+        ("attributes", &|path| {
+            scim.projection([("attributes", path)]).map(drop)
+        }),
+        ("excludedAttributes", &|path| {
+            scim.projection([("excludedAttributes", path)]).map(drop)
+        }),
+        ("PATCH", &|path| path.parse::<PatchPath>().map(drop)),
+    ];
+    for (consumer, parse) in parsers {
+        for path in [
+            "members.$ref",
+            "members.$REF",
+            "$ref",
+            "cost$center",
+            "a.b$",
+        ] {
+            parse(path).map_err(|error| format!("{consumer} {path}: {error}"))?;
+        }
+        for path in [
+            "$",
+            "a.$",
+            "$id",
+            "members.$value",
+            "$$ref",
+            "a.$refs",
+            "a.$ref.b",
+        ] {
+            let error = failure(parse(path)).map_err(|_| format!("{consumer} accepts {path}"))?;
+            assert_eq!(error.status(), ScimStatus::BAD_REQUEST, "{consumer} {path}");
+        }
+    }
+    "members[$ref pr].$ref".parse::<PatchPath>()?;
+    Ok(())
+}
+
+#[test]
+fn a_dollar_name_works_in_every_consumer() -> TestResult {
+    let scim = extension_scim(COST, vec![attribute("cost$center", Returned::Request)])?;
+    let path = format!("{COST}:cost$center");
+    let mut user = user_with(COST, json!({"cost$center": "42"}));
+
+    let filter = scim.filter(&format!(r#"{path} eq "42""#))?;
+    assert!(scim.matches(&filter, &user)?);
+
+    let selection = scim.projection([("attributes", path.as_str())])?;
+    assert_eq!(scim.project(&user, &selection)?[COST]["cost$center"], "42");
+
+    let sorted = scim.query([("sortBy", path.as_str())])?.select(vec![
+        user.clone(),
+        user_with(COST, json!({"cost$center": "41"})),
+    ])?;
+    let costs: Vec<_> = sorted
+        .iter()
+        .map(|user| &user[COST]["cost$center"])
+        .collect();
+    assert_eq!(costs, ["41", "42"]);
+
+    let body = json!({
+        "schemas": ["urn:ietf:params:scim:api:messages:2.0:PatchOp"],
+        "Operations": [{"op": "replace", "path": path, "value": "43"}]
+    });
+    scim.patch(body.to_string())?.apply(&mut user)?;
+    assert_eq!(user[COST]["cost$center"], "43");
+    Ok(())
+}
