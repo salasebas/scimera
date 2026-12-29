@@ -332,6 +332,43 @@ fn cursor_request_gets_the_page_that_the_provider_supports() -> TestResult {
 }
 
 #[test]
+fn a_repeated_known_parameter_is_rejected() -> TestResult {
+    let scim = Scim::default();
+    for (name, value) in [
+        ("attributes", "userName"),
+        ("excludedAttributes", ""),
+        ("filter", "active eq true"),
+        ("sortBy", "userName"),
+        ("sortOrder", "ascending"),
+        ("startIndex", "1"),
+        ("count", "1"),
+        ("cursor", "abc"),
+    ] {
+        let twice = [(name, value); 2];
+        let errors = [scim.query(twice).err(), scim.query_tolerant(twice).err()];
+        for error in errors {
+            let error = error.ok_or(name)?;
+            assert_eq!(error.status().as_u16(), 400, "{name}");
+            assert_eq!(error.scim_type(), Some(ScimType::InvalidValue), "{name}");
+        }
+    }
+
+    for name in ["attributes", "excludedAttributes"] {
+        let error = scim.projection([(name, "userName"); 2]).err().ok_or(name)?;
+        assert_eq!(error.scim_type(), Some(ScimType::InvalidValue), "{name}");
+    }
+
+    let unknown = [
+        ("vendor", "1"),
+        ("vendor", "2"),
+        ("filter", "active eq true"),
+    ];
+    assert!(scim.query(unknown)?.filter().is_some());
+    assert!(scim.projection([("count", "1"), ("count", "2")]).is_ok());
+    Ok(())
+}
+
+#[test]
 fn malformed_filter_stays_visible_in_a_tolerant_query() -> TestResult {
     let scim = Scim::default();
     let users = [User::builder().user_name("ada").build()];

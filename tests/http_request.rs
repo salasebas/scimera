@@ -13,6 +13,8 @@ use scimera::v2::{
     Scim, ScimError, ScimLimits, ScimType,
 };
 
+type TestResult = Result<(), Box<dyn std::error::Error>>;
+
 fn request(
     method: ScimHttpMethod,
     path: &str,
@@ -116,6 +118,102 @@ fn parses_resource_id_without_percent_decoding() -> Result<(), Box<dyn std::erro
         }
     );
     assert!(parsed.list_query.is_none());
+    Ok(())
+}
+
+#[test]
+fn decodes_each_query_part_once_after_splitting() -> TestResult {
+    let filter = |query: &str| -> Result<String, Box<dyn std::error::Error>> {
+        let parsed = request(ScimHttpMethod::Get, "/Users", Some(query))?;
+        let query = parsed.list_query.ok_or("missing list query")?;
+        Ok(query.filter().ok_or("missing filter")?.to_string())
+    };
+    for (raw, decoded) in [
+        ("userName%20eq%20%22a%22", r#"userName eq "a""#),
+        ("userName+eq+%22a%2Bb%22", r#"userName eq "a+b""#),
+        ("displayName%20eq%20%22R%26D%22", r#"displayName eq "R&D""#),
+        ("displayName%20eq%20%22C%23%22", r#"displayName eq "C#""#),
+        (
+            "displayName%20eq%20%22a%3Db=c%22",
+            r#"displayName eq "a=b=c""#,
+        ),
+        ("displayName%20eq%20%22%2525%22", r#"displayName eq "%25""#),
+        ("displayName%20eq%20%22%C3%A9%22", r#"displayName eq "é""#),
+    ] {
+        assert_eq!(filter(&format!("filter={raw}"))?, decoded, "{raw}");
+    }
+    assert!(filter("filter=displayName%20eq%20%22R%22%26count%3D0").is_err());
+
+    let parsed = request(
+        ScimHttpMethod::Get,
+        "/Users",
+        Some("attributes=userName%2Cemails&start%49ndex=5"),
+    )?;
+    let query = parsed.list_query.ok_or("missing list query")?;
+    assert_eq!(query.projection().attributes(), ["userName", "emails"]);
+    assert_eq!(query.index_page(10).start_index(), 5);
+    Ok(())
+}
+
+#[test]
+fn rejects_malformed_query_encoding() -> TestResult {
+    for query in [
+        "cursor=%zz",
+        "cursor=%2",
+        "cursor=%",
+        "cursor=%%20",
+        "cursor=%FF",
+        "unknown%zz=1",
+    ] {
+        let error = request(ScimHttpMethod::Get, "/Users", Some(query))
+            .err()
+            .ok_or(query)?;
+        assert_eq!(error.status().as_u16(), 400, "{query}");
+    }
+    Ok(())
+}
+
+#[test]
+fn parses_a_query_against_the_service_root() -> TestResult {
+    for path in ["/", ""] {
+        let parsed = request(ScimHttpMethod::Get, path, Some("count=3"))?;
+        let query = parsed.list_query.ok_or("missing list query")?;
+        assert_eq!(query.count(), Some(3));
+    }
+    Ok(())
+}
+
+#[test]
+fn me_is_one_resource() -> TestResult {
+    let parsed = request(
+        ScimHttpMethod::Get,
+        "/Me",
+        Some("startIndex=x&filter=bad%20("),
+    )?;
+    assert!(parsed.list_query.is_none());
+    Ok(())
+}
+
+#[test]
+fn unknown_paths_are_not_found() -> TestResult {
+    for path in [
+        "/v2",
+        "/v2/Users",
+        "/v2/Bulk",
+        "/v2/.search",
+        "/v2/Users/1",
+        "/Users/",
+        "/Users/1/x",
+        "/Me/x",
+        "/Me/.search",
+        "/Bulk/x",
+        "//Users",
+        "Users",
+    ] {
+        let error = request(ScimHttpMethod::Get, path, None).err().ok_or(path)?;
+        assert_eq!(error.status().as_u16(), 404, "{path}");
+        assert_eq!(error.scim_type(), None, "{path}");
+    }
     Ok(())
 }
 
