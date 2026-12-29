@@ -31,7 +31,7 @@ Domain key: `enterprise_user`. See the [global index](README.md) for scope and r
 pub struct EnterpriseUser
 ```
 
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `Default`, `Deserialize<'de>`, `DeserializeOwned`, `Document`, `Eq`, `Equivalent<K>`, `From<T>`, `Into<U>`, `PartialEq`, `Same`, `Serialize`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `Default`, `Deserialize<'de>`, `DeserializeOwned`, `Document`, `Eq`, `Equivalent<K>`, `ErasedDestructor`, `From<T>`, `Into<U>`, `PartialEq`, `Same`, `Serialize`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
 
 </details>
 
@@ -46,7 +46,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 pub struct EnterpriseUserBuilder
 ```
 
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Default`, `From<T>`, `Into<U>`, `Same`, `TryFrom<U>`, `TryInto<U>`
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Default`, `ErasedDestructor`, `From<T>`, `Into<U>`, `Same`, `TryFrom<U>`, `TryInto<U>`
 
 </details>
 
@@ -61,7 +61,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Default`, `
 pub struct Manager
 ```
 
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `Default`, `Deserialize<'de>`, `DeserializeOwned`, `Eq`, `Equivalent<K>`, `From<T>`, `Into<U>`, `PartialEq`, `Same`, `Serialize`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `Default`, `Deserialize<'de>`, `DeserializeOwned`, `Eq`, `Equivalent<K>`, `ErasedDestructor`, `From<T>`, `Into<U>`, `PartialEq`, `Same`, `Serialize`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
 
 </details>
 

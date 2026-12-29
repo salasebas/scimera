@@ -41,7 +41,7 @@ Domain key: `resource`. See the [global index](README.md) for scope and regenera
 pub enum AnyResource
 ```
 
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `Deserialize<'de>`, `DeserializeOwned`, `Document`, `From<T>`, `Into<U>`, `PartialEq`, `Same`, `Serialize`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryFrom<Value>`, `TryInto<U>`
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `Deserialize<'de>`, `DeserializeOwned`, `Document`, `ErasedDestructor`, `From<T>`, `Into<U>`, `PartialEq`, `Same`, `Serialize`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryFrom<Value>`, `TryInto<U>`
 
 </details>
 
@@ -69,7 +69,7 @@ pub trait Document
 pub struct ExternalId
 ```
 
-Trait implementations: `Any`, `AsRef<str>`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Comparable<K>`, `Debug`, `Deref`, `Deserialize<'de>`, `DeserializeOwned`, `Display`, `Eq`, `Equivalent<K>`, `From<&str>`, `From<String>`, `From<T>`, `Hash`, `Into<U>`, `Ord`, `PartialEq`, `PartialOrd`, `Receiver`, `Same`, `Serialize`, `StructuralPartialEq`, `ToOwned`, `ToString`, `ToStringFallible`, `TryFrom<U>`, `TryInto<U>`
+Trait implementations: `Any`, `AsRef<str>`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Comparable<K>`, `Debug`, `Deref`, `Deserialize<'de>`, `DeserializeOwned`, `Display`, `Eq`, `Equivalent<K>`, `ErasedDestructor`, `From<&str>`, `From<String>`, `From<T>`, `Hash`, `Into<U>`, `Ord`, `PartialEq`, `PartialOrd`, `Receiver`, `Same`, `Serialize`, `StructuralPartialEq`, `ToOwned`, `ToString`, `ToStringFallible`, `TryFrom<U>`, `TryInto<U>`
 
 </details>
 
@@ -84,7 +84,7 @@ Trait implementations: `Any`, `AsRef<str>`, `Borrow<T>`, `BorrowMut<T>`, `Clone`
 pub struct Meta
 ```
 
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `Default`, `Deserialize<'de>`, `DeserializeOwned`, `Eq`, `Equivalent<K>`, `From<T>`, `Into<U>`, `PartialEq`, `Same`, `Serialize`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `Default`, `Deserialize<'de>`, `DeserializeOwned`, `Eq`, `Equivalent<K>`, `ErasedDestructor`, `From<T>`, `Into<U>`, `PartialEq`, `Same`, `Serialize`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
 
 </details>
 
@@ -112,7 +112,7 @@ pub trait Resource
 pub enum ResourceKind
 ```
 
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Copy`, `Debug`, `Deserialize<'de>`, `DeserializeOwned`, `Eq`, `Equivalent<K>`, `From<T>`, `Hash`, `Into<U>`, `PartialEq`, `Same`, `Serialize`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Copy`, `Debug`, `Deserialize<'de>`, `DeserializeOwned`, `Eq`, `Equivalent<K>`, `ErasedDestructor`, `From<T>`, `Hash`, `Into<U>`, `PartialEq`, `Same`, `Serialize`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
 
 </details>
 
@@ -140,7 +140,7 @@ pub type ScimDateTime = time::OffsetDateTime
 pub struct ScimId
 ```
 
-Trait implementations: `Any`, `AsRef<str>`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Comparable<K>`, `Debug`, `Deref`, `Deserialize<'de>`, `DeserializeOwned`, `Display`, `Eq`, `Equivalent<K>`, `From<&str>`, `From<String>`, `From<T>`, `Hash`, `Into<U>`, `Ord`, `PartialEq`, `PartialOrd`, `Receiver`, `Same`, `Serialize`, `StructuralPartialEq`, `ToOwned`, `ToString`, `ToStringFallible`, `TryFrom<U>`, `TryInto<U>`
+Trait implementations: `Any`, `AsRef<str>`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Comparable<K>`, `Debug`, `Deref`, `Deserialize<'de>`, `DeserializeOwned`, `Display`, `Eq`, `Equivalent<K>`, `ErasedDestructor`, `From<&str>`, `From<String>`, `From<T>`, `Hash`, `Into<U>`, `Ord`, `PartialEq`, `PartialOrd`, `Receiver`, `Same`, `Serialize`, `StructuralPartialEq`, `ToOwned`, `ToString`, `ToStringFallible`, `TryFrom<U>`, `TryInto<U>`
 
 </details>
 

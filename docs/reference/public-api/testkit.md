@@ -46,7 +46,7 @@ pub mod testkit
 pub struct ConformanceCase
 ```
 
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `Deserialize<'de>`, `DeserializeOwned`, `From<T>`, `Into<U>`, `PartialEq`, `Same`, `Serialize`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `Deserialize<'de>`, `DeserializeOwned`, `ErasedDestructor`, `From<T>`, `Into<U>`, `PartialEq`, `Same`, `Serialize`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
 
 </details>
 
@@ -61,7 +61,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 pub enum ConformanceCaseKind
 ```
 
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Copy`, `Debug`, `Deserialize<'de>`, `DeserializeOwned`, `Eq`, `Equivalent<K>`, `From<T>`, `Hash`, `Into<U>`, `PartialEq`, `Same`, `Serialize`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Copy`, `Debug`, `Deserialize<'de>`, `DeserializeOwned`, `Eq`, `Equivalent<K>`, `ErasedDestructor`, `From<T>`, `Hash`, `Into<U>`, `PartialEq`, `Same`, `Serialize`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
 
 </details>
 

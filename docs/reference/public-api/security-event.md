@@ -51,7 +51,7 @@ pub mod security_event
 pub struct EmptyEventPayload
 ```
 
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `Default`, `Deserialize<'de>`, `DeserializeOwned`, `From<T>`, `Into<U>`, `PartialEq`, `Same`, `Serialize`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `Default`, `Deserialize<'de>`, `DeserializeOwned`, `ErasedDestructor`, `From<T>`, `Into<U>`, `PartialEq`, `Same`, `Serialize`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
 
 </details>
 
@@ -66,7 +66,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 pub struct ProvisioningEventPayload
 ```
 
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `Default`, `Deserialize<'de>`, `DeserializeOwned`, `From<T>`, `Into<U>`, `PartialEq`, `Same`, `Serialize`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `Default`, `Deserialize<'de>`, `DeserializeOwned`, `ErasedDestructor`, `From<T>`, `Into<U>`, `PartialEq`, `Same`, `Serialize`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
 
 </details>
 
@@ -81,7 +81,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 pub struct ScimSubjectId
 ```
 
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `Deserialize<'de>`, `DeserializeOwned`, `From<T>`, `Into<U>`, `PartialEq`, `Same`, `Serialize`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `Deserialize<'de>`, `DeserializeOwned`, `ErasedDestructor`, `From<T>`, `Into<U>`, `PartialEq`, `Same`, `Serialize`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
 
 </details>
 
@@ -96,7 +96,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 pub enum SecurityEventAudience
 ```
 
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `Deserialize<'de>`, `DeserializeOwned`, `From<T>`, `Into<U>`, `PartialEq`, `Same`, `Serialize`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `Deserialize<'de>`, `DeserializeOwned`, `ErasedDestructor`, `From<T>`, `Into<U>`, `PartialEq`, `Same`, `Serialize`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
 
 </details>
 
@@ -111,7 +111,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 pub struct SecurityEventClaims
 ```
 
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `Deserialize<'de>`, `DeserializeOwned`, `From<T>`, `Into<U>`, `PartialEq`, `Same`, `Serialize`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `Deserialize<'de>`, `DeserializeOwned`, `ErasedDestructor`, `From<T>`, `Into<U>`, `PartialEq`, `Same`, `Serialize`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
 
 </details>
 
@@ -126,7 +126,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 pub struct SecurityEventMap
 ```
 
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `Default`, `Deserialize<'de>`, `DeserializeOwned`, `From<T>`, `Into<U>`, `PartialEq`, `Same`, `Serialize`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `Default`, `Deserialize<'de>`, `DeserializeOwned`, `ErasedDestructor`, `From<T>`, `Into<U>`, `PartialEq`, `Same`, `Serialize`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
 
 </details>
 
@@ -141,7 +141,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 pub enum SecurityEventPayload
 ```
 
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `From<T>`, `Into<U>`, `PartialEq`, `Same`, `Serialize`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `ErasedDestructor`, `From<T>`, `Into<U>`, `PartialEq`, `Same`, `Serialize`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
 
 </details>
 

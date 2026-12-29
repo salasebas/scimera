@@ -7,6 +7,7 @@ A record explains why the code works this way today. It is not a reason to keep
 it that way. If you find a better option, change the code and the record.
 
 - [One RFC 7643 metadata profile](rfc7643-metadata-profile.md)
+- [String preparation before comparison](string-preparation.md)
 
 Copy this template into a descriptively named Markdown file:
 

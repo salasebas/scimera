@@ -59,7 +59,7 @@ pub mod http
 pub enum BodyPresence
 ```
 
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Copy`, `Debug`, `Eq`, `Equivalent<K>`, `From<T>`, `Hash`, `Into<U>`, `PartialEq`, `Same`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Copy`, `Debug`, `Eq`, `Equivalent<K>`, `ErasedDestructor`, `From<T>`, `Hash`, `Into<U>`, `PartialEq`, `Same`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
 
 </details>
 
@@ -74,7 +74,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 pub struct ConditionalHeaders<'a>
 ```
 
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Copy`, `Debug`, `Default`, `Eq`, `Equivalent<K>`, `From<T>`, `Into<U>`, `PartialEq`, `Same`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Copy`, `Debug`, `Default`, `Eq`, `Equivalent<K>`, `ErasedDestructor`, `From<T>`, `Into<U>`, `PartialEq`, `Same`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
 
 </details>
 
@@ -89,7 +89,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 pub enum ConditionalRequestDecision
 ```
 
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Copy`, `Debug`, `Eq`, `Equivalent<K>`, `From<T>`, `Hash`, `Into<U>`, `PartialEq`, `Same`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Copy`, `Debug`, `Eq`, `Equivalent<K>`, `ErasedDestructor`, `From<T>`, `Hash`, `Into<U>`, `PartialEq`, `Same`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
 
 </details>
 
@@ -104,7 +104,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 pub enum CurrentResource<'a>
 ```
 
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Copy`, `Debug`, `Eq`, `Equivalent<K>`, `From<T>`, `Hash`, `Into<U>`, `PartialEq`, `Same`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Copy`, `Debug`, `Eq`, `Equivalent<K>`, `ErasedDestructor`, `From<T>`, `Hash`, `Into<U>`, `PartialEq`, `Same`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
 
 </details>
 
@@ -119,7 +119,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 pub enum IfMatchPolicy
 ```
 
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Copy`, `Debug`, `Default`, `Eq`, `Equivalent<K>`, `From<T>`, `Hash`, `Into<U>`, `PartialEq`, `Same`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Copy`, `Debug`, `Default`, `Eq`, `Equivalent<K>`, `ErasedDestructor`, `From<T>`, `Hash`, `Into<U>`, `PartialEq`, `Same`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
 
 </details>
 
@@ -134,7 +134,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 pub struct ScimAsyncAcceptedResponse
 ```
 
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `Eq`, `Equivalent<K>`, `From<T>`, `Into<U>`, `PartialEq`, `Same`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `Eq`, `Equivalent<K>`, `ErasedDestructor`, `From<T>`, `Into<U>`, `PartialEq`, `Same`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
 
 </details>
 
@@ -149,7 +149,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 pub struct ScimAsyncPreference
 ```
 
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `Default`, `Eq`, `Equivalent<K>`, `From<T>`, `Into<U>`, `PartialEq`, `Same`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `Default`, `Eq`, `Equivalent<K>`, `ErasedDestructor`, `From<T>`, `Into<U>`, `PartialEq`, `Same`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
 
 </details>
 
@@ -164,7 +164,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 pub enum ScimHttpMethod
 ```
 
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Copy`, `Debug`, `Eq`, `Equivalent<K>`, `From<T>`, `Hash`, `Into<U>`, `PartialEq`, `Same`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Copy`, `Debug`, `Eq`, `Equivalent<K>`, `ErasedDestructor`, `From<T>`, `Hash`, `Into<U>`, `PartialEq`, `Same`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
 
 </details>
 
@@ -179,7 +179,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 pub struct ScimHttpRequest
 ```
 
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `From<T>`, `Into<U>`, `Same`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `ErasedDestructor`, `From<T>`, `Into<U>`, `Same`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
 
 </details>
 
@@ -194,7 +194,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 pub enum ScimRequestTarget
 ```
 
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `Eq`, `Equivalent<K>`, `From<T>`, `Hash`, `Into<U>`, `PartialEq`, `Same`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `Eq`, `Equivalent<K>`, `ErasedDestructor`, `From<T>`, `Hash`, `Into<U>`, `PartialEq`, `Same`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
 
 </details>
 
@@ -209,7 +209,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 pub enum ScimResourceEndpoint
 ```
 
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `Eq`, `Equivalent<K>`, `From<T>`, `Hash`, `Into<U>`, `PartialEq`, `Same`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `Eq`, `Equivalent<K>`, `ErasedDestructor`, `From<T>`, `Hash`, `Into<U>`, `PartialEq`, `Same`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
 
 </details>
 

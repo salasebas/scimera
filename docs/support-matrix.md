@@ -17,6 +17,10 @@ use cases. It has nothing to implement on its own.
 [RFC 7231 §§3.1.1 and 5.3](https://www.rfc-editor.org/rfc/rfc7231.html#section-5.3.2)
 define the HTTP media type and preference rules that RFC 7644 §3.8 uses.
 
+[RFC 7613 §§3 and 4](https://www.rfc-editor.org/rfc/rfc7613.html#section-3) and
+[RFC 7564](https://www.rfc-editor.org/rfc/rfc7564.html) define the username and
+password preparation that RFC 7644 §5 requires.
+
 ## Status
 
 | Status | Meaning |

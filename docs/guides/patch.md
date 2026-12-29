@@ -77,10 +77,10 @@ the attribute already contains, so repeating it changes nothing:
 
 | Attribute | Same value when |
 |---|---|
-| Group `members` | `value` is equal, with case. `display`, `$ref`, and `type` do not count |
+| Group `members` | `value` is equal by [the rule for filters](filters.md#strings), always with case, because it holds an `id`. `display`, `$ref`, and `type` do not count |
 | Objects with a `value` | every assigned field except `display` and `primary` is equal |
 | Other objects | every assigned field except `primary` is equal |
-| Strings | the text is equal, following `caseExact`. Only ASCII letters ignore case |
+| Strings | the text is equal by [the rule for filters](filters.md#strings). `schema_free::apply_patch` skips only the same text, because it cannot tell a URL from a name |
 
 A skipped value does not edit the stored one. To edit it, use a filtered path
 such as `emails[value eq "a@example.com"].display`. The sub-attributes of a group

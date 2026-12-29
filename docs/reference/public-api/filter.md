@@ -37,7 +37,7 @@ Domain key: `filter`. See the [global index](README.md) for scope and regenerati
 pub enum CompareOp
 ```
 
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Copy`, `Debug`, `Display`, `Eq`, `Equivalent<K>`, `From<T>`, `Hash`, `Into<U>`, `PartialEq`, `Same`, `StructuralPartialEq`, `ToOwned`, `ToString`, `ToStringFallible`, `TryFrom<U>`, `TryInto<U>`
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Copy`, `Debug`, `Display`, `Eq`, `Equivalent<K>`, `ErasedDestructor`, `From<T>`, `Hash`, `Into<U>`, `PartialEq`, `Same`, `StructuralPartialEq`, `ToOwned`, `ToString`, `ToStringFallible`, `TryFrom<U>`, `TryInto<U>`
 
 </details>
 
@@ -52,7 +52,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 pub enum Filter
 ```
 
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `Display`, `From<T>`, `FromStr`, `Into<U>`, `PartialEq`, `Same`, `Serialize`, `StructuralPartialEq`, `ToOwned`, `ToString`, `ToStringFallible`, `TryFrom<U>`, `TryInto<U>`
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `Display`, `ErasedDestructor`, `From<T>`, `FromStr`, `Into<U>`, `PartialEq`, `Same`, `Serialize`, `StructuralPartialEq`, `ToOwned`, `ToString`, `ToStringFallible`, `TryFrom<U>`, `TryInto<U>`
 
 </details>
 
@@ -67,7 +67,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 pub struct InvalidFilter
 ```
 
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `Error`, `From<InvalidFilter>`, `From<T>`, `Into<U>`, `Same`, `ToString`, `ToStringFallible`, `TryFrom<U>`, `TryInto<U>`
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `ErasedDestructor`, `Error`, `From<InvalidFilter>`, `From<T>`, `Into<U>`, `Same`, `ToString`, `ToStringFallible`, `TryFrom<U>`, `TryInto<U>`
 
 </details>
 
@@ -82,7 +82,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `
 pub struct LogicalOperands<T>
 ```
 
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `From<T>`, `Into<U>`, `IntoIterator`, `PartialEq`, `Same`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `ErasedDestructor`, `From<T>`, `Into<U>`, `IntoIterator`, `PartialEq`, `Same`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
 
 </details>
 
@@ -90,14 +90,14 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::MappedQueryFilter</code> — struct</summary>
 
 - Summary: A simple mapped filter that callers can translate into their own query layer.
-- Source: `src/v2/filter/mapped.rs:69`
+- Source: `src/v2/filter/mapped.rs:78`
 - Feature: `core`
 
 ```rust
 pub struct MappedQueryFilter
 ```
 
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `From<T>`, `Into<U>`, `PartialEq`, `Same`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `ErasedDestructor`, `From<T>`, `Into<U>`, `PartialEq`, `Same`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
 
 </details>
 
@@ -105,14 +105,14 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::QueryFieldMapping</code> — struct</summary>
 
 - Summary: A caller-provided mapping from a SCIM path to an application query field.
-- Source: `src/v2/filter/mapped.rs:10`
+- Source: `src/v2/filter/mapped.rs:11`
 - Feature: `core`
 
 ```rust
 pub struct QueryFieldMapping
 ```
 
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `From<T>`, `Into<U>`, `PartialEq`, `Same`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `ErasedDestructor`, `From<T>`, `Into<U>`, `PartialEq`, `Same`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
 
 </details>
 
@@ -127,7 +127,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 pub struct ScimPath
 ```
 
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `Display`, `Eq`, `Equivalent<K>`, `From<T>`, `FromStr`, `Hash`, `Into<U>`, `PartialEq`, `Same`, `StructuralPartialEq`, `ToOwned`, `ToString`, `ToStringFallible`, `TryFrom<U>`, `TryInto<U>`
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `Display`, `Eq`, `Equivalent<K>`, `ErasedDestructor`, `From<T>`, `FromStr`, `Hash`, `Into<U>`, `PartialEq`, `Same`, `StructuralPartialEq`, `ToOwned`, `ToString`, `ToStringFallible`, `TryFrom<U>`, `TryInto<U>`
 
 </details>
 
@@ -142,7 +142,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 pub enum ScimValue
 ```
 
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `Display`, `From<T>`, `Into<U>`, `PartialEq`, `Same`, `StructuralPartialEq`, `ToOwned`, `ToString`, `ToStringFallible`, `TryFrom<U>`, `TryInto<U>`
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `Display`, `ErasedDestructor`, `From<T>`, `Into<U>`, `PartialEq`, `Same`, `StructuralPartialEq`, `ToOwned`, `ToString`, `ToStringFallible`, `TryFrom<U>`, `TryInto<U>`
 
 </details>
 
@@ -187,7 +187,6 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 
 | Owner | Kind | Name | Parameters | Returns | Role |
 |---|---|---|---|---|---|
-| scimera::v2::QueryFieldMapping | chainable builder method | ascii_lowercase_values | self: Self | Self | Applies ASCII lowercase to string values produced by this mapping. |
 | scimera::v2::QueryFieldMapping | chainable builder method | operators | self: Self, operators: I | Self | Replaces the supported operators for this mapping. |
 | scimera::v2::QueryFieldMapping | chainable builder method | require_non_empty_string | self: Self | Self | Rejects empty string values when this mapping matches. |
 
@@ -201,6 +200,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 | scimera::v2::InvalidFilter | method | raw | self: &Self | &str | Returns the filter text as the client sent it. |
 | scimera::v2::LogicalOperands | method | as_slice | self: &Self | &[T] | Returns the operands as a slice of at least two items. |
 | scimera::v2::LogicalOperands | method | iter | self: &Self | std::slice::Iter<'_, T> | Iterates over the operands in source order. |
+| scimera::v2::QueryFieldMapping | method | comparison_keys | self: Self, scim: &Scim, schema: &str | Result<Self, ScimError> | Replaces each string value with its [`Scim::comparison_key`]. |
 | scimera::v2::QueryFieldMapping | method | field | self: &Self | &str | Returns the caller-owned target query field. |
 | scimera::v2::QueryFieldMapping | method | scim_path | self: &Self | &ScimPath | Returns the mapped SCIM path. |
 | scimera::v2::ScimPath | method | as_str | self: &Self | &str | Returns the raw path. |

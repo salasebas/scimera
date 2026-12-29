@@ -42,6 +42,8 @@ mod security_event;
 mod sensitive_output;
 mod serde_roundtrip;
 mod sorting;
+mod string_comparison;
+mod string_preparation;
 mod validation;
 mod vendor_fixtures;
 mod write_response;

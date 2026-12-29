@@ -2,7 +2,8 @@
 
 use crate::v2::{
     error::{FilterError, JsonValueKind},
-    CompareOp, Filter, ScimError, ScimPath, ScimValue,
+    string_preparation::StringPreparation,
+    CompareOp, Filter, Scim, ScimError, ScimPath, ScimValue,
 };
 
 /// A caller-provided mapping from a SCIM path to an application query field.
@@ -11,7 +12,7 @@ pub struct QueryFieldMapping {
     scim_path: ScimPath,
     field: String,
     operators: Vec<CompareOp>,
-    lowercase_values: bool,
+    strings: Option<StringPreparation>,
     require_non_empty_string: bool,
 }
 
@@ -22,7 +23,7 @@ impl QueryFieldMapping {
             scim_path: ScimPath::parse(scim_path.as_ref())?,
             field: field.into(),
             operators: vec![CompareOp::Eq],
-            lowercase_values: false,
+            strings: None,
             require_non_empty_string: false,
         })
     }
@@ -37,11 +38,19 @@ impl QueryFieldMapping {
         self
     }
 
-    /// Applies ASCII lowercase to string values produced by this mapping.
-    #[must_use]
-    pub fn ascii_lowercase_values(mut self) -> Self {
-        self.lowercase_values = true;
-        self
+    /// Replaces each string value with its [`Scim::comparison_key`].
+    ///
+    /// `schema` is the URN of the schema that defines the mapped attribute. The
+    /// field must store the same key, and the store must compare it byte by byte.
+    /// The query then matches the strings that [`Scim::matches`] matches. Without
+    /// this call the value keeps the text of the filter.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when [`Scim::comparison_key`] refuses the attribute.
+    pub fn comparison_keys(mut self, scim: &Scim, schema: &str) -> Result<Self, ScimError> {
+        self.strings = Some(scim.preparation_for_path(schema, &self.scim_path)?);
+        Ok(self)
     }
 
     /// Rejects empty string values when this mapping matches.
@@ -109,10 +118,10 @@ fn transform_value(value: ScimValue, mapping: &QueryFieldMapping) -> Result<Scim
         }
         .into());
     }
-    Ok(match value {
-        ScimValue::String(value) if mapping.lowercase_values => {
-            ScimValue::String(value.to_ascii_lowercase())
+    Ok(match (value, mapping.strings) {
+        (ScimValue::String(value), Some(strings)) => {
+            ScimValue::String(strings.key(&value).into_owned())
         }
-        value => value,
+        (value, _) => value,
     })
 }

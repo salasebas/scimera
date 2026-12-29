@@ -33,6 +33,7 @@ pub mod schema_free;
 mod scim;
 mod search;
 pub mod security_event;
+mod string_preparation;
 #[cfg(feature = "testkit")]
 pub mod testkit;
 mod user;
@@ -78,6 +79,7 @@ pub use search::{
     ListResponse, PageCursors, PageRequest, Pagination, PaginationMethod, Query, SearchRequest,
     SortOrder, SortSpec, TolerantQuery,
 };
+pub use string_preparation::{PreparedPassword, PreparedUserName};
 pub use user::{
     canonical_email_identity, is_usable_email_address, validate_email_values, Address, Email,
     Entitlement, GroupMembership, Im, Name, PhoneNumber, Photo, Role, User, UserBuilder,
