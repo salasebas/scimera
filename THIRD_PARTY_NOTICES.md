@@ -1,9 +1,10 @@
 # Third-Party Notices
 
 This project uses existing SCIM implementations as design references. No source
-files of those implementations have been copied into `src/`. Some compatibility JSON fixtures under `fixtures/vendors/`
-and reference fixtures under `fixtures/reference/scim_v2/` are copied from
-referenced MIT-licensed test data and attributed below.
+files of those implementations have been copied into `src/`. Some compatibility
+JSON fixtures under `fixtures/vendors/` and reference fixtures under
+`fixtures/reference/scim_v2/` are copied from referenced MIT-licensed test data
+and attributed below.
 
 ## scim_v2
 

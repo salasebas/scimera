@@ -108,8 +108,8 @@ Email identity validation is deliberately opt-in.
 adapter. `Scim::service_provider_config` starts with nothing advertised. Call
 the `*_supported` method of each capability that the service implements, and add
 every authentication scheme. `bulk_supported` and `filter_supported` publish the
-limits of the `Scim`. To publish other limits, change `ScimLimits`, so the
-document and the parser agree.
+limits of the `Scim`. To publish other limits, change `ScimLimits`. The parsers
+enforce the same values.
 
 ## Related docs
 

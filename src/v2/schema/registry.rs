@@ -148,8 +148,8 @@ impl SchemaRegistry {
     ///
     /// Returns an error when `name` or a schema URI is empty, when a schema is
     /// not registered, or when another type already uses the `schema`, `name`,
-    /// `endpoint`, or `id`. RFC 7643 section 6 makes the last three unique, and
-    /// validation selects a type by its `schema`.
+    /// `endpoint`, or `id`. RFC 7643 section 6, as erratum 8475 corrects it,
+    /// makes the last three unique. Validation selects a type by its `schema`.
     pub fn register_resource_type(&mut self, resource_type: ResourceType) -> Result<(), ScimError> {
         if resource_type.schema.is_empty() {
             return Err(SchemaError::Definition {
