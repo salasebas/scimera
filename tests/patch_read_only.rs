@@ -1,39 +1,15 @@
 //! `readOnly` values in PATCH add and replace, RFC 7644 section 3.5.2.
 
+use crate::patch_support::{badge_user, patch_body, patched, patched_schema_free, BADGE_SCHEMA};
 use scimera::v2::{
-    schema_free, AttributeType, Group, Mutability, Schema, SchemaAttribute, SchemaRegistry, Scim,
-    ScimError, ScimType, CORE_GROUP_SCHEMA, CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA,
-    PATCH_OP_SCHEMA,
+    AttributeType, Group, Mutability, Schema, SchemaAttribute, SchemaRegistry, Scim, ScimError,
+    ScimType, CORE_GROUP_SCHEMA, CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA,
 };
 use serde_json::{json, Value};
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 
-const BADGE_SCHEMA: &str = "urn:example:params:scim:schemas:extension:badge:2.0:User";
 const WRITES: [&str; 2] = ["add", "replace"];
-
-fn patch_body(operations: &Value) -> String {
-    json!({"schemas": [PATCH_OP_SCHEMA], "Operations": operations}).to_string()
-}
-
-fn patched(scim: &Scim, resource: &Value, operations: &Value) -> Result<Value, ScimError> {
-    let mut patched = resource.clone();
-    let result = scim.patch(patch_body(operations))?.apply(&mut patched);
-    if result.is_err() {
-        assert_eq!(&patched, resource, "a failed PATCH must not change");
-    }
-    result.map(|()| patched)
-}
-
-fn patched_schema_free(resource: &Value, operations: &Value) -> Result<Value, ScimError> {
-    let mut patched = resource.clone();
-    let patch = Scim::default().patch(patch_body(operations))?;
-    let result = schema_free::apply_patch(&patch, &mut patched);
-    if result.is_err() {
-        assert_eq!(&patched, resource, "a failed PATCH must not change");
-    }
-    result.map(|()| patched)
-}
 
 fn assert_mutability(result: Result<Value, ScimError>, case: &Value) {
     let scim_type = result.map_err(|error| error.scim_type());
@@ -61,7 +37,6 @@ fn stored_user() -> Value {
     })
 }
 
-/// Writes `value` to `name` by path and in a pathless value.
 fn write_forms(op: &str, name: &str, value: &Value) -> [Value; 2] {
     [
         json!({"op": op, "path": name, "value": value}),
@@ -77,14 +52,6 @@ fn badge_scim(attribute: SchemaAttribute) -> Result<Scim, ScimError> {
             .build()?,
     )?;
     Ok(Scim::new(registry))
-}
-
-fn badge_user(badge: &Value) -> Value {
-    json!({
-        "schemas": [CORE_USER_SCHEMA, BADGE_SCHEMA],
-        "userName": "bjensen",
-        BADGE_SCHEMA: badge
-    })
 }
 
 #[test]
@@ -128,6 +95,7 @@ fn an_id_that_differs_rolls_back_the_rename() -> TestResult {
             (&group, json!([])),
             (&group, Value::Null),
             (&without_id, json!("abf4")),
+            (&without_id, json!([])),
         ] {
             let rename = json!([
                 {"op": op, "value": {"displayName": "New"}},
@@ -166,15 +134,10 @@ fn a_repeated_read_only_attribute_changes_nothing() -> TestResult {
                 assert_eq!(patched_schema_free(&user, &operations)?, user);
             }
         }
-        for name in [
-            format!("{CORE_USER_SCHEMA}:id"),
-            "groups[value eq \"grp_1\"].display".to_owned(),
+        for (name, value) in [
+            (format!("{CORE_USER_SCHEMA}:id"), "usr_1"),
+            ("groups[value eq \"grp_1\"].display".to_owned(), "Tours"),
         ] {
-            let value = if name.ends_with(":id") {
-                "usr_1"
-            } else {
-                "Tours"
-            };
             let operations = json!([{"op": op, "path": name, "value": value}]);
             assert_eq!(patched(&Scim::default(), &user, &operations)?, user);
             assert_eq!(patched_schema_free(&user, &operations)?, user);
@@ -198,6 +161,10 @@ fn a_changed_read_only_attribute_is_rejected() {
             ("meta.version", json!("W/\"2\"")),
             ("groups", json!([{"value": "grp_3"}])),
             ("groups", json!([{"value": "grp_1", "display": "Other"}])),
+            (
+                "groups",
+                json!([user["groups"][0], {"value": "grp_2", "display": "Staff", "type": "indirect", "$ref": []}]),
+            ),
             ("groups", Value::Null),
         ] {
             for operation in write_forms(op, name, &value) {
@@ -212,6 +179,57 @@ fn a_changed_read_only_attribute_is_rejected() {
         assert_mutability(patched(&Scim::default(), &user, &operations), &operations);
         assert_mutability(patched_schema_free(&user, &operations), &operations);
     }
+}
+
+#[test]
+fn a_null_does_not_hide_a_stored_read_only_value() {
+    let user = stored_user();
+    for op in WRITES {
+        for path in [
+            "groups[value eq \"grp_9\"].display",
+            "groups.display",
+            "ID",
+            "meta.VERSION",
+            "manager.displayName",
+        ] {
+            let operations = json!([{"op": op, "path": path, "value": null}]);
+            assert_mutability(patched(&Scim::default(), &user, &operations), &operations);
+            if path != "manager.displayName" {
+                assert_mutability(patched_schema_free(&user, &operations), &operations);
+            }
+        }
+        for operation in write_forms(op, "manager", &json!({"displayName": null})) {
+            let operations = json!([operation]);
+            assert_mutability(patched(&Scim::default(), &user, &operations), &operations);
+        }
+        let operations = json!([{"op": op, "value": {"meta": {"VERSION": null}}}]);
+        assert_mutability(patched(&Scim::default(), &user, &operations), &operations);
+        assert_mutability(patched_schema_free(&user, &operations), &operations);
+    }
+}
+
+#[test]
+fn an_empty_value_repeats_an_absent_read_only_value() -> TestResult {
+    let mut user = stored_user();
+    user.as_object_mut()
+        .ok_or("user must be an object")?
+        .remove("groups");
+    user[ENTERPRISE_USER_SCHEMA]["manager"] = json!({"value": "26"});
+    let mut expected = user.clone();
+    expected[ENTERPRISE_USER_SCHEMA]["manager"]["value"] = json!("27");
+    let manager = json!({"value": "27", "displayName": null});
+    for op in WRITES {
+        for groups in [Value::Null, json!([])] {
+            let operations = json!([
+                {"op": op, "value": {
+                    "groups": groups,
+                    ENTERPRISE_USER_SCHEMA: {"manager": manager}
+                }}
+            ]);
+            assert_eq!(patched(&Scim::default(), &user, &operations)?, expected);
+        }
+    }
+    Ok(())
 }
 
 #[test]
@@ -348,6 +366,11 @@ fn a_list_item_may_repeat_a_read_only_member_only_with_its_whole_record() -> Tes
                 .sub_attribute(member("value", Mutability::ReadWrite))
                 .sub_attribute(member("level", Mutability::ReadWrite))
                 .sub_attribute(member("display", Mutability::ReadOnly))
+                .sub_attribute(
+                    SchemaAttribute::builder("tags", AttributeType::String)
+                        .multi_valued(true)
+                        .build(),
+                )
                 .build(),
         )?;
         for op in WRITES {
@@ -358,13 +381,42 @@ fn a_list_item_may_repeat_a_read_only_member_only_with_its_whole_record() -> Tes
             for door in [
                 json!({"value": "1", "display": "Other", "level": "low"}),
                 json!({"value": "1", "display": "Lobby", "level": "high"}),
+                json!({"value": "1", "display": null, "level": "low"}),
+                json!({"value": "1", "display": [], "level": "low"}),
+                json!({"value": "2", "display": []}),
                 json!({"value": "3", "display": "Lobby"}),
+                json!({"value": "3", "display": null}),
             ] {
                 let operations = json!([{"op": op, "path": path, "value": [door]}]);
                 assert_mutability(patched(&scim, &user, &operations), &operations);
             }
         }
+        let mut without_tags = user[BADGE_SCHEMA]["doors"].clone();
+        without_tags[0]["tags"] = json!([]);
+        let operations = json!([{"op": "replace", "path": path, "value": without_tags}]);
+        assert_eq!(patched(&scim, &user, &operations)?, user);
+        let twice = json!([{"op": "replace", "path": path, "value": [lobby, lobby]}]);
+        assert_mutability(patched(&scim, &user, &twice), &twice);
+        let mut expected = user.clone();
+        expected[BADGE_SCHEMA]["doors"][0]["level"] = json!("high");
+        let edit = |display: &str| {
+            json!([{
+                "op": "replace",
+                "path": format!("{path}[value eq \"1\"]"),
+                "value": {"display": display, "level": "high"}
+            }])
+        };
         if mutability == Mutability::ReadWrite {
+            assert_eq!(patched(&scim, &user, &edit("Lobby"))?, expected);
+            assert_mutability(patched(&scim, &user, &edit("Other")), &edit("Other"));
+            let operations = json!([
+                {"op": "replace", "path": path, "value": [{"value": "2", "level": null}]}
+            ]);
+            let unassigned = badge_user(&json!({"doors": [{"value": "2", "level": null}]}));
+            assert_eq!(
+                patched(&scim, &unassigned, &operations)?,
+                badge_user(&json!({"doors": [{"value": "2"}]}))
+            );
             let operations = json!([
                 {"op": "replace", "path": path, "value": [{"value": "3"}, lobby]}
             ]);

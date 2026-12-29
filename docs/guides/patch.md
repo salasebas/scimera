@@ -57,9 +57,10 @@ and that the request leaves untouched.
 Filtered paths are checked against multi-valued complex metadata, extension
 paths and pathless extension objects may add the registered extension URN, and
 pathless writes update registered extension attributes without replacing the
-whole container. Attempts to mutate read-only protocol attributes such as
+whole container. Attempts to change read-only protocol attributes such as
 `id`, `meta`, or `groups` are rejected, including pathless object merges and
-schema-qualified core paths.
+schema-qualified core paths. An add or replace that repeats the stored value is
+accepted.
 
 An add may append to `schemas` the URN of an extension that the registry allows
 for the resource. The same message must also write the extension data. Removing
@@ -124,8 +125,16 @@ without `value` still fails with `invalidValue`.
 
 - An `immutable` attribute accepts its first value and a repeat of the same
   value. Any other change fails with `mutability`.
-- A `readOnly` value in the request always fails with `mutability`, even when it
-  equals the stored value. One that you omit stays as it was.
+- A `readOnly` attribute accepts an add or replace that repeats its stored value,
+  so Okta can rename a group and repeat its `id`. In a complex attribute, only the
+  sub-attributes you send are compared. Any other write, and every remove, fails
+  with `mutability`. One that you omit stays as it was.
+- In a `readOnly` list, an item matches only when every assigned field is equal,
+  including `display` and `primary`. An add may repeat any stored items in any
+  order. A replace must repeat all of them in the stored order.
+- An item of a writable list may include a `readOnly` value only when the whole
+  item equals a stored one. A replace may repeat each stored item once. To change
+  the other fields of such an item, use a filtered path.
 - Clearing a complex attribute or extension with `null` fails with `mutability` when it
   holds an `immutable` or `readOnly` value. For example, you cannot clear a
   `manager` with a stored `displayName`. Values inside list items do not count,
@@ -194,7 +203,7 @@ cargo run --example apply_patch
 | Remove filter selects no records | Success without changes |
 | Missing target in other cases | `noTarget` |
 | Malformed/unknown path or filter | `invalidPath` / `invalidFilter` |
-| `readOnly` write, change to an `immutable` value, or clearing a required attribute | `mutability` |
+| Change or removal of a `readOnly` or `immutable` value, or clearing a required attribute | `mutability` |
 | Too many operations | Bounded `tooMany` error |
 | Any operation/final validation failure | Original value remains unchanged; public detail omits rejected values |
 

@@ -205,6 +205,63 @@ pub(super) fn same_state(left: &Value, right: &Value) -> bool {
     same_content(None, left, right, &[])
 }
 
+/// The stored items of a list, indexed by their whole content.
+pub(super) struct Records<'a> {
+    attribute: Option<&'a SchemaAttribute>,
+    items: HashMap<Value, Vec<&'a Value>>,
+}
+
+impl<'a> Records<'a> {
+    pub(super) fn new(stored: &'a [Value], attribute: Option<&'a SchemaAttribute>) -> Self {
+        let mut items: HashMap<_, Vec<_>> = HashMap::new();
+        for item in stored {
+            items
+                .entry(assigned_state(item, attribute))
+                .or_default()
+                .push(item);
+        }
+        Self { attribute, items }
+    }
+
+    pub(super) fn get(&self, value: &Value) -> Option<&'a Value> {
+        self.items
+            .get(&assigned_state(value, self.attribute))?
+            .last()
+            .copied()
+    }
+
+    /// Returns each stored item once.
+    pub(super) fn take(&mut self, value: &Value) -> Option<&'a Value> {
+        self.items
+            .get_mut(&assigned_state(value, self.attribute))?
+            .pop()
+    }
+}
+
+/// RFC 7643 section 2.5: an empty list is unassigned only in a multi-valued attribute.
+pub(super) fn assigned_state(value: &Value, attribute: Option<&SchemaAttribute>) -> Value {
+    match value {
+        Value::Array(items) => items
+            .iter()
+            .map(|item| assigned_state(item, attribute))
+            .collect(),
+        Value::Object(members) => members
+            .iter()
+            .filter_map(|(name, value)| {
+                let attribute = attribute.and_then(|attribute| attribute.sub_attribute(name));
+                let is_empty_list = is_multi_valued(attribute) && !is_assigned(value);
+                (!value.is_null() && !is_empty_list)
+                    .then(|| (name.clone(), assigned_state(value, attribute)))
+            })
+            .collect(),
+        value => value.clone(),
+    }
+}
+
+pub(super) fn is_multi_valued(attribute: Option<&SchemaAttribute>) -> bool {
+    attribute.is_some_and(|attribute| attribute.multi_valued)
+}
+
 fn compared_fields<'a>(
     object: &'a Map<String, Value>,
     ignored: &'a [&str],
