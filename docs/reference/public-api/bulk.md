@@ -106,7 +106,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::BulkRequest</code> — struct</summary>
 
 - Summary: Bulk request message for clients to send.
-- Source: `src/v2/bulk/request.rs:18`
+- Source: `src/v2/bulk/request.rs:20`
 - Feature: `core`
 
 ```rust

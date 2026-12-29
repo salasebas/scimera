@@ -209,9 +209,10 @@ fn is_blank(text: &str) -> bool {
 }
 
 fn is_error_status(status: &str) -> bool {
-    status
-        .parse::<u16>()
-        .is_ok_and(|status| ScimStatus::try_from(status).is_ok())
+    status.len() == 3
+        && status
+            .parse::<u16>()
+            .is_ok_and(|status| ScimStatus::try_from(status).is_ok())
 }
 
 fn is_bulk_method(method: &str) -> bool {

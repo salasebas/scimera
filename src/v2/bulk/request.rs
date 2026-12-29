@@ -1,5 +1,7 @@
 //! SCIM BulkRequest.
 
+use serde::de::Error as _;
+
 use super::received::{RawOperation, Rejected};
 use crate::v2::{
     error::{BulkError, JsonError, OperationContext, OperationPhase, PathError, SchemaError},
@@ -58,16 +60,16 @@ pub(super) struct ReceivedRequest {
 impl ReceivedRequest {
     pub(super) fn from_slice(input: &[u8], scim: &Scim) -> Result<Self, ScimError> {
         check_payload_size(input, scim.limits())?;
-        let raw: RawBulkRequest = serde_json::from_slice(input).map_err(decode_error)?;
+        let raw = RawBulkRequest::decode(input).map_err(decode_error)?;
         if raw.schemas.is_none() {
-            return Err(decode_error(serde::de::Error::missing_field("schemas")));
+            return Err(decode_error(serde_json::Error::missing_field("schemas")));
         }
         Self::from_raw(raw, scim)
     }
 
     pub(super) fn from_slice_tolerant(input: &[u8], scim: &Scim) -> Result<Self, ScimError> {
         check_payload_size(input, scim.limits())?;
-        let raw = serde_json::from_slice(input).map_err(decode_error)?;
+        let raw = RawBulkRequest::decode(input).map_err(decode_error)?;
         Self::from_raw(raw, scim)
     }
 
@@ -109,6 +111,15 @@ struct RawBulkRequest {
 }
 
 impl RawBulkRequest {
+    fn decode(input: &[u8]) -> serde_json::Result<Self> {
+        let text = std::str::from_utf8(input).map_err(serde_json::Error::custom)?;
+        let raw = serde_json::from_str(text)?;
+        if !text.trim_start().starts_with('{') {
+            return Err(serde_json::Error::custom("BulkRequest is not an object"));
+        }
+        Ok(raw)
+    }
+
     fn validate(&self, limits: ScimLimits) -> Result<(), ScimError> {
         if let Some(schemas) = &self.schemas {
             validate_message_schema(schemas, BULK_REQUEST_SCHEMA, "BulkRequest")?;

@@ -408,6 +408,51 @@ fn a_repeated_field_rejects_its_operation() -> TestResult {
 }
 
 #[test]
+fn a_repeated_method_rejects_its_operation_in_any_order() -> TestResult {
+    for repeated in [
+        r#""method": "DELETE", "method": null"#,
+        r#""method": null, "method": "DELETE""#,
+    ] {
+        let body = format!(
+            r#"{{"Operations": [{{{repeated}, "path": "/Users/1"}},
+            {{"method": "DELETE", "path": "/Users/3"}}]}}"#
+        );
+        let (executed, response) = run(Scim::default().bulk_tolerant(body, BASE_URL)?)?;
+        assert_eq!(executed, [1], "{repeated}");
+        assert_eq!(response.operations[0].method, "DELETE");
+        assert_eq!(response.operations[0].status, "400");
+    }
+    Ok(())
+}
+
+#[test]
+fn a_body_that_is_not_a_utf_8_json_object_is_rejected() -> TestResult {
+    let schema = "urn:ietf:params:scim:api:messages:2.0:BulkRequest";
+    let delete = json!({"method": "DELETE", "path": "/Users/1", "extra": "!"});
+    let valid = json!({"schemas": [schema], "Operations": [delete]}).to_string();
+    let scim = Scim::default();
+    assert!(scim.bulk(&valid, BASE_URL)?.next_step().is_some());
+
+    let mut invalid_utf_8 = valid.into_bytes();
+    for byte in &mut invalid_utf_8 {
+        if *byte == b'!' {
+            *byte = 0xff;
+        }
+    }
+    let array = json!([[schema], null, [delete]]).to_string().into_bytes();
+    for body in [invalid_utf_8, array] {
+        for parsed in [
+            scim.bulk(&body, BASE_URL),
+            scim.bulk_tolerant(&body, BASE_URL),
+        ] {
+            let error = parsed.err().ok_or("accepted the body")?;
+            assert_eq!(error.status(), ScimStatus::BAD_REQUEST);
+        }
+    }
+    Ok(())
+}
+
+#[test]
 fn rejections_follow_the_request_order() -> TestResult {
     let unknown = json!({"method": "DELETE", "path": "/Users/bulkId:none"});
     let bad = json!({"method": "DELETE", "path": "/Nowhere/1"});

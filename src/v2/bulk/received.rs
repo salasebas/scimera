@@ -82,10 +82,16 @@ impl<'de> serde::Deserialize<'de> for RawOperation {
                 let mut fields = Map::new();
                 let mut repeated = false;
                 while let Some(name) = map.next_key::<String>()? {
-                    if FIELDS.contains(&name.as_str()) {
-                        repeated |= fields.insert(name, map.next_value()?).is_some();
-                    } else {
+                    if !FIELDS.contains(&name.as_str()) {
                         map.next_value::<IgnoredAny>()?;
+                        continue;
+                    }
+                    let value: Value = map.next_value()?;
+                    let usable = value.as_str().is_some_and(|text| !text.is_empty());
+                    let first = !fields.contains_key(&name);
+                    repeated |= !first;
+                    if first || usable {
+                        fields.insert(name, value);
                     }
                 }
                 let method = fields

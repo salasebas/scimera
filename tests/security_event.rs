@@ -496,6 +496,10 @@ fn async_responses_need_an_error_body_only_for_failures() -> Result<(), Box<dyn 
             json!({"method": "PUT", "status": "400", "response": error("text")}),
             false,
         ),
+        (
+            json!({"method": "PUT", "status": "400", "response": error("+400")}),
+            false,
+        ),
     ] {
         let result = SecurityEventPayload::from_uri_value(
             SCIM_EVENT_URI_MISC_ASYNC_RESPONSE,
