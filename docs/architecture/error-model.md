@@ -124,7 +124,7 @@ pairs.
 Two rows are project policy, because RFC 7644 leaves the choice open:
 
 - **Uniqueness.** §3.3 requires 409 for create. For PUT and PATCH, Table 9 lists
-  `uniqueness` under 400, while Table 8 gives 409 to a conflict on any write. The
+  `uniqueness` under 400, while Table 8 also applies 409 to both methods. The
   crate sends 409 for all three, so one condition has one status.
   `ErrorResponse::validate` accepts both, and also 400 and 403 for `sensitive`.
 - **Local limits.** Table 9 defines `tooMany` as a filter that yields too many
