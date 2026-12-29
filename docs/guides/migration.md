@@ -164,7 +164,7 @@ others before you send it, replace `message.validate()?` with
 | `validate_scim_accept(value)?` | Use `negotiate_scim_media_type(Some(value))?` as the response `Content-Type`. Pass `None` if the header is absent. |
 | `ScimHttpResponse`, `scim_json_content_type()`, header-name constants | Build the response with your framework and the negotiated type. For an error, use `error.to_http_response()` |
 | 403 `sensitive` when `scim.validate` finds a password in a response | 500 without a `scimType`. Return `ScimError::sensitive_uri()` for a sensitive request URL |
-| 400 `invalidValue` when `ErrorResponse::validate` or `ScimStatus::try_from` fails | 500 without a `scimType`, because the service built the value |
+| 400 `invalidValue` when `ErrorResponse::validate`, `ScimStatus::try_from`, or parsing a `ScimType` fails | 500 without a `scimType`, because the service built the value |
 | `ScimType::TooMany` for a filter, PATCH, or projection limit | 400 without a `scimType`. Match `FilterError::LengthLimit`, `FilterError::DepthLimit`, `PatchError::LimitExceeded`, or `ProjectionError::LimitExceeded` |
 | `preference.is_async_requested()` | `preference.respond_async` |
 | `ScimAsyncPreference::from_header_value(value)?` | `ScimAsyncPreference::from_headers(headers)?`, or `parse` with the header text |
