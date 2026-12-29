@@ -12,14 +12,17 @@ API. `crates/scim-rs` reexports it and forwards features. Check both packages.
 - Treat existing code, tests, docs, and ADRs as past decisions to question.
   Check each one your task relies on against the RFC and the caller's need.
   Fix a wrong one when the task covers it.
-- Fix or file a problem only when normal use reaches it: a plausible client
-  request, or an adapter that follows the guides. Reproduce it through the
-  public API, find exactly what triggers it, and check whether the RFC allows
-  that input and real clients send it. When only contrived input reaches it,
-  leave the code and the tracker alone. Tell the user what triggers it and why
-  normal use does not. When you cannot tell, say what evidence is missing.
-  Security flaws, data loss, and a mandatory rule broken for valid input
-  always count.
+- Fix or file a bug in the library's behavior only when normal use reaches it:
+  a message that a real client or service provider sends, or an adapter that
+  uses an API for its documented purpose. Reproduce it through the public API
+  and find exactly what triggers it. Check whether a guide, an example, or a
+  real product produces that input, even when the RFC forbids it.
+  - When only contrived input reaches it, leave the code and the tracker alone.
+    Tell the user what triggers it and why normal use does not.
+  - When you cannot tell, tell the user what evidence is missing.
+  - Data loss, security flaws, and accepting input that a mandatory rule tells
+    the crate to reject always count. Report security flaws
+    [privately](SECURITY.md#reporting-a-vulnerability).
 - For public API changes, follow the [design rules](docs/contributing/public-api-design.md).
   Use [integration tests](tests) for public behavior. Test private logic
   in its module when the public API cannot expose the edge case clearly.
