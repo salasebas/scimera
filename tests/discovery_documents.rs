@@ -93,6 +93,10 @@ fn published_schemas_parse_and_match_our_descriptions() -> TestResult {
         document["schemas"] = json!([SCHEMA_SCHEMA]);
         let published: Schema = serde_json::from_value(document.clone())
             .map_err(|error| format!("{}: {error}", document["id"]))?;
+        assert_eq!(
+            published.attributes.len(),
+            items(&document["attributes"])?.len()
+        );
         let name = published.name.as_deref().unwrap_or_default();
         let schema = registry.get(&published.id).ok_or("missing schema")?;
         let mut ours = BTreeMap::new();
