@@ -377,7 +377,50 @@
             "multiValued": true,
             "required": false,
             "mutability": "readOnly",
-            "returned": "default"
+            "returned": "default",
+            "subAttributes": [
+              {
+                "name": "name",
+                "type": "string",
+                "multiValued": false,
+                "required": true,
+                "caseExact": true,
+                "mutability": "readOnly",
+                "returned": "default",
+                "uniqueness": "none"
+              },
+              {
+                "name": "type",
+                "type": "string",
+                "multiValued": false,
+                "required": true,
+                "caseExact": false,
+                "mutability": "readOnly",
+                "returned": "default",
+                "uniqueness": "none",
+                "canonicalValues": ["string", "boolean", "decimal", "integer", "dateTime", "reference", "binary"]
+              },
+              {
+                "name": "multiValued",
+                "type": "boolean",
+                "multiValued": false,
+                "required": true,
+                "caseExact": false,
+                "mutability": "readOnly",
+                "returned": "default",
+                "uniqueness": "none"
+              },
+              {
+                "name": "referenceTypes",
+                "type": "string",
+                "multiValued": true,
+                "required": false,
+                "caseExact": true,
+                "mutability": "readOnly",
+                "returned": "default",
+                "uniqueness": "none"
+              }
+            ]
           }
         ]
       }

@@ -1,5 +1,9 @@
 //! SCIM schema attribute metadata.
 
+use serde::de::{
+    value::MapAccessDeserializer, DeserializeSeed, IntoDeserializer, MapAccess, Visitor,
+};
+
 use crate::v2::schema::{Mutability, Returned, Uniqueness};
 
 /// SCIM schema attribute type.
@@ -57,11 +61,12 @@ impl<'de> serde::Deserialize<'de> for AttributeType {
 
 /// SCIM schema attribute definition.
 ///
-/// Deserialization gives an omitted characteristic the default that
-/// [`Self::builder`] uses. Serialization omits `caseExact` and `uniqueness` from
+/// Deserialization ignores case in member names, as RFC 7643 section 2.1 asks,
+/// and gives an omitted characteristic the default that [`Self::builder`] uses.
+/// Serialization omits `caseExact` and `uniqueness` from
 /// a complex attribute, which has neither (RFC 7643 section 2.3.8).
-#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
-#[serde(from = "AttributeDocument", into = "AttributeDocument")]
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+#[serde(into = "AttributeDocument")]
 pub struct SchemaAttribute {
     /// Attribute name.
     pub name: String,
@@ -111,6 +116,67 @@ struct AttributeDocument {
     sub_attributes: Option<Vec<SchemaAttribute>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     reference_types: Option<Vec<String>>,
+}
+
+const MEMBER_NAMES: [&str; 12] = [
+    "name",
+    "type",
+    "multiValued",
+    "description",
+    "required",
+    "canonicalValues",
+    "caseExact",
+    "mutability",
+    "returned",
+    "uniqueness",
+    "subAttributes",
+    "referenceTypes",
+];
+
+struct AnyCaseMembers<A>(A);
+
+impl<'de, A: MapAccess<'de>> MapAccess<'de> for AnyCaseMembers<A> {
+    type Error = A::Error;
+
+    fn next_key_seed<K: DeserializeSeed<'de>>(
+        &mut self,
+        seed: K,
+    ) -> Result<Option<K::Value>, A::Error> {
+        let Some(name) = self.0.next_key::<String>()? else {
+            return Ok(None);
+        };
+        let name = MEMBER_NAMES
+            .into_iter()
+            .find(|member| member.eq_ignore_ascii_case(&name))
+            .unwrap_or(&name);
+        seed.deserialize(name.into_deserializer()).map(Some)
+    }
+
+    fn next_value_seed<V: DeserializeSeed<'de>>(&mut self, seed: V) -> Result<V::Value, A::Error> {
+        self.0.next_value_seed(seed)
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for SchemaAttribute {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        struct AttributeVisitor;
+
+        impl<'de> Visitor<'de> for AttributeVisitor {
+            type Value = SchemaAttribute;
+
+            fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                formatter.write_str("a SCIM attribute definition")
+            }
+
+            fn visit_map<A: MapAccess<'de>>(self, members: A) -> Result<Self::Value, A::Error> {
+                let members = MapAccessDeserializer::new(AnyCaseMembers(members));
+                <AttributeDocument as serde::Deserialize>::deserialize(members)
+                    .map(SchemaAttribute::from)
+            }
+        }
+
+        deserializer.deserialize_map(AttributeVisitor)
+    }
 }
 
 impl From<AttributeDocument> for SchemaAttribute {

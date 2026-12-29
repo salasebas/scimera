@@ -1,7 +1,8 @@
 use scimera::v2::{
-    AttributeType, Mutability, Projection, ResourceOperation, ResourceType, Returned, Schema,
-    SchemaAttribute, SchemaRegistry, Scim, SecurityEventsConfig, ServiceProviderConfig, Uniqueness,
-    CORE_USER_SCHEMA, RESOURCE_TYPE_SCHEMA, SCHEMA_SCHEMA, SERVICE_PROVIDER_CONFIG_SCHEMA,
+    error::SchemaError, AttributeType, Mutability, Projection, ResourceOperation, ResourceType,
+    Returned, Schema, SchemaAttribute, SchemaRegistry, Scim, ScimError, SecurityEventsConfig,
+    ServiceProviderConfig, Uniqueness, CORE_USER_SCHEMA, RESOURCE_TYPE_SCHEMA, SCHEMA_SCHEMA,
+    SERVICE_PROVIDER_CONFIG_SCHEMA,
 };
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
@@ -190,6 +191,30 @@ fn unassigned_values_parse_as_omitted_values() -> TestResult {
 }
 
 #[test]
+fn attribute_member_names_ignore_case() -> TestResult {
+    let document = json!({
+        "name": "pin", "type": "complex", "multiValued": true, "description": "A PIN.",
+        "required": true, "canonicalValues": ["a"], "caseExact": true,
+        "mutability": "writeOnly", "returned": "never", "uniqueness": "server",
+        "subAttributes": [{"name": "value", "multiValued": false}], "referenceTypes": ["uri"]
+    });
+    let members = document.as_object().ok_or("expected an object")?;
+    let shouted: serde_json::Map<_, _> = members
+        .iter()
+        .map(|(name, value)| (name.to_uppercase(), value.clone()))
+        .collect();
+    assert_eq!(
+        serde_json::from_value::<SchemaAttribute>(shouted.into())?,
+        serde_json::from_value::<SchemaAttribute>(document)?
+    );
+
+    let repeated = r#"{"name": "pin", "multiValued": false,
+        "mutability": "writeOnly", "Mutability": "readWrite"}"#;
+    assert!(serde_json::from_str::<SchemaAttribute>(repeated).is_err());
+    Ok(())
+}
+
+#[test]
 fn attribute_types_ignore_case() -> TestResult {
     for name in ["DateTime", "datetime", "DATETIME"] {
         let parsed: AttributeType = serde_json::from_value(json!(name))?;
@@ -222,21 +247,25 @@ fn a_conflicting_resource_type_is_rejected() -> TestResult {
     let other = "urn:example:params:scim:schemas:core:2.0:Printer";
     registry.register_schema(Schema::builder(other).build()?)?;
 
-    for (name, endpoint, schema) in [
-        ("Printer", "/Printers", DEVICE_SCHEMA),
-        ("User", "/Printers", other),
-        ("Printer", "/Users", other),
-        ("Printer", "Users", other),
-    ] {
-        let conflict = resource_type(name, endpoint, schema)?;
-        assert!(
-            registry.register_resource_type(conflict).is_err(),
-            "{name} at {endpoint} for {schema}"
-        );
-    }
     let mut same_id = resource_type("Printer", "/Printers", other)?;
     same_id.id = ResourceType::user().id;
-    assert!(registry.register_resource_type(same_id).is_err());
+    for (conflict, field) in [
+        (
+            resource_type("Printer", "/Printers", DEVICE_SCHEMA)?,
+            "schema",
+        ),
+        (resource_type("User", "/Printers", other)?, "name"),
+        (resource_type("Printer", "/Users", other)?, "endpoint"),
+        (resource_type("Printer", "Users", other)?, "endpoint"),
+        (same_id, "id"),
+    ] {
+        let Err(ScimError::Schema(SchemaError::RegistryFault { subject })) =
+            registry.register_resource_type(conflict)
+        else {
+            return Err(format!("{field} conflict was accepted").into());
+        };
+        assert_eq!(subject, format!("ResourceType.{field}"));
+    }
     assert_eq!(
         serde_json::to_value(registry.resource_types().collect::<Vec<_>>())?,
         before
@@ -358,52 +387,6 @@ fn default_pagination_method_ignores_case() -> TestResult {
 }
 
 #[test]
-fn the_schema_schema_describes_nested_attributes() -> TestResult {
-    let list = serde_json::to_value(Scim::default().schemas_response())?;
-    let schema = items(&list["Resources"])?
-        .iter()
-        .find(|schema| schema["id"] == SCHEMA_SCHEMA)
-        .ok_or("missing Schema")?;
-    let child = |parent: &Value, name: &str| -> Result<Value, Box<dyn std::error::Error>> {
-        let found = items(parent)?
-            .iter()
-            .find(|attribute| attribute["name"] == name);
-        Ok(found.ok_or_else(|| format!("missing {name}"))?.clone())
-    };
-    let attributes = child(&schema["attributes"], "attributes")?;
-    let nested = child(&attributes["subAttributes"], "subAttributes")?;
-
-    for definition in items(&attributes["subAttributes"])? {
-        let name = definition["name"].as_str().ok_or("unnamed attribute")?;
-        if name == "subAttributes" {
-            continue;
-        }
-        let mut expected = definition.clone();
-        if name == "type" {
-            expected["canonicalValues"] = json!([
-                "string",
-                "boolean",
-                "decimal",
-                "integer",
-                "dateTime",
-                "reference",
-                "binary"
-            ]);
-        }
-        let mut actual = child(&nested["subAttributes"], name)?;
-        for definition in [&mut actual, &mut expected] {
-            definition
-                .as_object_mut()
-                .ok_or("expected an object")?
-                .remove("description");
-        }
-        assert_eq!(actual, expected, "{name}");
-    }
-    assert_eq!(items(&nested["subAttributes"])?.len(), 11);
-    Ok(())
-}
-
-#[test]
 fn nested_attribute_definitions_are_validated() -> TestResult {
     let scim = Scim::default();
     for (kind, valid) in [("string", true), ("complex", false)] {
@@ -422,6 +405,17 @@ fn nested_attribute_definitions_are_validated() -> TestResult {
             "{kind}"
         );
     }
+
+    let schema = scim.registry().get(SCHEMA_SCHEMA);
+    let mut own_definition = serde_json::to_value(schema)?;
+    scim.validate(&own_definition, ResourceOperation::Response)?;
+    let nested = own_definition
+        .pointer_mut("/attributes/5/subAttributes/11/subAttributes/0")
+        .ok_or("missing nested definition")?;
+    nested["type"] = json!("bogus");
+    assert!(scim
+        .validate(&own_definition, ResourceOperation::Response)
+        .is_err());
     Ok(())
 }
 

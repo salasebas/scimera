@@ -36,14 +36,31 @@ pub(in crate::v2::schema) fn schema_schema() -> Schema {
             attribute_definitions(
                 "attributes",
                 "A complex attribute that includes the attributes of a schema.",
-                &["complex"],
+                &[
+                    "string",
+                    "complex",
+                    "boolean",
+                    "decimal",
+                    "integer",
+                    "dateTime",
+                    "reference",
+                    "binary",
+                ],
             )
             .required(true)
             .sub_attribute(
                 attribute_definitions(
                     "subAttributes",
                     "Used to define the sub-attributes of a complex attribute.",
-                    &[],
+                    &[
+                        "string",
+                        "boolean",
+                        "decimal",
+                        "integer",
+                        "dateTime",
+                        "reference",
+                        "binary",
+                    ],
                 )
                 .build(),
             )
@@ -52,24 +69,7 @@ pub(in crate::v2::schema) fn schema_schema() -> Schema {
     }
 }
 
-fn attribute_definitions(
-    name: &str,
-    description: &str,
-    extra_types: &[&str],
-) -> SchemaAttributeBuilder {
-    let types = ["string"]
-        .iter()
-        .chain(extra_types)
-        .chain(&[
-            "boolean",
-            "decimal",
-            "integer",
-            "dateTime",
-            "reference",
-            "binary",
-        ])
-        .copied()
-        .collect::<Vec<_>>();
+fn attribute_definitions(name: &str, description: &str, types: &[&str]) -> SchemaAttributeBuilder {
     let type_description = format!(
         "The attribute's data type. Valid values include '{}'.",
         types.join("', '")
@@ -85,7 +85,7 @@ fn attribute_definitions(
         .sub_attribute(
             read_only_attribute("type", AttributeType::String, &type_description)
                 .required(true)
-                .canonical_values(types)
+                .canonical_values(types.iter().copied())
                 .build(),
         )
         .sub_attribute(

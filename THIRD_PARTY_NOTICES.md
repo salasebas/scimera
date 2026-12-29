@@ -1,8 +1,7 @@
 # Third-Party Notices
 
-This project uses existing SCIM implementations as design references. No
-third-party source files have been copied into `src/` in the current
-implementation pass. Some compatibility JSON fixtures under `fixtures/vendors/`
+This project uses existing SCIM implementations as design references. No source
+files of those implementations have been copied into `src/`. Some compatibility JSON fixtures under `fixtures/vendors/`
 and reference fixtures under `fixtures/reference/scim_v2/` are copied from
 referenced MIT-licensed test data and attributed below.
 
@@ -38,7 +37,11 @@ Original copyright: Copyright (c) 2015 IETF Trust and the persons identified as
 authors of the code. All rights reserved.
 
 Copied material: `fixtures/rfc7643/published_discovery.json` holds the JSON of
-sections 8.5 to 8.7, with line wraps inside strings removed.
+sections 8.5 to 8.7, with line wraps inside strings removed. The attribute
+descriptions in `src/v2/schema/standard/` and `src/v2/schema/standard.rs` come
+from section 8.7. Those for pagination and security events follow
+[RFC 9865](https://www.rfc-editor.org/rfc/rfc9865.html#section-4) and
+[RFC 9967](https://www.rfc-editor.org/rfc/rfc9967.html#section-4).
 
 ## Simplified BSD License Text
 

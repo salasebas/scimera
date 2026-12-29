@@ -40,12 +40,15 @@ A provider with different metadata registers its own schema.
 
 Descriptions come from the §8.7 tables, or from the prose when a table has no
 entry. They drop a trailing `REQUIRED` or `READ-ONLY`, because the
-characteristics say that and some tables contradict it. The description of
-`preferredLanguage` drops the `en_US` example, which §4.1.1 does not allow.
+characteristics say that and some tables contradict it. These texts differ:
+
+- `preferredLanguage` drops the `en_US` example, which §4.1.1 does not allow.
+- `ResourceType.name` and `Schema.description` follow errata 8475 and 6727.
+- The attribute `type` lists name `binary`, and the nested list omits `complex`.
 
 The Schema schema publishes `subAttributes` as erratum 8415 corrects it, without
 the type `complex`. Its own definition needs that type, which §7 allows, so
-validation does not apply the nested rules to that one document.
+validation gives that one document the children of `attributes` at both levels.
 
 ## When to change it
 

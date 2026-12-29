@@ -183,13 +183,13 @@ impl SchemaRegistry {
                 .into());
             }
         }
-        if let Some(existing) = self
+        if let Some(field) = self
             .resource_types
             .values()
-            .find(|existing| conflicts(existing, &resource_type))
+            .find_map(|existing| conflicting_field(existing, &resource_type))
         {
             return Err(SchemaError::RegistryFault {
-                subject: format!("ResourceType {}", existing.name),
+                subject: format!("ResourceType.{field}"),
             }
             .into());
         }
@@ -356,14 +356,22 @@ impl SchemaRegistry {
     }
 }
 
-fn conflicts(existing: &ResourceType, new: &ResourceType) -> bool {
+fn conflicting_field(existing: &ResourceType, new: &ResourceType) -> Option<&'static str> {
+    let same_schema = existing.schema == new.schema;
     let same_name = existing.name == new.name;
-    if existing.schema == new.schema {
-        return !same_name;
+    if same_schema && same_name {
+        None
+    } else if same_schema {
+        Some("schema")
+    } else if same_name {
+        Some("name")
+    } else if existing.id.is_some() && existing.id == new.id {
+        Some("id")
+    } else if existing.endpoint.trim_matches('/') == new.endpoint.trim_matches('/') {
+        Some("endpoint")
+    } else {
+        None
     }
-    same_name
-        || (existing.id.is_some() && existing.id == new.id)
-        || existing.endpoint.trim_matches('/') == new.endpoint.trim_matches('/')
 }
 
 fn find_attribute<'a>(
