@@ -291,12 +291,11 @@ fn reject_inactive_extension_objects(
     let Some(object) = value.as_object() else {
         return Ok(());
     };
-    let active = || schemas.iter().filter_map(|id| registry.get(id));
-    for name in object.keys() {
-        let names_extension = name.contains(':') || registry.contains(name);
+    for (name, value) in object {
+        let names_extension = name.contains(':') || (value.is_object() && registry.contains(name));
         if names_extension
             && !schemas.contains(name)
-            && !active().any(|schema| attribute_named(schema, name).is_some())
+            && base_attribute(name, schemas, registry).is_none()
         {
             return Err(ProjectionError::ResourceFault {
                 diagnostic: format!("extension data is inactive for schema {name}"),
@@ -318,21 +317,37 @@ fn prune_returned_metadata(value: &mut Value, selection: &Selection<'_>) {
             return true;
         }
         let location = std::slice::from_ref(key);
-        let base_attribute = active()
-            .filter(|schema| registry.is_top_level_resource_schema(&schema.id))
-            .find_map(|schema| attribute_named(schema, key));
-        if base_attribute.is_none() {
-            let extension_schema = active().find(|schema| schema.id == *key);
-            if let (Some(schema), Value::Object(extension)) = (extension_schema, &mut *value) {
-                prune_attributes(extension, &schema.attributes, location, selection);
-                return !extension.is_empty();
-            }
+        let base = base_attribute(key, &selection.schemas, registry);
+        if base.is_some_and(|base| prune_attribute_value(value, base, location, selection)) {
+            return false;
         }
-        let attribute =
-            base_attribute.or_else(|| active().find_map(|schema| attribute_named(schema, key)));
-        !attribute
-            .is_some_and(|attribute| prune_attribute_value(value, attribute, location, selection))
+        let container = active().find(|schema| {
+            schema.id == *key
+                && (base.is_none() || !registry.is_top_level_resource_schema(&schema.id))
+        });
+        if let (Some(schema), Value::Object(extension)) = (container, &mut *value) {
+            prune_attributes(extension, &schema.attributes, location, selection);
+            return !extension.is_empty();
+        }
+        base.is_some()
+            || !active()
+                .find_map(|schema| attribute_named(schema, key))
+                .is_some_and(|attribute| {
+                    prune_attribute_value(value, attribute, location, selection)
+                })
     });
+}
+
+fn base_attribute<'a>(
+    name: &str,
+    schemas: &[String],
+    registry: &'a SchemaRegistry,
+) -> Option<&'a SchemaAttribute> {
+    schemas
+        .iter()
+        .filter(|id| registry.is_top_level_resource_schema(id))
+        .filter_map(|id| registry.get(id))
+        .find_map(|schema| attribute_named(schema, name))
 }
 
 fn attribute_named<'a>(schema: &'a Schema, name: &str) -> Option<&'a SchemaAttribute> {

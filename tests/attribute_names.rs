@@ -1,7 +1,7 @@
 use scimera::v2::{
     schema_free, AttributeType, Filter, PatchPath, Projection, ResourceOperation, ResourceType,
     Returned, Schema, SchemaAttribute, SchemaRegistry, Scim, ScimError, ScimPath, ScimStatus,
-    ScimType, CORE_GROUP_SCHEMA, CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA,
+    ScimType, CORE_GROUP_SCHEMA, CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA, RESOURCE_TYPE_SCHEMA,
 };
 use serde_json::{json, Value};
 
@@ -42,11 +42,12 @@ fn extension_scim(urn: &str, attributes: Vec<SchemaAttribute>) -> Result<Scim, S
     Ok(Scim::new(registry))
 }
 
-fn custom_type_scim(urn: &str, custom: SchemaAttribute) -> Result<Scim, ScimError> {
+fn custom_type_scim(urn: &str, custom: Vec<SchemaAttribute>) -> Result<Scim, ScimError> {
     let schemas = SchemaAttribute::builder("schemas", AttributeType::String)
         .multi_valued(true)
         .build();
-    let attributes = vec![schemas, attribute("id", Returned::Always), custom];
+    let mut attributes = vec![schemas, attribute("id", Returned::Always)];
+    attributes.extend(custom);
     let mut registry = SchemaRegistry::scim_v2();
     registry.register_schema(schema(urn, attributes)?)?;
     let mut resource_type = ResourceType::user();
@@ -173,20 +174,25 @@ fn undeclared_extension_data_is_a_server_fault() -> TestResult {
 
 #[test]
 fn a_base_attribute_named_like_its_schema_keeps_its_returned_rule() -> TestResult {
-    let mut attribute = complex("badge", vec![attribute("code", Returned::Default)]);
-    attribute.returned = Returned::Request;
-    let scim = custom_type_scim("badge", attribute)?;
     let badge = json!({"schemas": ["badge"], "id": "1", "badge": {"code": "B"}});
-    scim.validate(&badge, ResourceOperation::Response)?;
+    for (returned, expected) in [
+        (Returned::Request, json!({"schemas": ["badge"], "id": "1"})),
+        (Returned::Default, badge.clone()),
+    ] {
+        let mut custom = complex("badge", vec![attribute("code", Returned::Default)]);
+        custom.returned = returned;
+        let scim = custom_type_scim("badge", vec![custom, attribute("code", Returned::Request)])?;
+        scim.validate(&badge, ResourceOperation::Response)?;
 
-    let body = scim.project(&badge, &Projection::default())?;
-    assert_eq!(body, json!({"schemas": ["badge"], "id": "1"}));
+        let body = scim.project(&badge, &Projection::default())?;
+        assert_eq!(body, expected, "{returned:?}");
+    }
     Ok(())
 }
 
 #[test]
 fn a_base_attribute_with_a_colon_is_not_undeclared_extension_data() -> TestResult {
-    let scim = custom_type_scim(COST, attribute("cost:center", Returned::Default))?;
+    let scim = custom_type_scim(COST, vec![attribute("cost:center", Returned::Default)])?;
     let badge = json!({"schemas": [COST], "id": "1", "cost:center": "42"});
     scim.validate(&badge, ResourceOperation::Response)?;
 
@@ -208,6 +214,78 @@ fn an_extension_named_like_its_attribute_keeps_every_returned_rule() -> TestResu
 
     let body = scim.project(&user, &Projection::default())?;
     assert_eq!(body, user_with("cost$center", json!({"cost$center": "42"})));
+    Ok(())
+}
+
+#[test]
+fn an_extension_attribute_does_not_declare_another_extension() -> TestResult {
+    let mut registry = SchemaRegistry::scim_v2();
+    for (urn, attribute) in [
+        (COST, attribute(COST_URL, Returned::Default)),
+        (COST_URL, attribute("center", Returned::Request)),
+    ] {
+        registry.register_optional_extension(CORE_USER_SCHEMA, schema(urn, vec![attribute])?)?;
+    }
+    let mut user = user_with(COST, json!({COST_URL: "42"}));
+    user[COST_URL] = json!({"center": "42"});
+
+    let error = failure(Scim::new(registry).project(&user, &Projection::default()))?;
+    assert_eq!(error.status(), ScimStatus::INTERNAL_SERVER_ERROR);
+    Ok(())
+}
+
+#[test]
+fn a_base_attribute_named_like_an_extension_keeps_both_returned_rules() -> TestResult {
+    let mut registry = SchemaRegistry::scim_v2();
+    let mut user_schema = registry
+        .get(CORE_USER_SCHEMA)
+        .ok_or("the User schema is registered")?
+        .clone();
+    user_schema.attributes.push(complex(
+        COST_URL,
+        vec![
+            attribute("center", Returned::Default),
+            attribute("code", Returned::Request),
+            attribute("site", Returned::Default),
+        ],
+    ));
+    registry.register_schema(user_schema)?;
+    let extension = ["center", "code", "site"]
+        .into_iter()
+        .zip([Returned::Request, Returned::Default, Returned::Default])
+        .map(|(name, returned)| attribute(name, returned))
+        .collect();
+    registry.register_optional_extension(CORE_USER_SCHEMA, schema(COST_URL, extension)?)?;
+    let scim = Scim::new(registry);
+    let user = user_with(
+        COST_URL,
+        json!({"center": "42", "code": "A", "site": "MAD"}),
+    );
+    scim.validate(&user, ResourceOperation::Response)?;
+
+    let body = scim.project(&user, &Projection::default())?;
+    assert_eq!(body, user_with(COST_URL, json!({"site": "MAD"})));
+    Ok(())
+}
+
+#[test]
+fn a_common_attribute_of_a_discovery_document_is_not_extension_data() -> TestResult {
+    let resource_type = json!({
+        "schemas": [RESOURCE_TYPE_SCHEMA],
+        "id": "User",
+        "externalId": "A",
+        "name": "User",
+        "endpoint": "/Users",
+        "schema": CORE_USER_SCHEMA,
+        "meta": {"resourceType": "ResourceType"}
+    });
+    for id in ["externalId", "meta"] {
+        let scim = extension_scim(id, vec![attribute("code", Returned::Request)])?;
+        scim.validate(&resource_type, ResourceOperation::Response)?;
+
+        let body = scim.project(&resource_type, &Projection::default())?;
+        assert_eq!(body, resource_type, "{id}");
+    }
     Ok(())
 }
 
