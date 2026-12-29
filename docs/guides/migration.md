@@ -83,7 +83,7 @@ the schema URNs, and paths such as `v2::filter::ast::Filter` or
 | `ResourceType::standard_list_response()` | `scim.resource_types_response()` |
 | `schema.name`, `resource_type.id` as `String` | `Option<String>`, because RFC 7643 lets a provider omit them |
 | `PaginationConfig` page sizes and cursor timeout as `usize` | `NonZeroUsize`, because RFC 9865 requires positive integers |
-| `security_events.async_request` as `SecurityEventsAsyncRequest` | `Option<SecurityEventsAsyncRequest>`. `SecurityEventsConfig::default()` publishes only event URIs |
+| `security_events.async_request` as `SecurityEventsAsyncRequest` | `Option<SecurityEventsAsyncRequest>`. `SecurityEventsConfig::default().event_uri(uri)` publishes only event URIs |
 | `ResourceType::standard()` | `ResourceType::user()`, `ResourceType::group()` |
 | `ServiceProviderConfig::from_limits(limits)`, `BulkConfig::from_limits`, builder `bulk_from_limits` and `filter_from_limits` | `scim.service_provider_config()` with `bulk_supported()` and `filter_supported()`, which use the limits of `scim` |
 | `bulk_supported(max_operations, max_payload_size)`, `filter_supported(max_results)` | Set the limits with `Scim::with_limits`, then call `bulk_supported()` and `filter_supported()` |
