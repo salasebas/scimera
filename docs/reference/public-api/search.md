@@ -62,7 +62,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::PageRequest</code> — enum</summary>
 
 - Summary: The page that a provider with cursor support must serve.
-- Source: `src/v2/search/pagination.rs:21`
+- Source: `src/v2/search/pagination.rs:39`
 - Feature: `core`
 
 ```rust
@@ -77,7 +77,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::Pagination</code> — struct</summary>
 
 - Summary: An index page, no larger than the configured maximum.
-- Source: `src/v2/search/pagination.rs:48`
+- Source: `src/v2/search/pagination.rs:66`
 - Feature: `core`
 
 ```rust
@@ -92,7 +92,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::PaginationMethod</code> — enum</summary>
 
 - Summary: SCIM pagination method advertised by ServiceProviderConfig.
-- Source: `src/v2/search/pagination.rs:10`
+- Source: `src/v2/search/pagination.rs:12`
 - Feature: `core`
 
 ```rust

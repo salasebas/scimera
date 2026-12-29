@@ -46,8 +46,9 @@ impl Server {
                 let body = match kind {
                     Endpoint::ServiceProviderConfig => json!(scim
                         .service_provider_config()
-                        .bulk_unsupported()
-                        .etag_unsupported()
+                        .patch_supported()
+                        .filter_supported()
+                        .sort_supported()
                         .build()),
                     Endpoint::Schemas => json!(scim.schemas_response()),
                     Endpoint::ResourceTypes => json!(scim.resource_types_response()),
@@ -73,7 +74,7 @@ impl Server {
                 let resource = scim
                     .registry()
                     .resource_types()
-                    .find(|r| r.id == id)
+                    .find(|r| r.id.as_ref() == Some(&id))
                     .ok_or_else(|| ScimError::not_found(id))?;
                 return Ok((200, json!(resource), None));
             }

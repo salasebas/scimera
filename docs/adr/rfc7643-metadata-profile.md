@@ -38,6 +38,20 @@ A provider with different metadata registers its own schema.
 | `securityEvents.asyncRequest`, `securityEvents.eventUris` | Optional | RFC 9967 §4 does not require them |
 | `securityEvents.eventUris` | Case exact | Project policy. RFC 9967 does not say, and folding would conflate identifiers |
 
+Descriptions come from the §8.7 tables, or from the prose when a table has no
+entry. They drop a trailing `REQUIRED` or `READ-ONLY`. The characteristics
+already state it, and some tables contradict it. Other differences from the
+tables are:
+
+- `preferredLanguage` drops the `en_US` example, which §4.1.1 does not allow.
+- `ResourceType.name` and `Schema.description` follow errata 8475 and 6727.
+- The attribute `type` lists name `binary`, and the nested list omits `complex`.
+
+The Schema schema publishes `subAttributes` as erratum 8415 corrects it, without
+the type `complex`. Its own definition needs that type, and §7 allows it. For
+that one document, validation accepts the children of `attributes` at both
+levels.
+
 ## When to change it
 
 Change it when an RFC, a new Verified erratum, or a real client shows a better

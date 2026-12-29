@@ -13,6 +13,7 @@ use crate::v2::{
     user, ETag, Group, SchemaRegistry, ScimError, User, CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA,
 };
 
+mod discovery;
 mod response;
 
 fn schema_error(reason: impl Into<SchemaError>) -> ScimError {
@@ -242,8 +243,12 @@ impl<'a> Validator<'a> {
             })?;
             let schema = &*response::effective_schema(schema, response);
             if self.registry.is_top_level_resource_schema(schema_id) {
+                let schema = &*discovery::schema_for_document(schema, value);
                 validate_schema_object(schema, value, schema_id, self.strict, false)?;
                 validate_meta_version(value, schema_id)?;
+                if *schema_id == crate::v2::SERVICE_PROVIDER_CONFIG_SCHEMA {
+                    discovery::validate_pagination_numbers(value, schema_id)?;
+                }
                 allowed_top_level.extend(
                     schema
                         .attributes

@@ -12,6 +12,7 @@ use scimera::v2::{
     SERVICE_PROVIDER_CONFIG_SCHEMA,
 };
 use serde_json::json;
+use std::num::NonZeroUsize;
 
 #[test]
 fn patch_request_matches_scim_shape() -> Result<(), Box<dyn std::error::Error>> {
@@ -104,10 +105,8 @@ fn service_provider_config_serializes() -> Result<(), Box<dyn std::error::Error>
         value["schemas"][0],
         "urn:ietf:params:scim:schemas:core:2.0:ServiceProviderConfig"
     );
-    assert_eq!(value["patch"]["supported"], true);
-    assert_eq!(value["bulk"]["maxPayloadSize"], 1_048_576);
-    assert!(value.get("pagination").is_none());
-    assert!(value.get("securityEvents").is_none());
+    assert_eq!(value["bulk"]["maxPayloadSize"], 0);
+    assert_eq!(value["authenticationSchemes"], json!([]));
     Ok(())
 }
 
@@ -116,13 +115,16 @@ fn service_provider_config_builder_sets_capabilities() -> Result<(), Box<dyn std
     let limits = ScimLimits {
         max_bulk_operations: 50,
         max_bulk_payload_size: 512 * 1024,
+        max_search_results: 100,
         ..ScimLimits::default()
     };
     let config = Scim::default()
         .with_limits(limits)
         .service_provider_config()
         .documentation_uri("https://example.com/scim/docs")
-        .filter_supported(100)
+        .patch_supported()
+        .bulk_supported()
+        .filter_supported()
         .change_password_unsupported()
         .sort_unsupported()
         .etag_supported()
@@ -137,6 +139,8 @@ fn service_provider_config_builder_sets_capabilities() -> Result<(), Box<dyn std
     let value = serde_json::to_value(config)?;
 
     assert_eq!(value["documentationUri"], "https://example.com/scim/docs");
+    assert_eq!(value["patch"]["supported"], true);
+    assert_eq!(value["bulk"]["supported"], true);
     assert_eq!(value["bulk"]["maxOperations"], 50);
     assert_eq!(value["bulk"]["maxPayloadSize"], 512 * 1024);
     assert_eq!(value["filter"]["maxResults"], 100);
@@ -183,13 +187,14 @@ fn service_provider_config_named_constructors_are_self_documenting() {
 #[test]
 fn service_provider_config_builder_enables_cursor_pagination(
 ) -> Result<(), Box<dyn std::error::Error>> {
-    let config = ServiceProviderConfig::builder()
+    let config = Scim::default()
+        .service_provider_config()
         .pagination(
             PaginationConfig::cursor_and_index()
                 .default_pagination_method(PaginationMethod::Cursor)
-                .default_page_size(25)
-                .max_page_size(200)
-                .cursor_timeout(600),
+                .default_page_size(NonZeroUsize::new(25).ok_or("zero page size")?)
+                .max_page_size(NonZeroUsize::new(200).ok_or("zero page size")?)
+                .cursor_timeout(NonZeroUsize::new(600).ok_or("zero timeout")?),
         )
         .build();
 
@@ -207,7 +212,8 @@ fn service_provider_config_builder_enables_cursor_pagination(
 #[test]
 fn service_provider_config_builder_enables_security_events(
 ) -> Result<(), Box<dyn std::error::Error>> {
-    let config = ServiceProviderConfig::builder()
+    let config = Scim::default()
+        .service_provider_config()
         .security_events(
             SecurityEventsConfig::new(SecurityEventsAsyncRequest::Request).event_uris([
                 SCIM_EVENT_URI_PROVISIONING_CREATE_FULL,
@@ -234,7 +240,7 @@ fn service_provider_config_builder_enables_security_events(
         roundtrip
             .security_events
             .as_ref()
-            .map(|security_events| security_events.async_request),
+            .and_then(|security_events| security_events.async_request),
         Some(SecurityEventsAsyncRequest::Request)
     );
 
@@ -244,7 +250,7 @@ fn service_provider_config_builder_enables_security_events(
     }))?;
     assert_eq!(
         mixed_case.async_request,
-        SecurityEventsAsyncRequest::Request
+        Some(SecurityEventsAsyncRequest::Request)
     );
 
     let scim = Scim::default();
@@ -324,6 +330,7 @@ fn service_provider_config_from_scim_limits_sets_search_limit(
         Scim::default()
             .with_limits(limits)
             .service_provider_config()
+            .filter_supported()
             .build(),
     )?;
 
@@ -420,8 +427,8 @@ fn discovery_list_helpers_return_valid_list_responses() -> Result<(), Box<dyn st
     let resource_types = scim.resource_types_response();
     resource_types.validate()?;
     assert_eq!(resource_types.total_results, Some(2));
-    assert_eq!(resource_types.resources[0].id, "User");
-    assert_eq!(resource_types.resources[1].id, "Group");
+    assert_eq!(resource_types.resources[0].name, "User");
+    assert_eq!(resource_types.resources[1].name, "Group");
     assert!(resource_types
         .resources
         .iter()

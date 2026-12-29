@@ -29,6 +29,10 @@ Check these before you replace names.
 |---|---|
 | `ConditionalHeaders::evaluate` now tests resource existence for `*`. | Import `scimera::v2::http::CurrentResource`. Replace `Some(&tag)` with `CurrentResource::Tagged(&tag)`. Replace `None` with `CurrentResource::Missing` or `CurrentResource::Untagged`. Only the latter matches [the wildcard](http-and-etag.md#check-a-resource-version). |
 | Custom `ScimLimits` now also bound filters inside PATCH paths, `/.search` bodies, and pages built by `Query`. The old API used the defaults there. | Check that your custom limits suit those paths |
+| `ServiceProviderConfig::default()` advertises nothing. It used to advertise PATCH, Bulk, filters, sorting, and ETags. | Build the document with `scim.service_provider_config()` and enable what the service implements |
+| `register_resource_type` rejects a type that repeats the `schema`, `name`, `endpoint`, or `id` of another one. | Give each type its own values. The same `name` and `schema` still update a type |
+| `register_schema` rejects `urn:ietf:params:scim:api:` schemas. | Do not register protocol messages. RFC 7644 keeps them out of `/Schemas` |
+| JSON Schema export no longer turns canonical values into an `enum`, because RFC 7643 only suggests them. | Read `x-scim-canonicalValues` |
 | The short methods `registry.validate_user` and `registry.validator()` were tolerant. `Scim::create`, `replace`, and `validate` are strict. | Use `validate_tolerant` for the old rules plus the operation check |
 | Every validation names a `ResourceOperation`, so it checks read-only and write-only attributes. | Pass the operation that matches the message. Remove `id` and other read-only values from a request before you validate it. |
 | `Patch::apply` always runs on a checked message. `apply_json`, `apply_to_user`, and `apply_to_group` accepted a message without `schemas` or with empty `Operations`. | Send a valid PatchOp message |
@@ -77,8 +81,13 @@ the schema URNs, and paths such as `v2::filter::ast::Filter` or
 | `ExtensionRegistry` | `SchemaRegistry` |
 | `registry.schemas_list_response()` | `scim.schemas_response()` |
 | `ResourceType::standard_list_response()` | `scim.resource_types_response()` |
+| `schema.name`, `resource_type.id` as `String` | `Option<String>`, because RFC 7643 lets a provider omit them |
+| `PaginationConfig` page sizes and cursor timeout as `usize` | `NonZeroUsize`, because RFC 9865 requires positive integers |
+| `security_events.async_request` as `SecurityEventsAsyncRequest` | `Option<SecurityEventsAsyncRequest>`. `SecurityEventsConfig::default().event_uri(uri)` publishes only event URIs |
 | `ResourceType::standard()` | `ResourceType::user()`, `ResourceType::group()` |
-| `ServiceProviderConfig::from_limits(limits)`, `BulkConfig::from_limits`, builder `bulk_from_limits` and `filter_from_limits` | `scim.service_provider_config().build()` |
+| `ServiceProviderConfig::from_limits(limits)`, `BulkConfig::from_limits`, builder `bulk_from_limits` and `filter_from_limits` | `scim.service_provider_config()` with `bulk_supported()` and `filter_supported()`, which use the limits of `scim` |
+| `bulk_supported(max_operations, max_payload_size)`, `filter_supported(max_results)` | Set the limits with `Scim::with_limits`, then call `bulk_supported()` and `filter_supported()` |
+| `ServiceProviderConfig::builder()`, which advertised PATCH, Bulk, filters, sorting, and ETags | `scim.service_provider_config()`, which advertises nothing. Call `patch_supported()`, `bulk_supported()`, `filter_supported()`, `sort_supported()`, and `etag_supported()` for what the service implements |
 | `UserBuilder::email("a@b.c")`, `email_attr(email)` | `work_email("a@b.c")`, `email(email)` |
 | `GroupBuilder::member("id")`, `member_attr(member)` | `user_member("id")`, `member(member)` |
 | `validate_email_identity(&user)` | `canonical_email_identity(&user)` |

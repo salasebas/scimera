@@ -39,6 +39,7 @@ fn device_scim() -> Result<Scim, Box<dyn std::error::Error>> {
             .build()?,
     )?;
     let mut resource_type = ResourceType::user();
+    resource_type.id = Some("Device".to_owned());
     resource_type.name = "Device".to_owned();
     resource_type.endpoint = "/Devices".to_owned();
     resource_type.schema = DEVICE.to_owned();

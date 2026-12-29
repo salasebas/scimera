@@ -4,6 +4,7 @@ mod any_resource;
 mod bulk;
 mod bulk_planning;
 mod conformance_corpus;
+mod discovery_documents;
 mod error_responses;
 mod etag;
 mod filter_bare_multi_valued;

@@ -113,10 +113,16 @@ Email identity validation is deliberately opt-in.
 ## Service provider capabilities
 
 `ServiceProviderConfig` reports capabilities; it does not enable them in an
-adapter. Use named constructors such as `Supported::enabled`,
-`BulkConfig::enabled`, `FilterConfig::enabled`, and
-`PaginationConfig::cursor_and_index`, plus matching builder methods, so
-advertised support remains clear at call sites.
+adapter. `Scim::service_provider_config` starts with nothing advertised. Call
+the `*_supported` method of each capability that the service implements, and add
+every authentication scheme.
+
+`bulk_supported` publishes the limits that the Bulk parser enforces.
+`filter_supported` publishes `max_search_results`, which caps each page that
+`Query` builds. `Query::index_response` still accepts a larger complete result
+when the request has neither `startIndex` nor `count`. Return a page instead, so
+the response stays within the published limit. To publish other limits, change
+`ScimLimits`.
 
 ## Related docs
 

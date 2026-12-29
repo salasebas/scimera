@@ -4,46 +4,68 @@ pub(in crate::v2::schema) fn group_schema() -> Schema {
     Schema {
         schemas: vec![crate::v2::SCHEMA_SCHEMA.to_owned()],
         id: crate::v2::CORE_GROUP_SCHEMA.to_owned(),
-        name: "Group".to_owned(),
+        name: Some("Group".to_owned()),
         description: Some("Group".to_owned()),
         meta: Some(schema_meta()),
         attributes: vec![
             schemas_attribute().build(),
-            id_attribute().build(),
-            SchemaAttribute::builder("externalId", AttributeType::String)
-                .case_exact(true)
-                .build(),
+            resource_id_attribute(),
+            external_id_attribute(),
             meta_attribute(),
-            SchemaAttribute::builder("displayName", AttributeType::String)
-                .required(true)
+            attribute(
+                "displayName",
+                AttributeType::String,
+                "A human-readable name for the Group.",
+            )
+            .required(true)
+            .build(),
+            attribute(
+                "members",
+                AttributeType::Complex,
+                "A list of members of the Group.",
+            )
+            .multi_valued(true)
+            .sub_attribute(
+                attribute(
+                    "value",
+                    AttributeType::String,
+                    "Identifier of the member of this Group.",
+                )
+                .case_exact(true)
+                .mutability(Mutability::Immutable)
                 .build(),
-            SchemaAttribute::builder("members", AttributeType::Complex)
-                .multi_valued(true)
-                .sub_attribute(
-                    SchemaAttribute::builder("value", AttributeType::String)
-                        .case_exact(true)
-                        .mutability(Mutability::Immutable)
-                        .build(),
+            )
+            .sub_attribute(
+                attribute(
+                    "$ref",
+                    AttributeType::Reference,
+                    "The URI corresponding to a SCIM resource that is a member of this Group.",
                 )
-                .sub_attribute(
-                    SchemaAttribute::builder("$ref", AttributeType::Reference)
-                        .reference_type("User")
-                        .reference_type("Group")
-                        .mutability(Mutability::Immutable)
-                        .build(),
-                )
-                .sub_attribute(
-                    SchemaAttribute::builder("display", AttributeType::String)
-                        .mutability(Mutability::Immutable)
-                        .build(),
-                )
-                .sub_attribute(
-                    SchemaAttribute::builder("type", AttributeType::String)
-                        .canonical_values(["User", "Group"])
-                        .mutability(Mutability::Immutable)
-                        .build(),
-                )
+                .reference_type("User")
+                .reference_type("Group")
+                .mutability(Mutability::Immutable)
                 .build(),
+            )
+            .sub_attribute(
+                attribute(
+                    "display",
+                    AttributeType::String,
+                    "A human-readable name, primarily used for display purposes.",
+                )
+                .mutability(Mutability::Immutable)
+                .build(),
+            )
+            .sub_attribute(
+                attribute(
+                    "type",
+                    AttributeType::String,
+                    "A label indicating the type of resource, e.g., 'User' or 'Group'.",
+                )
+                .canonical_values(["User", "Group"])
+                .mutability(Mutability::Immutable)
+                .build(),
+            )
+            .build(),
         ],
     }
 }

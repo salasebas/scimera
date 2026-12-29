@@ -80,7 +80,7 @@ impl Scim {
     fn search(&self, body: impl AsRef<[u8]>) -> Result<Query, ScimError>;
     /// Parses a `.search` body like `Self::search` and keeps a malformed filter as data.
     fn search_tolerant(&self, body: impl AsRef<[u8]>) -> Result<TolerantQuery, ScimError>;
-    /// Starts the `/ServiceProviderConfig` response with the Bulk and filter limits that this value enforces.
+    /// Starts the `/ServiceProviderConfig` response.
     fn service_provider_config(&self) -> ServiceProviderConfigBuilder;
     /// Validates a resource that did not arrive through `Self::create` or `Self::replace`, such as a response or a normalized vendor payload.
     fn validate<T: Resource>(&self, resource: &T, operation: ResourceOperation) -> Result<(), ScimError>;
@@ -1477,11 +1477,11 @@ struct PaginationConfig {
     /// Default pagination method when a request supplies neither `startIndex` nor `cursor`.
     default_pagination_method: Option<PaginationMethod>,
     /// Default page size.
-    default_page_size: Option<usize>,
+    default_page_size: Option<std::num::NonZeroUsize>,
     /// Maximum page size.
-    max_page_size: Option<usize>,
+    max_page_size: Option<std::num::NonZeroUsize>,
     /// Cursor lifetime in seconds.
-    cursor_timeout: Option<usize>,
+    cursor_timeout: Option<std::num::NonZeroUsize>,
 }
 
 impl PaginationConfig {
@@ -1492,13 +1492,13 @@ impl PaginationConfig {
     /// Creates an index-only compatibility config.
     const fn index_only() -> Self;
     /// Sets the cursor lifetime in seconds.
-    const fn cursor_timeout(self, value: usize) -> Self;
+    const fn cursor_timeout(self, value: NonZeroUsize) -> Self;
     /// Sets the default page size.
-    const fn default_page_size(self, value: usize) -> Self;
+    const fn default_page_size(self, value: NonZeroUsize) -> Self;
     /// Sets the default pagination method.
     const fn default_pagination_method(self, value: PaginationMethod) -> Self;
     /// Sets the maximum page size.
-    const fn max_page_size(self, value: usize) -> Self;
+    const fn max_page_size(self, value: NonZeroUsize) -> Self;
 }
 ```
 
@@ -1529,8 +1529,8 @@ SCIM ResourceType document.
 struct ResourceType {
     /// ResourceType schema URN.
     schemas: Vec<String>,
-    /// Resource type id.
-    id: String,
+    /// Optional resource type id.
+    id: Option<String>,
     /// Resource type name.
     name: String,
     /// Endpoint path.
@@ -1605,8 +1605,8 @@ struct Schema {
     schemas: Vec<String>,
     /// Schema id / URN.
     id: String,
-    /// Display name.
-    name: String,
+    /// Optional display name.
+    name: Option<String>,
     /// Optional description.
     description: Option<String>,
     /// Resource metadata.
@@ -1681,6 +1681,8 @@ impl SchemaAttributeBuilder {
     fn canonical_values<I, S>(self, values: I) -> Self where I: IntoIterator<Item = S>, S: Into<String>;
     /// Sets caseExact.
     fn case_exact(self, value: bool) -> Self;
+    /// Sets the human-readable description.
+    fn description(self, value: impl Into<String>) -> Self;
     /// Marks attribute as multi-valued.
     fn multi_valued(self, value: bool) -> Self;
     /// Sets mutability.
@@ -1794,14 +1796,14 @@ RFC 9967 SCIM security event capability config.
 
 ```rust
 struct SecurityEventsConfig {
-    /// Async request support mode.
-    async_request: SecurityEventsAsyncRequest,
+    /// Async request support mode, when published.
+    async_request: Option<SecurityEventsAsyncRequest>,
     /// SET Event URIs the service provider can generate.
     event_uris: Vec<String>,
 }
 
 impl SecurityEventsConfig {
-    /// Creates a security events capability config.
+    /// Creates a config that publishes an async request mode.
     fn new(async_request: SecurityEventsAsyncRequest) -> Self;
     /// Adds a supported SET Event URI.
     fn event_uri(self, value: impl Into<String>) -> Self;
@@ -1810,7 +1812,7 @@ impl SecurityEventsConfig {
 }
 ```
 
-Implements `Deserialize<'de>`, `Serialize`.
+Implements `Default`, `Deserialize<'de>`, `Serialize`.
 
 ### <a id="scimera-v2-serviceproviderconfig"></a>`v2::ServiceProviderConfig`
 
@@ -1845,8 +1847,6 @@ struct ServiceProviderConfig {
 }
 
 impl ServiceProviderConfig {
-    /// Starts a ServiceProviderConfig builder with default capabilities.
-    fn builder() -> ServiceProviderConfigBuilder;
     /// Serializes this ServiceProviderConfig to a JSON string.
     fn to_json_string(&self) -> Result<String, ScimError>;
     /// Serializes this ServiceProviderConfig to a JSON value.
@@ -1868,8 +1868,8 @@ struct ServiceProviderConfigBuilder {
 impl ServiceProviderConfigBuilder {
     /// Adds an authentication scheme.
     fn authentication_scheme(self, scheme: AuthenticationScheme) -> Self;
-    /// Sets Bulk support and limits.
-    const fn bulk_supported(self, max_operations: usize, max_payload_size: usize) -> Self;
+    /// Sets Bulk support with the limits that the `Scim` enforces.
+    const fn bulk_supported(self) -> Self;
     /// Sets Bulk as unsupported.
     const fn bulk_unsupported(self) -> Self;
     /// Sets change password support.
@@ -1882,8 +1882,8 @@ impl ServiceProviderConfigBuilder {
     const fn etag_supported(self) -> Self;
     /// Sets ETag as unsupported.
     const fn etag_unsupported(self) -> Self;
-    /// Sets filter support and maximum result count.
-    const fn filter_supported(self, max_results: usize) -> Self;
+    /// Sets filter support with `ScimLimits::max_search_results` as the limit.
+    const fn filter_supported(self) -> Self;
     /// Sets filter as unsupported.
     const fn filter_unsupported(self) -> Self;
     /// Sets metadata.

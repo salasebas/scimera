@@ -42,6 +42,18 @@ fn emails_export_as_array_of_complex_values() -> Result<(), Box<dyn std::error::
 }
 
 #[test]
+fn canonical_values_export_as_suggestions() -> Result<(), Box<dyn std::error::Error>> {
+    let schema = user_json_schema()?;
+    let email_type = schema
+        .pointer("/properties/emails/items/properties/type")
+        .ok_or("missing email type")?;
+
+    assert_array_contains(email_type, "/x-scim-canonicalValues", "work")?;
+    assert!(email_type.get("enum").is_none());
+    Ok(())
+}
+
+#[test]
 fn password_exports_sensitive_scim_annotations() -> Result<(), Box<dyn std::error::Error>> {
     let schema = user_json_schema()?;
 

@@ -29,10 +29,8 @@
         "type": "complex",
         "multiValued": false,
         "required": false,
-        "caseExact": false,
         "mutability": "readOnly",
         "returned": "default",
-        "uniqueness": "none",
         "subAttributes": [
           {
             "name": "created",
@@ -81,10 +79,8 @@
         "type": "complex",
         "multiValued": true,
         "required": false,
-        "caseExact": false,
         "mutability": "readWrite",
         "returned": "default",
-        "uniqueness": "none",
         "subAttributes": [
           {
             "name": "type",
@@ -114,10 +110,8 @@
         "type": "complex",
         "multiValued": true,
         "required": false,
-        "caseExact": false,
         "mutability": "readWrite",
         "returned": "default",
-        "uniqueness": "none",
         "subAttributes": [
           {
             "name": "value",
@@ -137,10 +131,8 @@
         "type": "complex",
         "multiValued": true,
         "required": false,
-        "caseExact": false,
         "mutability": "readWrite",
         "returned": "default",
-        "uniqueness": "none",
         "subAttributes": [
           {
             "name": "value",
@@ -159,10 +151,8 @@
         "type": "complex",
         "multiValued": true,
         "required": false,
-        "caseExact": false,
         "mutability": "readOnly",
         "returned": "default",
-        "uniqueness": "none",
         "subAttributes": [
           {
             "name": "value",
@@ -220,10 +210,8 @@
         "type": "complex",
         "multiValued": true,
         "required": false,
-        "caseExact": false,
         "mutability": "readWrite",
         "returned": "default",
-        "uniqueness": "none",
         "subAttributes": [
           {
             "name": "value",
@@ -281,10 +269,8 @@
         "type": "complex",
         "multiValued": false,
         "required": false,
-        "caseExact": false,
         "mutability": "readWrite",
         "returned": "default",
-        "uniqueness": "none",
         "subAttributes": [
           {
             "name": "value",
@@ -341,10 +327,8 @@
         "type": "complex",
         "multiValued": true,
         "required": true,
-        "caseExact": false,
         "mutability": "readOnly",
         "returned": "default",
-        "uniqueness": "none",
         "subAttributes": [
           {
             "name": "name",
@@ -392,10 +376,51 @@
             "type": "complex",
             "multiValued": true,
             "required": false,
-            "caseExact": false,
             "mutability": "readOnly",
             "returned": "default",
-            "uniqueness": "none"
+            "subAttributes": [
+              {
+                "name": "name",
+                "type": "string",
+                "multiValued": false,
+                "required": true,
+                "caseExact": true,
+                "mutability": "readOnly",
+                "returned": "default",
+                "uniqueness": "none"
+              },
+              {
+                "name": "type",
+                "type": "string",
+                "multiValued": false,
+                "required": true,
+                "caseExact": false,
+                "mutability": "readOnly",
+                "returned": "default",
+                "uniqueness": "none",
+                "canonicalValues": ["string", "boolean", "decimal", "integer", "dateTime", "reference", "binary"]
+              },
+              {
+                "name": "multiValued",
+                "type": "boolean",
+                "multiValued": false,
+                "required": true,
+                "caseExact": false,
+                "mutability": "readOnly",
+                "returned": "default",
+                "uniqueness": "none"
+              },
+              {
+                "name": "referenceTypes",
+                "type": "string",
+                "multiValued": true,
+                "required": false,
+                "caseExact": true,
+                "mutability": "readOnly",
+                "returned": "default",
+                "uniqueness": "none"
+              }
+            ]
           }
         ]
       }
@@ -443,10 +468,8 @@
         "type": "complex",
         "multiValued": true,
         "required": false,
-        "caseExact": false,
         "mutability": "readOnly",
         "returned": "default",
-        "uniqueness": "none",
         "subAttributes": [
           {
             "name": "schema",
@@ -494,10 +517,8 @@
         "type": "complex",
         "multiValued": false,
         "required": true,
-        "caseExact": false,
         "mutability": "readOnly",
         "returned": "default",
-        "uniqueness": "none",
         "subAttributes": [
           {
             "name": "supported",
@@ -516,10 +537,8 @@
         "type": "complex",
         "multiValued": false,
         "required": true,
-        "caseExact": false,
         "mutability": "readOnly",
         "returned": "default",
-        "uniqueness": "none",
         "subAttributes": [
           {
             "name": "maxOperations",
@@ -538,10 +557,8 @@
         "type": "complex",
         "multiValued": false,
         "required": true,
-        "caseExact": false,
         "mutability": "readOnly",
         "returned": "default",
-        "uniqueness": "none",
         "subAttributes": [
           {
             "name": "maxResults",
@@ -560,10 +577,8 @@
         "type": "complex",
         "multiValued": true,
         "required": true,
-        "caseExact": false,
         "mutability": "readOnly",
         "returned": "default",
-        "uniqueness": "none",
         "subAttributes": [
           {
             "name": "type",

@@ -5,13 +5,31 @@ use std::fmt;
 use crate::v2::{error::SearchError, redaction::Redacted, ScimError};
 
 /// SCIM pagination method advertised by ServiceProviderConfig.
-#[derive(Debug, Clone, Copy, Eq, PartialEq, serde::Deserialize, serde::Serialize)]
+///
+/// Deserialization ignores case, the RFC 7643 section 2.2 default.
+#[derive(Debug, Clone, Copy, Eq, PartialEq, serde::Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum PaginationMethod {
     /// RFC 7644 index pagination with `startIndex`.
     Index,
     /// RFC 9865 cursor pagination with `cursor`.
     Cursor,
+}
+
+impl<'de> serde::Deserialize<'de> for PaginationMethod {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = <String as serde::Deserialize>::deserialize(deserializer)?;
+        if value.eq_ignore_ascii_case("index") {
+            Ok(Self::Index)
+        } else if value.eq_ignore_ascii_case("cursor") {
+            Ok(Self::Cursor)
+        } else {
+            Err(serde::de::Error::unknown_variant(
+                &value,
+                &["index", "cursor"],
+            ))
+        }
+    }
 }
 
 /// The page that a provider with cursor support must serve.

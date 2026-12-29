@@ -47,7 +47,7 @@ Domain key: `schema`. See the [global index](README.md) for scope and regenerati
 <summary><code>scimera::v2::AttributeType</code> — enum</summary>
 
 - Summary: SCIM schema attribute type.
-- Source: `src/v2/schema/attribute.rs:8`
+- Source: `src/v2/schema/attribute.rs:14`
 - Feature: `core`
 
 ```rust
@@ -62,7 +62,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::AuthenticationScheme</code> — struct</summary>
 
 - Summary: Authentication scheme descriptor.
-- Source: `src/v2/schema/service_provider_config.rs:305`
+- Source: `src/v2/schema/service_provider_config.rs:316`
 - Feature: `core`
 
 ```rust
@@ -77,7 +77,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::BulkConfig</code> — struct</summary>
 
 - Summary: Bulk capability config.
-- Source: `src/v2/schema/service_provider_config.rs:64`
+- Source: `src/v2/schema/service_provider_config.rs:66`
 - Feature: `core`
 
 ```rust
@@ -92,7 +92,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::FilterConfig</code> — struct</summary>
 
 - Summary: Filter capability config.
-- Source: `src/v2/schema/service_provider_config.rs:98`
+- Source: `src/v2/schema/service_provider_config.rs:100`
 - Feature: `core`
 
 ```rust
@@ -135,7 +135,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::PaginationConfig</code> — struct</summary>
 
 - Summary: RFC 9865 pagination capability config.
-- Source: `src/v2/schema/service_provider_config.rs:128`
+- Source: `src/v2/schema/service_provider_config.rs:130`
 - Feature: `core`
 
 ```rust
@@ -150,7 +150,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::ResourceOperation</code> — enum</summary>
 
 - Summary: Boundary-specific resource validation context.
-- Source: `src/v2/schema/validation.rs:38`
+- Source: `src/v2/schema/validation.rs:39`
 - Feature: `core`
 
 ```rust
@@ -180,7 +180,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::ResourceTypeExtension</code> — struct</summary>
 
 - Summary: ResourceType extension descriptor.
-- Source: `src/v2/schema/resource_type.rs:33`
+- Source: `src/v2/schema/resource_type.rs:38`
 - Feature: `core`
 
 ```rust
@@ -225,7 +225,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::SchemaAttribute</code> — struct</summary>
 
 - Summary: SCIM schema attribute definition.
-- Source: `src/v2/schema/attribute.rs:34`
+- Source: `src/v2/schema/attribute.rs:70`
 - Feature: `core`
 
 ```rust
@@ -240,7 +240,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::SchemaAttributeBuilder</code> — struct</summary>
 
 - Summary: Builder for [`SchemaAttribute`].
-- Source: `src/v2/schema/attribute.rs:106`
+- Source: `src/v2/schema/attribute.rs:266`
 - Feature: `core`
 
 ```rust
@@ -255,7 +255,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `From<T>`, `
 <summary><code>scimera::v2::SchemaBuilder</code> — struct</summary>
 
 - Summary: Builder for [`Schema`].
-- Source: `src/v2/schema/mod.rs:84`
+- Source: `src/v2/schema/mod.rs:97`
 - Feature: `core`
 
 ```rust
@@ -270,7 +270,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `From<T>`, `
 <summary><code>scimera::v2::SchemaRegistry</code> — struct</summary>
 
 - Summary: Registry of SCIM schemas and extensions.
-- Source: `src/v2/schema/registry.rs:18`
+- Source: `src/v2/schema/registry.rs:20`
 - Feature: `core`
 
 ```rust
@@ -285,7 +285,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::SecurityEventsAsyncRequest</code> — enum</summary>
 
 - Summary: RFC 9967 SCIM security event async request support.
-- Source: `src/v2/schema/service_provider_config.rs:219`
+- Source: `src/v2/schema/service_provider_config.rs:221`
 - Feature: `core`
 
 ```rust
@@ -300,14 +300,14 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::SecurityEventsConfig</code> — struct</summary>
 
 - Summary: RFC 9967 SCIM security event capability config.
-- Source: `src/v2/schema/service_provider_config.rs:266`
+- Source: `src/v2/schema/service_provider_config.rs:271`
 - Feature: `core`
 
 ```rust
 pub struct SecurityEventsConfig
 ```
 
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `Deserialize<'de>`, `DeserializeOwned`, `Eq`, `Equivalent<K>`, `From<T>`, `Into<U>`, `PartialEq`, `Same`, `Serialize`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `Default`, `Deserialize<'de>`, `DeserializeOwned`, `Eq`, `Equivalent<K>`, `From<T>`, `Into<U>`, `PartialEq`, `Same`, `Serialize`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
 
 </details>
 
@@ -315,7 +315,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::ServiceProviderConfig</code> — struct</summary>
 
 - Summary: SCIM ServiceProviderConfig document.
-- Source: `src/v2/schema/service_provider_config.rs:8`
+- Source: `src/v2/schema/service_provider_config.rs:10`
 - Feature: `core`
 
 ```rust
@@ -330,7 +330,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::ServiceProviderConfigBuilder</code> — struct</summary>
 
 - Summary: Builder for [`ServiceProviderConfig`].
-- Source: `src/v2/schema/service_provider_config.rs:377`
+- Source: `src/v2/schema/service_provider_config.rs:392`
 - Feature: `core`
 
 ```rust
@@ -345,7 +345,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::Supported</code> — struct</summary>
 
 - Summary: Boolean support flag.
-- Source: `src/v2/schema/service_provider_config.rs:42`
+- Source: `src/v2/schema/service_provider_config.rs:44`
 - Feature: `core`
 
 ```rust
@@ -414,15 +414,15 @@ pub fn json_schema_for_schema(schema: &crate::v2::Schema) -> serde_json::Value
 | scimera::v2::PaginationConfig | field | cursor | bool | Whether cursor pagination is supported. |
 | scimera::v2::PaginationConfig | field | index | bool | Whether index pagination is supported. |
 | scimera::v2::PaginationConfig | field | default_pagination_method | Option<crate::v2::search::PaginationMethod> | Default pagination method when a request supplies neither `startIndex` nor `cursor`. |
-| scimera::v2::PaginationConfig | field | default_page_size | Option<usize> | Default page size. |
-| scimera::v2::PaginationConfig | field | max_page_size | Option<usize> | Maximum page size. |
-| scimera::v2::PaginationConfig | field | cursor_timeout | Option<usize> | Cursor lifetime in seconds. |
+| scimera::v2::PaginationConfig | field | default_page_size | Option<std::num::NonZeroUsize> | Default page size. |
+| scimera::v2::PaginationConfig | field | max_page_size | Option<std::num::NonZeroUsize> | Maximum page size. |
+| scimera::v2::PaginationConfig | field | cursor_timeout | Option<std::num::NonZeroUsize> | Cursor lifetime in seconds. |
 | scimera::v2::ResourceOperation | variant | CreateRequest | — | Client resource body submitted to create a resource. |
 | scimera::v2::ResourceOperation | variant | ReplaceRequest | — | Client resource body submitted to replace a resource. |
 | scimera::v2::ResourceOperation | variant | PatchResult | — | Resource to store after applying a PATCH request. |
 | scimera::v2::ResourceOperation | variant | Response | — | Resource being returned to a SCIM client. |
 | scimera::v2::ResourceType | field | schemas | Vec<String> | ResourceType schema URN. |
-| scimera::v2::ResourceType | field | id | String | Resource type id. |
+| scimera::v2::ResourceType | field | id | Option<String> | Optional resource type id. |
 | scimera::v2::ResourceType | field | name | String | Resource type name. |
 | scimera::v2::ResourceType | field | endpoint | String | Endpoint path. |
 | scimera::v2::ResourceType | field | schema | String | Core schema URN. |
@@ -437,7 +437,7 @@ pub fn json_schema_for_schema(schema: &crate::v2::Schema) -> serde_json::Value
 | scimera::v2::Returned | variant | Request | — | Returned on request. |
 | scimera::v2::Schema | field | schemas | Vec<String> | Schema document schema URNs. |
 | scimera::v2::Schema | field | id | String | Schema id / URN. |
-| scimera::v2::Schema | field | name | String | Display name. |
+| scimera::v2::Schema | field | name | Option<String> | Optional display name. |
 | scimera::v2::Schema | field | description | Option<String> | Optional description. |
 | scimera::v2::Schema | field | meta | Option<crate::v2::Meta> | Resource metadata. |
 | scimera::v2::Schema | field | attributes | Vec<SchemaAttribute> | Attribute definitions. |
@@ -456,7 +456,7 @@ pub fn json_schema_for_schema(schema: &crate::v2::Schema) -> serde_json::Value
 | scimera::v2::SecurityEventsAsyncRequest | variant | None | — | The service provider does not support asynchronous SCIM requests. |
 | scimera::v2::SecurityEventsAsyncRequest | variant | Long | — | The service provider supports long-running asynchronous HTTP requests. |
 | scimera::v2::SecurityEventsAsyncRequest | variant | Request | — | The service provider supports asynchronous requests when requested by the client. |
-| scimera::v2::SecurityEventsConfig | field | async_request | SecurityEventsAsyncRequest | Async request support mode. |
+| scimera::v2::SecurityEventsConfig | field | async_request | Option<SecurityEventsAsyncRequest> | Async request support mode, when published. |
 | scimera::v2::SecurityEventsConfig | field | event_uris | Vec<String> | SET Event URIs the service provider can generate. |
 | scimera::v2::ServiceProviderConfig | field | schemas | Vec<String> | Config schema URN. |
 | scimera::v2::ServiceProviderConfig | field | documentation_uri | Option<String> | Human-readable documentation URL. |
@@ -495,8 +495,7 @@ pub fn json_schema_for_schema(schema: &crate::v2::Schema) -> serde_json::Value
 | scimera::v2::SchemaAttribute | associated function | builder | name: impl Into<String>, attribute_type: AttributeType | SchemaAttributeBuilder | Starts an attribute builder with the RFC 7643 section 2.2 defaults. |
 | scimera::v2::SchemaRegistry | constructor | empty | — | Self | Creates a registry without schemas or resource types. |
 | scimera::v2::SchemaRegistry | constructor | scim_v2 | — | Self | Creates a registry populated with standard SCIM v2 schemas. |
-| scimera::v2::SecurityEventsConfig | constructor | new | async_request: SecurityEventsAsyncRequest | Self | Creates a security events capability config. |
-| scimera::v2::ServiceProviderConfig | associated function | builder | — | ServiceProviderConfigBuilder | Starts a ServiceProviderConfig builder with default capabilities. |
+| scimera::v2::SecurityEventsConfig | constructor | new | async_request: SecurityEventsAsyncRequest | Self | Creates a config that publishes an async request mode. |
 | scimera::v2::Supported | constructor | disabled | — | Self | Creates a disabled support flag. |
 | scimera::v2::Supported | constructor | enabled | — | Self | Creates an enabled support flag. |
 
@@ -507,13 +506,14 @@ pub fn json_schema_for_schema(schema: &crate::v2::Schema) -> serde_json::Value
 | scimera::v2::AuthenticationScheme | chainable builder method | documentation_uri | self: Self, value: impl Into<String> | Self | Sets documentation URL. |
 | scimera::v2::AuthenticationScheme | chainable builder method | primary | self: Self, value: bool | Self | Marks this scheme as primary or non-primary. |
 | scimera::v2::AuthenticationScheme | chainable builder method | spec_uri | self: Self, value: impl Into<String> | Self | Sets specification URL. |
-| scimera::v2::PaginationConfig | chainable builder method | cursor_timeout | self: Self, value: usize | Self | Sets the cursor lifetime in seconds. |
-| scimera::v2::PaginationConfig | chainable builder method | default_page_size | self: Self, value: usize | Self | Sets the default page size. |
+| scimera::v2::PaginationConfig | chainable builder method | cursor_timeout | self: Self, value: NonZeroUsize | Self | Sets the cursor lifetime in seconds. |
+| scimera::v2::PaginationConfig | chainable builder method | default_page_size | self: Self, value: NonZeroUsize | Self | Sets the default page size. |
 | scimera::v2::PaginationConfig | chainable builder method | default_pagination_method | self: Self, value: PaginationMethod | Self | Sets the default pagination method. |
-| scimera::v2::PaginationConfig | chainable builder method | max_page_size | self: Self, value: usize | Self | Sets the maximum page size. |
+| scimera::v2::PaginationConfig | chainable builder method | max_page_size | self: Self, value: NonZeroUsize | Self | Sets the maximum page size. |
 | scimera::v2::ResourceType | chainable builder method | meta | self: Self, meta: Meta | Self | Sets resource metadata. |
 | scimera::v2::SchemaAttributeBuilder | chainable builder method | canonical_values | self: Self, values: I | Self | Sets canonical values. |
 | scimera::v2::SchemaAttributeBuilder | chainable builder method | case_exact | self: Self, value: bool | Self | Sets caseExact. |
+| scimera::v2::SchemaAttributeBuilder | chainable builder method | description | self: Self, value: impl Into<String> | Self | Sets the human-readable description. |
 | scimera::v2::SchemaAttributeBuilder | chainable builder method | multi_valued | self: Self, value: bool | Self | Marks attribute as multi-valued. |
 | scimera::v2::SchemaAttributeBuilder | chainable builder method | mutability | self: Self, value: Mutability | Self | Sets mutability. |
 | scimera::v2::SchemaAttributeBuilder | chainable builder method | reference_type | self: Self, value: impl Into<String> | Self | Adds a reference type. |
@@ -529,14 +529,14 @@ pub fn json_schema_for_schema(schema: &crate::v2::Schema) -> serde_json::Value
 | scimera::v2::SecurityEventsConfig | chainable builder method | event_uri | self: Self, value: impl Into<String> | Self | Adds a supported SET Event URI. |
 | scimera::v2::SecurityEventsConfig | chainable builder method | event_uris | self: Self, values: I | Self | Adds supported SET Event URIs. |
 | scimera::v2::ServiceProviderConfigBuilder | chainable builder method | authentication_scheme | self: Self, scheme: AuthenticationScheme | Self | Adds an authentication scheme. |
-| scimera::v2::ServiceProviderConfigBuilder | chainable builder method | bulk_supported | self: Self, max_operations: usize, max_payload_size: usize | Self | Sets Bulk support and limits. |
+| scimera::v2::ServiceProviderConfigBuilder | chainable builder method | bulk_supported | self: Self | Self | Sets Bulk support with the limits that the `Scim` enforces. |
 | scimera::v2::ServiceProviderConfigBuilder | chainable builder method | bulk_unsupported | self: Self | Self | Sets Bulk as unsupported. |
 | scimera::v2::ServiceProviderConfigBuilder | chainable builder method | change_password_supported | self: Self | Self | Sets change password support. |
 | scimera::v2::ServiceProviderConfigBuilder | chainable builder method | change_password_unsupported | self: Self | Self | Sets change password as unsupported. |
 | scimera::v2::ServiceProviderConfigBuilder | chainable builder method | documentation_uri | self: Self, value: impl Into<String> | Self | Sets documentation URI. |
 | scimera::v2::ServiceProviderConfigBuilder | chainable builder method | etag_supported | self: Self | Self | Sets ETag support. |
 | scimera::v2::ServiceProviderConfigBuilder | chainable builder method | etag_unsupported | self: Self | Self | Sets ETag as unsupported. |
-| scimera::v2::ServiceProviderConfigBuilder | chainable builder method | filter_supported | self: Self, max_results: usize | Self | Sets filter support and maximum result count. |
+| scimera::v2::ServiceProviderConfigBuilder | chainable builder method | filter_supported | self: Self | Self | Sets filter support with [`ScimLimits::max_search_results`] as the limit. |
 | scimera::v2::ServiceProviderConfigBuilder | chainable builder method | filter_unsupported | self: Self | Self | Sets filter as unsupported. |
 | scimera::v2::ServiceProviderConfigBuilder | chainable builder method | meta | self: Self, meta: Meta | Self | Sets metadata. |
 | scimera::v2::ServiceProviderConfigBuilder | chainable builder method | pagination | self: Self, pagination: PaginationConfig | Self | Sets RFC 9865 pagination capability advertisement. |

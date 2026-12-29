@@ -13,6 +13,8 @@ use super::standard::{
     service_provider_config_schema, user_schema,
 };
 
+const MESSAGE_SCHEMA_PREFIX: &str = "urn:ietf:params:scim:api:";
+
 /// Registry of SCIM schemas and extensions.
 #[derive(Debug, Clone)]
 pub struct SchemaRegistry {
@@ -52,7 +54,7 @@ impl SchemaRegistry {
     /// # Errors
     ///
     /// Returns an error when `core_schema` has no registered [`ResourceType`]
-    /// or the schema has no id.
+    /// or [`Self::register_schema`] rejects the schema.
     pub fn register_optional_extension(
         &mut self,
         core_schema: &str,
@@ -66,7 +68,7 @@ impl SchemaRegistry {
     /// # Errors
     ///
     /// Returns an error when `core_schema` has no registered [`ResourceType`]
-    /// or the schema has no id.
+    /// or [`Self::register_schema`] rejects the schema.
     pub fn register_required_extension(
         &mut self,
         core_schema: &str,
@@ -117,8 +119,18 @@ impl SchemaRegistry {
     /// Strict validation rejects extension data whose schema is not attached. Use
     /// [`Self::register_optional_extension`] or
     /// [`Self::register_required_extension`] for extensions.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the schema has no id or its id names a protocol
+    /// message. RFC 7644 section 3.1 keeps `urn:ietf:params:scim:api:` schemas
+    /// out of `/Schemas`.
     pub fn register_schema(&mut self, schema: Schema) -> Result<(), ScimError> {
-        if schema.id.is_empty() {
+        let names_message = schema
+            .id
+            .get(..MESSAGE_SCHEMA_PREFIX.len())
+            .is_some_and(|prefix| prefix.eq_ignore_ascii_case(MESSAGE_SCHEMA_PREFIX));
+        if schema.id.is_empty() || names_message {
             return Err(SchemaError::Definition {
                 path: "Schema.id".to_owned(),
             }
@@ -129,6 +141,15 @@ impl SchemaRegistry {
     }
 
     /// Registers a ResourceType document for schema-aware resource validation.
+    ///
+    /// Registering the same `name` and `schema` again updates that type.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when `name` or a schema URI is empty, when a schema is
+    /// not registered, or when another type already uses the `schema`, `name`,
+    /// `endpoint`, or `id`. RFC 7643 section 6, as erratum 8475 corrects it,
+    /// makes the last three unique. Validation selects a type by its `schema`.
     pub fn register_resource_type(&mut self, resource_type: ResourceType) -> Result<(), ScimError> {
         if resource_type.schema.is_empty() {
             return Err(SchemaError::Definition {
@@ -161,6 +182,16 @@ impl SchemaRegistry {
                 }
                 .into());
             }
+        }
+        if let Some(field) = self
+            .resource_types
+            .values()
+            .find_map(|existing| conflicting_field(existing, &resource_type))
+        {
+            return Err(SchemaError::RegistryFault {
+                subject: format!("ResourceType.{field}"),
+            }
+            .into());
         }
         self.resource_types
             .insert(resource_type.schema.clone(), resource_type);
@@ -322,6 +353,24 @@ impl SchemaRegistry {
     fn register_builtin_resource_type(&mut self, resource_type: ResourceType) {
         self.resource_types
             .insert(resource_type.schema.clone(), resource_type);
+    }
+}
+
+fn conflicting_field(existing: &ResourceType, new: &ResourceType) -> Option<&'static str> {
+    let same_schema = existing.schema == new.schema;
+    let same_name = existing.name == new.name;
+    if same_schema && same_name {
+        None
+    } else if same_schema {
+        Some("schema")
+    } else if same_name {
+        Some("name")
+    } else if existing.id.is_some() && existing.id == new.id {
+        Some("id")
+    } else if existing.endpoint.trim_matches('/') == new.endpoint.trim_matches('/') {
+        Some("endpoint")
+    } else {
+        None
     }
 }
 

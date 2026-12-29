@@ -38,8 +38,9 @@ pub struct Schema {
     pub schemas: Vec<String>,
     /// Schema id / URN.
     pub id: String,
-    /// Display name.
-    pub name: String,
+    /// Optional display name.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
     /// Optional description.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
@@ -47,8 +48,20 @@ pub struct Schema {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub meta: Option<Meta>,
     /// Attribute definitions.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(
+        default,
+        deserialize_with = "null_as_default",
+        skip_serializing_if = "Vec::is_empty"
+    )]
     pub attributes: Vec<SchemaAttribute>,
+}
+
+fn null_as_default<'de, D, T>(deserializer: D) -> Result<T, D::Error>
+where
+    D: serde::Deserializer<'de>,
+    T: Default + serde::Deserialize<'de>,
+{
+    <Option<T> as serde::Deserialize>::deserialize(deserializer).map(Option::unwrap_or_default)
 }
 
 impl Schema {
@@ -59,7 +72,7 @@ impl Schema {
         SchemaBuilder {
             schema: Self {
                 schemas: vec![crate::v2::SCHEMA_SCHEMA.to_owned()],
-                name: id.rsplit(':').next().unwrap_or(id.as_str()).to_owned(),
+                name: id.rsplit(':').next().map(ToOwned::to_owned),
                 id,
                 description: None,
                 meta: None,
@@ -89,7 +102,7 @@ impl SchemaBuilder {
     /// Sets the display name.
     #[must_use]
     pub fn name(mut self, name: impl Into<String>) -> Self {
-        self.schema.name = name.into();
+        self.schema.name = Some(name.into());
         self
     }
 

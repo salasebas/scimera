@@ -122,14 +122,19 @@ fn standard_registry_includes_all_scim_v2_resource_schemas(
     assert!(ids.contains(&ENTERPRISE_USER_SCHEMA));
     assert_eq!(ids.len(), 6);
 
-    assert_eq!(schema(&registry, SCHEMA_SCHEMA)?.name, "Schema");
     assert_eq!(
-        schema(&registry, RESOURCE_TYPE_SCHEMA)?.name,
-        "ResourceType"
+        schema(&registry, SCHEMA_SCHEMA)?.name.as_deref(),
+        Some("Schema")
     );
     assert_eq!(
-        schema(&registry, SERVICE_PROVIDER_CONFIG_SCHEMA)?.name,
-        "Service Provider Configuration"
+        schema(&registry, RESOURCE_TYPE_SCHEMA)?.name.as_deref(),
+        Some("ResourceType")
+    );
+    assert_eq!(
+        schema(&registry, SERVICE_PROVIDER_CONFIG_SCHEMA)?
+            .name
+            .as_deref(),
+        Some("Service Provider Configuration")
     );
     Ok(())
 }
@@ -533,7 +538,8 @@ fn strict_validation_accepts_serialized_discovery_resources(
         ResourceOperation::Response,
     )?;
 
-    let config = ServiceProviderConfig::builder()
+    let config = scim
+        .service_provider_config()
         .authentication_scheme(AuthenticationScheme::oauth_bearer().primary(true))
         .build();
     scim.validate(&serde_json::to_value(config)?, ResourceOperation::Response)?;
@@ -555,7 +561,7 @@ fn strict_validation_accepts_optional_discovery_attributes(
         ResourceOperation::Response,
     )?;
 
-    let mut config = serde_json::to_value(ServiceProviderConfig::builder().build())?;
+    let mut config = serde_json::to_value(ServiceProviderConfig::default())?;
     for security_events in [
         json!({"asyncRequest": "none"}),
         json!({"eventUris": ["urn:ietf:params:scim:event:prov:create:full"]}),
