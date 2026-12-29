@@ -630,3 +630,26 @@ fn an_extension_does_not_redefine_a_core_attribute() -> TestResult {
     assert!(scim.validate_response(&without_user_name, &none).is_err());
     Ok(())
 }
+
+#[test]
+fn a_reused_projection_forgets_the_previous_write() -> TestResult {
+    let scim = request_only_badge()?;
+    let first = user_with_badge(json!({"pin": "1"}));
+    let patch = scim.patch(
+        json!({
+            "schemas": ["urn:ietf:params:scim:api:messages:2.0:PatchOp"],
+            "Operations": [{"op": "replace", "path": "displayName", "value": "Ada"}]
+        })
+        .to_string(),
+    )?;
+    let after_first = scim.projection([("", "")])?.for_write(&first)?;
+    let second = user_with_badge(json!({"color": "red"}));
+    for projection in [
+        after_first.clone().for_write(&second)?,
+        after_first.for_patch(&patch),
+    ] {
+        let body = scim.project(&stored_badge(), &projection)?;
+        assert!(body[BADGE].get("pin").is_none());
+    }
+    Ok(())
+}

@@ -37,6 +37,9 @@ impl Projection {
 
     /// Records the attributes of a create or replace request.
     ///
+    /// This replaces what an earlier call to this method or [`Self::for_patch`]
+    /// recorded.
+    ///
     /// [RFC 7643 §7](https://www.rfc-editor.org/rfc/rfc7643.html#section-7)
     /// returns a `returned: request` attribute after a write when the client
     /// specified it. Pass the resource that [`Scim::create`] or
@@ -73,6 +76,7 @@ impl Projection {
             .map_err(|source| ProjectionError::Output {
                 source: source.into(),
             })?;
+        self.asserted.clear();
         assert_names(&document, &mut Vec::new(), &mut self.asserted);
         Ok(self)
     }
@@ -83,6 +87,7 @@ impl Projection {
     /// to [`Self::for_write`].
     #[must_use]
     pub fn for_patch(mut self, patch: &Patch) -> Self {
+        self.asserted.clear();
         for operation in patch.operations() {
             let mut location = Vec::new();
             if let Some(path) = &operation.path {
