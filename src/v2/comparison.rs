@@ -67,8 +67,10 @@ fn standard_preparation(components: &[String], is_user: bool) -> StringPreparati
     match names.as_slice() {
         ["username"] if is_user => StringPreparation::UserName,
         ["password"] if is_user => StringPreparation::Password,
-        ["schemas" | "profileurl"]
+        ["schemas" | "profileurl" | "documentationuri" | "endpoint" | "schema"]
         | ["meta", "location"]
+        | ["authenticationschemes", "documentationuri" | "specuri"]
+        | ["schemaextensions", "schema"]
         | ["photos" | "x509certificates", "value"] => StringPreparation::Unchanged,
         ["id" | "externalid" | "password"]
         | ["meta", ..]

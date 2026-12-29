@@ -26,7 +26,7 @@ Option 1, with a key for every value.
 
 | # | Decision | Source |
 |---|---|---|
-| 1 | `userName` uses `UsernameCaseMapped`, also when a schema sets `caseExact` to true. Each code point is lowercased alone. The profile applies to each part between spaces | [RFC 7643 §4.1.1](https://www.rfc-editor.org/rfc/rfc7643.html#section-4.1.1), [RFC 7613 §§3.1, 3.2, and 3.6](https://www.rfc-editor.org/rfc/rfc7613.html#section-3), [RFC 8265 Appendix A](https://www.rfc-editor.org/rfc/rfc8265.html#appendix-A) |
+| 1 | `userName` uses `UsernameCaseMapped`, also when a schema sets `caseExact` to true. Each code point is lowercased alone. The profile applies to each part between spaces. RFC 7643 §4.1.1 defines `userName` and `password` as singular, so a schema that makes them lists has no defined rule | [RFC 7643 §4.1.1](https://www.rfc-editor.org/rfc/rfc7643.html#section-4.1.1), [RFC 7613 §§3.1, 3.2, and 3.6](https://www.rfc-editor.org/rfc/rfc7613.html#section-3), [RFC 8265 Appendix A](https://www.rfc-editor.org/rfc/rfc8265.html#appendix-A) |
 | 2 | `password` uses `OpaqueString`, whatever type a schema gives it, and has no public comparison key | [RFC 7613 §4.2](https://www.rfc-editor.org/rfc/rfc7613.html#section-4.2) |
 | 3 | A String with `caseExact` false is decomposed, case folded one code point to one, and composed | Project policy |
 | 4 | A String with `caseExact` true is composed (NFC) | Project policy for [RFC 7644 §7.8](https://www.rfc-editor.org/rfc/rfc7644.html#section-7.8) |

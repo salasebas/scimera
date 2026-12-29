@@ -1,13 +1,11 @@
-//! Filters, sorting, PATCH value paths, and query mappings share the keys of
-//! `Scim::comparison_key` (RFC 7644 §§5 and 7.8).
-
 use std::error::Error;
 
 use proptest::prelude::*;
 use scimera::v2::{
     schema_free, AttributeType, CompareOp, Filter, QueryFieldMapping, Schema, SchemaAttribute,
     SchemaRegistry, Scim, ScimError, ScimPath, ScimType, ScimValue, SortOrder, SortSpec,
-    CORE_GROUP_SCHEMA, CORE_USER_SCHEMA, PATCH_OP_SCHEMA,
+    CORE_GROUP_SCHEMA, CORE_USER_SCHEMA, PATCH_OP_SCHEMA, RESOURCE_TYPE_SCHEMA,
+    SERVICE_PROVIDER_CONFIG_SCHEMA,
 };
 use serde_json::{json, Value};
 
@@ -234,22 +232,49 @@ fn sorting_uses_the_username_profile_only_for_users() -> TestResult {
 
 #[test]
 fn schema_free_references_and_binary_values_stay_unchanged() -> TestResult {
-    let resource = json!({
-        "profileUrl": "é",
-        "meta": {"location": "é", "version": "é"},
-        "photos": [{"value": "é"}],
-        "x509Certificates": [{"value": "é"}],
-    });
-    for (path, equal) in [
-        ("profileUrl", false),
-        ("meta.location", false),
-        ("photos.value", false),
-        ("x509Certificates.value", false),
-        ("meta.version", true),
+    let scim = Scim::default();
+    let mut checked = 0;
+    for id in [
+        CORE_USER_SCHEMA,
+        CORE_GROUP_SCHEMA,
+        RESOURCE_TYPE_SCHEMA,
+        SERVICE_PROVIDER_CONFIG_SCHEMA,
     ] {
-        let filter = compare(path, CompareOp::Eq, "e\u{301}")?;
-        assert_eq!(schema_free::matches(&filter, &resource)?, equal, "{path}");
+        let schema = scim.registry().get(id).ok_or("missing standard schema")?;
+        for attribute in &schema.attributes {
+            let parts = std::iter::once((attribute, None)).chain(
+                attribute
+                    .sub_attributes
+                    .iter()
+                    .map(|part| (part, Some(&part.name))),
+            );
+            for (part, sub_name) in parts {
+                let is_opaque = matches!(
+                    part.attribute_type,
+                    AttributeType::Reference | AttributeType::Binary
+                );
+                if !is_opaque || part.name == "$ref" {
+                    continue;
+                }
+                checked += 1;
+                let (path, stored) = match sub_name {
+                    Some(name) => (format!("{}.{name}", attribute.name), json!({name: "é"})),
+                    None => (attribute.name.clone(), json!("é")),
+                };
+                let stored = if attribute.multi_valued {
+                    json!([stored])
+                } else {
+                    stored
+                };
+                let resource = json!({"schemas": [id], &attribute.name: stored});
+                for (literal, equal) in [("é", true), ("e\u{301}", false), ("É", false)] {
+                    let filter = compare(&path, CompareOp::Eq, literal)?;
+                    assert_eq!(schema_free::matches(&filter, &resource)?, equal, "{filter}");
+                }
+            }
+        }
     }
+    assert!(checked >= 11, "{checked}");
     Ok(())
 }
 
