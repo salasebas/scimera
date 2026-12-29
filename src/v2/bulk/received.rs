@@ -1,5 +1,3 @@
-//! Isolation of the faults that belong to one received operation.
-
 use serde::de::{Error as _, IgnoredAny, MapAccess, Visitor};
 use serde_json::{Map, Value};
 

@@ -470,7 +470,7 @@ fn security_event_output_failure_is_internal() -> Result<(), Box<dyn std::error:
 fn async_responses_need_an_error_body_only_for_failures() -> Result<(), Box<dyn std::error::Error>>
 {
     let error = |status: &str| json!({"schemas": ["urn:ietf:params:scim:api:messages:2.0:Error"], "status": status});
-    // RFC 9967 figures 14 to 19 omit location, and only figure 16 has a bulkId.
+    // RFC 9967 figures 14 to 19 omit location. A request outside Bulk has no bulkId.
     for (payload, valid) in [
         (
             json!({"method": "PUT", "version": "W/\"a\"", "status": "200"}),

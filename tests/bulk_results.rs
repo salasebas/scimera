@@ -1,8 +1,6 @@
-//! RFC 7644 section 3.7: a bad operation becomes a result, and every result is reported.
-
 use scimera::v2::{
-    Bulk, BulkFailure, BulkOperationResponse, BulkResponse, BulkSuccess, Scim, ScimError,
-    ScimStatus,
+    error::BulkError, Bulk, BulkFailure, BulkOperationResponse, BulkResponse, BulkSuccess, Scim,
+    ScimError, ScimStatus,
 };
 use serde_json::{json, Value};
 
@@ -433,12 +431,10 @@ fn a_body_that_is_not_a_utf_8_json_object_is_rejected() -> TestResult {
     let scim = Scim::default();
     assert!(scim.bulk(&valid, BASE_URL)?.next_step().is_some());
 
-    let mut invalid_utf_8 = valid.into_bytes();
-    for byte in &mut invalid_utf_8 {
-        if *byte == b'!' {
-            *byte = 0xff;
-        }
-    }
+    let invalid_utf_8: Vec<u8> = valid
+        .bytes()
+        .map(|byte| if byte == b'!' { 0xff } else { byte })
+        .collect();
     let array = json!([[schema], null, [delete]]).to_string().into_bytes();
     for body in [invalid_utf_8, array] {
         for parsed in [
@@ -457,10 +453,13 @@ fn rejections_follow_the_request_order() -> TestResult {
     let unknown = json!({"method": "DELETE", "path": "/Users/bulkId:none"});
     let bad = json!({"method": "DELETE", "path": "/Nowhere/1"});
     let batch = bulk(&json!({"Operations": [unknown, bad]}))?;
-    let rejections: Vec<_> = batch.rejections().iter().map(ToString::to_string).collect();
-    assert_eq!(rejections.len(), 2);
-    assert!(rejections[0].contains("index: 0"), "{rejections:?}");
-    assert!(rejections[1].contains("index: 1"), "{rejections:?}");
+    assert!(matches!(
+        batch.rejections(),
+        [
+            ScimError::Bulk(BulkError::UnknownBulkId { context: first }),
+            ScimError::Bulk(BulkError::PathRule { context: second, .. }),
+        ] if (first.index, second.index) == (0, 1)
+    ));
     Ok(())
 }
 

@@ -60,19 +60,26 @@ asynchronous tasks, or provide transaction isolation.
 
 `Scim::bulk` returns an error only for a fault of the whole message:
 
-- invalid JSON, a `schemas` value other than the BulkRequest URI, or an invalid
-  `failOnErrors`
+- a body that is not a UTF-8 JSON object
+- a `schemas` value other than the BulkRequest URI, or an invalid `failOnErrors`
 - a missing or empty `Operations`, or an entry that is not an object with a
   non-empty `method` string. RFC 7644 requires `method` in every result
 - two operations with the same `bulkId`
 - a payload or operation limit
 
-Any other fault rejects only its operation. You get no step for it. The response
-reports a 400, and the error counts toward `failOnErrors` when its turn comes.
-These faults are an unsupported method, a wrong field type or a repeated field, a
-missing or empty `bulkId` on POST, an invalid path, missing data, a malformed
-version, and a reference to an unknown `bulkId`. RFC 7644 gives `version` no
-meaning on POST and `data` no meaning on DELETE, so Scimera drops them.
+Any other fault rejects only its operation:
+
+- an unsupported method
+- a field that is repeated or has the wrong type
+- a missing or empty `bulkId` on POST
+- an invalid path or a malformed version
+- missing data
+- a reference to an unknown `bulkId`
+
+You get no step for a rejected operation. The response reports it as a 400, and
+the error counts toward `failOnErrors` when its turn comes. RFC 7644 gives
+`version` no meaning on POST and `data` no meaning on DELETE, so Scimera drops
+both.
 
 POST needs a collection path. PUT, PATCH, and DELETE need a resource path.
 Both parsers use the resource types in
@@ -109,9 +116,9 @@ After `failOnErrors` failures, `next_step` returns `None` and `finish` builds a
 response with every processed operation. Entries follow the request order, which
 can differ from the execution order.
 
-Scimera writes `status` as a string. RFC 7644 contradicts itself: the example in
-section 3.7.2 uses `{"code": "201"}`, and the examples in section 3.7.3 use a
-string. A client that decodes a `BulkResponse` can read both.
+Scimera writes `status` as a string, like the RFC 7644 examples in section 3.7.3.
+The example in section 3.7.2 uses `{"code": "201"}`. A client that decodes a
+`BulkResponse` can read both forms.
 
 ## Related docs
 

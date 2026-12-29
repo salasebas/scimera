@@ -567,9 +567,15 @@ impl Scim {
     ///
     /// # Errors
     ///
-    /// Returns an error when `schemas` or `Operations` is invalid, an entry has
-    /// no `method`, two operations have the same `bulkId`, or the request
-    /// exceeds a limit. Any other fault rejects only its operation. See
+    /// Returns an error when:
+    ///
+    /// - the body is not a UTF-8 JSON object
+    /// - `schemas`, `failOnErrors`, or `Operations` is invalid
+    /// - an entry is not an object with a non-empty `method`
+    /// - two operations have the same `bulkId`
+    /// - the request exceeds a limit
+    ///
+    /// Any other fault in the body rejects only its operation. See
     /// [`Bulk::rejections`]. Returns a server error for an invalid `base_url`.
     pub fn bulk(
         &self,
