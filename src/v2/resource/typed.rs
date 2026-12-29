@@ -23,8 +23,8 @@ impl Resource for Value {}
 
 pub(crate) mod sealed {
     use super::{
-        lost_member, Cow, DeserializeOwned, ResourceOperation, SchemaError, ScimError, Validator,
-        Value,
+        json, lost_value, Cow, DeserializeOwned, ResourceOperation, SchemaError, ScimError,
+        Validator, Value,
     };
 
     pub trait Resource: DeserializeOwned {
@@ -50,16 +50,14 @@ pub(crate) mod sealed {
 
         /// Converts a `document` that already passed the checks of `operation`.
         ///
-        /// `decode` reads the same input as `Self`. A typed resource has rules
-        /// of its own, and it cannot hold every attribute that a registry can
-        /// declare. Losing one is an error.
+        /// A typed resource has rules of its own, and it cannot hold every
+        /// attribute that a registry can declare. Losing one is an error.
         fn from_checked(
             document: Value,
-            decode: impl FnOnce() -> Result<Self, ScimError>,
             validator: &Validator<'_>,
             operation: ResourceOperation,
         ) -> Result<Self, ScimError> {
-            let resource = decode()?;
+            let resource = json::from_json_value::<Self>(document.clone())?;
             resource.validate(validator, operation)?;
             let kept =
                 resource
@@ -68,7 +66,7 @@ pub(crate) mod sealed {
                         target: Self::NAME.to_owned(),
                         source: source.into(),
                     })?;
-            match lost_member(&document, &kept) {
+            match lost_value(Self::NAME, &document, Some(&kept)) {
                 Some(subject) => Err(SchemaError::RegistryFault { subject }.into()),
                 None => Ok(resource),
             }
@@ -76,20 +74,19 @@ pub(crate) mod sealed {
     }
 }
 
-/// Returns the path of the first assigned member of `input` that `kept` lacks.
-fn lost_member(input: &Value, kept: &Value) -> Option<String> {
+/// Returns the path of the first assigned value of `input` that `kept` lacks.
+fn lost_value(path: &str, input: &Value, kept: Option<&Value>) -> Option<String> {
     match (input, kept) {
-        (Value::Object(input), Value::Object(kept)) => {
-            input.iter().find_map(|(name, value)| match kept.get(name) {
-                Some(kept) => lost_member(value, kept).map(|rest| format!("{name}.{rest}")),
-                None if is_unassigned(value) => None,
-                None => Some(name.clone()),
-            })
-        }
-        (Value::Array(input), Value::Array(kept)) => input
+        (Value::Object(input), Some(Value::Object(kept))) => input
+            .iter()
+            .find_map(|(name, value)| lost_value(&format!("{path}.{name}"), value, kept.get(name))),
+        (Value::Array(input), Some(Value::Array(kept))) if input.len() == kept.len() => input
             .iter()
             .zip(kept)
-            .find_map(|(input, kept)| lost_member(input, kept)),
+            .find_map(|(input, kept)| lost_value(path, input, Some(kept))),
+        (Value::Object(_) | Value::Array(_), Some(_)) | (_, None) if !is_unassigned(input) => {
+            Some(path.to_owned())
+        }
         _ => None,
     }
 }
@@ -166,7 +163,6 @@ impl sealed::Resource for Value {
 
     fn from_checked(
         document: Value,
-        _decode: impl FnOnce() -> Result<Self, ScimError>,
         _validator: &Validator<'_>,
         _operation: ResourceOperation,
     ) -> Result<Self, ScimError> {
@@ -188,10 +184,10 @@ impl Scim {
     ///
     /// # Errors
     ///
-    /// Returns an error when the body is not valid JSON for `T` or breaks a
-    /// schema or create-request rule. Returns a server error when the registry
-    /// declares an attribute that [`User`] or [`Group`] cannot hold. Read such
-    /// a resource as a [`serde_json::Value`].
+    /// Returns an error when the body is not valid JSON for `T`, repeats a name
+    /// in an object, or breaks a schema or create-request rule. Returns a
+    /// server error when the registry declares an attribute that [`User`] or
+    /// [`Group`] cannot hold. Read such a resource as a [`serde_json::Value`].
     pub fn create<T: Resource>(&self, body: impl AsRef<[u8]>) -> Result<T, ScimError> {
         self.receive(body.as_ref(), ResourceOperation::CreateRequest)
     }
@@ -202,9 +198,9 @@ impl Scim {
     ///
     /// # Errors
     ///
-    /// Returns an error when the body is not valid JSON for `T` or breaks a
-    /// schema or replace-request rule, and the same server error as
-    /// [`Self::create`].
+    /// Returns an error when the body is not valid JSON for `T`, repeats a name
+    /// in an object, or breaks a schema or replace-request rule, and the same
+    /// server error as [`Self::create`].
     pub fn replace<T: Resource>(&self, body: impl AsRef<[u8]>) -> Result<T, ScimError> {
         self.receive(body.as_ref(), ResourceOperation::ReplaceRequest)
     }
@@ -248,19 +244,18 @@ impl Scim {
         body: &[u8],
         operation: ResourceOperation,
     ) -> Result<T, ScimError> {
-        let document = json::from_json_slice_with_target(body, std::any::type_name::<T>())?;
-        self.receive_document(document, operation, || json::from_json_slice(body))
+        let document = json::from_request_slice(body, std::any::type_name::<T>())?;
+        self.receive_document(document, operation)
     }
 
-    /// Checks the complete `document` before `decode` can drop part of it.
+    /// Checks the complete `document` before a typed conversion can drop part of it.
     pub(crate) fn receive_document<T: Resource>(
         &self,
         document: Value,
         operation: ResourceOperation,
-        decode: impl FnOnce() -> Result<T, ScimError>,
     ) -> Result<T, ScimError> {
         self.validate(&document, operation)?;
         let validator = Validator::strict(self.registry());
-        T::from_checked(document, decode, &validator, operation)
+        T::from_checked(document, &validator, operation)
     }
 }

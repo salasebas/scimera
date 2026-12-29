@@ -3626,7 +3626,7 @@ enum SchemaError {
     Sensitive(SensitiveError),
     /// A typed resource could not be serialized for validation.
     Serialization { target: String, source: RedactedJsonError },
-    /// Server-owned schema or registry state is inconsistent.
+    /// Server-owned schema or registry state is inconsistent, or it declares an attribute that the requested Rust type cannot hold.
     RegistryFault { subject: String },
     /// A server-generated resource failed ordinary schema validation.
     ServerResource { operation: ResourceOperation, source: Box<ScimError> },

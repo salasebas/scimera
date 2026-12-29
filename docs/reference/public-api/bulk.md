@@ -31,7 +31,7 @@ Domain key: `bulk`. See the [global index](README.md) for scope and regeneration
 <summary><code>scimera::v2::Bulk</code> — struct</summary>
 
 - Summary: A checked Bulk request, bound to the [`Scim`] that parsed it.
-- Source: `src/v2/bulk/session.rs:55`
+- Source: `src/v2/bulk/session.rs:54`
 - Feature: `core`
 
 ```rust
@@ -46,7 +46,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `From<T>`, `
 <summary><code>scimera::v2::BulkFailure</code> — struct</summary>
 
 - Summary: A failed Bulk operation.
-- Source: `src/v2/bulk/session.rs:400`
+- Source: `src/v2/bulk/session.rs:395`
 - Feature: `core`
 
 ```rust
@@ -136,7 +136,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::BulkStep</code> — struct</summary>
 
 - Summary: One operation of a [`Bulk`] request.
-- Source: `src/v2/bulk/session.rs:133`
+- Source: `src/v2/bulk/session.rs:132`
 - Feature: `core`
 
 ```rust
@@ -151,7 +151,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `From<T>`, `
 <summary><code>scimera::v2::BulkSuccess</code> — struct</summary>
 
 - Summary: A completed Bulk operation.
-- Source: `src/v2/bulk/session.rs:315`
+- Source: `src/v2/bulk/session.rs:310`
 - Feature: `core`
 
 ```rust

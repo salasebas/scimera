@@ -1,8 +1,9 @@
 use scimera::v2::{
     decode_unvalidated,
     error::{AttributeError, JsonError, SchemaError},
-    AttributeType, BulkSuccess, Group, Mutability, Resource, SchemaAttribute, SchemaRegistry, Scim,
-    ScimError, ScimType, User, CORE_GROUP_SCHEMA, CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA,
+    AttributeType, BulkSuccess, Group, Mutability, Resource, Schema, SchemaAttribute,
+    SchemaRegistry, Scim, ScimError, ScimType, User, CORE_GROUP_SCHEMA, CORE_USER_SCHEMA,
+    ENTERPRISE_USER_SCHEMA,
 };
 use serde_json::{json, Value};
 
@@ -141,7 +142,7 @@ fn typed_input_never_drops_an_attribute_that_a_custom_registry_declares() -> Tes
             matches!(
                 &error,
                 ScimError::Schema(SchemaError::RegistryFault { subject })
-                    if subject == "name.middleInitial"
+                    if subject == "User.name.middleInitial"
             ),
             "{error:?}"
         );
@@ -214,19 +215,60 @@ fn typed_resources_hold_every_writable_attribute_of_the_standard_schemas() -> Te
 }
 
 #[test]
-fn typed_input_still_rejects_a_repeated_name() -> TestResult {
-    let body = format!(
-        r#"{{"schemas":["{CORE_USER_SCHEMA}"],"userName":"ada","name":{{"givenName":"a","givenName":"b"}}}}"#
-    );
-    for result in [
-        Scim::default().create::<User>(&body),
-        Scim::default().replace::<User>(&body),
-    ] {
-        assert!(matches!(
-            result,
-            Err(ScimError::Json(JsonError::Decode { .. }))
-        ));
+fn repeated_names_fail_before_one_copy_is_lost() -> TestResult {
+    fn assert_repeated<T: Resource>(body: &str) -> TestResult {
+        let scim = Scim::default();
+        for result in [scim.create::<T>(body), scim.replace::<T>(body)] {
+            let error = result.err().ok_or(format!("accepted {body}"))?;
+            assert!(
+                matches!(error, ScimError::Json(JsonError::Decode { .. })),
+                "{error:?}"
+            );
+            assert_eq!(error.scim_type(), Some(ScimType::InvalidSyntax));
+            assert!(!format!("{error:?} {error}").contains(SECRET));
+        }
+        Ok(())
     }
+
+    let user = |members: &str| {
+        format!(
+            r#"{{"schemas":["{CORE_USER_SCHEMA}","{ENTERPRISE_USER_SCHEMA}"],"userName":"ada","{ENTERPRISE_USER_SCHEMA}":{{}},{members}}}"#
+        )
+    };
+    for body in [
+        user(&format!(
+            r#""name":{{"givenName":"{SECRET}","givenName":"b"}}"#
+        )),
+        user(&format!(
+            r#""name":{{"givenName":"{SECRET}","given\u004eame":"b"}}"#
+        )),
+        user(&format!(r#""emails":[{{"value":"{SECRET}","value":"b"}}]"#)),
+        user(&format!(
+            r#""urn:example:tenant":{{"unknown":"{SECRET}"}},"urn:example:tenant":{{}}"#
+        )),
+    ] {
+        assert_repeated::<Value>(&body)?;
+        assert_repeated::<User>(&body)?;
+    }
+    Ok(())
+}
+
+#[test]
+fn a_repeated_extension_cannot_hide_an_unknown_attribute() -> TestResult {
+    const TENANT: &str = "urn:example:params:scim:schemas:extension:tenant:2.0:User";
+    let mut registry = SchemaRegistry::scim_v2();
+    registry.register_optional_extension(
+        CORE_USER_SCHEMA,
+        Schema::builder(TENANT)
+            .attribute("code", AttributeType::String)
+            .build()?,
+    )?;
+    let scim = Scim::new(registry);
+    let body = format!(
+        r#"{{"schemas":["{CORE_USER_SCHEMA}","{TENANT}"],"userName":"ada","{TENANT}":{{"unknown":1}},"{TENANT}":{{"code":"a"}}}}"#
+    );
+    assert!(scim.create::<User>(&body).is_err());
+    assert!(scim.create::<Value>(&body).is_err());
     Ok(())
 }
 

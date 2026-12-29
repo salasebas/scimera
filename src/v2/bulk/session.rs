@@ -10,7 +10,6 @@ use crate::v2::{
         BulkError, InternalError, OperationContext, OperationPhase, SchemaError, ServiceError,
     },
     redaction::Redacted,
-    resource::json,
     BulkMethod, BulkOperation, BulkOperationResponse, BulkRequest, BulkResponse, ETag,
     ErrorResponse, Patch, Resource, ResourceOperation, Scim, ScimError,
 };
@@ -299,12 +298,8 @@ impl BulkStep<'_> {
         method: BulkMethod,
         operation: ResourceOperation,
     ) -> Result<T, ScimError> {
-        let data = self.data(method)?;
-        self.bulk
-            .scim
-            .receive_document(data.clone(), operation, || {
-                json::from_json_value(data.clone())
-            })
+        let data = self.data(method)?.clone();
+        self.bulk.scim.receive_document(data, operation)
     }
 }
 
