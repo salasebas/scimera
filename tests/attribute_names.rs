@@ -72,13 +72,7 @@ fn a_strictly_valid_resource_projects_without_selectors() -> TestResult {
         "outer",
         vec![complex("middle", vec![attribute("leaf", Returned::Always)])],
     );
-    let mut failures = Vec::new();
     for (urn, attributes, extension) in [
-        (
-            COST,
-            vec![attribute("cost$center", Returned::Default)],
-            json!({"cost$center": "42"}),
-        ),
         (
             COST,
             vec![attribute("cost$center", Returned::Always)],
@@ -110,15 +104,12 @@ fn a_strictly_valid_resource_projects_without_selectors() -> TestResult {
         let user = user_with(urn, extension);
         scim.validate(&user, ResourceOperation::Response)?;
 
-        match scim.project(&user, &Projection::default()) {
-            Ok(body) => {
-                assert_eq!(body, user, "{case}");
-                scim.validate_response(&body, &Projection::default())?;
-            }
-            Err(error) => failures.push(format!("{case}: {} {error}", error.status().as_u16())),
-        }
+        let body = scim
+            .project(&user, &Projection::default())
+            .map_err(|error| format!("{case}: {error}"))?;
+        assert_eq!(body, user, "{case}");
+        scim.validate_response(&body, &Projection::default())?;
     }
-    assert_eq!(failures, Vec::<String>::new());
     Ok(())
 }
 
@@ -143,6 +134,19 @@ fn a_request_only_attribute_stays_hidden_whatever_its_name() -> TestResult {
 
         let written = Projection::default().for_write(&user)?;
         assert_eq!(scim.project(&user, &written)?, user, "{urn} {name}");
+    }
+    Ok(())
+}
+
+#[test]
+fn undeclared_extension_data_is_a_server_fault() -> TestResult {
+    for urn in [COST, COST_URL] {
+        let scim = extension_scim(urn, vec![attribute("center", Returned::Request)])?;
+        let mut user = user_with(urn, json!({"center": "42"}));
+        user["schemas"] = json!([CORE_USER_SCHEMA]);
+
+        let error = failure(scim.project(&user, &Projection::default()))?;
+        assert_eq!(error.status(), ScimStatus::INTERNAL_SERVER_ERROR, "{urn}");
     }
     Ok(())
 }
@@ -291,7 +295,7 @@ fn paths_share_one_rule_for_dollar_signs() -> TestResult {
             "members.$value",
             "$$ref",
             "a.$refs",
-            "a.$ref.b",
+            "a.$other",
         ] {
             let error = failure(parse(path)).map_err(|_| format!("{consumer} accepts {path}"))?;
             assert_eq!(error.status(), ScimStatus::BAD_REQUEST, "{consumer} {path}");

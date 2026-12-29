@@ -76,7 +76,8 @@ Attribute names may contain `$`, as in `cost$center`, and `$ref` is accepted, as
 `members.$ref pr`. The published path grammar has no `$`, but
 [RFC 7643 §2.1](https://www.rfc-editor.org/rfc/rfc7643.html#section-2.1) allows it in
 names and the standard schemas define `$ref`. Any other name that starts with `$`
-is rejected. Sorting, projection, and PATCH paths follow the same rule.
+is rejected. [EID 8924](https://www.rfc-editor.org/errata/eid8924), Held for Document
+Update, proposes to allow it. Sorting, projection, and PATCH paths follow the same rule.
 
 `Scim::matches` compares references and identifiers such as `groups.value`,
 `members.value`, and `manager.value` with exact case.
