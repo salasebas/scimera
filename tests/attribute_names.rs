@@ -140,7 +140,7 @@ fn a_request_only_attribute_stays_hidden_whatever_its_name() -> TestResult {
 
 #[test]
 fn undeclared_extension_data_is_a_server_fault() -> TestResult {
-    for urn in [COST, COST_URL] {
+    for urn in [COST, COST_URL, "cost/v1"] {
         let scim = extension_scim(urn, vec![attribute("center", Returned::Request)])?;
         let mut user = user_with(urn, json!({"center": "42"}));
         user["schemas"] = json!([CORE_USER_SCHEMA]);
@@ -151,30 +151,55 @@ fn undeclared_extension_data_is_a_server_fault() -> TestResult {
     Ok(())
 }
 
-#[test]
-fn an_attribute_named_like_its_schema_keeps_its_returned_rule() -> TestResult {
+fn badge_scim(urn: &str, attributes: Vec<SchemaAttribute>) -> Result<Scim, ScimError> {
+    let schemas = SchemaAttribute::builder("schemas", AttributeType::String)
+        .multi_valued(true)
+        .build();
+    let schema = [schemas, attribute("id", Returned::Always)]
+        .into_iter()
+        .chain(attributes)
+        .fold(Schema::builder(urn), |schema, attribute| {
+            schema.schema_attribute(attribute)
+        })
+        .build()?;
     let mut registry = SchemaRegistry::scim_v2();
-    registry.register_schema(
-        Schema::builder("badge")
-            .schema_attribute(
-                SchemaAttribute::builder("schemas", AttributeType::String)
-                    .multi_valued(true)
-                    .build(),
-            )
-            .schema_attribute(attribute("id", Returned::Always))
-            .schema_attribute(attribute("badge", Returned::Request))
-            .build()?,
-    )?;
+    registry.register_schema(schema)?;
     let mut resource_type = ResourceType::user();
-    resource_type.schema = "badge".to_owned();
+    resource_type.schema = urn.to_owned();
     resource_type.schema_extensions.clear();
     registry.register_resource_type(resource_type)?;
-    let scim = Scim::new(registry);
+    Ok(Scim::new(registry))
+}
+
+#[test]
+fn a_base_attribute_is_not_taken_for_an_extension() -> TestResult {
+    let scim = badge_scim("badge", vec![attribute("badge", Returned::Request)])?;
     let badge = json!({"schemas": ["badge"], "id": "1", "badge": "B"});
     scim.validate(&badge, ResourceOperation::Response)?;
-
     let body = scim.project(&badge, &Projection::default())?;
     assert_eq!(body, json!({"schemas": ["badge"], "id": "1"}));
+
+    let scim = badge_scim(COST, vec![attribute("cost:center", Returned::Default)])?;
+    let badge = json!({"schemas": [COST], "id": "1", "cost:center": "42"});
+    scim.validate(&badge, ResourceOperation::Response)?;
+    assert_eq!(scim.project(&badge, &Projection::default())?, badge);
+    Ok(())
+}
+
+#[test]
+fn an_extension_named_like_its_attribute_keeps_every_returned_rule() -> TestResult {
+    let scim = extension_scim(
+        "cost$center",
+        vec![
+            attribute("cost$center", Returned::Default),
+            attribute("code", Returned::Request),
+        ],
+    )?;
+    let user = user_with("cost$center", json!({"cost$center": "42", "code": "A"}));
+    scim.validate(&user, ResourceOperation::Response)?;
+
+    let body = scim.project(&user, &Projection::default())?;
+    assert_eq!(body, user_with("cost$center", json!({"cost$center": "42"})));
     Ok(())
 }
 

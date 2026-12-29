@@ -7,7 +7,7 @@ use crate::v2::{
     error::{JsonValueKind, PathBoundary, ProjectionError, ProjectionSelector},
     schema::{
         protected::{is_password, protected_values},
-        AttributeType, Returned, SchemaAttribute,
+        AttributeType, Returned, Schema, SchemaAttribute,
     },
     Projection, SchemaRegistry, ScimError, ScimPath,
 };
@@ -279,16 +279,30 @@ fn resource_schemas(value: &Value, registry: &SchemaRegistry) -> Result<Vec<Stri
         }
         .into());
     }
-    reject_inactive_extension_objects(value, &schemas)?;
+    reject_inactive_extension_objects(value, &schemas, registry)?;
     Ok(schemas)
 }
 
-fn reject_inactive_extension_objects(value: &Value, schemas: &[String]) -> Result<(), ScimError> {
+fn reject_inactive_extension_objects(
+    value: &Value,
+    schemas: &[String],
+    registry: &SchemaRegistry,
+) -> Result<(), ScimError> {
     let Some(object) = value.as_object() else {
         return Ok(());
     };
-    for urn in object.keys().filter(|key| key.contains(':')) {
-        if !schemas.iter().any(|schema| schema == urn) {
+    let is_declared = |name: &String| {
+        schemas.contains(name)
+            || schemas
+                .iter()
+                .filter_map(|id| registry.get(id))
+                .any(|schema| attribute_named(schema, name).is_some())
+    };
+    for urn in object
+        .keys()
+        .filter(|key| key.contains(':') || registry.contains(key))
+    {
+        if !is_declared(urn) {
             return Err(ProjectionError::ResourceFault {
                 diagnostic: format!("extension data is inactive for schema {urn}"),
             }
@@ -311,18 +325,26 @@ fn prune_returned_metadata(value: &mut Value, selection: &Selection<'_>) {
             return true;
         }
         let location = std::slice::from_ref(key);
-        let mut attributes = schemas().flat_map(|schema| &schema.attributes);
-        if let Some(attribute) = attributes.find(|attribute| attribute.name == *key) {
-            return !prune_attribute_value(value, attribute, location, selection);
+        let base_attribute = schemas()
+            .filter(|schema| selection.registry.is_top_level_resource_schema(&schema.id))
+            .find_map(|schema| attribute_named(schema, key));
+        let extension = schemas().find(|schema| schema.id == *key);
+        if let (None, Some(schema), Value::Object(extension)) =
+            (base_attribute, extension, &mut *value)
+        {
+            prune_attributes(extension, &schema.attributes, location, selection);
+            return !extension.is_empty();
         }
-        match (schemas().find(|schema| schema.id == *key), value) {
-            (Some(schema), Value::Object(extension)) => {
-                prune_attributes(extension, &schema.attributes, location, selection);
-                !extension.is_empty()
-            }
-            _ => true,
-        }
+        let attribute =
+            base_attribute.or_else(|| schemas().find_map(|schema| attribute_named(schema, key)));
+        !attribute
+            .is_some_and(|attribute| prune_attribute_value(value, attribute, location, selection))
     });
+}
+
+fn attribute_named<'a>(schema: &'a Schema, name: &str) -> Option<&'a SchemaAttribute> {
+    let mut attributes = schema.attributes.iter();
+    attributes.find(|attribute| attribute.name == name)
 }
 
 fn prune_attributes(
