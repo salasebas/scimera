@@ -18,8 +18,13 @@ pub(crate) struct Selection<'a> {
     pub(super) registry: &'a SchemaRegistry,
     pub(super) schemas: Vec<String>,
     attributes: Vec<Vec<String>>,
-    pub(super) excluded: Vec<Vec<String>>,
+    pub(super) excluded: Vec<Exclusion<'a>>,
     asserted: BTreeSet<Assertion>,
+}
+
+pub(super) struct Exclusion<'a> {
+    pub(super) location: Vec<String>,
+    pub(super) attribute: &'a SchemaAttribute,
 }
 
 #[derive(PartialEq, Eq, PartialOrd, Ord)]
@@ -34,22 +39,25 @@ impl<'a> Selection<'a> {
         schemas: Vec<String>,
         registry: &'a SchemaRegistry,
     ) -> Result<Self, ScimError> {
-        let mut selection = Self {
-            registry,
-            schemas,
-            attributes: Vec::new(),
-            excluded: Vec::new(),
-            asserted: BTreeSet::new(),
-        };
+        let mut selection = Self::for_schemas(schemas, registry);
         selection.attributes = projection
             .attributes()
             .iter()
-            .map(|path| Ok(selection.resolve_selector(path)?.0))
+            .map(|path| match path.as_str() {
+                "schemas" => Ok(vec![path.clone()]),
+                _ => Ok(selection.resolve_selector(path)?.location),
+            })
             .collect::<Result<_, ScimError>>()?;
-        for path in projection.excluded_attributes() {
-            let (location, returned) = selection.resolve_selector(path)?;
-            if returned != Returned::Always {
-                selection.excluded.push(location);
+        for path in projection
+            .excluded_attributes()
+            .iter()
+            .filter(|path| *path != "schemas")
+        {
+            let exclusion = selection.resolve_selector(path)?;
+            if exclusion.attribute.returned != Returned::Always
+                && !is_structural(&exclusion.location)
+            {
+                selection.excluded.push(exclusion);
             }
         }
         selection.asserted = projection
@@ -61,40 +69,41 @@ impl<'a> Selection<'a> {
     }
 
     pub(crate) fn without_selectors(resource: &Value, registry: &'a SchemaRegistry) -> Self {
-        let schemas = resource.get("schemas").and_then(Value::as_array);
+        let schemas = resource
+            .get("schemas")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .filter_map(|schema| schema.as_str().map(ToOwned::to_owned))
+            .collect();
+        Self::for_schemas(schemas, registry)
+    }
+
+    fn for_schemas(mut schemas: Vec<String>, registry: &'a SchemaRegistry) -> Self {
+        schemas.sort_by_key(|schema| !registry.is_top_level_resource_schema(schema));
         Self {
             registry,
-            schemas: schemas
-                .into_iter()
-                .flatten()
-                .filter_map(|schema| schema.as_str().map(ToOwned::to_owned))
-                .collect(),
+            schemas,
             attributes: Vec::new(),
             excluded: Vec::new(),
             asserted: BTreeSet::new(),
         }
     }
 
-    fn resolve_selector(&self, path: &str) -> Result<(Vec<String>, Returned), ScimError> {
+    fn resolve_selector(&self, path: &str) -> Result<Exclusion<'a>, ScimError> {
         let parsed = parse_projection_path(path)?;
-        let location = self
-            .registry
-            .json_components_for_path(&self.schemas, &parsed);
-        if path == "schemas" {
-            return Ok((location, Returned::Always));
-        }
         let attribute = self
             .registry
             .attribute_for_path(&self.schemas, &parsed)
             .ok_or_else(|| ProjectionError::UnknownAttribute {
                 path: path.to_owned(),
             })?;
-        let returned = if is_structural(&location) {
-            Returned::Always
-        } else {
-            attribute.returned
-        };
-        Ok((location, returned))
+        Ok(Exclusion {
+            location: self
+                .registry
+                .json_components_for_path(&self.schemas, &parsed),
+            attribute,
+        })
     }
 
     fn resolve_assertion(&self, path: &[String]) -> Option<Assertion> {
@@ -103,7 +112,12 @@ impl<'a> Selection<'a> {
             Ok(path) if !self.registry.contains(first) => path.schema_components(),
             _ => vec![first.clone()],
         };
-        names.extend_from_slice(nested);
+        names.extend(
+            nested
+                .iter()
+                .flat_map(|name| name.split('.'))
+                .map(ToOwned::to_owned),
+        );
 
         let named_schema = self
             .schemas

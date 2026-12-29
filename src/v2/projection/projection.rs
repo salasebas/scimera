@@ -8,7 +8,7 @@ use crate::v2::{
     error::{ProjectionError, ProjectionSelector},
     projection::{apply, parser},
     schema::validation::Validator,
-    Patch, Resource, Scim, ScimError,
+    Patch, PatchOp, Resource, Scim, ScimError,
 };
 
 /// Checked `attributes` and `excludedAttributes` selectors.
@@ -88,7 +88,8 @@ impl Projection {
                 location.extend(path.sub_attribute().map(ToOwned::to_owned));
                 self.asserted.insert(location.clone());
             }
-            if let Some(value) = &operation.value {
+            if let (PatchOp::Add | PatchOp::Replace, Some(value)) = (operation.op, &operation.value)
+            {
                 assert_names(value, &mut location, &mut self.asserted);
             }
         }

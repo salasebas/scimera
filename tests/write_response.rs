@@ -307,10 +307,20 @@ fn patch_response_adds_the_request_only_attributes_that_the_client_targeted() ->
             json!({"path": format!("{BADGE}:lock[label eq \"front\"].code"), "value": "1"}),
             "lock",
         ),
+        (
+            json!({"path": BADGE, "value": {"visit.room": "1"}}),
+            "visit",
+        ),
         (json!({"path": "displayName", "value": "Ada"}), ""),
+        (
+            json!({"op": "remove", "path": format!("{BADGE}:lock"), "value": {"code": "1"}}),
+            "",
+        ),
     ] {
         let mut operation = operation;
-        operation["op"] = json!("replace");
+        if operation.get("op").is_none() {
+            operation["op"] = json!("replace");
+        }
         let patch = scim.patch(
             json!({
                 "schemas": ["urn:ietf:params:scim:api:messages:2.0:PatchOp"],
@@ -499,5 +509,68 @@ fn response_validation_rejects_what_the_projection_cannot_explain() -> TestResul
     assert!(scim
         .validate(&without("userName"), ResourceOperation::Response)
         .is_err());
+    Ok(())
+}
+
+#[test]
+fn exclusion_reaches_a_child_of_an_always_returned_parent() -> TestResult {
+    let scim = badge_scim(vec![SchemaAttribute::builder(
+        "lock",
+        AttributeType::Complex,
+    )
+    .returned(Returned::Always)
+    .sub_attribute(attribute("id", Returned::Always))
+    .sub_attribute(attribute("label", Returned::Default))
+    .sub_attribute(attribute("code", Returned::Request))
+    .build()])?;
+    let stored = user_with_badge(json!({"lock": {"id": "1", "label": "front", "code": "77"}}));
+    for (excluded, lock) in [
+        ("lock.code", json!({"id": "1", "label": "front"})),
+        ("lock.label", json!({"id": "1", "code": "77"})),
+        (
+            "lock.id",
+            json!({"id": "1", "label": "front", "code": "77"}),
+        ),
+        ("lock", json!({"id": "1", "label": "front", "code": "77"})),
+    ] {
+        let projection = scim
+            .projection([("excludedAttributes", format!("{BADGE}:{excluded}"))])?
+            .for_write(&stored)?;
+        let body = scim.project(&stored, &projection)?;
+        assert_eq!(body, user_with_badge(json!({ "lock": lock })), "{excluded}");
+        scim.validate_response(&body, &projection)?;
+    }
+    Ok(())
+}
+
+#[test]
+fn an_extension_does_not_redefine_a_core_attribute() -> TestResult {
+    let scim = badge_scim(vec![
+        attribute("userName", Returned::Request),
+        attribute("displayName", Returned::Always),
+    ])?;
+    let user = json!({
+        "schemas": [BADGE, CORE_USER_SCHEMA],
+        "id": "2819c223",
+        "userName": "ada",
+        "displayName": "Ada",
+        BADGE: {"displayName": "Badge"}
+    });
+    let none = scim.projection([("", "")])?;
+    assert_eq!(scim.project(&user, &none)?, user);
+
+    let excluded = scim.projection([("excludedAttributes", "displayName")])?;
+    let body = scim.project(&user, &excluded)?;
+    assert!(body.get("displayName").is_none());
+    assert_eq!(body[BADGE]["displayName"], "Badge");
+
+    let mut without_user_name = user;
+    if let Some(user) = without_user_name.as_object_mut() {
+        user.remove("userName");
+    }
+    assert!(scim
+        .validate(&without_user_name, ResourceOperation::Response)
+        .is_err());
+    assert!(scim.validate_response(&without_user_name, &none).is_err());
     Ok(())
 }

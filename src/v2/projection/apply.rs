@@ -63,11 +63,17 @@ pub(super) fn select(selection: &Selection<'_>, value: &Value) -> Result<Value, 
         None => value.clone(),
     };
 
-    prune_returned_metadata(&mut projected, selection)?;
-    for location in &selection.excluded {
-        remove_components(&mut projected, location);
-    }
     restore_always_returned(&mut projected, &value, selection)?;
+    for exclusion in &selection.excluded {
+        remove_components(&mut projected, &exclusion.location);
+        let path = match exclusion.location.split_first() {
+            Some((schema, names)) if selection.registry.contains(schema) => {
+                format!("{schema}:{}", names.join("."))
+            }
+            _ => exclusion.location.join("."),
+        };
+        restore_always_attribute(&mut projected, &value, &path, exclusion.attribute)?;
+    }
     prune_returned_metadata(&mut projected, selection)?;
     Ok(projected)
 }
