@@ -1,7 +1,5 @@
 //! Schema-driven validation entrypoints.
 
-use std::borrow::Cow;
-
 use crate::v2::{
     enterprise_user,
     error::{
@@ -13,9 +11,9 @@ use crate::v2::{
     resource::typed::sealed::Resource as _,
     schema::{protected::protected_values, AttributeType, Mutability, Schema, SchemaAttribute},
     user, ETag, Group, SchemaRegistry, ScimError, User, CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA,
-    SCHEMA_SCHEMA,
 };
 
+mod discovery;
 mod response;
 
 fn schema_error(reason: impl Into<SchemaError>) -> ScimError {
@@ -245,15 +243,11 @@ impl<'a> Validator<'a> {
             })?;
             let schema = &*response::effective_schema(schema, response);
             if self.registry.is_top_level_resource_schema(schema_id) {
-                let schema = if *schema_id == SCHEMA_SCHEMA && value["id"] == SCHEMA_SCHEMA {
-                    Cow::Owned(with_nested_complex(schema))
-                } else {
-                    Cow::Borrowed(schema)
-                };
-                validate_schema_object(&schema, value, schema_id, self.strict, false)?;
+                let schema = &*discovery::schema_for_document(schema, value);
+                validate_schema_object(schema, value, schema_id, self.strict, false)?;
                 validate_meta_version(value, schema_id)?;
                 if *schema_id == crate::v2::SERVICE_PROVIDER_CONFIG_SCHEMA {
-                    validate_pagination_numbers(value, schema_id)?;
+                    discovery::validate_pagination_numbers(value, schema_id)?;
                 }
                 allowed_top_level.extend(
                     schema
@@ -706,21 +700,6 @@ fn validate_schema_object(
     Ok(())
 }
 
-/// RFC 7643 section 7 lets only the Schema resource nest a complex attribute,
-/// with the same children as `attributes`.
-fn with_nested_complex(schema: &Schema) -> Schema {
-    let mut schema = schema.clone();
-    for attribute in &mut schema.attributes {
-        let definitions = attribute.sub_attributes.clone();
-        for nested in &mut attribute.sub_attributes {
-            if nested.name == "subAttributes" {
-                nested.sub_attributes.clone_from(&definitions);
-            }
-        }
-    }
-    schema
-}
-
 fn validate_meta_version(value: &serde_json::Value, schema_id: &str) -> Result<(), ScimError> {
     let Some(version) = value
         .get("meta")
@@ -741,22 +720,6 @@ fn validate_meta_version(value: &serde_json::Value, schema_id: &str) -> Result<(
             source: Box::new(source),
         })
     })?;
-    Ok(())
-}
-
-fn validate_pagination_numbers(
-    value: &serde_json::Value,
-    schema_id: &str,
-) -> Result<(), ScimError> {
-    for name in ["defaultPageSize", "maxPageSize", "cursorTimeout"] {
-        let number = &value["pagination"][name];
-        if number.is_number() && number.as_u64().is_none_or(|number| number == 0) {
-            return Err(schema_error(AttributeError::Policy {
-                path: format!("{schema_id}.pagination.{name}"),
-                rule: "positive".to_owned(),
-            }));
-        }
-    }
     Ok(())
 }
 
