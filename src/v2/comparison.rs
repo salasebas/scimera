@@ -3,7 +3,11 @@ use std::cmp::Ordering;
 use serde_json::{Number, Value};
 use time::{format_description::well_known::Rfc3339, Duration, OffsetDateTime};
 
-use crate::v2::schema::{AttributeType, SchemaAttribute};
+use crate::v2::{
+    schema::{AttributeType, SchemaAttribute},
+    string_preparation::StringPreparation,
+    CORE_USER_SCHEMA,
+};
 
 /// Tests whether a value leaves its attribute unassigned (RFC 7643 §2.5).
 pub(crate) fn is_unassigned(value: &Value) -> bool {
@@ -33,35 +37,45 @@ pub(crate) fn omitted_member(
     }
 }
 
-pub(crate) fn is_case_exact(attribute: Option<&SchemaAttribute>, components: &[String]) -> bool {
-    match attribute {
-        Some(attribute) => {
-            attribute.case_exact
-                || matches!(
-                    attribute.attribute_type,
-                    AttributeType::Binary | AttributeType::Reference
-                )
-        }
-        None => is_standard_case_exact(components),
+pub(crate) fn string_preparation(
+    attribute: Option<&SchemaAttribute>,
+    resource: &Value,
+    components: &[String],
+) -> StringPreparation {
+    let schemas = resource
+        .get("schemas")
+        .and_then(Value::as_array)
+        .filter(|schemas| !schemas.is_empty());
+    let is_user = schemas.map(|schemas| schemas.iter().any(|schema| schema == CORE_USER_SCHEMA));
+    let Some(attribute) = attribute else {
+        return standard_preparation(components, is_user.unwrap_or(true));
+    };
+    if components.len() == 1 && is_user == Some(true) {
+        StringPreparation::for_core_user_attribute(attribute)
+    } else {
+        StringPreparation::for_attribute(attribute)
     }
+    .unwrap_or(StringPreparation::Unchanged)
 }
 
-fn is_standard_case_exact(components: &[String]) -> bool {
+fn standard_preparation(components: &[String], is_user: bool) -> StringPreparation {
     let components = components
         .iter()
         .map(|component| component.to_ascii_lowercase())
         .collect::<Vec<_>>();
     let names = components.iter().map(String::as_str).collect::<Vec<_>>();
-    matches!(
-        names.as_slice(),
-        ["schemas" | "id" | "externalid" | "password" | "profileurl"]
-            | ["meta", ..]
-            | [
-                "groups" | "members" | "photos" | "x509certificates",
-                "value"
-            ]
-            | [_, "manager", "value"]
-    )
+    match names.as_slice() {
+        ["username"] if is_user => StringPreparation::UserName,
+        ["password"] if is_user => StringPreparation::Password,
+        ["schemas" | "profileurl"]
+        | ["meta", "location"]
+        | ["photos" | "x509certificates", "value"] => StringPreparation::Unchanged,
+        ["id" | "externalid" | "password"]
+        | ["meta", ..]
+        | ["groups" | "members", "value"]
+        | [_, "manager", "value"] => StringPreparation::CaseExact,
+        _ => StringPreparation::CaseInsensitive,
+    }
 }
 
 /// Returns `None` for a number outside the range of `f64`, which only the

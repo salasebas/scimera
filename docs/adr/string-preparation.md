@@ -27,7 +27,7 @@ Option 1, with a key for every value.
 | # | Decision | Source |
 |---|---|---|
 | 1 | `userName` uses `UsernameCaseMapped`, also when a schema sets `caseExact` to true. Each code point is lowercased alone. The profile applies to each part between spaces | [RFC 7643 §4.1.1](https://www.rfc-editor.org/rfc/rfc7643.html#section-4.1.1), [RFC 7613 §§3.1, 3.2, and 3.6](https://www.rfc-editor.org/rfc/rfc7613.html#section-3), [RFC 8265 Appendix A](https://www.rfc-editor.org/rfc/rfc8265.html#appendix-A) |
-| 2 | `password` uses `OpaqueString` | [RFC 7613 §4.2](https://www.rfc-editor.org/rfc/rfc7613.html#section-4.2) |
+| 2 | `password` uses `OpaqueString`, whatever type a schema gives it, and has no public comparison key | [RFC 7613 §4.2](https://www.rfc-editor.org/rfc/rfc7613.html#section-4.2) |
 | 3 | A String with `caseExact` false is decomposed, case folded one code point to one, and composed | Project policy |
 | 4 | A String with `caseExact` true is composed (NFC) | Project policy for [RFC 7644 §7.8](https://www.rfc-editor.org/rfc/rfc7644.html#section-7.8) |
 | 5 | Reference and Binary stay unchanged, whatever `caseExact` says | [RFC 7643 §§2.3.6 and 2.3.7](https://www.rfc-editor.org/rfc/rfc7643.html#section-2.3.6) |
@@ -56,7 +56,9 @@ Decisions 1 and 2 reapply a profile until its output is stable, as
 
 - Equality, substrings, and order all work on one text key, so a database can
   store it.
+- Filters, sorting, PATCH, and query mappings use the same key, so a PATCH filter
+  selects every item whose key equals that of the literal.
 - `é` sorts after `z`, and `straße` does not match `STRASSE`.
-- A release that moves to a new Unicode version can change keys. Adapters then
-  recompute what they stored.
+- Keys can change when the ICU4X crates move to a new Unicode version. The
+  application's lockfile decides that. Adapters then recompute what they stored.
 - The ICU4X crates add 28 packages to the lockfile.

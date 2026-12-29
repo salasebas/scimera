@@ -648,12 +648,12 @@ struct QueryFieldMapping {
 impl QueryFieldMapping {
     /// Creates a mapping that supports equality only.
     fn new(scim_path: impl AsRef<str>, field: impl Into<String>) -> Result<Self, ScimError>;
-    /// Applies ASCII lowercase to string values produced by this mapping.
-    fn ascii_lowercase_values(self) -> Self;
     /// Replaces the supported operators for this mapping.
     fn operators<I>(self, operators: I) -> Self where I: IntoIterator<Item = CompareOp>;
     /// Rejects empty string values when this mapping matches.
     fn require_non_empty_string(self) -> Self;
+    /// Replaces each string value with its `Scim::comparison_key`.
+    fn comparison_keys(self, scim: &Scim, schema: &str) -> Result<Self, ScimError>;
     /// Returns the caller-owned target query field.
     fn field(&self) -> &str;
     /// Returns the mapped SCIM path.

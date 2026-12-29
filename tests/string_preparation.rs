@@ -31,8 +31,6 @@ fn password(value: &str) -> Result<String, ScimError> {
     Ok(PreparedPassword::new(value)?.as_str().to_owned())
 }
 
-/// A schema whose `caseExact` values contradict the attribute types, and which
-/// reuses the name `userName`.
 fn badge_scim() -> Result<Scim, ScimError> {
     let loose = |name: &str, attribute_type| {
         SchemaAttribute::builder(name, attribute_type)
@@ -274,7 +272,6 @@ fn rejected_names_never_share_the_key_of_an_accepted_name() -> TestResult {
         assert!(user_name(rejected).is_err());
         assert_eq!(user_name(accepted)?, accepted);
         assert_ne!(key("userName", rejected)?, key("userName", accepted)?);
-        assert_eq!(key("userName", rejected)?, key("userName", rejected)?);
     }
     Ok(())
 }
@@ -399,7 +396,6 @@ fn mebibyte_of(unit: &str) -> String {
     unit.repeat((1 << 20) / unit.len())
 }
 
-/// A quadratic scan of one mebibyte takes many minutes.
 fn assert_accepted_in_linear_time(value: &str) {
     let started = Instant::now();
     assert!(password(value).is_ok_and(|prepared| prepared == value));

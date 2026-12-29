@@ -1,10 +1,10 @@
-use scimera::v2::{CompareOp, Filter, QueryFieldMapping, ScimValue};
+use scimera::v2::{CompareOp, Filter, QueryFieldMapping, Scim, ScimValue, CORE_USER_SCHEMA};
 
 #[test]
 fn maps_user_name_eq_to_caller_field() -> Result<(), Box<dyn std::error::Error>> {
     let filter = r#"userName eq "User-A@example.com""#.parse::<Filter>()?;
     let mappings = [QueryFieldMapping::new("userName", "email")?
-        .ascii_lowercase_values()
+        .comparison_keys(&Scim::default(), CORE_USER_SCHEMA)?
         .require_non_empty_string()];
 
     let mapped = filter

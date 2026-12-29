@@ -104,7 +104,7 @@ ServiceProviderConfig does not advertise cursor support unless the caller opts i
 
 ### Sorting
 
-Sorting honors `caseExact`, compares date-times as instants, chooses the
+Sorting compares strings by [the rule for filters](filters.md#strings), compares date-times as instants, chooses the
 primary item of a multi-valued complex attribute, supports registered extension
 paths, and rejects unknown or structurally invalid paths. `schema_free::sort`
 is best-effort. Missing values sort last ascending and first descending.

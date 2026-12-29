@@ -3,10 +3,11 @@
 use std::{borrow::Cow, cmp::Ordering};
 
 use crate::v2::{
-    comparison::{compare_numbers, is_case_exact, is_unassigned, omitted_member, DateTime},
+    comparison::{compare_numbers, is_unassigned, omitted_member, string_preparation, DateTime},
     error::{FilterError, JsonValueKind, PathBoundary},
     filter::{parser, path::VALUE_SUB_ATTRIBUTE},
     schema::{validation::is_base64_or_base64url, AttributeType, SchemaAttribute},
+    string_preparation::StringPreparation,
     CompareOp, Filter, Resource, SchemaRegistry, Scim, ScimError, ScimPath, ScimValue,
 };
 
@@ -126,7 +127,7 @@ impl<'a> EvaluationContext<'a> {
                 let target = Target {
                     path,
                     attribute,
-                    case_exact: self.is_case_exact(path, attribute),
+                    strings: self.string_preparation(path, attribute),
                 };
                 for actual in self.values_or_defaults_at_path(value, path, attribute) {
                     if compare(actual, *op, expected, &target)? {
@@ -210,12 +211,16 @@ impl<'a> EvaluationContext<'a> {
         Ok(false)
     }
 
-    fn is_case_exact(&self, path: &ScimPath, attribute: Option<&SchemaAttribute>) -> bool {
+    fn string_preparation(
+        &self,
+        path: &ScimPath,
+        attribute: Option<&SchemaAttribute>,
+    ) -> StringPreparation {
         let mut components = path.json_components();
         if let (Scope::Item { base, .. }, false) = (self.scope, path.is_schema_qualified()) {
             components.splice(0..0, base.json_components());
         }
-        is_case_exact(attribute, &components)
+        string_preparation(attribute, self.root, &components)
     }
 
     fn value_target(
@@ -477,7 +482,7 @@ fn is_present(value: &serde_json::Value) -> bool {
 struct Target<'a> {
     path: &'a ScimPath,
     attribute: Option<&'a SchemaAttribute>,
-    case_exact: bool,
+    strings: StringPreparation,
 }
 
 fn compare(
@@ -535,18 +540,12 @@ fn compare_scalar(
             }
         }
         (Value::String(actual), ScimValue::String(expected)) => {
-            let fold = |text: &str| {
-                if target.case_exact {
-                    text.to_owned()
-                } else {
-                    text.to_ascii_lowercase()
-                }
-            };
-            let (actual, expected) = (fold(actual), fold(expected));
+            let actual = target.strings.key(actual);
+            let expected = target.strings.key(expected);
             match op {
-                CompareOp::Co => return Ok(actual.contains(&expected)),
-                CompareOp::Sw => return Ok(actual.starts_with(&expected)),
-                CompareOp::Ew => return Ok(actual.ends_with(&expected)),
+                CompareOp::Co => return Ok(actual.contains(&*expected)),
+                CompareOp::Sw => return Ok(actual.starts_with(&*expected)),
+                CompareOp::Ew => return Ok(actual.ends_with(&*expected)),
                 _ => Some(actual.cmp(&expected)),
             }
         }
@@ -752,7 +751,7 @@ fn scim_value_kind(value: &ScimValue) -> JsonValueKind {
     }
 }
 
-fn attribute_type_name(attribute_type: AttributeType) -> &'static str {
+pub(crate) const fn attribute_type_name(attribute_type: AttributeType) -> &'static str {
     match attribute_type {
         AttributeType::String => "string",
         AttributeType::Boolean => "boolean",

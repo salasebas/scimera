@@ -23,7 +23,7 @@ Domain key: `string_preparation`. See the [global index](README.md) for scope an
 <summary><code>scimera::v2::PreparedPassword</code> — struct</summary>
 
 - Summary: A clear-text `password` prepared for hashing or for a password check.
-- Source: `src/v2/string_preparation/mod.rs:167`
+- Source: `src/v2/string_preparation/mod.rs:178`
 - Feature: `core`
 
 ```rust
@@ -38,7 +38,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `ErasedDestr
 <summary><code>scimera::v2::PreparedUserName</code> — struct</summary>
 
 - Summary: A `userName` prepared for lookup and uniqueness checks.
-- Source: `src/v2/string_preparation/mod.rs:114`
+- Source: `src/v2/string_preparation/mod.rs:124`
 - Feature: `core`
 
 ```rust

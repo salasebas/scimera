@@ -10,6 +10,7 @@ use icu_normalizer::{ComposingNormalizerBorrowed, DecomposingNormalizerBorrowed}
 
 use crate::v2::{
     error::{FilterError, ResourceError},
+    filter::evaluate::attribute_type_name,
     redaction::Redacted,
     schema::{AttributeType, SchemaAttribute},
     SchemaRegistry, Scim, ScimError, ScimPath, CORE_USER_SCHEMA,
@@ -18,7 +19,6 @@ use crate::v2::{
 const USER_NAME: &str = "userName";
 const PASSWORD: &str = "password";
 
-/// How the strings of one attribute are prepared before comparison.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum StringPreparation {
     UserName,
@@ -29,18 +29,20 @@ pub(crate) enum StringPreparation {
 }
 
 impl StringPreparation {
-    /// `schema` defines the attribute. `path` runs from its top-level attribute
-    /// to the compared one. `None` means that the type has no text to compare.
-    pub(crate) fn for_attribute(schema: &str, path: &[&SchemaAttribute]) -> Option<Self> {
-        let (attribute, parents) = path.split_last()?;
-        let is_core_user_attribute = |name: &str| {
-            parents.is_empty()
-                && schema == CORE_USER_SCHEMA
-                && attribute.name.eq_ignore_ascii_case(name)
-        };
+    pub(crate) fn for_core_user_attribute(attribute: &SchemaAttribute) -> Option<Self> {
+        if attribute.name.eq_ignore_ascii_case(PASSWORD) {
+            return Some(Self::Password);
+        }
+        if attribute.name.eq_ignore_ascii_case(USER_NAME)
+            && attribute.attribute_type == AttributeType::String
+        {
+            return Some(Self::UserName);
+        }
+        Self::for_attribute(attribute)
+    }
+
+    pub(crate) const fn for_attribute(attribute: &SchemaAttribute) -> Option<Self> {
         match attribute.attribute_type {
-            AttributeType::String if is_core_user_attribute(USER_NAME) => Some(Self::UserName),
-            AttributeType::String if is_core_user_attribute(PASSWORD) => Some(Self::Password),
             AttributeType::String if attribute.case_exact => Some(Self::CaseExact),
             AttributeType::String => Some(Self::CaseInsensitive),
             AttributeType::Reference | AttributeType::Binary => Some(Self::Unchanged),
@@ -52,8 +54,17 @@ impl StringPreparation {
         }
     }
 
-    /// Returns the text to compare. Every string has one.
     pub(crate) fn key(self, value: &str) -> Cow<'_, str> {
+        if value.is_ascii() {
+            return match self {
+                Self::UserName | Self::CaseInsensitive => Cow::Owned(value.to_ascii_lowercase()),
+                Self::Password | Self::CaseExact | Self::Unchanged => Cow::Borrowed(value),
+            };
+        }
+        self.unicode_key(value)
+    }
+
+    fn unicode_key(self, value: &str) -> Cow<'_, str> {
         match self {
             Self::UserName => Cow::Owned(user_name_key(value)),
             Self::Password => {
@@ -66,8 +77,6 @@ impl StringPreparation {
     }
 }
 
-/// A rejected name keeps its own spelling when its mapped form is a valid name,
-/// so it never shares the key of an accepted one.
 fn user_name_key(value: &str) -> String {
     if let Ok(prepared) = precis::enforce_user_name(value) {
         return prepared;
@@ -99,7 +108,8 @@ fn fold_case(value: &str) -> String {
 /// order is by code point, which is Scimera policy.
 ///
 /// Store it next to the submitted `userName`, not in place of it. Recompute
-/// stored values when a Scimera release moves to a new Unicode version.
+/// stored values when the `icu_*` crates in your lockfile move to a new Unicode
+/// version, which `cargo update` can do.
 ///
 /// ```
 /// use scimera::v2::PreparedUserName;
@@ -122,9 +132,10 @@ impl PreparedUserName {
     /// # Errors
     ///
     /// Returns [`ResourceError::InvalidValue`] when the profile rejects the
-    /// name. It rejects an empty name, a leading or trailing space, symbols,
-    /// controls, unassigned code points, and mixed text directions within one
-    /// part. The error does not contain the name.
+    /// name. It rejects an empty name, a leading or trailing space, controls,
+    /// unassigned code points, and mixed text directions within one part. It also
+    /// rejects most symbols, punctuation, and invisible code points outside ASCII.
+    /// The error does not contain the name.
     pub fn new(user_name: &str) -> Result<Self, ScimError> {
         precis::enforce_user_name(user_name)
             .map(Self)
@@ -175,9 +186,10 @@ impl PreparedPassword {
     /// # Errors
     ///
     /// Returns [`ResourceError::InvalidValue`] when the profile rejects the
-    /// password. It rejects an empty password, controls, private use code
-    /// points, and unassigned ones. Reject the write, or treat a password check
-    /// as failed. The error does not contain the password.
+    /// password. It rejects an empty password, controls, private use and
+    /// unassigned code points, and most invisible ones, such as the joiners in
+    /// some emoji. Reject the write, or treat a password check as failed. The
+    /// error does not contain the password.
     pub fn new(password: &str) -> Result<Self, ScimError> {
         precis::enforce_password(password)
             .map(Self)
@@ -227,7 +239,8 @@ impl Scim {
     ///
     /// Every value has a key, so this is not a validity check. Use
     /// [`PreparedUserName::new`] before you store a name. Recompute stored keys
-    /// when a Scimera release moves to a new Unicode version.
+    /// when the `icu_*` crates in your lockfile move to a new Unicode version,
+    /// which `cargo update` can do.
     ///
     /// ```
     /// use scimera::v2::{Scim, ScimPath, CORE_USER_SCHEMA};
@@ -244,8 +257,8 @@ impl Scim {
     ///
     /// # Errors
     ///
-    /// Returns [`FilterError::UnknownAttribute`] when the schema does not define
-    /// the attribute, and [`FilterError::AttributeTypeMismatch`] when it has no
+    /// Returns [`FilterError::UnknownAttribute`] when the schema is not registered
+    /// or does not define the attribute, and [`FilterError::AttributeTypeMismatch`] when it has no
     /// text to compare. For a complex attribute, name the sub-attribute, such as
     /// `emails.value`. `password` also fails, because its clear text must not
     /// reach a query. Use [`PreparedPassword`] for password checks.
@@ -255,25 +268,37 @@ impl Scim {
         path: &ScimPath,
         value: &'a str,
     ) -> Result<Cow<'a, str>, ScimError> {
-        let (schema, attributes) = attributes_along_path(self.registry(), schema, path)
-            .ok_or_else(|| FilterError::UnknownAttribute {
-                path: path.to_string(),
-            })?;
-        match StringPreparation::for_attribute(schema, &attributes) {
-            Some(StringPreparation::Password) => Err(not_comparable(path, "password")),
-            Some(preparation) => Ok(preparation.key(value)),
-            None => Err(not_comparable(path, "attribute without text")),
-        }
+        Ok(self.preparation_for_path(schema, path)?.key(value))
     }
-}
 
-fn not_comparable(path: &ScimPath, actual: &'static str) -> ScimError {
-    FilterError::AttributeTypeMismatch {
-        path: path.to_string(),
-        expected: "String, Reference, or Binary attribute",
-        actual,
+    pub(crate) fn preparation_for_path(
+        &self,
+        schema: &str,
+        path: &ScimPath,
+    ) -> Result<StringPreparation, ScimError> {
+        let unknown_attribute = || FilterError::UnknownAttribute {
+            path: path.to_string(),
+        };
+        let (schema, attributes) =
+            attributes_along_path(self.registry(), schema, path).ok_or_else(unknown_attribute)?;
+        let attribute = *attributes.last().ok_or_else(unknown_attribute)?;
+        let preparation = if attributes.len() == 1 && schema == CORE_USER_SCHEMA {
+            StringPreparation::for_core_user_attribute(attribute)
+        } else {
+            StringPreparation::for_attribute(attribute)
+        };
+        let expected = match preparation {
+            Some(StringPreparation::Password) => "attribute other than password",
+            Some(preparation) => return Ok(preparation),
+            None => "string, reference, or binary",
+        };
+        Err(FilterError::AttributeTypeMismatch {
+            path: path.to_string(),
+            expected,
+            actual: attribute_type_name(attribute.attribute_type),
+        }
+        .into())
     }
-    .into()
 }
 
 /// Matches attribute names without case, as RFC 7643 section 2.1 requires.
@@ -351,13 +376,30 @@ mod tests {
         end_of_plane_2: 0x2_8000, 0x2_FFFF;
         start_of_plane_3: 0x3_0000, 0x3_7FFF;
         end_of_plane_3: 0x3_8000, 0x3_FFFF;
-        planes_4_and_5: 0x4_0000, 0x5_FFFF;
-        planes_6_and_7: 0x6_0000, 0x7_FFFF;
-        planes_8_and_9: 0x8_0000, 0x9_FFFF;
-        planes_10_and_11: 0xA_0000, 0xB_FFFF;
-        planes_12_and_13: 0xC_0000, 0xD_FFFF;
-        planes_14_and_15: 0xE_0000, 0xF_FFFF;
-        plane_16: 0x10_0000, 0x10_FFFF;
+        unassigned_planes: 0x4_0000, 0x4_00FF;
+        plane_14: 0xE_0000, 0xE_FFFF;
+        private_use_planes: 0xF_FF00, 0x10_00FF;
+    }
+
+    #[test]
+    fn ascii_text_has_the_key_of_the_full_rules() {
+        let ascii = || (0..=0x7F_u8).map(char::from);
+        let pairs = ascii().flat_map(|first| ascii().map(move |second| format!("{first}{second}")));
+        for value in pairs.chain([String::new(), "Foo  Bar".to_owned(), " A b ".to_owned()]) {
+            for preparation in [
+                StringPreparation::UserName,
+                StringPreparation::Password,
+                StringPreparation::CaseInsensitive,
+                StringPreparation::CaseExact,
+                StringPreparation::Unchanged,
+            ] {
+                assert_eq!(
+                    preparation.key(&value),
+                    preparation.unicode_key(&value),
+                    "{preparation:?} {value:?}"
+                );
+            }
+        }
     }
 
     #[test]

@@ -149,6 +149,33 @@ disclosure. A `Location`, transaction ID, or job ID is correlation data, not a
 bearer credential, and an unauthorized caller must not learn whether a
 cross-tenant result exists.
 
+### Prepare names and passwords
+
+RFC 7644 §§5 and 7.8 require the same preparation in every comparison. Scimera
+prepares what it compares. The adapter prepares what it stores or compares
+itself:
+
+- **Unique `userName`:** put a unique constraint on `PreparedUserName`, scoped to
+  the tenant, and keep the submitted name in its own column. Check and write in
+  one transaction, and return 409 `uniqueness` on a conflict. `PreparedUserName::new`
+  returns 400 `invalidValue` for a name that the profile rejects. `Scim::create`
+  does not make this check.
+- **Password storage:** hash `PreparedPassword`, never the raw text, and reject
+  the write when it returns an error.
+- **Password check:** prepare the candidate, then verify it against the hash. A
+  candidate that cannot be prepared does not match. Return the same failure as for
+  a wrong password.
+- **Hashes made from raw text:** a prepared candidate can fail against them when
+  the password has control characters or characters outside ASCII. Some emoji
+  cannot be prepared at all. Make those users reset the password. Do not fall back
+  to the raw text, because RFC 7644 §5 requires preparation before the comparison.
+- **Filters in the store:** compare `Scim::comparison_key` values, as
+  [Filters](filters.md#filters-in-your-own-store) shows.
+- **Upgrades:** recompute stored names and keys when the `icu_*` crates in your
+  lockfile move to a new Unicode version. A `cargo update` can do that without a
+  new Scimera release. Two stored names can then collide, so check before you add
+  the constraint again.
+
 ### Success postconditions
 
 A successful adapter outcome means all of the following are true:

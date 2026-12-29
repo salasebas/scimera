@@ -6,7 +6,8 @@ use serde_json::{Map, Value};
 
 use crate::v2::{
     patch::error::resource_value_failure,
-    schema::{validation::validate_single_attribute, AttributeType, SchemaAttribute},
+    schema::{validation::validate_single_attribute, SchemaAttribute},
+    string_preparation::StringPreparation,
     ScimError,
 };
 
@@ -38,7 +39,8 @@ impl<'a> ValueIdentity<'a> {
     fn matches(self, stored: &Value, incoming: &Value) -> bool {
         if let Self::GroupMember(_) = self {
             if let (Some(stored), Some(incoming)) = (resource_id(stored), resource_id(incoming)) {
-                return stored == incoming;
+                let strings = StringPreparation::CaseExact;
+                return strings.key(stored) == strings.key(incoming);
             }
         }
         same_content(
@@ -143,7 +145,7 @@ fn lookup_key(value: &Value) -> String {
         .get("value")
         .unwrap_or(value)
         .as_str()
-        .map(str::to_ascii_lowercase)
+        .map(|text| StringPreparation::CaseInsensitive.key(text).into_owned())
         .unwrap_or_default()
 }
 
@@ -170,10 +172,8 @@ fn same_content(
 ) -> bool {
     match (left, right) {
         (Value::String(left), Value::String(right)) => {
-            let ignores_case = attribute.is_some_and(|attribute| {
-                attribute.attribute_type == AttributeType::String && !attribute.case_exact
-            });
-            left == right || (ignores_case && left.eq_ignore_ascii_case(right))
+            let strings = attribute.and_then(StringPreparation::for_attribute);
+            left == right || strings.is_some_and(|strings| strings.key(left) == strings.key(right))
         }
         (Value::Array(left), Value::Array(right)) => {
             left.len() == right.len()

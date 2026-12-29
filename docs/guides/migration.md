@@ -40,6 +40,7 @@ Check these before you replace names.
 | `ne` now matches an attribute without a value, and `eq null` matches an absent one. A PATCH path such as `emails[type ne "work"]` therefore also selects emails without a `type`. | Write `emails[type pr and type ne "work"]` to select only emails that have a type other than `work` |
 | `pr` is false for `""` and for lists and objects that hold only empty values. | Compare with `eq ""` to find empty strings |
 | An item without `primary` matches `primary eq false`. | Write `not (primary eq true)` if you support both versions |
+| Filters, sorting, and PATCH prepare strings outside ASCII. `JOSÉ` now matches `josé`, also in a PATCH path such as `emails[value eq "josé@example.com"]`. | Recompute lowercased columns with `Scim::comparison_key`. [Strings](filters.md#strings) lists the rules |
 | `display` in group `members` is `immutable`. | Remove the member and add it again to change its `display` |
 | `null` in a PATCH add or replace removes the key, and fails with `mutability` on a required attribute. | Do not expect `null` in the stored JSON |
 | `schema_free::apply_patch` takes only JSON. | For a typed resource, convert it with `to_json_value` first |
@@ -109,6 +110,7 @@ the schema URNs, and paths such as `v2::filter::ast::Filter` or
 | `query.reject_excess_count(limits)?` | `query.reject_excess_count()?` |
 | `query.count`, `query.cursor` | `query.count()`, `query.cursor()` |
 | `page.start_index`, `page.count` | `page.start_index()`, `page.count()` |
+| `QueryFieldMapping::new(path, field)?.ascii_lowercase_values()` | `QueryFieldMapping::new(path, field)?.comparison_keys(&scim, schema)?`, with `Scim::comparison_key` in the field |
 | `query.sort_spec()?`, `query.projection()?` | `query.sort()`, `query.projection()` |
 | `sort.sort_json_values_with_registry(&mut values, &registry)?` | `let values = query.select(values)?`, which also applies the filter |
 | `sort_json_values(&mut values, &sort)?` | `schema_free::sort(&mut values, &sort)?` |

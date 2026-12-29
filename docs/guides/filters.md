@@ -71,9 +71,6 @@ forbids complex sub-attributes, so it could never match.
 [EID 4690](https://www.rfc-editor.org/errata/eid4690), Held for Document Update,
 calls this nesting unintentional.
 
-`Scim::matches` compares references and identifiers such as `groups.value`,
-`members.value`, and `manager.value` with exact case.
-
 `Scim::matches` uses `SchemaRegistry` metadata for `caseExact`,
 date-time comparison, nested value-path attributes, and literal/operator type
 validation. Unknown attributes, invalid sub-attributes, and incompatible
@@ -118,6 +115,24 @@ matches paths as written, so a mapping for `emails.value` does not cover
 
 Attribute names are case-insensitive. Schema URNs match by exact case, although
 the RFC makes them case-insensitive.
+
+### Strings
+
+Filters, sorting, and PATCH prepare both sides of a string comparison, as
+[RFC 7644 §§5 and 7.8](https://www.rfc-editor.org/rfc/rfc7644.html#section-5)
+require. Operators then work on the prepared text, and order is by code point.
+
+| Attribute | What counts as equal |
+|---|---|
+| `userName` of a User | Case, width, and composed or decomposed accents do not count: `JOSÉ` matches `josé`, and fullwidth `ａｄａ` matches `ada` |
+| Other strings with `caseExact` false | Case and composed or decomposed accents do not count. Width does |
+| `password` and strings with `caseExact` true, such as `id` and `members.value` | Case counts. Composed and decomposed accents are equal |
+| References and binary values | Only the same text is equal |
+
+Accents always count, so `jose` does not match `josé`. `straße` does not match
+`STRASSE`, and `é` sorts after `z`. A `userName` with a prohibited code point
+never equals a valid one, and a filter that contains one is not an error. The
+[decision record](../adr/string-preparation.md) gives the sources.
 
 ### Unassigned values
 
@@ -167,6 +182,21 @@ path such as `emails.type` skips a list item that is not an object.
 An adapter that translates a `Filter` must keep these rules. In SQL,
 `title <> 'x'` skips `NULL` rows, so use `title IS DISTINCT FROM 'x'` for `ne`
 and `IS NULL` for `eq null`.
+
+SQL `lower()` does not follow [the string rules](#strings). Store
+`Scim::comparison_key` of each value in its own column with a binary collation,
+and query it with the key of the literal:
+
+```rust
+let scim = Scim::default();
+let user_name = QueryFieldMapping::new("userName", "user_name_key")?
+    .comparison_keys(&scim, CORE_USER_SCHEMA)?;
+```
+
+For `co`, `sw`, and `ew`, use functions that compare literal text, such as
+`strpos` and `starts_with` in PostgreSQL or `instr` in SQLite. `LIKE` gives `%`,
+`_`, and its escape character a special meaning, and in SQLite it ignores the
+case of ASCII letters.
 
 `Scim::query` and `Scim::search` reject malformed filters. `TolerantQuery` keeps
 the raw text in `InvalidFilter` for trusted diagnostics, and `into_strict`

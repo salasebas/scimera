@@ -3,9 +3,10 @@
 use std::cmp::Ordering;
 
 use crate::v2::{
-    comparison::{compare_numbers, is_case_exact, is_unassigned, omitted_member, DateTime},
+    comparison::{compare_numbers, is_unassigned, omitted_member, string_preparation, DateTime},
     error::{JsonValueKind, PathBoundary, PathError, SearchError},
     schema::{AttributeType, SchemaAttribute},
+    string_preparation::StringPreparation,
     SchemaRegistry, ScimError, ScimPath,
 };
 
@@ -139,7 +140,8 @@ pub(super) fn sort_key(
         None => None,
     };
     let value = sort_value(resource, attribute, spec)?;
-    sort_key_from_value(value, attribute, spec)
+    let strings = string_preparation(attribute, resource, &spec.path.json_components());
+    sort_key_from_value(value, attribute, strings, spec)
 }
 
 fn attribute_for_resource_path<'a>(
@@ -257,6 +259,7 @@ fn primary_or_first(items: &[serde_json::Value]) -> &serde_json::Value {
 fn sort_key_from_value(
     value: &serde_json::Value,
     attribute: Option<&SchemaAttribute>,
+    strings: StringPreparation,
     spec: &SortSpec,
 ) -> Result<SortKey, ScimError> {
     if value.is_null() {
@@ -264,11 +267,7 @@ fn sort_key_from_value(
     }
     match attribute.map(|attribute| attribute.attribute_type) {
         Some(AttributeType::String | AttributeType::Binary | AttributeType::Reference) => {
-            string_sort_key(
-                value,
-                is_case_exact(attribute, &spec.path.json_components()),
-                spec,
-            )
+            string_sort_key(value, strings, spec)
         }
         Some(AttributeType::Boolean) => bool_sort_key(value, spec),
         Some(AttributeType::Decimal | AttributeType::Integer) => number_sort_key(value, spec),
@@ -277,20 +276,20 @@ fn sort_key_from_value(
             field: "sortBy".to_owned(),
         }
         .into()),
-        None => inferred_sort_key(value, spec),
+        None => inferred_sort_key(value, strings, spec),
     }
 }
 
-fn inferred_sort_key(value: &serde_json::Value, spec: &SortSpec) -> Result<SortKey, ScimError> {
+fn inferred_sort_key(
+    value: &serde_json::Value,
+    strings: StringPreparation,
+    spec: &SortSpec,
+) -> Result<SortKey, ScimError> {
     match value {
         serde_json::Value::Null => Ok(SortKey::Missing),
         serde_json::Value::Bool(_) => bool_sort_key(value, spec),
         serde_json::Value::Number(_) => number_sort_key(value, spec),
-        serde_json::Value::String(_) => string_sort_key(
-            value,
-            is_case_exact(None, &spec.path.json_components()),
-            spec,
-        ),
+        serde_json::Value::String(_) => string_sort_key(value, strings, spec),
         serde_json::Value::Array(_) | serde_json::Value::Object(_) => {
             Err(sort_value_type_error(value, spec, "scalar"))
         }
@@ -315,17 +314,13 @@ fn number_sort_key(value: &serde_json::Value, spec: &SortSpec) -> Result<SortKey
 
 fn string_sort_key(
     value: &serde_json::Value,
-    case_exact: bool,
+    strings: StringPreparation,
     spec: &SortSpec,
 ) -> Result<SortKey, ScimError> {
     let value = value
         .as_str()
         .ok_or_else(|| sort_value_type_error(value, spec, "string"))?;
-    if case_exact {
-        Ok(SortKey::String(value.to_owned()))
-    } else {
-        Ok(SortKey::String(value.to_lowercase()))
-    }
+    Ok(SortKey::String(strings.key(value).into_owned()))
 }
 
 fn datetime_sort_key(value: &serde_json::Value, spec: &SortSpec) -> Result<SortKey, ScimError> {

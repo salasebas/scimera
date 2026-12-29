@@ -35,7 +35,6 @@ pub(super) fn enforce_user_name(name: &str) -> Result<String, Rejected> {
     Ok(userparts.join(" "))
 }
 
-/// Applies the mappings of `UsernameCaseMapped` without its checks.
 pub(super) fn map_user_name(name: &str) -> String {
     compose(&lowercase(&map_width(name)))
 }
@@ -279,8 +278,6 @@ impl Context {
         })
     }
 
-    /// Neither join control is transparent, so this scan ends at the next one
-    /// and never reads a run of marks twice.
     fn joins_across(&self, mut rest: Chars<'_>) -> bool {
         matches!(
             self.previous_joining_type,
