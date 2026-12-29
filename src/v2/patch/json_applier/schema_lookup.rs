@@ -1,14 +1,19 @@
 //! Schema-aware PATCH path lookup helpers.
 
+use std::borrow::Cow;
+
 use serde_json::Value;
 
 use crate::v2::{
-    error::FilterError,
+    error::{FilterError, MutabilityRule},
     schema::{AttributeType, SchemaAttribute},
     Filter, PatchPath, SchemaRegistry, ScimError, ScimPath,
 };
 
-use super::super::error::{malformed_target, path_failure};
+use super::{
+    super::error::{malformed_target, mutability_failure, path_failure},
+    write::protection,
+};
 
 pub(super) fn attribute_for_patch_path<'a>(
     target: &Value,
@@ -17,8 +22,11 @@ pub(super) fn attribute_for_patch_path<'a>(
 ) -> Result<&'a SchemaAttribute, ScimError> {
     let attribute = attribute_for_scim_path(target, registry, &path.base)?;
     if let Some(filter) = &path.filter {
-        ensure_filterable_patch_attribute(attribute, &path.base)?;
-        ensure_patch_filter_known_attributes(attribute, filter)?;
+        if json_components_for_patch_path(target, Some(registry), path)? == ["schemas"] {
+            return Err(mutability_failure("schemas", MutabilityRule::ReadOnly));
+        }
+        ensure_multi_valued(attribute, &path.base)?;
+        ensure_patch_filter_known_attributes(&item_attribute(attribute), filter)?;
     }
     if let Some(sub_attr) = &path.sub_attribute {
         return sub_attribute_for_path(attribute, sub_attr).ok_or_else(|| {
@@ -31,7 +39,7 @@ pub(super) fn attribute_for_patch_path<'a>(
     Ok(attribute)
 }
 
-pub(super) fn attribute_for_scim_path<'a>(
+fn attribute_for_scim_path<'a>(
     target: &Value,
     registry: &'a SchemaRegistry,
     path: &ScimPath,
@@ -89,9 +97,11 @@ pub(super) fn resolve_steps<'a>(
         Some(registry) => {
             attribute_for_patch_path(target, registry, path)?;
             let schemas = resource_schemas_for_patch(target, registry)?;
-            registry
+            let attributes = registry
                 .attributes_along_path(&schemas, &path.base)
-                .ok_or_else(|| unknown_path(&path.base))?
+                .ok_or_else(|| unknown_path(&path.base))?;
+            ensure_no_list_parent(&attributes, &path.base)?;
+            attributes
         }
         None => Vec::new(),
     };
@@ -102,6 +112,36 @@ pub(super) fn resolve_steps<'a>(
         .zip(attributes)
         .map(|(name, attribute)| Step { name, attribute })
         .collect())
+}
+
+fn ensure_no_list_parent(
+    attributes: &[&SchemaAttribute],
+    path: &ScimPath,
+) -> Result<(), ScimError> {
+    let Some((leaf, parents)) = attributes.split_last() else {
+        return Ok(());
+    };
+    if !parents.iter().any(|parent| parent.multi_valued) {
+        return Ok(());
+    }
+    Err(match protection(leaf) {
+        Some(rule) => mutability_failure(path.as_str(), rule),
+        None => path_failure(format!("PATCH path needs a filter to enter a list: {path}")),
+    })
+}
+
+pub(super) fn item_attribute(attribute: &SchemaAttribute) -> Cow<'_, SchemaAttribute> {
+    if attribute.attribute_type == AttributeType::Complex {
+        return Cow::Borrowed(attribute);
+    }
+    let mut value = attribute.clone();
+    "value".clone_into(&mut value.name);
+    value.multi_valued = false;
+    Cow::Owned(
+        SchemaAttribute::builder(attribute.name.as_str(), AttributeType::Complex)
+            .sub_attribute(value)
+            .build(),
+    )
 }
 
 pub(super) fn is_extension(registry: &SchemaRegistry, urn: &str) -> bool {
@@ -140,7 +180,7 @@ fn resource_schemas_for_patch(
         .get("schemas")
         .and_then(Value::as_array)
         .ok_or_else(|| malformed_target("schema-aware PATCH requires resource schemas"))?;
-    let schemas = schemas
+    let mut schemas = schemas
         .iter()
         .map(|schema| {
             schema.as_str().map(ToOwned::to_owned).ok_or_else(|| {
@@ -153,6 +193,7 @@ fn resource_schemas_for_patch(
             "unknown schema in existing PATCH target: {schema}"
         )));
     }
+    schemas.sort_by_key(|urn| !registry.is_top_level_resource_schema(urn));
     Ok(schemas)
 }
 
@@ -167,15 +208,12 @@ fn sub_attribute_for_path<'a>(
     Some(current)
 }
 
-fn ensure_filterable_patch_attribute(
-    attribute: &SchemaAttribute,
-    path: &ScimPath,
-) -> Result<(), ScimError> {
-    if attribute.multi_valued && attribute.attribute_type == AttributeType::Complex {
+fn ensure_multi_valued(attribute: &SchemaAttribute, path: &ScimPath) -> Result<(), ScimError> {
+    if attribute.multi_valued {
         return Ok(());
     }
     Err(path_failure(format!(
-        "filtered PATCH path requires a multi-valued complex attribute: {path}"
+        "filtered PATCH path requires a multi-valued attribute: {path}"
     )))
 }
 
@@ -197,7 +235,7 @@ fn ensure_patch_filter_known_attributes(
             sub_attr,
         } => {
             let nested = ensure_relative_patch_filter_path(attribute, path)?;
-            ensure_filterable_patch_attribute(nested, path)?;
+            ensure_multi_valued(nested, path)?;
             ensure_patch_filter_known_attributes(nested, filter)?;
             if let Some(sub_attr) = sub_attr {
                 sub_attribute_for_path(nested, sub_attr)

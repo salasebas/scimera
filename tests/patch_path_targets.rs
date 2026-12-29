@@ -1,7 +1,7 @@
 use scimera::v2::{
-    error::PatchError, schema_free, AttributeType, Mutability, Schema, SchemaAttribute,
-    SchemaRegistry, Scim, ScimError, ScimStatus, ScimType, CORE_GROUP_SCHEMA, CORE_USER_SCHEMA,
-    PATCH_OP_SCHEMA,
+    error::PatchError, schema_free, AttributeType, Mutability, ResourceType, Schema,
+    SchemaAttribute, SchemaRegistry, Scim, ScimError, ScimStatus, ScimType, CORE_GROUP_SCHEMA,
+    CORE_USER_SCHEMA, PATCH_OP_SCHEMA,
 };
 use serde_json::{json, Value};
 
@@ -28,6 +28,13 @@ fn scim() -> Result<Scim, ScimError> {
                     .build(),
             )
             .schema_attribute(list("levels", AttributeType::Integer).build())
+            .schema_attribute(list("title", AttributeType::String).build())
+            .schema_attribute(
+                SchemaAttribute::builder("holder", AttributeType::Complex)
+                    .mutability(Mutability::ReadOnly)
+                    .sub_attribute(list("notes", AttributeType::String).build())
+                    .build(),
+            )
             .schema_attribute(
                 list("badges", AttributeType::String)
                     .mutability(Mutability::Immutable)
@@ -142,6 +149,136 @@ fn a_protected_attribute_inside_a_list_returns_mutability() -> TestResult {
             &group,
             &operation(op, "members.value"),
             ScimType::Mutability,
+        )?;
+    }
+    Ok(())
+}
+
+#[test]
+fn a_remove_inside_a_protected_attribute_returns_mutability() -> TestResult {
+    let original = labeled_user(json!({"codes": ["x"], "holder": {"notes": ["a", "b"]}}));
+    for path in ["holder.notes", r#"holder.notes[value eq "a"]"#] {
+        rejects(
+            Mode::Registry,
+            &original,
+            &operation("remove", &format!("{LABELS}:{path}")),
+            ScimType::Mutability,
+        )?;
+    }
+    Ok(())
+}
+
+#[test]
+fn a_remove_from_items_of_a_protected_list_returns_mutability() -> TestResult {
+    let mut registry = SchemaRegistry::scim_v2();
+    registry.register_optional_extension(
+        CORE_USER_SCHEMA,
+        Schema::builder(LABELS)
+            .schema_attribute(
+                SchemaAttribute::builder("badges", AttributeType::Complex)
+                    .multi_valued(true)
+                    .mutability(Mutability::ReadOnly)
+                    .sub_attribute(SchemaAttribute::builder("label", AttributeType::String).build())
+                    .build(),
+            )
+            .build()?,
+    )?;
+    let original = labeled_user(json!({"badges": [{"label": "a"}]}));
+    let mut target = original.clone();
+    let path = format!(r#"{LABELS}:badges[label eq "a"].label"#);
+    let body = json!({"schemas": [PATCH_OP_SCHEMA], "Operations": [operation("remove", &path)]});
+    let error = Scim::new(registry)
+        .patch(body.to_string())?
+        .apply(&mut target)
+        .err()
+        .ok_or("removed a read-only label")?;
+    assert_eq!(error.scim_type(), Some(ScimType::Mutability));
+    assert_eq!(target, original);
+    Ok(())
+}
+
+#[test]
+fn a_custom_resource_checks_the_schema_that_a_path_names() -> TestResult {
+    let device = "urn:example:params:scim:schemas:core:2.0:Device";
+    let mut registry = SchemaRegistry::scim_v2();
+    registry.register_schema(
+        Schema::builder(device)
+            .schema_attribute(
+                SchemaAttribute::builder("schemas", AttributeType::String)
+                    .multi_valued(true)
+                    .case_exact(true)
+                    .required(true)
+                    .build(),
+            )
+            .schema_attribute(SchemaAttribute::builder("emails", AttributeType::String).build())
+            .build()?,
+    )?;
+    registry.register_resource_type(ResourceType {
+        schema: device.into(),
+        id: "Device".into(),
+        name: "Device".into(),
+        endpoint: "/Devices".into(),
+        schema_extensions: vec![],
+        ..ResourceType::user()
+    })?;
+    registry.register_optional_extension(
+        device,
+        Schema::builder(LABELS)
+            .schema_attribute(SchemaAttribute::builder("tag", AttributeType::String).build())
+            .build()?,
+    )?;
+    let scim = Scim::new(registry);
+    let original = json!({"schemas": [LABELS, device], "emails": "a", LABELS: {"tag": "a"}});
+    let own_urn = format!(r#"{device}:schemas[value eq "{device}"]"#);
+    let user_path = format!(r#"{CORE_USER_SCHEMA}:emails[value eq "a"]"#);
+    for (operation, expected) in [
+        (operation("remove", &user_path), ScimType::InvalidPath),
+        (operation("remove", &own_urn), ScimType::Mutability),
+        (operation("replace", &own_urn), ScimType::Mutability),
+        (
+            json!({"op": "add", "path": own_urn, "value": null}),
+            ScimType::Mutability,
+        ),
+    ] {
+        let mut target = original.clone();
+        let body = json!({"schemas": [PATCH_OP_SCHEMA], "Operations": [operation]});
+        let error = scim
+            .patch(body.to_string())?
+            .apply(&mut target)
+            .err()
+            .ok_or_else(|| format!("accepted {body}"))?;
+        assert_eq!(error.scim_type(), Some(expected), "{body}");
+        assert_eq!(target, original, "{body}");
+    }
+    Ok(())
+}
+
+#[test]
+fn an_unqualified_path_uses_the_core_attribute_over_an_extension_one() -> TestResult {
+    let mut original = labeled_user(json!({"codes": ["x"], "title": ["a"]}));
+    original["schemas"] = json!([LABELS, CORE_USER_SCHEMA]);
+    original["title"] = json!("Ms");
+    for op in ["add", "replace", "remove"] {
+        rejects(
+            Mode::Registry,
+            &original,
+            &operation(op, r#"title[value eq "a"]"#),
+            ScimType::InvalidPath,
+        )?;
+    }
+    Ok(())
+}
+
+#[test]
+fn a_remove_under_a_null_parent_returns_no_target() -> TestResult {
+    let mut original = user();
+    original["name"] = json!(null);
+    for mode in [Mode::Registry, Mode::SchemaFree] {
+        rejects(
+            mode,
+            &original,
+            &operation("remove", "name.familyName"),
+            ScimType::NoTarget,
         )?;
     }
     Ok(())
@@ -365,6 +502,136 @@ fn schemas_items_stay_protected_and_the_syntax_of_erratum_7122_stays_invalid() -
             &operation("remove", &format!(r#"{LABELS}:tags eq "a""#)),
             ScimType::InvalidPath,
         )?;
+    }
+    Ok(())
+}
+
+#[test]
+fn a_filter_over_a_bad_value_from_an_earlier_operation_blames_the_request() -> TestResult {
+    let original = user();
+    let operations = json!([
+        {"op": "add", "path": "emails", "value": {"value": 5}},
+        {"op": "remove", "path": r#"emails[value eq "ada@example.com"]"#}
+    ]);
+    let mut target = original.clone();
+    let error = apply(Mode::Registry, &mut target, &operations)
+        .err()
+        .ok_or("accepted a numeric email")?;
+    assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
+    assert!(matches!(
+        error,
+        ScimError::Patch(PatchError::ResultValidation { .. })
+    ));
+    assert_eq!(target, original);
+
+    let mut stored_fault = original;
+    stored_fault["emails"][0]["value"] = json!(5);
+    for operations in [
+        json!([
+            {"op": "add", "path": "nickName", "value": "A"},
+            {"op": "remove", "path": r#"emails[value eq "ada@example.com"]"#}
+        ]),
+        json!([
+            {"op": "replace", "path": r#"emails[type eq "work"].type"#, "value": "home"},
+            {"op": "remove", "path": r#"emails[type eq "home" and value eq "a"]"#}
+        ]),
+    ] {
+        let error = apply(Mode::Registry, &mut stored_fault.clone(), &operations)
+            .err()
+            .ok_or_else(|| format!("accepted {operations}"))?;
+        assert_eq!(
+            error.status(),
+            ScimStatus::INTERNAL_SERVER_ERROR,
+            "{operations}"
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn no_request_on_valid_stored_data_returns_a_server_error() -> TestResult {
+    let scim = scim()?;
+    let labels = json!({"tags": ["a", "b"], "levels": [1, 2]});
+    let mut registered = labeled_user(labels.clone());
+    let mut schema_free = labels;
+    for (name, value) in user().as_object().ok_or("user is not an object")? {
+        schema_free[name] = value.clone();
+        if name != "schemas" {
+            registered[name] = value.clone();
+        }
+    }
+    registered[LABELS]["codes"] = json!(["x"]);
+    registered["title"] = json!(null);
+    registered["addresses"] = json!([{"type": "work", "country": null}]);
+    schema_free["mixed"] = json!(["a", {"value": "a"}, ["a"], null]);
+
+    let values = [
+        json!("a"),
+        json!(1),
+        json!(null),
+        json!({"value": 1}),
+        json!(["a", {"value": 1}]),
+    ];
+    let suffixes = [
+        "",
+        ".value",
+        r#"[value eq "a"]"#,
+        r#"[value eq "a"].value"#,
+        "[value eq 1]",
+        "[not (value pr)]",
+        r#"[type eq "work"].value"#,
+    ];
+    for base in [
+        "nickName",
+        "name",
+        "title",
+        "addresses",
+        "emails",
+        "tags",
+        "levels",
+        "mixed",
+    ] {
+        let extension = matches!(base, "tags" | "levels");
+        for (mode, stored) in [
+            (Mode::Registry, &registered),
+            (Mode::SchemaFree, &schema_free),
+        ] {
+            let base = match mode {
+                Mode::Registry if extension => format!("{LABELS}:{base}"),
+                _ => base.to_owned(),
+            };
+            let write = |op: &str, path: &str, value: &Value| json!({"op": op, "path": path, "value": value});
+            let mut requests = Vec::new();
+            for suffix in suffixes {
+                let path = format!("{base}{suffix}");
+                requests.push(json!({"op": "remove", "path": path}));
+                for value in &values {
+                    requests.push(write("add", &path, value));
+                    requests.push(write("replace", &path, value));
+                }
+            }
+            for last in &requests {
+                let earlier = values.iter().map(|value| Some(write("add", &base, value)));
+                for first in earlier.chain([None]) {
+                    let operations: Vec<_> = first.into_iter().chain([last.clone()]).collect();
+                    let body = json!({"schemas": [PATCH_OP_SCHEMA], "Operations": operations});
+                    let patch = scim.patch(body.to_string())?;
+                    let mut target = stored.clone();
+                    let result = match mode {
+                        Mode::Registry => patch.apply(&mut target),
+                        Mode::SchemaFree => schema_free::apply_patch(&patch, &mut target),
+                    };
+                    if let Err(error) = result {
+                        assert_ne!(
+                            error.status(),
+                            ScimStatus::INTERNAL_SERVER_ERROR,
+                            "{mode:?} {body}"
+                        );
+                        assert!(error.scim_type().is_some(), "{mode:?} {body}");
+                    }
+                }
+            }
+        }
     }
     Ok(())
 }
