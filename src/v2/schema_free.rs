@@ -30,7 +30,8 @@ pub fn apply_patch(patch: &Patch, resource: &mut Value) -> Result<(), ScimError>
 /// Tests `resource` against `filter` without attribute types or `caseExact`.
 ///
 /// A comparison on a bare array of objects tests each stored `value`. An
-/// absent attribute does not match.
+/// absent attribute compares as `null`, so it matches `eq null` and `ne "x"`.
+/// Date-times compare as text.
 ///
 /// # Errors
 ///

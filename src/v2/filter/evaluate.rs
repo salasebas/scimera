@@ -1,10 +1,9 @@
 //! SCIM filter evaluation.
 
-use std::borrow::Cow;
-
-use time::{format_description::well_known::Rfc3339, OffsetDateTime};
+use std::{borrow::Cow, cmp::Ordering};
 
 use crate::v2::{
+    comparison::{compare_numbers, is_case_exact, is_unassigned, omitted_member, DateTime},
     error::{FilterError, JsonValueKind, PathBoundary},
     filter::{parser, path::VALUE_SUB_ATTRIBUTE},
     schema::{validation::is_base64_or_base64url, AttributeType, SchemaAttribute},
@@ -50,7 +49,8 @@ impl Scim {
     ///
     /// Attribute types and `caseExact` come from the schema registry. A
     /// comparison on a bare multi-valued complex attribute, such as
-    /// `emails co "example.com"`, tests its `value` sub-attribute.
+    /// `emails co "example.com"`, tests its `value` sub-attribute. An absent
+    /// attribute, `null`, and `[]` all compare as `null`.
     ///
     /// # Errors
     ///
@@ -81,6 +81,9 @@ pub(crate) fn evaluate_item(
     value: &serde_json::Value,
     attribute: Option<&SchemaAttribute>,
 ) -> Result<bool, ScimError> {
+    if value.is_null() {
+        return Ok(false);
+    }
     if attribute.is_none() {
         ensure_resource_object(value)?;
     }
@@ -121,8 +124,7 @@ impl<'a> EvaluationContext<'a> {
                 if let Some(attribute) = attribute {
                     validate_compare_filter_for_attribute(*op, expected, attribute, path)?;
                 }
-                let actual_values = values_at_path(value, path);
-                for actual in actual_values {
+                for actual in self.values_at_path(value, path, attribute) {
                     if compare(actual, *op, expected, path, attribute)? {
                         return Ok(true);
                     }
@@ -130,8 +132,11 @@ impl<'a> EvaluationContext<'a> {
                 Ok(false)
             }
             Filter::Present { path } => {
-                self.attribute_for_path(path)?;
-                Ok(values_at_path(value, path).iter().any(is_present))
+                let attribute = self.attribute_for_path(path)?;
+                Ok(self
+                    .values_at_path(value, path, attribute)
+                    .into_iter()
+                    .any(is_present))
             }
             Filter::And(operands) => {
                 for operand in operands {
@@ -164,15 +169,12 @@ impl<'a> EvaluationContext<'a> {
                     root: self.root,
                     scope: Scope::Item(relative_attribute),
                 };
-                for candidate in values_at_path(value, path) {
+                for candidate in self.values_at_path(value, path, relative_attribute) {
                     if let serde_json::Value::Array(items) = candidate {
-                        for item in items {
+                        for item in items.iter().filter(|item| !item.is_null()) {
                             if scoped_context.evaluate(filter, item)? {
                                 if let Some(sub_attr) = sub_attr {
-                                    if values_at_components(item, std::slice::from_ref(sub_attr))
-                                        .iter()
-                                        .any(is_present)
-                                    {
+                                    if member(item, sub_attr).is_some_and(is_present) {
                                         return Ok(true);
                                     }
                                 } else {
@@ -205,10 +207,36 @@ impl<'a> EvaluationContext<'a> {
                     VALUE_SUB_ATTRIBUTE,
                 )?)
             }
-            None if stores_items_with_value(value, path) => None,
+            None if self.stores_items_with_value(value, path) => None,
             _ => return None,
         };
         Some((path.value_sub_attribute()?, value_attribute))
+    }
+
+    fn stores_items_with_value(&self, value: &serde_json::Value, path: &ScimPath) -> bool {
+        self.values_at_path(value, path, None)
+            .into_iter()
+            .filter_map(serde_json::Value::as_array)
+            .any(|items| {
+                let mut items = items.iter().filter(|item| !item.is_null());
+                items.clone().all(serde_json::Value::is_object)
+                    && items.any(|item| member(item, VALUE_SUB_ATTRIBUTE).is_some())
+            })
+    }
+
+    /// Returns each value that `path` reaches, or one `null` when it reaches none.
+    ///
+    /// An item of a list that omits the attribute gives its own `null`.
+    fn values_at_path<'v>(
+        &self,
+        value: &'v serde_json::Value,
+        path: &ScimPath,
+        attribute: Option<&SchemaAttribute>,
+    ) -> Vec<&'v serde_json::Value> {
+        let components = path.json_components();
+        let is_item = matches!(self.scope, Scope::Item(_));
+        let omitted = omitted_member(attribute, &components);
+        values_at_components(value, &components, is_item, omitted)
     }
 
     fn attribute_for_path(
@@ -274,15 +302,6 @@ impl<'a> EvaluationContext<'a> {
         }
         Ok(Some(attribute))
     }
-}
-
-fn stores_items_with_value(value: &serde_json::Value, path: &ScimPath) -> bool {
-    values_at_path(value, path).into_iter().any(|stored| {
-        stored.as_array().is_some_and(|items| {
-            items.iter().all(serde_json::Value::is_object)
-                && !values_at_components(stored, &[VALUE_SUB_ATTRIBUTE.to_owned()]).is_empty()
-        })
-    })
 }
 
 fn path_is_extension(path: &ScimPath) -> bool {
@@ -374,58 +393,54 @@ fn find_attribute<'a>(
         .find(|attribute| attribute.name.eq_ignore_ascii_case(name))
 }
 
-pub(crate) fn values_at_path<'a>(
-    value: &'a serde_json::Value,
-    path: &ScimPath,
-) -> Vec<&'a serde_json::Value> {
-    values_at_components(value, &path.json_components())
-}
-
-pub(crate) fn values_at_components<'a>(
+fn values_at_components<'a>(
     value: &'a serde_json::Value,
     components: &[String],
+    is_item: bool,
+    omitted: &'static serde_json::Value,
 ) -> Vec<&'a serde_json::Value> {
-    if components.is_empty() {
+    let Some((name, rest)) = components.split_first() else {
         return vec![value];
-    }
-
-    match value {
-        serde_json::Value::Object(map) => map
-            .get(&components[0])
-            .or_else(|| object_value_ignore_attribute_case(map, &components[0]))
-            .map(|next| values_at_components(next, &components[1..]))
-            .unwrap_or_default(),
-        serde_json::Value::Array(values) => values
+    };
+    let values = match value {
+        serde_json::Value::Array(items) => items
             .iter()
-            .flat_map(|item| values_at_components(item, components))
+            .filter(|item| !item.is_null())
+            .flat_map(|item| values_at_components(item, components, true, omitted))
             .collect(),
-        serde_json::Value::Null
-        | serde_json::Value::Bool(_)
-        | serde_json::Value::Number(_)
-        | serde_json::Value::String(_) => Vec::new(),
+        _ => match member(value, name).filter(|next| !next.is_null()) {
+            Some(next) => values_at_components(next, rest, false, omitted),
+            None if is_item && rest.is_empty() => vec![omitted],
+            None => Vec::new(),
+        },
+    };
+    if values.is_empty() {
+        vec![&serde_json::Value::Null]
+    } else {
+        values
     }
 }
 
-fn object_value_ignore_attribute_case<'a>(
-    map: &'a serde_json::Map<String, serde_json::Value>,
-    component: &str,
-) -> Option<&'a serde_json::Value> {
-    if component.starts_with("urn:") {
-        return None;
-    }
-    map.iter()
-        .find(|(key, _)| !key.starts_with("urn:") && key.eq_ignore_ascii_case(component))
-        .map(|(_, value)| value)
+fn member<'a>(value: &'a serde_json::Value, name: &str) -> Option<&'a serde_json::Value> {
+    let members = value.as_object()?;
+    members.get(name).or_else(|| {
+        if name.starts_with("urn:") {
+            return None;
+        }
+        members
+            .iter()
+            .find(|(key, _)| !key.starts_with("urn:") && key.eq_ignore_ascii_case(name))
+            .map(|(_, value)| value)
+    })
 }
 
-fn is_present(value: &&serde_json::Value) -> bool {
+fn is_present(value: &serde_json::Value) -> bool {
     match value {
         serde_json::Value::Null => false,
-        serde_json::Value::Array(values) => !values.is_empty(),
-        serde_json::Value::Object(values) => !values.is_empty(),
-        serde_json::Value::Bool(_)
-        | serde_json::Value::Number(_)
-        | serde_json::Value::String(_) => true,
+        serde_json::Value::String(value) => !value.is_empty(),
+        serde_json::Value::Array(values) => values.iter().any(is_present),
+        serde_json::Value::Object(members) => members.values().any(is_present),
+        serde_json::Value::Bool(_) | serde_json::Value::Number(_) => true,
     }
 }
 
@@ -436,78 +451,89 @@ fn compare(
     path: &ScimPath,
     attribute: Option<&SchemaAttribute>,
 ) -> Result<bool, ScimError> {
+    if is_unassigned(actual) {
+        return Ok(match op {
+            CompareOp::Eq => *expected == ScimValue::Null,
+            CompareOp::Ne => *expected != ScimValue::Null,
+            _ => false,
+        });
+    }
     if let Some(attribute) = attribute {
-        validate_operator_for_attribute(op, attribute, path)?;
-        if attribute.multi_valued {
-            if let serde_json::Value::Array(values) = actual {
-                for value in values {
-                    if compare(value, op, expected, path, Some(attribute))? {
-                        return Ok(true);
-                    }
-                }
-                return Ok(false);
-            }
+        if let (serde_json::Value::Array(values), true) = (actual, attribute.multi_valued) {
+            return compare_any(values, op, expected, path, Some(attribute));
         }
         validate_resource_value_for_attribute(actual, attribute, path)?;
     }
+    let Some(actual) = ScimValue::from_json(actual) else {
+        return match actual {
+            serde_json::Value::Array(values)
+                if !values.iter().any(serde_json::Value::is_object) =>
+            {
+                compare_any(values, op, expected, path, attribute)
+            }
+            _ => Err(complex_comparison(path)),
+        };
+    };
 
-    if let Some(actual_value) = ScimValue::from_json(actual) {
-        if attribute.is_some_and(|attribute| attribute.attribute_type == AttributeType::DateTime) {
-            return compare_datetime(&actual_value, op, expected, path);
+    let ordering = match (&actual, expected) {
+        (ScimValue::String(actual), ScimValue::String(expected))
+            if attribute
+                .is_some_and(|attribute| attribute.attribute_type == AttributeType::DateTime) =>
+        {
+            let actual = parse_resource_datetime(actual, path)?;
+            actual.partial_cmp(&parse_filter_datetime(expected, path)?)
         }
-        let case_exact = attribute
-            .map(|attribute| attribute.case_exact)
-            .unwrap_or_else(|| fallback_case_exact_path(path));
-        match op {
-            CompareOp::Eq => Ok(eq_value(&actual_value, expected, case_exact)),
-            CompareOp::Ne => Ok(!eq_value(&actual_value, expected, case_exact)),
-            CompareOp::Co => Ok(string_pair(&actual_value, expected).is_some_and(
-                |(left, right)| compare_strings(left, CompareOp::Co, right, case_exact),
-            )),
-            CompareOp::Sw => Ok(string_pair(&actual_value, expected).is_some_and(
-                |(left, right)| compare_strings(left, CompareOp::Sw, right, case_exact),
-            )),
-            CompareOp::Ew => Ok(string_pair(&actual_value, expected).is_some_and(
-                |(left, right)| compare_strings(left, CompareOp::Ew, right, case_exact),
-            )),
-            CompareOp::Gt => Ok(ord_value(
-                &actual_value,
-                expected,
-                case_exact,
-                CompareOp::Gt,
-            )),
-            CompareOp::Ge => Ok(ord_value(
-                &actual_value,
-                expected,
-                case_exact,
-                CompareOp::Ge,
-            )),
-            CompareOp::Lt => Ok(ord_value(
-                &actual_value,
-                expected,
-                case_exact,
-                CompareOp::Lt,
-            )),
-            CompareOp::Le => Ok(ord_value(
-                &actual_value,
-                expected,
-                case_exact,
-                CompareOp::Le,
-            )),
-        }
-    } else if let serde_json::Value::Array(values) = actual {
-        if values.iter().any(serde_json::Value::is_object) {
-            return Err(complex_comparison(path));
-        }
-        for value in values {
-            if compare(value, op, expected, path, attribute)? {
-                return Ok(true);
+        (ScimValue::String(actual), ScimValue::String(expected)) => {
+            let case_exact = is_case_exact(attribute, path);
+            let fold = |text: &str| {
+                if case_exact {
+                    text.to_owned()
+                } else {
+                    text.to_ascii_lowercase()
+                }
+            };
+            let (actual, expected) = (fold(actual), fold(expected));
+            match op {
+                CompareOp::Co => return Ok(actual.contains(&expected)),
+                CompareOp::Sw => return Ok(actual.starts_with(&expected)),
+                CompareOp::Ew => return Ok(actual.ends_with(&expected)),
+                _ => Some(actual.cmp(&expected)),
             }
         }
-        Ok(false)
-    } else {
-        Err(complex_comparison(path))
+        (ScimValue::Number(actual), ScimValue::Number(expected)) => {
+            compare_numbers(actual, expected)
+        }
+        (ScimValue::Bool(actual), ScimValue::Bool(expected))
+            if matches!(op, CompareOp::Eq | CompareOp::Ne) =>
+        {
+            Some(actual.cmp(expected))
+        }
+        _ => None,
+    };
+    Ok(match op {
+        CompareOp::Eq => ordering == Some(Ordering::Equal),
+        CompareOp::Ne => ordering != Some(Ordering::Equal),
+        CompareOp::Gt => ordering.is_some_and(Ordering::is_gt),
+        CompareOp::Ge => ordering.is_some_and(Ordering::is_ge),
+        CompareOp::Lt => ordering.is_some_and(Ordering::is_lt),
+        CompareOp::Le => ordering.is_some_and(Ordering::is_le),
+        CompareOp::Co | CompareOp::Sw | CompareOp::Ew => false,
+    })
+}
+
+fn compare_any(
+    values: &[serde_json::Value],
+    op: CompareOp,
+    expected: &ScimValue,
+    path: &ScimPath,
+    attribute: Option<&SchemaAttribute>,
+) -> Result<bool, ScimError> {
+    for value in values.iter().filter(|value| !value.is_null()) {
+        if compare(value, op, expected, path, attribute)? {
+            return Ok(true);
+        }
     }
+    Ok(false)
 }
 
 fn complex_comparison(path: &ScimPath) -> ScimError {
@@ -524,9 +550,6 @@ fn validate_resource_value_for_attribute(
     attribute: &SchemaAttribute,
     path: &ScimPath,
 ) -> Result<(), ScimError> {
-    if value.is_null() {
-        return Ok(());
-    }
     let valid = match attribute.attribute_type {
         AttributeType::String
         | AttributeType::DateTime
@@ -710,91 +733,8 @@ fn attribute_type_name(attribute_type: AttributeType) -> &'static str {
     }
 }
 
-fn eq_value(left: &ScimValue, right: &ScimValue, case_exact: bool) -> bool {
-    match (left, right) {
-        (ScimValue::String(left), ScimValue::String(right)) => {
-            compare_strings(left, CompareOp::Eq, right, case_exact)
-        }
-        (ScimValue::Bool(left), ScimValue::Bool(right)) => left == right,
-        (ScimValue::Number(left), ScimValue::Number(right)) => eq_number(left, right),
-        (ScimValue::Null, ScimValue::Null) => true,
-        _ => false,
-    }
-}
-
-fn string_pair<'a>(left: &'a ScimValue, right: &'a ScimValue) -> Option<(&'a str, &'a str)> {
-    match (left, right) {
-        (ScimValue::String(left), ScimValue::String(right)) => Some((left, right)),
-        _ => None,
-    }
-}
-
-fn ord_value(left: &ScimValue, right: &ScimValue, case_exact: bool, op: CompareOp) -> bool {
-    match (left, right) {
-        (ScimValue::Number(left), ScimValue::Number(right)) => ord_number(left, right, op),
-        (ScimValue::String(left), ScimValue::String(right)) => {
-            compare_strings(left, op, right, case_exact)
-        }
-        _ => false,
-    }
-}
-
-fn eq_number(left: &serde_json::Number, right: &serde_json::Number) -> bool {
-    match (left.as_f64(), right.as_f64()) {
-        (Some(left), Some(right)) => (left - right).abs() < f64::EPSILON,
-        (None, _) | (_, None) => false,
-    }
-}
-
-fn ord_number(left: &serde_json::Number, right: &serde_json::Number, op: CompareOp) -> bool {
-    let (Some(left), Some(right)) = (left.as_f64(), right.as_f64()) else {
-        return false;
-    };
-    match op {
-        CompareOp::Gt => left > right,
-        CompareOp::Ge => left >= right,
-        CompareOp::Lt => left < right,
-        CompareOp::Le => left <= right,
-        CompareOp::Eq | CompareOp::Ne | CompareOp::Co | CompareOp::Sw | CompareOp::Ew => false,
-    }
-}
-
-fn compare_datetime(
-    left: &ScimValue,
-    op: CompareOp,
-    right: &ScimValue,
-    path: &ScimPath,
-) -> Result<bool, ScimError> {
-    let ScimValue::String(left) = left else {
-        return Err(FilterError::ResourceFault {
-            diagnostic: format!("resource dateTime at {path} is not a string"),
-        }
-        .into());
-    };
-    let ScimValue::String(right) = right else {
-        return Err(FilterError::LiteralTypeMismatch {
-            path: path.to_string(),
-            expected: "dateTime string",
-            actual: scim_value_kind(right),
-        }
-        .into());
-    };
-    let left = parse_resource_datetime(left, path)?;
-    let right = parse_filter_datetime(right, path)?;
-    let matches = match op {
-        CompareOp::Eq => left == right,
-        CompareOp::Ne => left != right,
-        CompareOp::Gt => left > right,
-        CompareOp::Ge => left >= right,
-        CompareOp::Lt => left < right,
-        CompareOp::Le => left <= right,
-        CompareOp::Co | CompareOp::Sw | CompareOp::Ew => false,
-    };
-    Ok(matches)
-}
-
-fn parse_resource_datetime(value: &str, path: &ScimPath) -> Result<OffsetDateTime, ScimError> {
-    OffsetDateTime::parse(value, &Rfc3339).map_err(|source| {
+fn parse_resource_datetime(value: &str, path: &ScimPath) -> Result<DateTime, ScimError> {
+    DateTime::parse(value).map_err(|source| {
         FilterError::ResourceDateTime {
             path: path.to_string(),
             source,
@@ -803,65 +743,12 @@ fn parse_resource_datetime(value: &str, path: &ScimPath) -> Result<OffsetDateTim
     })
 }
 
-fn parse_filter_datetime(value: &str, path: &ScimPath) -> Result<OffsetDateTime, ScimError> {
-    OffsetDateTime::parse(value, &Rfc3339).map_err(|source| {
+fn parse_filter_datetime(value: &str, path: &ScimPath) -> Result<DateTime, ScimError> {
+    DateTime::parse(value).map_err(|source| {
         FilterError::DateTime {
             path: path.to_string(),
             source,
         }
         .into()
     })
-}
-
-fn compare_strings(left: &str, op: CompareOp, right: &str, case_exact: bool) -> bool {
-    if !case_exact {
-        return compare_strings(
-            &left.to_ascii_lowercase(),
-            op,
-            &right.to_ascii_lowercase(),
-            true,
-        );
-    }
-
-    match op {
-        CompareOp::Eq => left == right,
-        CompareOp::Ne => left != right,
-        CompareOp::Co => left.contains(right),
-        CompareOp::Sw => left.starts_with(right),
-        CompareOp::Ew => left.ends_with(right),
-        CompareOp::Gt => left > right,
-        CompareOp::Ge => left >= right,
-        CompareOp::Lt => left < right,
-        CompareOp::Le => left <= right,
-    }
-}
-
-fn fallback_case_exact_path(path: &ScimPath) -> bool {
-    let components = path.json_components();
-    match components.as_slice() {
-        [attribute]
-            if component_eq(attribute, "id")
-                || component_eq(attribute, "externalId")
-                || component_eq(attribute, "meta") =>
-        {
-            true
-        }
-        [attribute, ..] if component_eq(attribute, "meta") => true,
-        [attribute] if component_eq(attribute, "displayName") => true,
-        [attribute, sub_attribute]
-            if component_eq(attribute, "groups") && component_eq(sub_attribute, "value") =>
-        {
-            true
-        }
-        [_, attribute, sub_attribute]
-            if component_eq(attribute, "manager") && component_eq(sub_attribute, "value") =>
-        {
-            true
-        }
-        _ => false,
-    }
-}
-
-fn component_eq(left: &str, right: &str) -> bool {
-    left.eq_ignore_ascii_case(right)
 }

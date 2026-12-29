@@ -56,14 +56,13 @@ and attribute authorization outside this crate.
 
 The parser follows the RFC 7644 grammar with some whitespace tolerance.
 Comparison operators, `and`, and `or` need whitespace on both sides. `pr` needs
-it only before, and `not` only after.
+it only before.
 Booleans and null use lowercase JSON forms, numbers are valid JSON numbers, and
-strings use JSON escape and Unicode rules. The parser requires whitespace
-between `not` and the parenthesis: `not (...)`. The published RFC grammar has no space there (`not(...)`), but the RFC examples
-do. [EID 7319](https://www.rfc-editor.org/errata/eid7319), still Reported,
-proposes to add it. The parser rejects `not(...)`. Attribute paths allow at
-most one sub-attribute segment; PATCH-style suffixes after a value path belong
-to `PatchPath` and are rejected here.
+strings use JSON escape and Unicode rules. `not(...)`, as in the RFC grammar,
+and `not (...)`, as in its examples, parse to the same filter. `not` always
+needs the parentheses. Attribute paths allow at most one sub-attribute segment;
+PATCH-style suffixes after a value path belong to `PatchPath` and are rejected
+here.
 
 The parser also rejects a value path inside another one, such as
 `emails[type eq "work" and value[display eq "a"]]`. The published grammar allows
@@ -97,16 +96,16 @@ Any other comparison on a complex attribute, such as `name co "x"` or
 itself.
 
 `Scim::matches` and `Query::select` use the schema. If it does not define
-`value`, the filter is invalid whatever the resource stores. If it does, items
-without a `value` do not match. `schema_free::matches` sees only the stored
-JSON:
+`value`, the filter is invalid whatever the resource stores. If it does, an
+item without a `value` compares as [an unassigned value](#unassigned-values).
+`schema_free::matches` sees only the stored JSON:
 
 | Stored JSON | Result of `schema_free::matches` |
 |---|---|
 | Array of objects, at least one with `value` | Compares each `value` |
 | Array of objects, none with `value` | `invalidFilter` |
 | Single object | `invalidFilter` |
-| Attribute absent or empty array | No match |
+| Attribute absent or empty array | Compares one unassigned value |
 
 Use `Scim` when a search spans many resources. Without a schema, a single
 resource whose items all lack `value` fails the filter, and a comparison on an
@@ -117,10 +116,53 @@ treat it as the `value` sub-attribute or reject it. `compile_mapped_filter`
 matches paths as written, so a mapping for `emails.value` does not cover
 `emails`.
 
-Presence checks treat `null`, empty arrays, and empty objects as absent; scalar
-values, including `false` and an empty string, are present. Attribute names
-are case-insensitive. Schema URNs match by exact case, although the RFC makes
-them case-insensitive.
+Attribute names are case-insensitive. Schema URNs match by exact case, although
+the RFC makes them case-insensitive.
+
+### Unassigned values
+
+An absent attribute, `null`, and `[]` are the same state in
+[RFC 7643 §2.5](https://www.rfc-editor.org/rfc/rfc7643.html#section-2.5). A
+filter compares all three as one `null`:
+
+| Filter on an unassigned `title` | Result |
+|---|---|
+| `title eq null`, `title ne "x"`, `not (title pr)` | Match |
+| `title ne null`, `title eq "x"`, `title pr` | No match |
+| Any other operator with a value of the right type | No match |
+
+The RFC does not say what `ne` returns here. Scimera makes it the opposite of
+`eq` for a single value. Add `title pr and` to leave out unassigned values.
+
+`pr` needs a value that is not empty. It is false for `null`, `""`, `[]`, `{}`,
+and for lists and objects that hold only those. It is true for `false` and `0`.
+
+A list matches when any item matches, also with `ne`. `emails.type ne "work"`
+finds users with some email that is not of type `work`. Write
+`not (emails.type eq "work")` to find users without a `work` email. An item that
+omits `type` compares as `null`, so it matches `ne "work"`. A list item that
+omits `primary` compares as `false`, as RFC 7643 §2.4 requires.
+
+A value path tests stored items only. `emails[type ne "work"]` does not match a
+user without emails, but `emails.type ne "work"` does.
+
+### Numbers and dates
+
+Integers compare exactly, without going through `f64`. Date-times compare as
+instants, so the same moment in two time zones is equal. A stored or requested
+date-time can omit its time zone. It then compares with a zoned value only when
+they are more than 14 hours apart, as
+[XSD](https://www.w3.org/TR/xmlschema11-2/#dateTime) defines. Closer values match
+no operator except `ne`. `schema_free::matches` compares date-times as text.
+
+A stored value of the wrong type, such as `"yes"` in a boolean attribute, is a
+server fault: HTTP 500 without a `scimType`.
+
+### Filters in your own store
+
+An adapter that translates a `Filter` must keep these rules. In SQL,
+`title <> 'x'` skips `NULL` rows, so use `title IS DISTINCT FROM 'x'` for `ne`
+and `IS NULL` for `eq null`.
 
 `Scim::query` and `Scim::search` reject malformed filters. `TolerantQuery` keeps
 the raw text in `InvalidFilter` for trusted diagnostics, and `into_strict`

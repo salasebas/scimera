@@ -14,6 +14,7 @@
 //! [`ScimError::to_error_response`] turns any failure into a response body.
 
 mod bulk;
+mod comparison;
 mod compat;
 mod constants;
 mod enterprise_user;

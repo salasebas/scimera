@@ -2,9 +2,8 @@
 
 use std::cmp::Ordering;
 
-use time::{format_description::well_known::Rfc3339, OffsetDateTime};
-
 use crate::v2::{
+    comparison::{compare_numbers, is_case_exact, omitted_member, DateTime},
     error::{JsonValueKind, PathBoundary, PathError, SearchError},
     schema::{AttributeType, SchemaAttribute},
     SchemaRegistry, ScimError, ScimPath,
@@ -105,9 +104,9 @@ fn validate_sort_path(path: &str) -> Result<(), ScimError> {
 pub(super) enum SortKey {
     Missing,
     Bool(bool),
-    Number(f64),
+    Number(serde_json::Number),
     String(String),
-    DateTime(OffsetDateTime),
+    DateTime(DateTime),
 }
 
 #[derive(Debug, Clone, Copy, Eq, PartialEq)]
@@ -139,7 +138,7 @@ pub(super) fn sort_key(
         Some(registry) => Some(attribute_for_resource_path(resource, spec, registry)?),
         None => None,
     };
-    let value = sort_value(resource, spec)?;
+    let value = sort_value(resource, attribute, spec)?;
     sort_key_from_value(value, attribute, spec)
 }
 
@@ -187,6 +186,7 @@ fn resource_schemas_for_sort(
 
 fn sort_value<'a>(
     resource: &'a serde_json::Value,
+    attribute: Option<&SchemaAttribute>,
     spec: &SortSpec,
 ) -> Result<Option<&'a serde_json::Value>, ScimError> {
     let components = spec.path.json_components();
@@ -202,7 +202,9 @@ fn sort_value<'a>(
         if rest_components.is_empty() {
             return Ok(Some(selected));
         }
-        return Ok(value_at_exact_components(selected, rest_components));
+        return Ok(value_at_exact_components(selected, rest_components)
+            .filter(|value| !value.is_null())
+            .or_else(|| Some(omitted_member(attribute, &components))));
     }
 
     if rest_components.is_empty() {
@@ -252,7 +254,7 @@ fn primary_or_first(values: &[serde_json::Value]) -> Option<&serde_json::Value> 
     values
         .iter()
         .find(|value| value.get("primary").and_then(serde_json::Value::as_bool) == Some(true))
-        .or_else(|| values.first())
+        .or_else(|| values.iter().find(|value| !value.is_null()))
 }
 
 fn sort_key_from_value(
@@ -268,11 +270,7 @@ fn sort_key_from_value(
     }
     match attribute.map(|attribute| attribute.attribute_type) {
         Some(AttributeType::String | AttributeType::Binary | AttributeType::Reference) => {
-            string_sort_key(
-                value,
-                attribute.is_some_and(|attribute| attribute.case_exact),
-                spec,
-            )
+            string_sort_key(value, is_case_exact(attribute, &spec.path), spec)
         }
         Some(AttributeType::Boolean) => bool_sort_key(value, spec),
         Some(AttributeType::Decimal | AttributeType::Integer) => number_sort_key(value, spec),
@@ -291,7 +289,7 @@ fn inferred_sort_key(value: &serde_json::Value, spec: &SortSpec) -> Result<SortK
         serde_json::Value::Bool(_) => bool_sort_key(value, spec),
         serde_json::Value::Number(_) => number_sort_key(value, spec),
         serde_json::Value::String(_) => {
-            string_sort_key(value, fallback_case_exact_path(&spec.path), spec)
+            string_sort_key(value, is_case_exact(None, &spec.path), spec)
         }
         serde_json::Value::Array(_) | serde_json::Value::Object(_) => {
             Err(sort_value_type_error(value, spec, "scalar"))
@@ -308,7 +306,8 @@ fn bool_sort_key(value: &serde_json::Value, spec: &SortSpec) -> Result<SortKey, 
 
 fn number_sort_key(value: &serde_json::Value, spec: &SortSpec) -> Result<SortKey, ScimError> {
     value
-        .as_f64()
+        .as_number()
+        .cloned()
         .map(SortKey::Number)
         .ok_or_else(|| sort_value_type_error(value, spec, "number"))
 }
@@ -332,7 +331,7 @@ fn datetime_sort_key(value: &serde_json::Value, spec: &SortSpec) -> Result<SortK
     let value = value
         .as_str()
         .ok_or_else(|| sort_value_type_error(value, spec, "dateTime string"))?;
-    OffsetDateTime::parse(value, &Rfc3339)
+    DateTime::parse(value)
         .map(SortKey::DateTime)
         .map_err(|source| {
             ScimError::from(SearchError::ResourceDateTime {
@@ -353,18 +352,6 @@ fn sort_value_type_error(
         actual: JsonValueKind::of(value),
     }
     .into()
-}
-
-fn fallback_case_exact_path(path: &ScimPath) -> bool {
-    let components = path.json_components();
-    match components.as_slice() {
-        [attribute] if matches!(attribute.as_str(), "id" | "externalId" | "meta") => true,
-        [attribute, ..] if attribute == "meta" => true,
-        [attribute] if attribute == "displayName" => true,
-        [attribute, sub_attribute] if attribute == "groups" && sub_attribute == "value" => true,
-        [_, attribute, sub_attribute] if attribute == "manager" && sub_attribute == "value" => true,
-        _ => false,
-    }
 }
 
 fn validate_consistent_key_types<'a>(
@@ -419,10 +406,12 @@ fn compare_present_keys(left: &SortKey, right: &SortKey) -> Ordering {
     match (left, right) {
         (SortKey::Bool(left), SortKey::Bool(right)) => left.cmp(right),
         (SortKey::Number(left), SortKey::Number(right)) => {
-            left.partial_cmp(right).unwrap_or(Ordering::Equal)
+            compare_numbers(left, right).unwrap_or(Ordering::Equal)
         }
         (SortKey::String(left), SortKey::String(right)) => left.cmp(right),
-        (SortKey::DateTime(left), SortKey::DateTime(right)) => left.cmp(right),
+        (SortKey::DateTime(left), SortKey::DateTime(right)) => {
+            left.timeline().cmp(&right.timeline())
+        }
         _ => Ordering::Equal,
     }
 }
