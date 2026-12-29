@@ -46,22 +46,24 @@ let response = scim.project(&stored, &projection)?;
 scim.validate_response(&response, &projection)?;
 ```
 
-After a PATCH, call `for_patch(&patch)` instead of `for_write(&request)`. Never pass
-the stored or patched resource to `for_write`. That exposes every `returned: request`
-attribute that it holds.
+Here, `store` is your database write. After a PATCH, call `for_patch(&patch)`
+instead of `for_write(&request)`.
+
+Never pass the stored or patched resource to `for_write`, because the response
+would then expose every `returned: request` attribute in that resource.
 
 [RFC 7643 §7](https://www.rfc-editor.org/rfc/rfc7643.html#section-7) returns a
-`returned: request` attribute after a write if the client specified it. `attributes`
-replaces only the default set, so it does not remove these attributes.
-`excludedAttributes` does.
+`returned: request` attribute after a write if the client specified it. The
+`attributes` selector replaces only the default set, so it keeps that attribute.
+The `excludedAttributes` selector can remove it.
 
 ## Boundary and limits
 
 Projection parsing bounds comma-separated paths with
 `ScimLimits::max_projection_paths`. A projection controls fields selected from
 the supplied value; it does not authorize a response. Before sending a SCIM
-response, adapters should call `Scim::validate_response` so writeOnly and
-`returned: never` attributes do not escape through a later change to the body.
+response, adapters should call `Scim::validate_response`. It rejects writeOnly and
+`returned: never` attributes that your code adds to the body after projection.
 
 Structural `schemas` and `id` are retained when available and cannot be
 removed through exclusions. Projection removes `password` in any letter case.
@@ -126,7 +128,7 @@ cargo run --example project_resource
 
 `validate_response` accepts a missing required attribute only when the projection
 can remove it. It also rejects attributes that the projection does not select.
-It does not know who the caller is, so confirm that the response holds only
+It does not check permissions, so confirm that the response holds only
 attributes that the caller may read. Follow the
 [adapter contract](adapter-and-deployment-contract.md).
 
@@ -136,8 +138,8 @@ attributes that the caller may read. Follow the
 |---|---|
 | Malformed or over-limit selector | Structured projection/path error |
 | Both controls with values | `invalidValue` |
-| `returned = never` or `writeOnly` output | Projection filters it by registry metadata, and response validation rejects it |
-| Required attribute missing from a response | Accepted only when the projection can remove it. Otherwise a server error |
+| `returned: never` or `writeOnly` output | Projection filters it by registry metadata, and response validation rejects it |
+| Required attribute missing from a response | `Scim::validate_response` returns a server error unless the projection can remove it |
 | Attribute that the projection does not select | `Scim::validate_response` returns a server error |
 | Unauthorized field | Adapter must remove/deny before serialization |
 
