@@ -183,8 +183,9 @@ impl Scim {
     ///
     /// Returns an error when the body is not valid JSON for `T`, repeats a name
     /// in an object, or breaks a schema or create-request rule. Returns a
-    /// server error when the registry declares an attribute that [`User`] or
-    /// [`Group`] cannot hold. Read such a resource as a [`serde_json::Value`].
+    /// server error when the body sets an attribute that the registry declares
+    /// and [`User`] or [`Group`] has no field for. Read such a resource as a
+    /// [`serde_json::Value`].
     pub fn create<T: Resource>(&self, body: impl AsRef<[u8]>) -> Result<T, ScimError> {
         self.receive(body.as_ref(), ResourceOperation::CreateRequest)
     }
