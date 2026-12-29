@@ -302,35 +302,26 @@ fn prune_returned_metadata(value: &mut Value, selection: &Selection<'_>) {
     let Some(object) = value.as_object_mut() else {
         return;
     };
-    for id in &selection.schemas {
-        let Some(schema) = selection.registry.get(id) else {
-            continue;
-        };
-        if let Some(Value::Object(extension)) = object.get_mut(id) {
-            prune_attributes(
-                extension,
-                &schema.attributes,
-                std::slice::from_ref(id),
-                selection,
-            );
-            if extension.is_empty() {
-                object.remove(id);
-            }
-        }
-    }
+    let schemas = || {
+        let ids = selection.schemas.iter();
+        ids.filter_map(|id| selection.registry.get(id))
+    };
     object.retain(|key, value| {
-        if key == "schemas" || selection.schemas.contains(key) {
+        if key == "schemas" {
             return true;
         }
-        let attribute = selection
-            .schemas
-            .iter()
-            .filter_map(|id| selection.registry.get(id))
-            .flat_map(|schema| &schema.attributes)
-            .find(|attribute| attribute.name == *key);
-        !attribute.is_some_and(|attribute| {
-            prune_attribute_value(value, attribute, std::slice::from_ref(key), selection)
-        })
+        let location = std::slice::from_ref(key);
+        let mut attributes = schemas().flat_map(|schema| &schema.attributes);
+        if let Some(attribute) = attributes.find(|attribute| attribute.name == *key) {
+            return !prune_attribute_value(value, attribute, location, selection);
+        }
+        match (schemas().find(|schema| schema.id == *key), value) {
+            (Some(schema), Value::Object(extension)) => {
+                prune_attributes(extension, &schema.attributes, location, selection);
+                !extension.is_empty()
+            }
+            _ => true,
+        }
     });
 }
 

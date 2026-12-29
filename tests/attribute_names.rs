@@ -1,9 +1,9 @@
 //! Names with `$`: RFC 7643 section 2.1 attribute names and `$ref`.
 
 use scimera::v2::{
-    schema_free, AttributeType, Filter, PatchPath, Projection, ResourceOperation, Returned, Schema,
-    SchemaAttribute, SchemaRegistry, Scim, ScimError, ScimPath, ScimStatus, ScimType,
-    CORE_GROUP_SCHEMA, CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA,
+    schema_free, AttributeType, Filter, PatchPath, Projection, ResourceOperation, ResourceType,
+    Returned, Schema, SchemaAttribute, SchemaRegistry, Scim, ScimError, ScimPath, ScimStatus,
+    ScimType, CORE_GROUP_SCHEMA, CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA,
 };
 use serde_json::{json, Value};
 
@@ -148,6 +148,33 @@ fn undeclared_extension_data_is_a_server_fault() -> TestResult {
         let error = failure(scim.project(&user, &Projection::default()))?;
         assert_eq!(error.status(), ScimStatus::INTERNAL_SERVER_ERROR, "{urn}");
     }
+    Ok(())
+}
+
+#[test]
+fn an_attribute_named_like_its_schema_keeps_its_returned_rule() -> TestResult {
+    let mut registry = SchemaRegistry::scim_v2();
+    registry.register_schema(
+        Schema::builder("badge")
+            .schema_attribute(
+                SchemaAttribute::builder("schemas", AttributeType::String)
+                    .multi_valued(true)
+                    .build(),
+            )
+            .schema_attribute(attribute("id", Returned::Always))
+            .schema_attribute(attribute("badge", Returned::Request))
+            .build()?,
+    )?;
+    let mut resource_type = ResourceType::user();
+    resource_type.schema = "badge".to_owned();
+    resource_type.schema_extensions.clear();
+    registry.register_resource_type(resource_type)?;
+    let scim = Scim::new(registry);
+    let badge = json!({"schemas": ["badge"], "id": "1", "badge": "B"});
+    scim.validate(&badge, ResourceOperation::Response)?;
+
+    let body = scim.project(&badge, &Projection::default())?;
+    assert_eq!(body, json!({"schemas": ["badge"], "id": "1"}));
     Ok(())
 }
 
