@@ -195,7 +195,7 @@ cargo run --example apply_patch
 | Missing target in other cases | `noTarget` |
 | Malformed/unknown path or filter | `invalidPath` / `invalidFilter` |
 | `readOnly` write, change to an `immutable` value, or clearing a required attribute | `mutability` |
-| Too many operations | Bounded `tooMany` error |
+| Too many operations | 400 without a `scimType` |
 | Any operation/final validation failure | Original value remains unchanged; public detail omits rejected values |
 
 ## Ownership boundary

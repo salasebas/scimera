@@ -4,10 +4,13 @@ use std::error::Error as _;
 use scimera::v2::error::HttpError;
 use scimera::v2::error::{
     BulkError, FilterError, InternalError, JsonError, MutabilityError, OperationContext,
-    PatchError, PathError, ProtocolError, RedactedJsonError, ResourceError, SchemaError,
-    SearchError, SensitiveError, ServiceError, UniquenessScope,
+    PatchError, PathError, ProjectionError, ProtocolError, RedactedJsonError, ResourceError,
+    SchemaError, SearchError, SensitiveError, ServiceError, UniquenessScope,
 };
-use scimera::v2::{ErrorResponse, ScimError, ScimStatus, ScimType, ERROR_SCHEMA};
+use scimera::v2::{
+    BulkOperationResponse, ErrorResponse, Scim, ScimError, ScimStatus, ScimType, ERROR_SCHEMA,
+    PATCH_OP_SCHEMA,
+};
 use serde_json::json;
 
 #[test]
@@ -114,7 +117,27 @@ fn core_semantic_errors_follow_the_protocol_matrix() -> Result<(), Box<dyn std::
             }
             .into(),
             400,
-            Some(ScimType::TooMany),
+            None,
+        ),
+        (
+            "projection paths",
+            ProjectionError::LimitExceeded {
+                actual: 11,
+                maximum: 10,
+            }
+            .into(),
+            400,
+            None,
+        ),
+        (
+            "PATCH operations",
+            PatchError::LimitExceeded {
+                actual: 11,
+                maximum: 10,
+            }
+            .into(),
+            400,
+            None,
         ),
         (
             "bulk operations",
@@ -170,8 +193,8 @@ fn core_semantic_errors_follow_the_protocol_matrix() -> Result<(), Box<dyn std::
                 path: "password".to_owned(),
             })
             .into(),
-            403,
-            Some(ScimType::Sensitive),
+            500,
+            None,
         ),
         (
             "missing resource",
@@ -190,6 +213,24 @@ fn core_semantic_errors_follow_the_protocol_matrix() -> Result<(), Box<dyn std::
             .into(),
             409,
             None,
+        ),
+        (
+            "failed precondition",
+            ScimError::precondition_failed(),
+            412,
+            None,
+        ),
+        (
+            "too many results",
+            ScimError::too_many_results(),
+            400,
+            Some(ScimType::TooMany),
+        ),
+        (
+            "sensitive request URI",
+            ScimError::sensitive_uri(),
+            403,
+            Some(ScimType::Sensitive),
         ),
         (
             "internal",
@@ -213,6 +254,24 @@ fn core_semantic_errors_follow_the_protocol_matrix() -> Result<(), Box<dyn std::
             "{name}"
         );
         response.validate()?;
+
+        #[cfg(feature = "http")]
+        {
+            let http = error.to_http_response();
+            assert_eq!(http.status().as_u16(), expected_status, "{name}");
+            assert_eq!(http.headers()["content-type"], "application/scim+json");
+            assert_eq!(http.body(), &response, "{name}");
+        }
+    }
+    Ok(())
+}
+
+#[cfg(feature = "http")]
+#[test]
+fn every_scim_status_converts_to_the_same_http_status() -> Result<(), Box<dyn std::error::Error>> {
+    for code in 400..=599 {
+        let status = http::StatusCode::from(ScimStatus::try_from(code)?);
+        assert_eq!(status.as_u16(), code);
     }
     Ok(())
 }
@@ -420,6 +479,146 @@ fn raw_error_response_rejects_invalid_protocol_fields() {
     for response in cases {
         assert!(response.validate().is_err());
     }
+}
+
+fn raw_error(status: &str, scim_type: Option<&str>) -> ErrorResponse {
+    ErrorResponse {
+        schemas: vec![ERROR_SCHEMA.to_owned()],
+        status: status.to_owned(),
+        scim_type: scim_type.map(str::to_owned),
+        detail: None,
+    }
+}
+
+#[test]
+fn raw_error_response_accepts_only_three_digit_error_statuses(
+) -> Result<(), Box<dyn std::error::Error>> {
+    for status in ["400", "599"] {
+        raw_error(status, None).validate()?;
+    }
+    for status in [
+        "",
+        "+400",
+        "0400",
+        "0000404",
+        "40",
+        " 400",
+        "400 ",
+        "4e2",
+        "\u{664}00",
+        "399",
+        "600",
+    ] {
+        assert!(
+            matches!(
+                raw_error(status, None).validate(),
+                Err(ScimError::Protocol(
+                    ProtocolError::InvalidErrorResponseStatus { .. }
+                        | ProtocolError::InvalidStatusCode { .. }
+                ))
+            ),
+            "{status:?}"
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn a_malformed_error_response_is_a_server_fault() -> Result<(), Box<dyn std::error::Error>> {
+    let mut wrong_schema = raw_error("400", None);
+    wrong_schema.schemas.clear();
+
+    for error in [
+        raw_error("500", Some("invalidFilter")).validate().err(),
+        raw_error("400", Some("type-sentinel")).validate().err(),
+        raw_error("0400", None).validate().err(),
+        wrong_schema.validate().err(),
+        ScimStatus::try_from(200).err(),
+    ] {
+        let error = error.ok_or("expected an invalid error response")?;
+        assert_eq!(error.status(), ScimStatus::INTERNAL_SERVER_ERROR);
+        assert_eq!(error.scim_type(), None);
+        assert_eq!(error.public_detail(), "An internal server error occurred.");
+    }
+    Ok(())
+}
+
+#[test]
+fn bulk_operation_status_must_have_three_digits() -> Result<(), Box<dyn std::error::Error>> {
+    let response = |status: &str| BulkOperationResponse {
+        method: "DELETE".to_owned(),
+        bulk_id: None,
+        version: None,
+        location: Some("/Users/1".to_owned()),
+        status: status.to_owned(),
+        response: None,
+    };
+    response("204").validate()?;
+    for status in ["+204", "0204"] {
+        let error = response(status).validate().err().ok_or(status)?;
+        assert!(matches!(
+            error,
+            ScimError::Bulk(BulkError::ResponseValidation { .. })
+        ));
+    }
+    Ok(())
+}
+
+#[test]
+fn raw_error_response_accepts_each_status_the_rfc_gives_a_type(
+) -> Result<(), Box<dyn std::error::Error>> {
+    for (status, scim_type, valid) in [
+        ("400", "uniqueness", true),
+        ("409", "uniqueness", true),
+        ("403", "uniqueness", false),
+        ("400", "sensitive", true),
+        ("403", "sensitive", true),
+        ("409", "sensitive", false),
+        ("400", "tooMany", true),
+        ("413", "tooMany", false),
+    ] {
+        assert_eq!(
+            raw_error(status, Some(scim_type)).validate().is_ok(),
+            valid,
+            "{status} {scim_type}"
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn unknown_filter_operator_is_named_as_the_cause_without_echoing_input(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let scim = Scim::default();
+    let patch = json!({
+        "schemas": [PATCH_OP_SCHEMA],
+        "Operations": [{
+            "op": "remove",
+            "path": "emails[value regex-sentinel \"literal-sentinel\"]"
+        }]
+    });
+    for error in [
+        scim.filter(r#"userName regex-sentinel "literal-sentinel""#)
+            .err(),
+        scim.patch(patch.to_string()).err(),
+    ] {
+        let response = error
+            .ok_or("expected an unsupported operator")?
+            .to_error_response();
+        assert_eq!(response.status, "400");
+        assert_eq!(response.scim_type.as_deref(), Some("invalidFilter"));
+        assert_eq!(
+            response.detail.as_deref(),
+            Some("The filter uses an unsupported operator.")
+        );
+    }
+
+    let malformed = scim
+        .filter("userName eq")
+        .err()
+        .ok_or("expected a malformed filter")?;
+    assert_eq!(malformed.public_detail(), "The filter is invalid.");
+    Ok(())
 }
 
 #[test]

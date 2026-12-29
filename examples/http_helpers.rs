@@ -6,7 +6,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             BodyPresence, ConditionalHeaders, ConditionalRequestDecision, CurrentResource,
             ScimAsyncAcceptedResponse, ScimAsyncPreference, ScimHttpMethod,
         },
-        ETag, Scim,
+        ETag, Scim, ScimError,
     };
 
     let request = Scim::default().http_request(
@@ -36,6 +36,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         headers.evaluate(ScimHttpMethod::Put, CurrentResource::Tagged(&current))?,
         ConditionalRequestDecision::Proceed
     );
+
+    let changed = ETag::strong("v2")?;
+    let decision = headers.evaluate(ScimHttpMethod::Put, CurrentResource::Tagged(&changed))?;
+    assert_eq!(decision, ConditionalRequestDecision::PreconditionFailed);
+    let (parts, body) = ScimError::precondition_failed()
+        .to_http_response()
+        .into_parts();
+    assert_eq!(parts.status, http::StatusCode::PRECONDITION_FAILED);
+    assert_eq!(body.status, "412");
+    println!("HTTP {}\n{}", parts.status, body.to_json_string()?);
 
     let preference = ScimAsyncPreference::parse(Some("respond-async, wait=10"))?;
     assert!(preference.respond_async);

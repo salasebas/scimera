@@ -19,6 +19,8 @@ impl ScimStatus {
     pub const NOT_ACCEPTABLE: Self = Self(406);
     /// 409 Conflict.
     pub const CONFLICT: Self = Self(409);
+    /// 412 Precondition Failed.
+    pub const PRECONDITION_FAILED: Self = Self(412);
     /// 413 Content Too Large.
     pub const PAYLOAD_TOO_LARGE: Self = Self(413);
     /// 415 Unsupported Media Type.
@@ -49,5 +51,13 @@ impl TryFrom<u16> for ScimStatus {
 impl std::fmt::Display for ScimStatus {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(formatter, "{}", self.0)
+    }
+}
+
+/// Converts to the same numeric status. Requires the `http` feature.
+#[cfg(feature = "http")]
+impl From<ScimStatus> for http::StatusCode {
+    fn from(value: ScimStatus) -> Self {
+        Self::from_u16(value.0).unwrap_or(Self::INTERNAL_SERVER_ERROR)
     }
 }

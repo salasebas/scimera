@@ -170,7 +170,7 @@ cargo run --example http_helpers --all-features
 |---|---|
 | Malformed ETag/precondition | Structured semantic error with redacted wire detail |
 | Unsupported/unacceptable media | 415/406 classification |
-| ETag mismatch | `ConditionalRequestDecision::PreconditionFailed` (HTTP 412) |
+| ETag mismatch | `ConditionalRequestDecision::PreconditionFailed`. Return `ScimError::precondition_failed()` (HTTP 412) |
 | Version creation/storage | Adapter-owned |
 
 ## Ownership boundary

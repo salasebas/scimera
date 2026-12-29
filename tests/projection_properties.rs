@@ -1,6 +1,6 @@
 use proptest::prelude::*;
 use proptest::test_runner::TestCaseError;
-use scimera::v2::{Scim, ScimLimits, ScimPath, ScimType};
+use scimera::v2::{error::ProjectionError, Scim, ScimError, ScimLimits, ScimPath, ScimType};
 
 fn projection_path() -> impl Strategy<Value = &'static str> {
     prop_oneof![
@@ -80,7 +80,10 @@ fn projection_enforces_default_path_limit() -> Result<(), Box<dyn std::error::Er
         .err()
         .ok_or_else(|| std::io::Error::other("expected projection path limit error"))?;
 
-    assert_eq!(error.scim_type(), Some(ScimType::TooMany));
+    assert!(matches!(
+        error,
+        ScimError::Projection(ProjectionError::LimitExceeded { .. })
+    ));
     Ok(())
 }
 

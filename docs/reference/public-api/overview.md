@@ -2790,7 +2790,7 @@ enum ScimError {
     SecurityEvent(SecurityEventError),
     /// A JSON input or output boundary failed.
     Json(JsonError),
-    /// A service lookup, conflict, or uniqueness outcome failed.
+    /// The service refused the request.
     Service(ServiceError),
     /// Server-owned state, output, or an invariant failed.
     Internal(InternalError),
@@ -2799,8 +2799,14 @@ enum ScimError {
 impl ScimError {
     /// Reports that a resource does not exist. The status is 404.
     fn not_found(resource: impl Into<String>) -> Self;
-    /// Reports that an attribute value is already taken within the service. The status is 409 and the `scimType` is `uniqueness`.
+    /// Reports that an attribute value is already taken within the service. The status is 409 and the `scimType` is `uniqueness`, for create, replace, and PATCH alike.
     fn not_unique(attribute: impl Into<String>) -> Self;
+    /// Reports that a request precondition such as `If-Match` failed. The status is 412.
+    fn precondition_failed() -> Self;
+    /// Reports that a request URI, such as one with a GET filter, carries sensitive information. The status is 403 and the `scimType` is `sensitive`, which tells the client to query with POST.
+    fn sensitive_uri() -> Self;
+    /// Reports that a query matches more results than the service is willing to process. The status is 400 and the `scimType` is `tooMany`.
+    fn too_many_results() -> Self;
     /// Returns allowlisted, client-safe protocol detail.
     fn public_detail(&self) -> Cow<'static, str>;
     /// Returns the centrally classified standard SCIM error type, when any.
@@ -2809,6 +2815,8 @@ impl ScimError {
     fn status(&self) -> ScimStatus;
     /// Converts this semantic error to a SCIM ErrorResponse body.
     fn to_error_response(&self) -> ErrorResponse;
+    /// Builds the HTTP response for this error, with the same status in the status line and in the body.
+    fn to_http_response(&self) -> http::Response<ErrorResponse>; // feature: http
 }
 ```
 
@@ -2836,6 +2844,8 @@ impl ScimStatus {
     const NOT_ACCEPTABLE: Self;
     /// 409 Conflict.
     const CONFLICT: Self;
+    /// 412 Precondition Failed.
+    const PRECONDITION_FAILED: Self;
     /// 413 Content Too Large.
     const PAYLOAD_TOO_LARGE: Self;
     /// 415 Unsupported Media Type.
@@ -2847,7 +2857,7 @@ impl ScimStatus {
 }
 ```
 
-Implements `Display`, `TryFrom<u16>`.
+Implements `Display`, `From<ScimStatus>`, `TryFrom<u16>`.
 
 ### <a id="scimera-v2-scimtype"></a>`v2::ScimType`
 
@@ -3537,7 +3547,7 @@ A protocol-level error value is invalid or internally contradictory.
 enum ProtocolError {
     /// A numeric status is not in the HTTP error range `400..=599`.
     InvalidStatusCode { actual: u16 },
-    /// A raw error response contains a status that is not numeric.
+    /// A raw error response contains a status that is not three digits.
     InvalidErrorResponseStatus { actual: String },
     /// A raw error response does not contain exactly the SCIM error schema.
     InvalidErrorResponseSchema { actual: Vec<String> },
@@ -3765,7 +3775,7 @@ enum SensitiveRule {
 
 ### <a id="scimera-v2-error-serviceerror"></a>`v2::error::ServiceError`
 
-A service-layer lookup or uniqueness outcome failed.
+A failure that only the service can detect.
 
 ```rust
 enum ServiceError {
@@ -3775,6 +3785,12 @@ enum ServiceError {
     Conflict { resource: String },
     /// A uniqueness constraint rejected an attribute.
     Uniqueness { attribute: String, scope: UniquenessScope },
+    /// A request precondition such as `If-Match` failed.
+    PreconditionFailed,
+    /// A query matches more results than the service is willing to process.
+    TooManyResults,
+    /// The request URI carries information that the service calls sensitive.
+    SensitiveUri,
 }
 ```
 

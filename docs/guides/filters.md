@@ -172,7 +172,8 @@ cargo run --example parse_filter
 | Condition | Crate behavior |
 |---|---|
 | Invalid grammar or path | `invalidFilter`/path reason with redacted public detail |
-| Excess depth or input length | Bounded parser error (`tooMany`) |
+| Unknown operator | `invalidFilter`, with a detail that says so |
+| Excess depth or input length | 400 without a `scimType` |
 | Invalid literal for registry type | Structured filter/schema error |
 | Unsupported backend operator | Adapter mapping must reject it |
 

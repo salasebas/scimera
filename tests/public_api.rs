@@ -188,8 +188,8 @@ fn error_protocol_helpers_are_available_from_public_facade(
         ScimError::Protocol(ProtocolError::InvalidStatusCode { actual: 200 })
     ));
     let response = error.to_error_response();
-    assert_eq!(response.status, "400");
-    assert_eq!(response.scim_type.as_deref(), Some("invalidValue"));
+    assert_eq!(response.status, "500");
+    assert_eq!(response.scim_type, None);
     assert!(!response
         .detail
         .as_deref()

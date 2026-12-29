@@ -58,7 +58,7 @@ Domain key: `error`. See the [global index](README.md) for scope and regeneratio
 | scimera::v2::error::SecurityEventPayloadKind | enum | core | A stable category for a known security-event payload DTO. |
 | scimera::v2::error::SensitiveError | enum | core | A sensitive-attribute output policy rejected an operation. |
 | scimera::v2::error::SensitiveRule | enum | core | Sensitive output rule represented in an operation failure. |
-| scimera::v2::error::ServiceError | enum | core | A service-layer lookup or uniqueness outcome failed. |
+| scimera::v2::error::ServiceError | enum | core | A failure that only the service can detect. |
 | scimera::v2::error::UniquenessScope | enum | core | Scope at which a service adapter enforces uniqueness. |
 
 ## Public definitions and types
@@ -104,7 +104,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `
 pub struct ScimStatus
 ```
 
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Copy`, `Debug`, `Display`, `Eq`, `Equivalent<K>`, `From<T>`, `Hash`, `Into<U>`, `PartialEq`, `Same`, `StructuralPartialEq`, `ToOwned`, `ToString`, `ToStringFallible`, `TryFrom<U>`, `TryFrom<u16>`, `TryInto<U>`
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Copy`, `Debug`, `Display`, `Eq`, `Equivalent<K>`, `From<ScimStatus>`, `From<T>`, `Hash`, `Into<U>`, `PartialEq`, `Same`, `StructuralPartialEq`, `ToOwned`, `ToString`, `ToStringFallible`, `TryFrom<U>`, `TryFrom<u16>`, `TryInto<U>`
 
 </details>
 
@@ -694,7 +694,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <details>
 <summary><code>scimera::v2::error::ServiceError</code> — enum</summary>
 
-- Summary: A service-layer lookup or uniqueness outcome failed.
+- Summary: A failure that only the service can detect.
 - Source: `src/v2/error/reasons/service.rs:16`
 - Feature: `core`
 
@@ -742,7 +742,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 | scimera::v2::ScimError | variant | ETag | (super::reasons::ETagError) | ETag parsing or generation failed. |
 | scimera::v2::ScimError | variant | SecurityEvent | (super::reasons::SecurityEventError) | Security-event processing failed. |
 | scimera::v2::ScimError | variant | Json | (super::reasons::JsonError) | A JSON input or output boundary failed. |
-| scimera::v2::ScimError | variant | Service | (super::reasons::ServiceError) | A service lookup, conflict, or uniqueness outcome failed. |
+| scimera::v2::ScimError | variant | Service | (super::reasons::ServiceError) | The service refused the request. |
 | scimera::v2::ScimError | variant | Internal | (super::reasons::InternalError) | Server-owned state, output, or an invariant failed. |
 | scimera::v2::ScimType | variant | InvalidFilter | — | `invalidFilter` |
 | scimera::v2::ScimType | variant | InvalidPath | — | `invalidPath` |
@@ -924,7 +924,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 | scimera::v2::error::ProjectionSelector | variant | Attributes | — | The `attributes` field. |
 | scimera::v2::error::ProjectionSelector | variant | ExcludedAttributes | — | The `excludedAttributes` field. |
 | scimera::v2::error::ProtocolError | variant | InvalidStatusCode | { actual: u16 } | A numeric status is not in the HTTP error range `400..=599`. |
-| scimera::v2::error::ProtocolError | variant | InvalidErrorResponseStatus | { actual: String } | A raw error response contains a status that is not numeric. |
+| scimera::v2::error::ProtocolError | variant | InvalidErrorResponseStatus | { actual: String } | A raw error response contains a status that is not three digits. |
 | scimera::v2::error::ProtocolError | variant | InvalidErrorResponseSchema | { actual: Vec<String> } | A raw error response does not contain exactly the SCIM error schema. |
 | scimera::v2::error::ProtocolError | variant | InvalidErrorResponseShape | { field: String } | A required raw error-response field has an invalid shape. |
 | scimera::v2::error::ProtocolError | variant | UnknownScimType | { actual: String } | A `scimType` string is not one of the standard values. |
@@ -985,6 +985,9 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 | scimera::v2::error::ServiceError | variant | NotFound | { resource: String } | The requested resource does not exist. |
 | scimera::v2::error::ServiceError | variant | Conflict | { resource: String } | The requested resource state conflicts with existing state. |
 | scimera::v2::error::ServiceError | variant | Uniqueness | { attribute: String, scope: UniquenessScope } | A uniqueness constraint rejected an attribute. |
+| scimera::v2::error::ServiceError | variant | PreconditionFailed | — | A request precondition such as `If-Match` failed. |
+| scimera::v2::error::ServiceError | variant | TooManyResults | — | A query matches more results than the service is willing to process. |
+| scimera::v2::error::ServiceError | variant | SensitiveUri | — | The request URI carries information that the service calls sensitive. |
 | scimera::v2::error::UniquenessScope | variant | Server | — | Unique within the service provider. |
 | scimera::v2::error::UniquenessScope | variant | Global | — | Unique across the adapter's global authority. |
 
@@ -994,7 +997,10 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 |---|---|---|---|---|---|
 | scimera::v2::ErrorResponse | constructor | new | status: ScimStatus, scim_type: Option<ScimType>, detail: impl Into<String> | Self | Creates an adapter-owned raw error response. |
 | scimera::v2::ScimError | constructor | not_found | resource: impl Into<String> | Self | Reports that a resource does not exist. The status is 404. |
-| scimera::v2::ScimError | constructor | not_unique | attribute: impl Into<String> | Self | Reports that an attribute value is already taken within the service. The status is 409 and the `scimType` is `uniqueness`. |
+| scimera::v2::ScimError | constructor | not_unique | attribute: impl Into<String> | Self | Reports that an attribute value is already taken within the service. The status is 409 and the `scimType` is `uniqueness`, for create, replace, and PATCH alike. |
+| scimera::v2::ScimError | constructor | precondition_failed | — | Self | Reports that a request precondition such as `If-Match` failed. The status is 412. |
+| scimera::v2::ScimError | constructor | sensitive_uri | — | Self | Reports that a request URI, such as one with a GET filter, carries sensitive information. The status is 403 and the `scimType` is `sensitive`, which tells the client to query with POST. |
+| scimera::v2::ScimError | constructor | too_many_results | — | Self | Reports that a query matches more results than the service is willing to process. The status is 400 and the `scimType` is `tooMany`. |
 | scimera::v2::error::JsonValueKind | constructor | of | value: &serde_json::Value | Self | Classifies a JSON value without retaining or displaying its contents. |
 | scimera::v2::error::OperationContext | constructor | new | index: usize, operation: impl Into<OperationKind> | Self | Creates request-validation context for a zero-based operation index. |
 
@@ -1016,6 +1022,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 | scimera::v2::ScimError | method | scim_type | self: &Self | Option<ScimType> | Returns the centrally classified standard SCIM error type, when any. |
 | scimera::v2::ScimError | method | status | self: &Self | ScimStatus | Returns the centrally classified HTTP status. |
 | scimera::v2::ScimError | method | to_error_response | self: &Self | ErrorResponse | Converts this semantic error to a SCIM ErrorResponse body. |
+| scimera::v2::ScimError | method | to_http_response | self: &Self | http::Response<ErrorResponse> | Builds the HTTP response for this error, with the same status in the status line and in the body. |
 | scimera::v2::ScimStatus | method | as_u16 | self: Self | u16 | Returns the numeric status code. |
 | scimera::v2::ScimType | method | as_str | self: Self | &'static str | Returns the wire value. |
 | scimera::v2::error::HttpError | method | origin | self: &Self | Option<HttpOrigin> | Returns the owner of the failed value when classification depends on it. |

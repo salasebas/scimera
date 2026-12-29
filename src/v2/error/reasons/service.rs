@@ -10,7 +10,7 @@ pub enum UniquenessScope {
     Global,
 }
 
-/// A service-layer lookup or uniqueness outcome failed.
+/// A failure that only the service can detect.
 #[derive(Debug, thiserror::Error)]
 #[non_exhaustive]
 pub enum ServiceError {
@@ -34,4 +34,13 @@ pub enum ServiceError {
         /// Stable uniqueness scope.
         scope: UniquenessScope,
     },
+    /// A request precondition such as `If-Match` failed.
+    #[error("the request precondition failed")]
+    PreconditionFailed,
+    /// A query matches more results than the service is willing to process.
+    #[error("the query matches too many results")]
+    TooManyResults,
+    /// The request URI carries information that the service calls sensitive.
+    #[error("the request URI contains sensitive information")]
+    SensitiveUri,
 }

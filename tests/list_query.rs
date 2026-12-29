@@ -33,6 +33,13 @@ fn parses_list_query_pairs() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
+fn is_path_limit(error: &ScimError) -> bool {
+    matches!(
+        error,
+        ScimError::Projection(ProjectionError::LimitExceeded { .. })
+    )
+}
+
 #[test]
 fn list_query_rejects_projection_path_overflow_during_parse(
 ) -> Result<(), Box<dyn std::error::Error>> {
@@ -46,7 +53,7 @@ fn list_query_rejects_projection_path_overflow_during_parse(
         .err()
         .ok_or("expected projection path limit error")?;
 
-    assert_eq!(error.scim_type(), Some(ScimType::TooMany));
+    assert!(is_path_limit(&error));
     Ok(())
 }
 
@@ -63,7 +70,7 @@ fn list_query_projection_with_limits_rejects_path_overflow(
         .err()
         .ok_or("expected projection path limit error")?;
 
-    assert_eq!(error.scim_type(), Some(ScimType::TooMany));
+    assert!(is_path_limit(&error));
     Ok(())
 }
 
@@ -311,7 +318,7 @@ fn get_and_post_report_a_path_limit_before_a_selector_conflict() -> TestResult {
         ("excludedAttributes", "emails"),
     ];
     for error in every_error(&scim, pairs)? {
-        assert_eq!(error.scim_type(), Some(ScimType::TooMany));
+        assert!(is_path_limit(&error));
     }
     Ok(())
 }

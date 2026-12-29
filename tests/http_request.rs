@@ -3,7 +3,7 @@
 use scimera::v2::{
     error::{
         HttpError, HttpField, HttpHeader, HttpOrigin, HttpPhase, PathBoundary, PathError,
-        SearchError,
+        ProjectionError, SearchError,
     },
     http::{
         bulk_async_transaction_id, negotiate_scim_media_type, validate_request_content_type,
@@ -76,7 +76,10 @@ fn rejects_too_many_projection_paths_during_collection_get_parse(
         .err()
         .ok_or_else(|| std::io::Error::other("expected projection path limit error"))?;
 
-    assert_eq!(error.scim_type(), Some(ScimType::TooMany));
+    assert!(matches!(
+        error,
+        ScimError::Projection(ProjectionError::LimitExceeded { .. })
+    ));
     Ok(())
 }
 

@@ -60,7 +60,7 @@ pub enum ScimError {
     /// A JSON input or output boundary failed.
     #[error(transparent)]
     Json(#[from] JsonError),
-    /// A service lookup, conflict, or uniqueness outcome failed.
+    /// The service refused the request.
     #[error(transparent)]
     Service(#[from] ServiceError),
     /// Server-owned state, output, or an invariant failed.
@@ -82,7 +82,8 @@ impl ScimError {
     }
 
     /// Reports that an attribute value is already taken within the service.
-    /// The status is 409 and the `scimType` is `uniqueness`.
+    /// The status is 409 and the `scimType` is `uniqueness`, for create,
+    /// replace, and PATCH alike.
     ///
     /// `attribute` is an attribute path such as `userName`. It appears in logs
     /// and not in the response.
@@ -95,11 +96,44 @@ impl ScimError {
         .into()
     }
 
+    /// Reports that a request precondition such as `If-Match` failed. The
+    /// status is 412.
+    #[must_use]
+    pub fn precondition_failed() -> Self {
+        ServiceError::PreconditionFailed.into()
+    }
+
+    /// Reports that a query matches more results than the service is willing
+    /// to process. The status is 400 and the `scimType` is `tooMany`.
+    #[must_use]
+    pub fn too_many_results() -> Self {
+        ServiceError::TooManyResults.into()
+    }
+
+    /// Reports that a request URI, such as one with a GET filter, carries
+    /// sensitive information. The status is 403 and the `scimType` is
+    /// `sensitive`, which tells the client to query with POST.
+    #[must_use]
+    pub fn sensitive_uri() -> Self {
+        ServiceError::SensitiveUri.into()
+    }
+
     /// Returns the centrally classified HTTP status.
     #[must_use]
     pub fn status(&self) -> ScimStatus {
         match self {
-            Self::Protocol(_) | Self::Path(_) => ScimStatus::BAD_REQUEST,
+            Self::Protocol(reason) => match reason {
+                ProtocolError::VersionMismatch { .. } => ScimStatus::BAD_REQUEST,
+                ProtocolError::InvalidStatusCode { .. }
+                | ProtocolError::InvalidErrorResponseStatus { .. }
+                | ProtocolError::InvalidErrorResponseSchema { .. }
+                | ProtocolError::InvalidErrorResponseShape { .. }
+                | ProtocolError::UnknownScimType { .. }
+                | ProtocolError::ContradictoryStatusType { .. } => {
+                    ScimStatus::INTERNAL_SERVER_ERROR
+                }
+            },
+            Self::Path(_) => ScimStatus::BAD_REQUEST,
             Self::Filter(reason) => match reason {
                 FilterError::ResourceDateTime { .. }
                 | FilterError::ResourceFault { .. }
@@ -151,8 +185,8 @@ impl ScimError {
                 | SchemaError::ResourceShape { .. }
                 | SchemaError::Definition { .. }
                 | SchemaError::Mutability(_) => ScimStatus::BAD_REQUEST,
-                SchemaError::Sensitive(_) => ScimStatus::FORBIDDEN,
-                SchemaError::Serialization { .. }
+                SchemaError::Sensitive(_)
+                | SchemaError::Serialization { .. }
                 | SchemaError::RegistryFault { .. }
                 | SchemaError::ServerResource { .. }
                 | SchemaError::Invariant { .. } => ScimStatus::INTERNAL_SERVER_ERROR,
@@ -163,10 +197,9 @@ impl ScimError {
                 | ResourceError::Dispatch { .. }
                 | ResourceError::Decode { .. }
                 | ResourceError::Mutability(_) => ScimStatus::BAD_REQUEST,
-                ResourceError::Sensitive(_) => ScimStatus::FORBIDDEN,
-                ResourceError::Serialization { .. } | ResourceError::ServerState { .. } => {
-                    ScimStatus::INTERNAL_SERVER_ERROR
-                }
+                ResourceError::Sensitive(_)
+                | ResourceError::Serialization { .. }
+                | ResourceError::ServerState { .. } => ScimStatus::INTERNAL_SERVER_ERROR,
             },
             Self::Patch(reason) => match reason {
                 PatchError::RequestShape { source }
@@ -241,6 +274,9 @@ impl ScimError {
                 ServiceError::Conflict { .. } | ServiceError::Uniqueness { .. } => {
                     ScimStatus::CONFLICT
                 }
+                ServiceError::PreconditionFailed => ScimStatus::PRECONDITION_FAILED,
+                ServiceError::TooManyResults => ScimStatus::BAD_REQUEST,
+                ServiceError::SensitiveUri => ScimStatus::FORBIDDEN,
             },
             Self::Internal(_) => ScimStatus::INTERNAL_SERVER_ERROR,
         }
@@ -250,15 +286,15 @@ impl ScimError {
     #[must_use]
     pub fn scim_type(&self) -> Option<ScimType> {
         match self {
-            Self::Protocol(reason) => Some(match reason {
-                ProtocolError::VersionMismatch { .. } => ScimType::InvalidVers,
+            Self::Protocol(reason) => match reason {
+                ProtocolError::VersionMismatch { .. } => Some(ScimType::InvalidVers),
                 ProtocolError::InvalidStatusCode { .. }
                 | ProtocolError::InvalidErrorResponseStatus { .. }
                 | ProtocolError::InvalidErrorResponseSchema { .. }
                 | ProtocolError::InvalidErrorResponseShape { .. }
                 | ProtocolError::UnknownScimType { .. }
-                | ProtocolError::ContradictoryStatusType { .. } => ScimType::InvalidValue,
-            }),
+                | ProtocolError::ContradictoryStatusType { .. } => None,
+            },
             Self::Filter(reason) => match reason {
                 FilterError::Malformed { .. }
                 | FilterError::Lexical { .. }
@@ -271,8 +307,8 @@ impl ScimError {
                 | FilterError::DateTime { .. } => Some(ScimType::InvalidFilter),
                 FilterError::LimitExceeded { .. }
                 | FilterError::LengthLimit { .. }
-                | FilterError::DepthLimit { .. } => Some(ScimType::TooMany),
-                FilterError::ResourceDateTime { .. }
+                | FilterError::DepthLimit { .. }
+                | FilterError::ResourceDateTime { .. }
                 | FilterError::ResourceFault { .. }
                 | FilterError::Output { .. } => None,
             },
@@ -282,8 +318,8 @@ impl ScimError {
                 | ProjectionError::Path { .. }
                 | ProjectionError::ConflictingSelectors
                 | ProjectionError::UnknownAttribute { .. } => Some(ScimType::InvalidValue),
-                ProjectionError::LimitExceeded { .. } => Some(ScimType::TooMany),
-                ProjectionError::InvalidResourceType { .. }
+                ProjectionError::LimitExceeded { .. }
+                | ProjectionError::InvalidResourceType { .. }
                 | ProjectionError::ResourceFault { .. }
                 | ProjectionError::RegistryFault { .. }
                 | ProjectionError::Output { .. } => None,
@@ -311,8 +347,8 @@ impl ScimError {
                 | SchemaError::ResourceShape { .. }
                 | SchemaError::Definition { .. } => Some(ScimType::InvalidValue),
                 SchemaError::Mutability(_) => Some(ScimType::Mutability),
-                SchemaError::Sensitive(_) => Some(ScimType::Sensitive),
-                SchemaError::Serialization { .. }
+                SchemaError::Sensitive(_)
+                | SchemaError::Serialization { .. }
                 | SchemaError::RegistryFault { .. }
                 | SchemaError::ServerResource { .. }
                 | SchemaError::Invariant { .. } => None,
@@ -323,8 +359,9 @@ impl ScimError {
                 | ResourceError::Dispatch { .. } => Some(ScimType::InvalidValue),
                 ResourceError::Decode { .. } => Some(ScimType::InvalidSyntax),
                 ResourceError::Mutability(_) => Some(ScimType::Mutability),
-                ResourceError::Sensitive(_) => Some(ScimType::Sensitive),
-                ResourceError::Serialization { .. } | ResourceError::ServerState { .. } => None,
+                ResourceError::Sensitive(_)
+                | ResourceError::Serialization { .. }
+                | ResourceError::ServerState { .. } => None,
             },
             Self::Patch(reason) => match reason {
                 PatchError::RequestShape { source }
@@ -336,9 +373,9 @@ impl ScimError {
                 | PatchError::ResultValidation { source }
                 | PatchError::Operation { source, .. } => source.scim_type(),
                 PatchError::InvalidValue { .. } => Some(ScimType::InvalidValue),
-                PatchError::LimitExceeded { .. } => Some(ScimType::TooMany),
                 PatchError::NoTarget { .. } => Some(ScimType::NoTarget),
-                PatchError::TypedEncode { .. }
+                PatchError::LimitExceeded { .. }
+                | PatchError::TypedEncode { .. }
                 | PatchError::TypedDecode { .. }
                 | PatchError::ExistingTarget { .. }
                 | PatchError::ExistingResource { .. }
@@ -391,7 +428,11 @@ impl ScimError {
             },
             Self::Service(reason) => match reason {
                 ServiceError::Uniqueness { .. } => Some(ScimType::Uniqueness),
-                ServiceError::NotFound { .. } | ServiceError::Conflict { .. } => None,
+                ServiceError::TooManyResults => Some(ScimType::TooMany),
+                ServiceError::SensitiveUri => Some(ScimType::Sensitive),
+                ServiceError::NotFound { .. }
+                | ServiceError::Conflict { .. }
+                | ServiceError::PreconditionFailed => None,
             },
             Self::Internal(_) => None,
         }
@@ -409,7 +450,7 @@ impl ScimError {
                 | ProtocolError::InvalidErrorResponseShape { .. }
                 | ProtocolError::UnknownScimType { .. }
                 | ProtocolError::ContradictoryStatusType { .. } => {
-                    "The request contains an invalid value."
+                    "An internal server error occurred."
                 }
             },
             Self::Filter(reason) => match reason {
@@ -417,11 +458,13 @@ impl ScimError {
                 | FilterError::Lexical { .. }
                 | FilterError::Grammar { .. }
                 | FilterError::Path { .. }
-                | FilterError::UnsupportedOperator { .. }
                 | FilterError::UnknownAttribute { .. }
                 | FilterError::LiteralTypeMismatch { .. }
                 | FilterError::AttributeTypeMismatch { .. }
                 | FilterError::DateTime { .. } => "The filter is invalid.",
+                FilterError::UnsupportedOperator { .. } => {
+                    "The filter uses an unsupported operator."
+                }
                 FilterError::LimitExceeded { .. }
                 | FilterError::LengthLimit { .. }
                 | FilterError::DepthLimit { .. } => "The request exceeds a configured limit.",
@@ -468,8 +511,8 @@ impl ScimError {
                 | SchemaError::ResourceShape { .. }
                 | SchemaError::Definition { .. } => "The request contains an invalid value.",
                 SchemaError::Mutability(_) => "The operation violates attribute mutability.",
-                SchemaError::Sensitive(_) => "The requested output is not permitted.",
-                SchemaError::Serialization { .. }
+                SchemaError::Sensitive(_)
+                | SchemaError::Serialization { .. }
                 | SchemaError::RegistryFault { .. }
                 | SchemaError::ServerResource { .. }
                 | SchemaError::Invariant { .. } => "An internal server error occurred.",
@@ -480,10 +523,9 @@ impl ScimError {
                 | ResourceError::Dispatch { .. } => "The request contains an invalid value.",
                 ResourceError::Decode { .. } => "The request document is malformed.",
                 ResourceError::Mutability(_) => "The operation violates attribute mutability.",
-                ResourceError::Sensitive(_) => "The requested output is not permitted.",
-                ResourceError::Serialization { .. } | ResourceError::ServerState { .. } => {
-                    "An internal server error occurred."
-                }
+                ResourceError::Sensitive(_)
+                | ResourceError::Serialization { .. }
+                | ResourceError::ServerState { .. } => "An internal server error occurred.",
             },
             Self::Patch(reason) => match reason {
                 PatchError::RequestShape { source }
@@ -566,6 +608,13 @@ impl ScimError {
                     "The requested resource conflicts with existing state."
                 }
                 ServiceError::Uniqueness { .. } => "The request violates a uniqueness constraint.",
+                ServiceError::PreconditionFailed => {
+                    "The resource does not match the request precondition."
+                }
+                ServiceError::TooManyResults => "The query matches too many results.",
+                ServiceError::SensitiveUri => {
+                    "The request URI contains sensitive information. Send the query with POST."
+                }
             },
             Self::Internal(_) => "An internal server error occurred.",
         };
@@ -573,8 +622,39 @@ impl ScimError {
     }
 
     /// Converts this semantic error to a SCIM ErrorResponse body.
+    ///
+    /// Send it with the HTTP status from [`Self::status`]. With the `http`
+    /// feature, `to_http_response` sets both.
     #[must_use]
     pub fn to_error_response(&self) -> ErrorResponse {
         ErrorResponse::new(self.status(), self.scim_type(), self.public_detail())
+    }
+
+    /// Builds the HTTP response for this error, with the same status in the
+    /// status line and in the body.
+    ///
+    /// The `Content-Type` is `application/scim+json`. Replace it if
+    /// [`negotiate_scim_media_type`](crate::v2::http::negotiate_scim_media_type)
+    /// selected `application/json`.
+    ///
+    /// Requires the `http` feature.
+    ///
+    /// ```
+    /// use scimera::v2::ScimError;
+    ///
+    /// let response = ScimError::not_found("User").to_http_response();
+    /// assert_eq!(response.status(), http::StatusCode::NOT_FOUND);
+    /// assert_eq!(response.body().status, "404");
+    /// ```
+    #[cfg(feature = "http")]
+    #[must_use]
+    pub fn to_http_response(&self) -> http::Response<ErrorResponse> {
+        let mut response = http::Response::new(self.to_error_response());
+        *response.status_mut() = self.status().into();
+        response.headers_mut().insert(
+            http::header::CONTENT_TYPE,
+            http::HeaderValue::from_static(crate::v2::SCIM_JSON_CONTENT_TYPE),
+        );
+        response
     }
 }

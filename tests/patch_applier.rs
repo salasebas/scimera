@@ -130,7 +130,10 @@ fn apply_validated_json_uses_configured_patch_operation_limit(
         .err()
         .ok_or_else(|| std::io::Error::other("expected operation limit error"))?;
 
-    assert_eq!(error.scim_type(), Some(ScimType::TooMany));
+    assert!(matches!(
+        error,
+        ScimError::Patch(PatchError::LimitExceeded { .. })
+    ));
     assert_eq!(user, original);
     Ok(())
 }
