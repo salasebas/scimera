@@ -71,7 +71,8 @@ fn standard_preparation(components: &[String], is_user: bool) -> StringPreparati
         | ["meta", "location"]
         | ["authenticationschemes", "documentationuri" | "specuri"]
         | ["schemaextensions", "schema"]
-        | ["photos" | "x509certificates", "value"] => StringPreparation::Unchanged,
+        | ["photos" | "x509certificates", "value"]
+        | [.., "$ref"] => StringPreparation::Unchanged,
         ["id" | "externalid" | "password"]
         | ["meta", ..]
         | ["groups" | "members", "value"]

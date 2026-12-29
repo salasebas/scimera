@@ -1,8 +1,8 @@
 {
-  "name": "rfc7644 rejects attribute name containing dollar sign",
+  "name": "rfc7643 rejects attribute name starting with dollar sign",
   "kind": "filter-parse",
   "input": {
-    "filter": "user$Name eq \"bjensen\""
+    "filter": "$userName eq \"bjensen\""
   },
   "expect": {
     "scimType": "invalidFilter"

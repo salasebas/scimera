@@ -1,6 +1,7 @@
 //! One binary for every integration test, so the library links once.
 
 mod any_resource;
+mod attribute_names;
 mod bulk;
 mod bulk_planning;
 mod comparison;
@@ -45,6 +46,7 @@ mod string_comparison;
 mod string_preparation;
 mod validation;
 mod vendor_fixtures;
+mod write_response;
 
 #[test]
 fn every_test_file_is_a_module() -> Result<(), Box<dyn std::error::Error>> {

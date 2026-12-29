@@ -87,6 +87,8 @@ impl Scim {
     fn service_provider_config(&self) -> ServiceProviderConfigBuilder;
     /// Validates a resource that did not arrive through `Self::create` or `Self::replace`, such as a response or a normalized vendor payload.
     fn validate<T: Resource>(&self, resource: &T, operation: ResourceOperation) -> Result<(), ScimError>;
+    /// Checks the exact body that a client will receive.
+    fn validate_response(&self, response: &Value, projection: &Projection) -> Result<(), ScimError>;
     /// Validates a resource and accepts common deviations in vendor payloads.
     fn validate_tolerant<T: Resource>(&self, resource: &T, operation: ResourceOperation) -> Result<(), ScimError>;
 }
@@ -1145,10 +1147,14 @@ struct Projection {
 }
 
 impl Projection {
+    /// Records the attributes that a PATCH request targets.
+    fn for_patch(self, patch: &Patch) -> Self;
     /// Returns requested attributes.
     fn attributes(&self) -> &[String];
     /// Returns excluded attributes.
     fn excluded_attributes(&self) -> &[String];
+    /// Records the attributes of a create or replace request.
+    fn for_write<T: Resource>(self, request: &T) -> Result<Self, ScimError>;
 }
 ```
 

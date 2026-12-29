@@ -253,7 +253,7 @@ fn schema_free_references_and_binary_values_stay_unchanged() -> TestResult {
                     part.attribute_type,
                     AttributeType::Reference | AttributeType::Binary
                 );
-                if !is_opaque || part.name == "$ref" {
+                if !is_opaque {
                     continue;
                 }
                 checked += 1;
@@ -274,7 +274,7 @@ fn schema_free_references_and_binary_values_stay_unchanged() -> TestResult {
             }
         }
     }
-    assert!(checked >= 11, "{checked}");
+    assert!(checked >= 13, "{checked}");
     Ok(())
 }
 
