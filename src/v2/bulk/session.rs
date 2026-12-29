@@ -299,9 +299,12 @@ impl BulkStep<'_> {
         method: BulkMethod,
         operation: ResourceOperation,
     ) -> Result<T, ScimError> {
-        let resource = json::from_json_value(self.data(method)?.clone())?;
-        self.bulk.scim.validate(&resource, operation)?;
-        Ok(resource)
+        let data = self.data(method)?;
+        self.bulk
+            .scim
+            .receive_document(data.clone(), operation, || {
+                json::from_json_value(data.clone())
+            })
     }
 }
 

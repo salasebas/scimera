@@ -1,7 +1,8 @@
 use scimera::v2::{
-    error::{AttributeError, SchemaError},
-    Group, Resource, Scim, ScimError, User, CORE_GROUP_SCHEMA, CORE_USER_SCHEMA,
-    ENTERPRISE_USER_SCHEMA,
+    decode_unvalidated,
+    error::{AttributeError, JsonError, SchemaError},
+    AttributeType, BulkSuccess, Group, Mutability, Resource, SchemaAttribute, SchemaRegistry, Scim,
+    ScimError, ScimType, User, CORE_GROUP_SCHEMA, CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA,
 };
 use serde_json::{json, Value};
 
@@ -38,7 +39,7 @@ fn read<T: Resource>(
     )?;
     let post = bulk.next_step().ok_or("POST step")?;
     results.push(post.create());
-    post.record(Ok(scimera::v2::BulkSuccess::created("/1")));
+    post.record(Ok(BulkSuccess::created("/1")));
     results.push(bulk.next_step().ok_or("PUT step")?.replace());
     Ok(results)
 }
@@ -112,6 +113,155 @@ fn name_components_of_the_schema_survive_typed_and_generic_input() -> TestResult
     }
     for result in read::<Value>(&Scim::default(), "/Users", &resource)? {
         assert_eq!(result?, resource);
+    }
+    Ok(())
+}
+
+#[test]
+fn typed_input_never_drops_an_attribute_that_a_custom_registry_declares() -> TestResult {
+    let mut registry = SchemaRegistry::scim_v2();
+    let mut schema = registry.get(CORE_USER_SCHEMA).ok_or("User schema")?.clone();
+    schema
+        .attributes
+        .iter_mut()
+        .find(|attribute| attribute.name == "name")
+        .ok_or("name attribute")?
+        .sub_attributes
+        .push(SchemaAttribute::builder("middleInitial", AttributeType::String).build());
+    registry.register_schema(schema)?;
+    let scim = Scim::new(registry);
+
+    let resource = user("name", json!({"middleInitial": SECRET}));
+    for result in read::<Value>(&scim, "/Users", &resource)? {
+        assert_eq!(result?, resource);
+    }
+    for result in read::<User>(&scim, "/Users", &resource)? {
+        let error = result.err().ok_or("User cannot hold middleInitial")?;
+        assert!(
+            matches!(
+                &error,
+                ScimError::Schema(SchemaError::RegistryFault { subject })
+                    if subject == "name.middleInitial"
+            ),
+            "{error:?}"
+        );
+        assert_eq!(error.status().as_u16(), 500);
+        assert!(!format!("{error:?} {error}").contains(SECRET));
+    }
+
+    let unassigned = user("name", json!({"givenName": "Ada", "middleInitial": null}));
+    for result in read::<User>(&scim, "/Users", &unassigned)? {
+        assert_eq!(
+            result?.name.and_then(|name| name.given_name),
+            Some("Ada".into())
+        );
+    }
+    Ok(())
+}
+
+/// A writable example of every attribute that `attributes` declares.
+fn example(attributes: &[SchemaAttribute]) -> Value {
+    let writable = attributes
+        .iter()
+        .filter(|attribute| attribute.mutability != Mutability::ReadOnly);
+    writable
+        .map(|attribute| {
+            let value = match attribute.attribute_type {
+                AttributeType::Complex => example(&attribute.sub_attributes),
+                AttributeType::Boolean => json!(true),
+                AttributeType::Integer | AttributeType::Decimal => json!(1),
+                AttributeType::DateTime => json!("2026-01-01T00:00:00Z"),
+                AttributeType::Binary => json!("AAAA"),
+                AttributeType::String | AttributeType::Reference => {
+                    json!(attribute
+                        .canonical_values
+                        .first()
+                        .map_or("a", String::as_str))
+                }
+            };
+            let value = if attribute.multi_valued {
+                json!([value])
+            } else {
+                value
+            };
+            (attribute.name.clone(), value)
+        })
+        .collect::<serde_json::Map<_, _>>()
+        .into()
+}
+
+#[test]
+fn typed_resources_hold_every_writable_attribute_of_the_standard_schemas() -> TestResult {
+    let scim = Scim::default();
+    let writable = |schema: &str| -> Result<Value, Box<dyn std::error::Error>> {
+        Ok(example(
+            &scim.registry().get(schema).ok_or("schema")?.attributes,
+        ))
+    };
+    let mut resource = writable(CORE_USER_SCHEMA)?;
+    resource["schemas"] = json!([CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA]);
+    resource[ENTERPRISE_USER_SCHEMA] = writable(ENTERPRISE_USER_SCHEMA)?;
+    for result in read::<User>(&scim, "/Users", &resource)? {
+        result?;
+    }
+
+    let mut resource = writable(CORE_GROUP_SCHEMA)?;
+    resource["schemas"] = json!([CORE_GROUP_SCHEMA]);
+    for result in read::<Group>(&scim, "/Groups", &resource)? {
+        assert_eq!(result?.to_json_value()?, resource);
+    }
+    Ok(())
+}
+
+#[test]
+fn typed_input_still_rejects_a_repeated_name() -> TestResult {
+    let body = format!(
+        r#"{{"schemas":["{CORE_USER_SCHEMA}"],"userName":"ada","name":{{"givenName":"a","givenName":"b"}}}}"#
+    );
+    for result in [
+        Scim::default().create::<User>(&body),
+        Scim::default().replace::<User>(&body),
+    ] {
+        assert!(matches!(
+            result,
+            Err(ScimError::Json(JsonError::Decode { .. }))
+        ));
+    }
+    Ok(())
+}
+
+#[test]
+fn peer_decoding_still_accepts_unknown_sub_attributes() -> TestResult {
+    let resource = user("name", json!({"givenName": "Ada", "middleInitial": "M"}));
+    let peer: User = decode_unvalidated(resource.to_string())?;
+    assert_eq!(
+        peer.name.and_then(|name| name.given_name),
+        Some("Ada".into())
+    );
+    Ok(())
+}
+
+#[test]
+fn a_wrong_json_type_fails_alike_for_typed_and_generic_targets() -> TestResult {
+    let resource = user("active", json!(SECRET));
+    let mut errors = Vec::new();
+    for result in read::<Value>(&Scim::default(), "/Users", &resource)? {
+        errors.push(result.err().ok_or("generic")?);
+    }
+    for result in read::<User>(&Scim::default(), "/Users", &resource)? {
+        errors.push(result.err().ok_or("typed")?);
+    }
+    for error in errors {
+        assert!(
+            matches!(
+                &error,
+                ScimError::Schema(SchemaError::Attribute(AttributeError::Type { path, .. }))
+                    if *path == format!("{CORE_USER_SCHEMA}.active")
+            ),
+            "{error:?}"
+        );
+        assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
+        assert!(!format!("{error:?} {error}").contains(SECRET));
     }
     Ok(())
 }

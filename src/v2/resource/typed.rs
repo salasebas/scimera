@@ -6,7 +6,8 @@ use serde::de::DeserializeOwned;
 use serde_json::Value;
 
 use crate::v2::{
-    resource::json, schema::validation::Validator, Group, ResourceOperation, Scim, ScimError, User,
+    error::SchemaError, resource::json, schema::validation::Validator, Group, ResourceOperation,
+    Scim, ScimError, User,
 };
 
 /// A resource that [`Scim`] can validate, patch, match, sort, and project.
@@ -21,7 +22,10 @@ impl Resource for Group {}
 impl Resource for Value {}
 
 pub(crate) mod sealed {
-    use super::{Cow, DeserializeOwned, ResourceOperation, ScimError, Validator, Value};
+    use super::{
+        lost_member, Cow, DeserializeOwned, ResourceOperation, SchemaError, ScimError, Validator,
+        Value,
+    };
 
     pub trait Resource: DeserializeOwned {
         const NAME: &'static str;
@@ -43,7 +47,56 @@ pub(crate) mod sealed {
             validator: &Validator<'_>,
             operation: ResourceOperation,
         ) -> Result<(), ScimError>;
+
+        /// Converts a `document` that already passed the checks of `operation`.
+        ///
+        /// `decode` reads the same input as `Self`. A typed resource has rules
+        /// of its own, and it cannot hold every attribute that a registry can
+        /// declare. Losing one is an error.
+        fn from_checked(
+            document: Value,
+            decode: impl FnOnce() -> Result<Self, ScimError>,
+            validator: &Validator<'_>,
+            operation: ResourceOperation,
+        ) -> Result<Self, ScimError> {
+            let resource = decode()?;
+            resource.validate(validator, operation)?;
+            let kept =
+                resource
+                    .complete_document()
+                    .map_err(|source| SchemaError::Serialization {
+                        target: Self::NAME.to_owned(),
+                        source: source.into(),
+                    })?;
+            match lost_member(&document, &kept) {
+                Some(subject) => Err(SchemaError::RegistryFault { subject }.into()),
+                None => Ok(resource),
+            }
+        }
     }
+}
+
+/// Returns the path of the first assigned member of `input` that `kept` lacks.
+fn lost_member(input: &Value, kept: &Value) -> Option<String> {
+    match (input, kept) {
+        (Value::Object(input), Value::Object(kept)) => {
+            input.iter().find_map(|(name, value)| match kept.get(name) {
+                Some(kept) => lost_member(value, kept).map(|rest| format!("{name}.{rest}")),
+                None if is_unassigned(value) => None,
+                None => Some(name.clone()),
+            })
+        }
+        (Value::Array(input), Value::Array(kept)) => input
+            .iter()
+            .zip(kept)
+            .find_map(|(input, kept)| lost_member(input, kept)),
+        _ => None,
+    }
+}
+
+/// RFC 7643 §2.5 treats null and an empty array as no value.
+fn is_unassigned(value: &Value) -> bool {
+    value.is_null() || value.as_array().is_some_and(Vec::is_empty)
 }
 
 impl sealed::Resource for User {
@@ -110,22 +163,35 @@ impl sealed::Resource for Value {
     ) -> Result<(), ScimError> {
         validator.validate_resource_for_operation(self, operation)
     }
+
+    fn from_checked(
+        document: Value,
+        _decode: impl FnOnce() -> Result<Self, ScimError>,
+        _validator: &Validator<'_>,
+        _operation: ResourceOperation,
+    ) -> Result<Self, ScimError> {
+        Ok(document)
+    }
 }
 
 impl Scim {
     /// Parses and validates the body of a create request. Stores nothing.
     ///
-    /// Validation is strict: required attributes must be present and every
-    /// schema must be registered. A [`serde_json::Value`] is checked attribute
-    /// by attribute. [`User`] and [`Group`] drop unknown sub-attributes while
-    /// decoding, before validation can see them.
+    /// Validation is strict: required attributes must be present, and every
+    /// schema, attribute, and sub-attribute must be registered. The complete
+    /// body is checked before it becomes a `T`, so [`User`], [`Group`], and
+    /// [`serde_json::Value`] reject the same unknown attributes. Use
+    /// [`decode_unvalidated`](crate::v2::decode_unvalidated) for a document
+    /// from a peer.
     ///
     /// The body has no byte limit here. Bound it in the transport.
     ///
     /// # Errors
     ///
     /// Returns an error when the body is not valid JSON for `T` or breaks a
-    /// schema or create-request rule.
+    /// schema or create-request rule. Returns a server error when the registry
+    /// declares an attribute that [`User`] or [`Group`] cannot hold. Read such
+    /// a resource as a [`serde_json::Value`].
     pub fn create<T: Resource>(&self, body: impl AsRef<[u8]>) -> Result<T, ScimError> {
         self.receive(body.as_ref(), ResourceOperation::CreateRequest)
     }
@@ -137,7 +203,8 @@ impl Scim {
     /// # Errors
     ///
     /// Returns an error when the body is not valid JSON for `T` or breaks a
-    /// schema or replace-request rule.
+    /// schema or replace-request rule, and the same server error as
+    /// [`Self::create`].
     pub fn replace<T: Resource>(&self, body: impl AsRef<[u8]>) -> Result<T, ScimError> {
         self.receive(body.as_ref(), ResourceOperation::ReplaceRequest)
     }
@@ -181,8 +248,19 @@ impl Scim {
         body: &[u8],
         operation: ResourceOperation,
     ) -> Result<T, ScimError> {
-        let resource = json::from_json_slice(body)?;
-        self.validate(&resource, operation)?;
-        Ok(resource)
+        let document = json::from_json_slice_with_target(body, std::any::type_name::<T>())?;
+        self.receive_document(document, operation, || json::from_json_slice(body))
+    }
+
+    /// Checks the complete `document` before `decode` can drop part of it.
+    pub(crate) fn receive_document<T: Resource>(
+        &self,
+        document: Value,
+        operation: ResourceOperation,
+        decode: impl FnOnce() -> Result<T, ScimError>,
+    ) -> Result<T, ScimError> {
+        self.validate(&document, operation)?;
+        let validator = Validator::strict(self.registry());
+        T::from_checked(document, decode, &validator, operation)
     }
 }
