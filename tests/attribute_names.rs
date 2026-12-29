@@ -1,5 +1,3 @@
-//! Names with `$`: RFC 7643 section 2.1 attribute names and `$ref`.
-
 use scimera::v2::{
     schema_free, AttributeType, Filter, PatchPath, Projection, ResourceOperation, ResourceType,
     Returned, Schema, SchemaAttribute, SchemaRegistry, Scim, ScimError, ScimPath, ScimStatus,
