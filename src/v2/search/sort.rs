@@ -194,16 +194,12 @@ fn sort_value<'a>(
     let base_value = value_at_exact_components(resource, base_components);
     let value = match base_value {
         serde_json::Value::Array(items) if !rest_components.is_empty() => {
-            match primary_or_first(items) {
-                serde_json::Value::Null => &serde_json::Value::Null,
-                item => {
-                    let value = value_at_exact_components(item, rest_components);
-                    if is_unassigned(value) {
-                        omitted_member(attribute, &components)
-                    } else {
-                        value
-                    }
-                }
+            let item = primary_or_first(items);
+            let value = value_at_exact_components(item, rest_components);
+            if item.is_object() && is_unassigned(value) {
+                omitted_member(attribute, &components)
+            } else {
+                value
             }
         }
         _ => value_at_exact_components(base_value, rest_components),

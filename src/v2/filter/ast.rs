@@ -140,7 +140,7 @@ impl<'a, T> IntoIterator for &'a LogicalOperands<T> {
 /// the backend must read a comparison on a bare multi-valued complex attribute,
 /// such as `emails co "example.com"`, as its `value` sub-attribute or reject it.
 /// It must also compare a missing value as `null`, so that `ne "x"` matches it,
-/// and a `primary` that a list item omits as `false`.
+/// and a boolean `primary` that a list item omits as `false`.
 ///
 /// `Debug` redacts comparison literals. `Display` writes the SCIM text with
 /// its literals, so do not log it.

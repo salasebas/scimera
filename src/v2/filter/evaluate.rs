@@ -50,8 +50,8 @@ impl Scim {
     /// Attribute types and `caseExact` come from the schema registry. A
     /// comparison on a bare multi-valued complex attribute, such as
     /// `emails co "example.com"`, tests its `value` sub-attribute. An absent
-    /// attribute, `null`, and `[]` all compare as `null`. A `primary` that
-    /// a list item omits compares as `false`.
+    /// attribute, `null`, and `[]` all compare as `null`. A boolean
+    /// `primary` that a list item omits compares as `false`.
     ///
     /// # Errors
     ///

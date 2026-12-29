@@ -721,6 +721,19 @@ fn a_stored_value_of_the_wrong_type_is_a_server_fault() -> TestResult {
     }
 
     assert!(!eval(&scim, r#"emails.type ne "work""#, &corrupt_item)?);
+    let not_an_object = user(json!({"id": "legacy", "emails": ["legacy"]}));
+    let is_primary = user(json!({"id": "primary", "emails": [{"primary": true}]}));
+    assert!(eval(&scim, "emails.primary eq null", &not_an_object)?);
+    let mut resources = vec![not_an_object, is_primary];
+    assert_eq!(
+        sorted_ids(&scim, "emails.primary", resources.clone())?,
+        ["primary", "legacy"]
+    );
+    schema_free::sort(
+        &mut resources,
+        &SortSpec::new("emails.primary", SortOrder::Ascending)?,
+    )?;
+    assert_eq!(ids(&resources), ["primary", "legacy"], "schema-free");
     let list_in_singular = user(json!({"id": "a", "emails": [{"value": ["a"]}]}));
     assert!(sorted_ids(&scim, "emails.value", vec![list_in_singular.clone()]).is_err());
     assert!(eval(&scim, r#"emails.value eq "a""#, &list_in_singular).is_err());

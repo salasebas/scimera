@@ -142,24 +142,25 @@ finds users with at least one email that is not of type `work`. Write
 `not (emails.type eq "work")` to find users without a `work` email. An item that
 omits `type` compares as `null`, so it matches `ne "work"`. RFC 7643 §2.4 makes
 an omitted `primary` false, so an item without it matches `primary eq false` and
-`primary pr`.
+`primary pr`. The default does not apply when a schema gives `primary` a type
+other than boolean.
 
 A value path tests stored items only. `emails[type ne "work"]` does not match a
 user without emails, but `emails.type ne "work"` does.
 
 ### Numbers and dates
 
-Integers compare exactly. Date-times compare as instants, so the same moment in
-two time zones is equal. Stored values and filters can omit the time zone. A
-date-time without a zone and one with a zone have an order only when they are
-more than 14 hours apart, as
+Integers compare exactly over the ranges of `i64` and `u64`. Date-times compare
+as instants, so the same moment in two time zones is equal. Stored values and
+filters can omit the time zone. A date-time without a zone and one with a zone
+have an order only when they are more than 14 hours apart, as
 [XSD](https://www.w3.org/TR/xmlschema11-2/#dateTime) defines. Closer values match
 no operator except `ne`. Resource validation still requires a time zone.
 `schema_free::matches` compares date-times as text.
 
-`Scim::matches` returns HTTP 500 without a `scimType` when a stored value has the
-wrong type, such as `"yes"` in a boolean attribute. A dotted path such as
-`emails.type` skips a list item that is not an object.
+In `Scim::matches`, a comparison with a stored value of the wrong type, such as
+`"yes"` in a boolean attribute, returns HTTP 500 without a `scimType`. A dotted
+path such as `emails.type` skips a list item that is not an object.
 
 ### Filters in your own store
 
