@@ -35,9 +35,19 @@ cargo run --example build_error
 1. Call a strict crate API and retain its `ScimError`.
 2. Inspect a typed reason only when adapter policy needs it; downstream matches
    on non-exhaustive enums include a wildcard.
-3. Convert with `error.to_error_response()`. Build storage outcomes with
-   `ScimError::not_found("User")` and `ScimError::not_unique("userName")`.
-4. Serialize the wire DTO with its `to_json_*` helper.
+3. Report what only your service can detect with a `ScimError` constructor:
+
+   | Outcome | Constructor | Status |
+   |---|---|---|
+   | The resource does not exist | `ScimError::not_found("User")` | 404 |
+   | A value is taken, on create, replace, or PATCH | `ScimError::not_unique("userName")` | 409 `uniqueness` |
+   | `If-Match` or another precondition failed | `ScimError::precondition_failed()` | 412 |
+   | The query matches too many results | `ScimError::too_many_results()` | 400 `tooMany` |
+   | The URL carries sensitive information | `ScimError::sensitive_uri()` | 403 `sensitive` |
+
+4. Send `error.to_http_response()` with the `http` feature. It sets the HTTP
+   status, the body, and the `Content-Type`. Without the feature, send
+   `error.to_error_response()` with the status from `error.status()`.
 5. Log diagnostics separately under the adapter's sensitive-data policy.
 
 ## Validation and error behavior
@@ -47,7 +57,8 @@ cargo run --example build_error
 | Malformed status or `scimType` | `ProtocolError` through `ScimError` |
 | Semantic error conversion | Central status, optional `scimType`, and allowlisted public detail |
 | Raw adapter-owned outcome | `ErrorResponse::new`, followed by `validate` |
-| Internal/output invariant | HTTP 500, no `scimType`, generic public detail |
+| Filter, PATCH, or projection limit | HTTP 400, no `scimType` |
+| Internal/output invariant, or a response that holds a password | HTTP 500, no `scimType`, generic public detail |
 
 `public_detail()` is an allowlist. Never copy `Display`, raw filters,
 cursors, ETags, Bulk IDs, tokens, header values, serde text, backend messages,

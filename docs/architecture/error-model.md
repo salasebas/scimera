@@ -55,12 +55,14 @@ a concrete source error that cannot implement those traits. Because both the
 semantic enum and extensible reason enums are non-exhaustive, downstream
 matches include a wildcard arm.
 
-The semantic methods are `status()`, `scim_type()`, `public_detail()`, and
-`to_error_response()`. Arbitrary and string-only semantic error constructors
+The semantic methods are `status()`, `scim_type()`, `public_detail()`,
+`to_error_response()`, and, with the `http` feature, `to_http_response()`.
+Arbitrary and string-only semantic error constructors
 have been removed. Diagnostic formatting belongs to `Display`; public protocol
 prose belongs only to `public_detail()`.
 
-`ScimError::to_error_response()` is the only semantic-to-wire conversion. The raw
+`ScimError::to_error_response()` is the only semantic-to-wire conversion.
+`to_http_response()` wraps its result and sets the same HTTP status. The raw
 `ErrorResponse` DTO and its serde field types and names remain unchanged:
 `schemas: Vec<String>`, string `status`, optional string `scimType`, and
 optional `detail`. `ErrorResponse::new` remains an explicit adapter escape
@@ -105,17 +107,30 @@ pairs.
 | Malformed request document | 400 | `invalidSyntax` |
 | Version mismatch | 400 | `invalidVers` |
 | Mutability violation | 400 | `mutability` |
-| Uniqueness conflict | 409 | `uniqueness` |
-| Bounded parser, PATCH, or projection limit | 400 | `tooMany` |
+| Uniqueness conflict on create, replace, or PATCH | 409 | `uniqueness` |
+| Query that matches too many results | 400 | `tooMany` |
+| Filter, PATCH, or projection limit | 400 | absent |
 | Bulk operation-count or payload-size limit | 413 | absent |
 | PATCH target absent | 400 | `noTarget` |
 | Invalid cursor | 400 | `invalidCursor` |
 | Expired cursor | 400 | `expiredCursor` |
 | Invalid count | 400 | `invalidCount` |
-| Sensitive output policy | 403 | `sensitive` |
+| Sensitive information in the request URI | 403 | `sensitive` |
 | Resource missing or resource conflict | 404 / 409 | absent |
+| Failed precondition | 412 | absent |
 | Unacceptable or unsupported media | 406 / 415 | absent |
-| Server resource, output, registry, serialization, or invariant fault | 500 | absent |
+| Server resource, output, registry, serialization, or invariant fault, including output that holds a protected attribute | 500 | absent |
+
+Two rows are project policy, because RFC 7644 leaves the choice open:
+
+- **Uniqueness.** §3.3 requires 409 for create. For PUT and PATCH, Table 9 lists
+  `uniqueness` under 400, while Table 8 gives 409 to a conflict on any write. The
+  crate sends 409 for all three, so one condition has one status.
+  `ErrorResponse::validate` accepts both, and also 400 and 403 for `sensitive`.
+- **Local limits.** Table 9 defines `tooMany` as a filter that yields too many
+  results, so a client reacts by narrowing the filter. That does not shorten a long
+  filter or a PATCH request, so a limit in `ScimLimits` has no `scimType`. The
+  number of terms in a filter has no limit of its own. `max_filter_length` bounds it.
 
 Request-operation wrappers delegate `status()` and `scim_type()` to their
 source so a typed filter, path, schema, or value failure keeps its protocol

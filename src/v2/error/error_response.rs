@@ -23,7 +23,8 @@ impl ErrorResponse {
     /// Creates an adapter-owned raw error response.
     ///
     /// Use [`ScimError::to_error_response`] for a [`ScimError`], so that
-    /// classification and redaction stay central.
+    /// classification and redaction stay central. Send this body with the same
+    /// `status` as the HTTP response.
     #[must_use]
     pub fn new(status: ScimStatus, scim_type: Option<ScimType>, detail: impl Into<String>) -> Self {
         Self {
@@ -45,6 +46,9 @@ impl ErrorResponse {
     }
 
     /// Validates protocol-level ErrorResponse shape.
+    ///
+    /// The status is three digits from 400 to 599. A `scimType` needs status
+    /// 400, and `uniqueness` also accepts 409 and `sensitive` also accepts 403.
     pub fn validate(&self) -> Result<(), ScimError> {
         if self.schemas.as_slice() != [ERROR_SCHEMA] {
             return Err(ProtocolError::InvalidErrorResponseSchema {
@@ -80,18 +84,22 @@ pub(crate) fn validate_status_string(status: &str) -> Result<(), ScimError> {
 }
 
 fn parse_status_string(status: &str) -> Result<u16, ScimError> {
-    status.parse::<u16>().map_err(|_| {
-        ProtocolError::InvalidErrorResponseStatus {
-            actual: status.to_owned(),
-        }
-        .into()
-    })
+    status
+        .parse()
+        .ok()
+        .filter(|_| status.len() == 3 && status.bytes().all(|byte| byte.is_ascii_digit()))
+        .ok_or_else(|| {
+            ProtocolError::InvalidErrorResponseStatus {
+                actual: status.to_owned(),
+            }
+            .into()
+        })
 }
 
 fn validate_status_type(status: ScimStatus, scim_type: ScimType) -> Result<(), ScimError> {
-    let expected = match scim_type {
-        ScimType::Uniqueness => ScimStatus::CONFLICT,
-        ScimType::Sensitive => ScimStatus::FORBIDDEN,
+    let section_status = match scim_type {
+        ScimType::Uniqueness => Some(ScimStatus::CONFLICT),
+        ScimType::Sensitive => Some(ScimStatus::FORBIDDEN),
         ScimType::InvalidFilter
         | ScimType::InvalidPath
         | ScimType::InvalidValue
@@ -102,10 +110,10 @@ fn validate_status_type(status: ScimStatus, scim_type: ScimType) -> Result<(), S
         | ScimType::NoTarget
         | ScimType::InvalidCursor
         | ScimType::ExpiredCursor
-        | ScimType::InvalidCount => ScimStatus::BAD_REQUEST,
+        | ScimType::InvalidCount => None,
     };
 
-    if status == expected {
+    if status == ScimStatus::BAD_REQUEST || Some(status) == section_status {
         Ok(())
     } else {
         Err(ProtocolError::ContradictoryStatusType {

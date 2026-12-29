@@ -12,7 +12,7 @@ pub enum ProtocolError {
         /// The rejected numeric status.
         actual: u16,
     },
-    /// A raw error response contains a status that is not numeric.
+    /// A raw error response contains a status that is not three digits.
     #[error("invalid ErrorResponse status {actual:?}")]
     InvalidErrorResponseStatus {
         /// The rejected status string.

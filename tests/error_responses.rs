@@ -194,6 +194,24 @@ fn core_semantic_errors_follow_the_protocol_matrix() -> Result<(), Box<dyn std::
             None,
         ),
         (
+            "failed precondition",
+            ScimError::precondition_failed(),
+            412,
+            None,
+        ),
+        (
+            "too many results",
+            ScimError::too_many_results(),
+            400,
+            Some(ScimType::TooMany),
+        ),
+        (
+            "sensitive request URI",
+            ScimError::sensitive_uri(),
+            403,
+            Some(ScimType::Sensitive),
+        ),
+        (
             "internal",
             InternalError::Invariant {
                 diagnostic: "backend-message-sentinel".to_owned(),
@@ -215,6 +233,24 @@ fn core_semantic_errors_follow_the_protocol_matrix() -> Result<(), Box<dyn std::
             "{name}"
         );
         response.validate()?;
+
+        #[cfg(feature = "http")]
+        {
+            let http = error.to_http_response();
+            assert_eq!(http.status().as_u16(), expected_status, "{name}");
+            assert_eq!(http.headers()["content-type"], "application/scim+json");
+            assert_eq!(http.body(), &response, "{name}");
+        }
+    }
+    Ok(())
+}
+
+#[cfg(feature = "http")]
+#[test]
+fn every_scim_status_converts_to_the_same_http_status() -> Result<(), Box<dyn std::error::Error>> {
+    for code in 400..=599 {
+        let status = http::StatusCode::from(ScimStatus::try_from(code)?);
+        assert_eq!(status.as_u16(), code);
     }
     Ok(())
 }
