@@ -7,6 +7,13 @@ use crate::v2::error::{PathBoundary, PathError};
 pub(crate) const VALUE_SUB_ATTRIBUTE: &str = "value";
 
 /// Parsed SCIM path.
+///
+/// Filters, sorting, projection, and PATCH accept the same names: those of
+/// [RFC 7643 §2.1](https://www.rfc-editor.org/rfc/rfc7643.html#section-2.1),
+/// which allow `$` after the first letter, and `$ref`. The path grammar in
+/// [RFC 7644 §3.4.2.2](https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.2.2)
+/// has no `$`, so accepting it is an interoperability choice of this crate. Any
+/// other name that starts with `$` is rejected.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct ScimPath {
     raw: String,
@@ -198,6 +205,9 @@ fn validate_attribute_path(path: &str, boundary: PathBoundary) -> Result<(), Pat
 }
 
 fn validate_segment(segment: &str, boundary: PathBoundary, index: usize) -> Result<(), PathError> {
+    if segment.eq_ignore_ascii_case("$ref") {
+        return Ok(());
+    }
     if segment.is_empty() {
         return Err(PathError::MalformedComponent { boundary, index });
     }
@@ -206,7 +216,7 @@ fn validate_segment(segment: &str, boundary: PathBoundary, index: usize) -> Resu
         return Err(PathError::MalformedComponent { boundary, index });
     };
     if !first.is_ascii_alphabetic()
-        || chars.any(|ch| !(ch.is_ascii_alphanumeric() || matches!(ch, '-' | '_')))
+        || chars.any(|ch| !(ch.is_ascii_alphanumeric() || matches!(ch, '$' | '-' | '_')))
     {
         return Err(PathError::MalformedComponent { boundary, index });
     }

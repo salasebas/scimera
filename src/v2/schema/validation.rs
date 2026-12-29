@@ -7,10 +7,13 @@ use crate::v2::{
         SchemaError, SchemaSetError, SensitiveError, SensitiveRule,
     },
     group,
+    projection::selection::Selection,
     resource::typed::sealed::Resource as _,
     schema::{protected::protected_values, AttributeType, Mutability, Schema, SchemaAttribute},
     user, ETag, Group, SchemaRegistry, ScimError, User, CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA,
 };
+
+mod response;
 
 fn schema_error(reason: impl Into<SchemaError>) -> ScimError {
     ScimError::from(reason.into())
@@ -43,7 +46,13 @@ pub enum ResourceOperation {
     PatchResult,
     /// Resource being returned to a SCIM client.
     ///
-    /// Values that are `writeOnly` or `returned: never` are rejected.
+    /// Values that are `writeOnly` or `returned: never` are rejected. A required
+    /// attribute may be absent when `returned` or `writeOnly` can keep it out of
+    /// the response, and so may the object of a declared extension.
+    ///
+    /// This check does not know what the client requested or wrote, so it accepts
+    /// every `returned: request` value. Check the body you send with
+    /// [`Scim::validate_response`](crate::v2::Scim::validate_response).
     Response,
 }
 
@@ -68,7 +77,11 @@ impl<'a> Validator<'a> {
         }
     }
 
-    fn user_document(&self, value: &User) -> Result<serde_json::Value, ScimError> {
+    fn user_document(
+        &self,
+        value: &User,
+        operation: ResourceOperation,
+    ) -> Result<serde_json::Value, ScimError> {
         self.validate_schemas(&value.schemas)?;
         if self.strict
             && !value
@@ -110,7 +123,7 @@ impl<'a> Validator<'a> {
                 source: source.into(),
             })
         })?;
-        self.validate_resource(&document)?;
+        self.validate_structure(&document, operation)?;
         Ok(document)
     }
 
@@ -120,13 +133,17 @@ impl<'a> Validator<'a> {
         operation: ResourceOperation,
     ) -> Result<(), ScimError> {
         let document = self
-            .user_document(value)
+            .user_document(value, operation)
             .map_err(|source| operation_owned_error(operation, source))?;
         validate_user_operation_constraints(value, operation)?;
         self.validate_operation_constraints(&document, operation)
     }
 
-    fn group_document(&self, value: &Group) -> Result<serde_json::Value, ScimError> {
+    fn group_document(
+        &self,
+        value: &Group,
+        operation: ResourceOperation,
+    ) -> Result<serde_json::Value, ScimError> {
         self.validate_schemas(&value.schemas)?;
         if self.strict
             && !value
@@ -145,7 +162,7 @@ impl<'a> Validator<'a> {
                 source: source.into(),
             })
         })?;
-        self.validate_resource(&document)?;
+        self.validate_structure(&document, operation)?;
         Ok(document)
     }
 
@@ -155,12 +172,20 @@ impl<'a> Validator<'a> {
         operation: ResourceOperation,
     ) -> Result<(), ScimError> {
         let document = self
-            .group_document(value)
+            .group_document(value, operation)
             .map_err(|source| operation_owned_error(operation, source))?;
         self.validate_operation_constraints(&document, operation)
     }
 
     pub(crate) fn validate_resource(&self, value: &serde_json::Value) -> Result<(), ScimError> {
+        self.validate_document(value, None)
+    }
+
+    fn validate_document(
+        &self,
+        value: &serde_json::Value,
+        response: Option<&Selection<'_>>,
+    ) -> Result<(), ScimError> {
         let resource = value.as_object().ok_or_else(|| {
             schema_error(SchemaError::ResourceShape {
                 expected: JsonValueKind::Object,
@@ -192,7 +217,7 @@ impl<'a> Validator<'a> {
         }
         if self.strict {
             validate_schema_set(self.registry, &schema_ids)?;
-            validate_declared_extensions(self.registry, &schema_ids, resource)?;
+            validate_declared_extensions(self.registry, &schema_ids, resource, response)?;
         }
 
         for key in resource.keys().filter(|key| key.starts_with("urn:")) {
@@ -215,6 +240,7 @@ impl<'a> Validator<'a> {
                     subject: (*schema_id).to_owned(),
                 })
             })?;
+            let schema = &*response::effective_schema(schema, response);
             if self.registry.is_top_level_resource_schema(schema_id) {
                 validate_schema_object(schema, value, schema_id, self.strict, false)?;
                 validate_meta_version(value, schema_id)?;
@@ -267,7 +293,7 @@ impl<'a> Validator<'a> {
         value: &serde_json::Value,
         operation: ResourceOperation,
     ) -> Result<(), ScimError> {
-        self.validate_resource(value)
+        self.validate_structure(value, operation)
             .map_err(|source| operation_owned_error(operation, source))?;
         self.validate_operation_constraints(value, operation)
     }
@@ -570,6 +596,7 @@ fn validate_declared_extensions(
     registry: &SchemaRegistry,
     schema_ids: &[&str],
     resource: &serde_json::Map<String, serde_json::Value>,
+    response: Option<&Selection<'_>>,
 ) -> Result<(), ScimError> {
     let top_level_schema = schema_ids
         .iter()
@@ -583,7 +610,9 @@ fn validate_declared_extensions(
         .collect::<Vec<_>>();
 
     for schema_id in &extension_schema_ids {
-        if !resource.contains_key(*schema_id) {
+        if !resource.contains_key(*schema_id)
+            && !response::may_omit_extension(registry, schema_id, response)
+        {
             return Err(schema_error(ExtensionError::MissingObject {
                 schema: (*schema_id).to_owned(),
             }));
@@ -616,11 +645,6 @@ fn validate_declared_extensions(
             return Err(schema_error(ExtensionError::MissingRequiredSchema {
                 resource_schema: top_level_schema.to_owned(),
                 extension_schema: extension.schema.clone(),
-            }));
-        }
-        if !resource.contains_key(&extension.schema) {
-            return Err(schema_error(ExtensionError::MissingObject {
-                schema: extension.schema.clone(),
             }));
         }
     }

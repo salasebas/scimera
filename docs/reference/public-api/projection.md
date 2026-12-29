@@ -22,7 +22,7 @@ Domain key: `projection`. See the [global index](README.md) for scope and regene
 <summary><code>scimera::v2::Projection</code> — struct</summary>
 
 - Summary: Checked `attributes` and `excludedAttributes` selectors.
-- Source: `src/v2/projection/projection.rs:13`
+- Source: `src/v2/projection/projection.rs:19`
 - Feature: `core`
 
 ```rust
@@ -43,7 +43,9 @@ _None._
 
 ## Chainable builder methods
 
-_None._
+| Owner | Kind | Name | Parameters | Returns | Role |
+|---|---|---|---|---|---|
+| scimera::v2::Projection | chainable builder method | for_patch | self: Self, patch: &Patch | Self | Records the attributes that a PATCH request targets. |
 
 ## Methods, trait members, and re-exports
 
@@ -51,6 +53,7 @@ _None._
 |---|---|---|---|---|---|
 | scimera::v2::Projection | method | attributes | self: &Self | &[String] | Returns requested attributes. |
 | scimera::v2::Projection | method | excluded_attributes | self: &Self | &[String] | Returns excluded attributes. |
+| scimera::v2::Projection | method | for_write | self: Self, request: &T | Result<Self, ScimError> | Records the attributes of a create or replace request. |
 
 ### Re-exports
 

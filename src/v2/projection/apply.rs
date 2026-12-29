@@ -2,11 +2,12 @@
 
 use serde_json::{Map, Value};
 
+use super::selection::{is_structural, Selection};
 use crate::v2::{
     error::{JsonValueKind, PathBoundary, ProjectionError, ProjectionSelector},
     schema::{
         protected::{is_password, protected_values},
-        AttributeType, Returned, SchemaAttribute,
+        AttributeType, Returned, Schema, SchemaAttribute,
     },
     Projection, SchemaRegistry, ScimError, ScimPath,
 };
@@ -14,16 +15,23 @@ use crate::v2::{
 /// Applies projection to JSON.
 pub fn apply_json(projection: &Projection, value: &Value) -> Result<Value, ScimError> {
     ensure_resource_object(value)?;
-    let mut projected = if projection.attributes().is_empty() {
+    let locations = |paths: &[String]| {
+        paths
+            .iter()
+            .map(|path| Ok(parse_projection_path(path)?.json_components()))
+            .collect::<Result<Vec<_>, ScimError>>()
+    };
+    let attributes = locations(projection.attributes())?;
+    let mut projected = if attributes.is_empty() {
         value.clone()
     } else {
-        include_only(value, projection.attributes())?
+        include_only(value, attributes.iter().map(Vec::as_slice))?
     };
 
     remove_password(&mut projected);
-    for path in projection.excluded_attributes() {
-        if !is_schema_free_always_path(path) {
-            remove_path(&mut projected, path)?;
+    for location in locations(projection.excluded_attributes())? {
+        if !is_structural(&location) {
+            remove_components(&mut projected, &location);
         }
     }
     Ok(projected)
@@ -35,25 +43,37 @@ pub fn apply_json_with_registry(
     value: &Value,
     registry: &SchemaRegistry,
 ) -> Result<Value, ScimError> {
+    select(&resolve(projection, value, registry)?, value)
+}
+
+pub(crate) fn resolve<'a>(
+    projection: &Projection,
+    value: &Value,
+    registry: &'a SchemaRegistry,
+) -> Result<Selection<'a>, ScimError> {
     ensure_resource_object(value)?;
     let schemas = resource_schemas(value, registry)?;
-    validate_projection_paths(projection.attributes(), &schemas, registry)?;
-    validate_projection_paths(projection.excluded_attributes(), &schemas, registry)?;
-    let value = without_protected_values(value, &schemas, registry);
-    let mut projected = if projection.attributes().is_empty() {
-        value.clone()
-    } else {
-        include_only(&value, projection.attributes())?
+    Selection::resolve(projection, schemas, registry)
+}
+
+pub(super) fn select(selection: &Selection<'_>, value: &Value) -> Result<Value, ScimError> {
+    let value = without_protected_values(value, &selection.schemas, selection.registry);
+    let mut projected = match selection.included() {
+        Some(locations) => include_only(&value, locations)?,
+        None => value.clone(),
     };
 
-    prune_returned_metadata(&mut projected, &schemas, projection, registry)?;
-    for path in projection.excluded_attributes() {
-        if returned_for_path(registry, &schemas, path)? != Some(Returned::Always) {
-            remove_path(&mut projected, path)?;
-        }
+    restore_always_returned(&mut projected, &value, selection)?;
+    for exclusion in &selection.excluded {
+        remove_components(&mut projected, &exclusion.location);
+        restore_always_attribute(
+            &mut projected,
+            &value,
+            &exclusion.location,
+            exclusion.attribute,
+        )?;
     }
-    restore_always_returned(&mut projected, &value, &schemas, registry)?;
-    prune_returned_metadata(&mut projected, &schemas, projection, registry)?;
+    prune_returned_metadata(&mut projected, selection);
     Ok(projected)
 }
 
@@ -88,17 +108,18 @@ fn ensure_resource_object(value: &Value) -> Result<(), ScimError> {
     .into())
 }
 
-fn include_only(value: &Value, paths: &[String]) -> Result<Value, ScimError> {
+fn include_only<'a>(
+    value: &Value,
+    locations: impl IntoIterator<Item = &'a [String]>,
+) -> Result<Value, ScimError> {
     let mut output = Value::Object(Map::new());
     for always in ["schemas", "id"] {
         if let Some(source) = value.get(always) {
             set_components(&mut output, &[always.to_owned()], source.clone())?;
         }
     }
-    for path in paths {
-        let parsed = parse_projection_path(path)?;
-        let components = parsed.json_components();
-        include_projected_components(&mut output, value, &components)?;
+    for location in locations {
+        include_projected_components(&mut output, value, location)?;
     }
     Ok(output)
 }
@@ -181,21 +202,7 @@ fn merge_projected_value(target: &mut Value, source: Value) {
     }
 }
 
-fn remove_path(value: &mut Value, path: &str) -> Result<(), ScimError> {
-    let parsed = parse_projection_path(path)?;
-    let components = parsed.json_components();
-    if components.is_empty() {
-        return Ok(());
-    }
-    remove_components(value, &components);
-    Ok(())
-}
-
-fn is_schema_free_always_path(path: &str) -> bool {
-    matches!(path.trim(), "schemas" | "id")
-}
-
-fn set_components(
+pub(super) fn set_components(
     value: &mut Value,
     components: &[String],
     source: Value,
@@ -272,18 +279,26 @@ fn resource_schemas(value: &Value, registry: &SchemaRegistry) -> Result<Vec<Stri
         }
         .into());
     }
-    reject_inactive_extension_objects(value, &schemas)?;
+    reject_inactive_extension_objects(value, &schemas, registry)?;
     Ok(schemas)
 }
 
-fn reject_inactive_extension_objects(value: &Value, schemas: &[String]) -> Result<(), ScimError> {
+fn reject_inactive_extension_objects(
+    value: &Value,
+    schemas: &[String],
+    registry: &SchemaRegistry,
+) -> Result<(), ScimError> {
     let Some(object) = value.as_object() else {
         return Ok(());
     };
-    for urn in object.keys().filter(|key| key.starts_with("urn:")) {
-        if !schemas.iter().any(|schema| schema == urn) {
+    for (name, value) in object {
+        let names_extension = name.contains(':') || (value.is_object() && registry.contains(name));
+        if names_extension
+            && !schemas.contains(name)
+            && base_attribute(name, schemas, registry).is_none()
+        {
             return Err(ProjectionError::ResourceFault {
-                diagnostic: format!("extension data is inactive for schema {urn}"),
+                diagnostic: format!("extension data is inactive for schema {name}"),
             }
             .into());
         }
@@ -291,164 +306,121 @@ fn reject_inactive_extension_objects(value: &Value, schemas: &[String]) -> Resul
     Ok(())
 }
 
-fn validate_projection_paths(
-    paths: &[String],
-    schemas: &[String],
-    registry: &SchemaRegistry,
-) -> Result<(), ScimError> {
-    for path in paths {
-        if path == "schemas" {
-            continue;
-        }
-        let parsed = parse_projection_path(path)?;
-        registry
-            .attribute_for_path(schemas, &parsed)
-            .ok_or_else(|| {
-                ScimError::from(ProjectionError::UnknownAttribute {
-                    path: path.to_owned(),
-                })
-            })?;
-    }
-    Ok(())
-}
-
-fn prune_returned_metadata(
-    value: &mut Value,
-    schemas: &[String],
-    projection: &Projection,
-    registry: &SchemaRegistry,
-) -> Result<(), ScimError> {
+fn prune_returned_metadata(value: &mut Value, selection: &Selection<'_>) {
     let Some(object) = value.as_object_mut() else {
-        return Ok(());
+        return;
     };
-    let keys = object.keys().cloned().collect::<Vec<_>>();
-    for key in keys {
+    let registry = selection.registry;
+    let active = || selection.schemas.iter().filter_map(|id| registry.get(id));
+    object.retain(|key, value| {
         if key == "schemas" {
-            continue;
+            return true;
         }
-        if key.starts_with("urn:") {
-            prune_extension_object(object, schemas, &key, projection, registry)?;
-            continue;
+        let location = std::slice::from_ref(key);
+        let base = base_attribute(key, &selection.schemas, registry);
+        if base.is_some_and(|base| prune_attribute_value(value, base, location, selection)) {
+            return false;
         }
-
-        let path = parse_projection_path(&key)?;
-        if let Some(attribute) = registry.attribute_for_path(schemas, &path) {
-            if prune_attribute_value(object.get_mut(&key), attribute, &key, projection)? {
-                object.remove(&key);
-                continue;
-            }
+        let container = active().find(|schema| {
+            schema.id == *key
+                && (base.is_none() || !registry.is_top_level_resource_schema(&schema.id))
+        });
+        if let (Some(schema), Value::Object(extension)) = (container, &mut *value) {
+            prune_attributes(extension, &schema.attributes, location, selection);
+            return !extension.is_empty();
         }
-    }
-    Ok(())
+        base.is_some()
+            || !active()
+                .find_map(|schema| attribute_named(schema, key))
+                .is_some_and(|attribute| {
+                    prune_attribute_value(value, attribute, location, selection)
+                })
+    });
 }
 
-fn prune_extension_object(
-    object: &mut Map<String, Value>,
+fn base_attribute<'a>(
+    name: &str,
     schemas: &[String],
-    urn: &str,
-    projection: &Projection,
-    registry: &SchemaRegistry,
-) -> Result<(), ScimError> {
-    let Some(extension) = object.get_mut(urn).and_then(Value::as_object_mut) else {
-        return Ok(());
-    };
-    let keys = extension.keys().cloned().collect::<Vec<_>>();
-    for key in keys {
-        let path = format!("{urn}:{key}");
-        let parsed = parse_projection_path(&path)?;
-        if let Some(attribute) = registry.attribute_for_path(schemas, &parsed) {
-            if prune_attribute_value(extension.get_mut(&key), attribute, &path, projection)? {
-                extension.remove(&key);
-                continue;
-            }
+    registry: &'a SchemaRegistry,
+) -> Option<&'a SchemaAttribute> {
+    schemas
+        .iter()
+        .filter(|id| registry.is_top_level_resource_schema(id))
+        .filter_map(|id| registry.get(id))
+        .find_map(|schema| attribute_named(schema, name))
+}
+
+fn attribute_named<'a>(schema: &'a Schema, name: &str) -> Option<&'a SchemaAttribute> {
+    schema
+        .attributes
+        .iter()
+        .find(|attribute| attribute.name == name)
+}
+
+fn prune_attributes(
+    object: &mut Map<String, Value>,
+    attributes: &[SchemaAttribute],
+    location: &[String],
+    selection: &Selection<'_>,
+) {
+    for attribute in attributes {
+        let Some(value) = object.get_mut(&attribute.name) else {
+            continue;
+        };
+        let child = child_location(location, &attribute.name);
+        if prune_attribute_value(value, attribute, &child, selection) {
+            object.remove(&attribute.name);
         }
     }
-    if extension.is_empty() {
-        object.remove(urn);
-    }
-    Ok(())
+}
+
+fn child_location(parent: &[String], name: &str) -> Vec<String> {
+    parent.iter().cloned().chain([name.to_owned()]).collect()
 }
 
 fn prune_nested_attribute(
     value: &mut Value,
     attribute: &SchemaAttribute,
-    path: &str,
-    projection: &Projection,
-) -> Result<(), ScimError> {
+    location: &[String],
+    selection: &Selection<'_>,
+) {
     if attribute.attribute_type != AttributeType::Complex || attribute.sub_attributes.is_empty() {
-        return Ok(());
+        return;
     }
 
     match value {
-        Value::Object(object) => prune_complex_object(object, attribute, path, projection),
+        Value::Object(object) => {
+            prune_attributes(object, &attribute.sub_attributes, location, selection)
+        }
         Value::Array(values) => {
             for value in values {
                 if let Value::Object(object) = value {
-                    prune_complex_object(object, attribute, path, projection)?;
+                    prune_attributes(object, &attribute.sub_attributes, location, selection);
                 }
             }
-            Ok(())
         }
-        Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => Ok(()),
+        Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => {}
     }
-}
-
-fn prune_complex_object(
-    object: &mut Map<String, Value>,
-    attribute: &SchemaAttribute,
-    path: &str,
-    projection: &Projection,
-) -> Result<(), ScimError> {
-    let keys = object.keys().cloned().collect::<Vec<_>>();
-    for key in keys {
-        let Some(sub_attribute) = attribute
-            .sub_attributes
-            .iter()
-            .find(|candidate| candidate.name == key)
-        else {
-            continue;
-        };
-        let child_path = format!("{path}.{key}");
-        if prune_attribute_value(object.get_mut(&key), sub_attribute, &child_path, projection)? {
-            object.remove(&key);
-        }
-    }
-    Ok(())
 }
 
 fn prune_attribute_value(
-    value: Option<&mut Value>,
+    value: &mut Value,
     attribute: &SchemaAttribute,
-    path: &str,
-    projection: &Projection,
-) -> Result<bool, ScimError> {
-    let Some(value) = value else {
-        return Ok(false);
-    };
-    if attribute.returned == Returned::Request && !is_explicitly_requested(projection, path)? {
+    location: &[String],
+    selection: &Selection<'_>,
+) -> bool {
+    if attribute.returned == Returned::Request && !selection.requests(location) {
         if has_returned_always_descendant(attribute) {
-            prune_to_returned_always_descendants(value, attribute, path, projection)?;
-            return Ok(is_empty_container(value));
+            prune_to_returned_always_descendants(value, attribute, location, selection);
+            return is_empty_container(value);
         }
-        return Ok(true);
+        return true;
     }
-    if should_remove_attribute(attribute, path, projection)? {
-        return Ok(true);
+    if attribute.returned == Returned::Never {
+        return true;
     }
-    prune_nested_attribute(value, attribute, path, projection)?;
-    Ok(is_empty_container(value))
-}
-
-fn should_remove_attribute(
-    attribute: &SchemaAttribute,
-    path: &str,
-    projection: &Projection,
-) -> Result<bool, ScimError> {
-    match attribute.returned {
-        Returned::Never => Ok(true),
-        Returned::Request => Ok(!is_explicitly_requested(projection, path)?),
-        Returned::Always | Returned::Default => Ok(false),
-    }
+    prune_nested_attribute(value, attribute, location, selection);
+    is_empty_container(value)
 }
 
 fn has_returned_always_descendant(attribute: &SchemaAttribute) -> bool {
@@ -460,37 +432,36 @@ fn has_returned_always_descendant(attribute: &SchemaAttribute) -> bool {
 fn prune_to_returned_always_descendants(
     value: &mut Value,
     attribute: &SchemaAttribute,
-    path: &str,
-    projection: &Projection,
-) -> Result<(), ScimError> {
+    location: &[String],
+    selection: &Selection<'_>,
+) {
     if attribute.attribute_type != AttributeType::Complex || attribute.sub_attributes.is_empty() {
-        return Ok(());
+        return;
     }
 
     match value {
         Value::Object(object) => {
-            prune_object_to_returned_always_descendants(object, attribute, path, projection)
+            prune_object_to_returned_always_descendants(object, attribute, location, selection)
         }
         Value::Array(values) => {
             for value in values {
                 if let Value::Object(object) = value {
                     prune_object_to_returned_always_descendants(
-                        object, attribute, path, projection,
-                    )?;
+                        object, attribute, location, selection,
+                    );
                 }
             }
-            Ok(())
         }
-        Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => Ok(()),
+        Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => {}
     }
 }
 
 fn prune_object_to_returned_always_descendants(
     object: &mut Map<String, Value>,
     attribute: &SchemaAttribute,
-    path: &str,
-    projection: &Projection,
-) -> Result<(), ScimError> {
+    location: &[String],
+    selection: &Selection<'_>,
+) {
     let keys = object.keys().cloned().collect::<Vec<_>>();
     for key in keys {
         let Some(sub_attribute) = attribute
@@ -501,10 +472,10 @@ fn prune_object_to_returned_always_descendants(
             object.remove(&key);
             continue;
         };
-        let child_path = format!("{path}.{key}");
+        let child = child_location(location, &key);
         if sub_attribute.returned == Returned::Always {
             if let Some(value) = object.get_mut(&key) {
-                prune_nested_attribute(value, sub_attribute, &child_path, projection)?;
+                prune_nested_attribute(value, sub_attribute, &child, selection);
                 if is_empty_container(value) {
                     object.remove(&key);
                 }
@@ -513,12 +484,7 @@ fn prune_object_to_returned_always_descendants(
         }
         if has_returned_always_descendant(sub_attribute) {
             if let Some(value) = object.get_mut(&key) {
-                prune_to_returned_always_descendants(
-                    value,
-                    sub_attribute,
-                    &child_path,
-                    projection,
-                )?;
+                prune_to_returned_always_descendants(value, sub_attribute, &child, selection);
                 if is_empty_container(value) {
                     object.remove(&key);
                 }
@@ -527,24 +493,28 @@ fn prune_object_to_returned_always_descendants(
             object.remove(&key);
         }
     }
-    Ok(())
 }
 
 fn restore_always_returned(
     target: &mut Value,
     source: &Value,
-    schemas: &[String],
-    registry: &SchemaRegistry,
+    selection: &Selection<'_>,
 ) -> Result<(), ScimError> {
     if let Some(schemas_value) = source.get("schemas") {
         set_components(target, &["schemas".to_owned()], schemas_value.clone())?;
     }
-    for schema_id in schemas {
-        let Some(schema) = registry.get(schema_id) else {
+    for schema_id in &selection.schemas {
+        let Some(schema) = selection.registry.get(schema_id) else {
             continue;
         };
+        let is_extension = !selection.registry.is_top_level_resource_schema(schema_id);
         for attribute in &schema.attributes {
-            restore_always_attribute(target, source, schema_id, attribute)?;
+            let location = if is_extension {
+                vec![schema_id.clone(), attribute.name.clone()]
+            } else {
+                vec![attribute.name.clone()]
+            };
+            restore_always_attribute(target, source, &location, attribute)?;
         }
     }
     Ok(())
@@ -553,13 +523,11 @@ fn restore_always_returned(
 fn restore_always_attribute(
     target: &mut Value,
     source: &Value,
-    schema_id: &str,
+    location: &[String],
     attribute: &SchemaAttribute,
 ) -> Result<(), ScimError> {
-    let path = schema_attribute_path(schema_id, &attribute.name);
     if attribute.returned == Returned::Always {
-        restore_always_path(target, source, &path)?;
-        return Ok(());
+        return include_projected_components(target, source, location);
     }
     if attribute.returned == Returned::Never
         || attribute.attribute_type != AttributeType::Complex
@@ -569,82 +537,13 @@ fn restore_always_attribute(
     }
 
     for sub_attribute in &attribute.sub_attributes {
-        restore_always_sub_attribute(target, source, &path, sub_attribute)?;
+        let child = child_location(location, &sub_attribute.name);
+        restore_always_attribute(target, source, &child, sub_attribute)?;
     }
     Ok(())
 }
 
-fn restore_always_sub_attribute(
-    target: &mut Value,
-    source: &Value,
-    parent_path: &str,
-    attribute: &SchemaAttribute,
-) -> Result<(), ScimError> {
-    let path = format!("{parent_path}.{}", attribute.name);
-    if attribute.returned == Returned::Always {
-        restore_always_path(target, source, &path)?;
-        return Ok(());
-    }
-    if attribute.returned == Returned::Never
-        || attribute.attribute_type != AttributeType::Complex
-        || attribute.sub_attributes.is_empty()
-    {
-        return Ok(());
-    }
-
-    for sub_attribute in &attribute.sub_attributes {
-        restore_always_sub_attribute(target, source, &path, sub_attribute)?;
-    }
-    Ok(())
-}
-
-fn restore_always_path(target: &mut Value, source: &Value, path: &str) -> Result<(), ScimError> {
-    let components = parse_projection_path(path)?.json_components();
-    include_projected_components(target, source, &components)
-}
-
-fn schema_attribute_path(schema_id: &str, attribute_name: &str) -> String {
-    if schema_id.starts_with("urn:ietf:params:scim:schemas:core:2.0:") {
-        attribute_name.to_owned()
-    } else {
-        format!("{schema_id}:{attribute_name}")
-    }
-}
-
-fn returned_for_path(
-    registry: &SchemaRegistry,
-    schemas: &[String],
-    path: &str,
-) -> Result<Option<Returned>, ScimError> {
-    if path == "schemas" {
-        return Ok(Some(Returned::Always));
-    }
-    let path = parse_projection_path(path)?;
-    registry
-        .attribute_for_path(schemas, &path)
-        .map(|attribute| Some(attribute.returned))
-        .ok_or_else(|| {
-            ScimError::from(ProjectionError::UnknownAttribute {
-                path: path.to_string(),
-            })
-        })
-}
-
-fn is_explicitly_requested(projection: &Projection, path: &str) -> Result<bool, ScimError> {
-    if projection.attributes().is_empty() {
-        return Ok(false);
-    }
-    let target = parse_projection_path(path)?.json_components();
-    for requested in projection.attributes() {
-        let requested = parse_projection_path(requested)?.json_components();
-        if is_prefix(&target, &requested) {
-            return Ok(true);
-        }
-    }
-    Ok(false)
-}
-
-fn parse_projection_path(path: &str) -> Result<ScimPath, ScimError> {
+pub(super) fn parse_projection_path(path: &str) -> Result<ScimPath, ScimError> {
     ScimPath::parse_at_boundary(path, PathBoundary::Attributes).map_err(|source| {
         ProjectionError::Path {
             selector: ProjectionSelector::Attributes,
@@ -655,11 +554,11 @@ fn parse_projection_path(path: &str) -> Result<ScimPath, ScimError> {
     })
 }
 
-fn is_prefix(prefix: &[String], values: &[String]) -> bool {
+pub(super) fn is_prefix(prefix: &[String], values: &[String]) -> bool {
     prefix.len() <= values.len() && prefix.iter().zip(values).all(|(left, right)| left == right)
 }
 
-fn is_empty_container(value: &Value) -> bool {
+pub(super) fn is_empty_container(value: &Value) -> bool {
     match value {
         Value::Object(object) => object.is_empty(),
         Value::Array(values) => values.iter().all(is_empty_container),
