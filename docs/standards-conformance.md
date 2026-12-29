@@ -22,27 +22,14 @@ related paths, tests, and gaps. Read the sections that govern the change.
 
 ## Requirement vocabulary
 
-The canonical levels and their policy meaning are:
+Keywords carry their [BCP 14](https://www.rfc-editor.org/info/bcp14) meaning
+only in uppercase, and only when the RFC invokes it. A schema, table, ABNF
+rule, or invariant without a keyword still binds, according to its actor,
+condition, and owner. A definition gives context, not a duty.
 
-| Source language | Canonical level | Project policy |
-|---|---|---|
-| `MUST`, `REQUIRED`, `SHALL` | `must` | Required whenever the stated applicability condition holds |
-| `MUST NOT`, `SHALL NOT` | `must-not` | Prohibited whenever the stated applicability condition holds |
-| `SHOULD`, `RECOMMENDED` | `should` | Expected default; deviation needs an explicit, justified policy |
-| `SHOULD NOT`, `NOT RECOMMENDED` | `should-not` | Default prohibition; deviation needs an explicit, justified policy |
-| `MAY`, `OPTIONAL` | `may` | Optional capability or behavior, not an obligation to implement every option |
-| Normative prose, schema, ABNF, table, or invariant without a keyword | `unkeyed-normative` | Enforceable according to its actual source, actor, condition, and owner |
-| Terminology or non-obligatory context | `definition` | Interpretation context, not automatically an implementation duty |
-
-Only uppercase keywords have the special BCP 14 meaning when the RFC invokes
-[BCP 14](https://www.rfc-editor.org/info/bcp14). Lowercase words must not be promoted mechanically. Conversely, the
-absence of an uppercase keyword does not make normative schemas, tables, ABNF,
-or binding prose optional.
-
-An optional field can activate mandatory behavior. For example, an attribute
-may be optional to emit while its presence triggers required parsing,
-validation, comparison, privacy, or processing rules. Once the condition is
-true, the activated mandatory requirement is not optional.
+An optional field can activate mandatory behavior. Once an optional attribute
+is present, the rules for parsing, validating, comparing, and disclosing it
+apply.
 
 ## Interpret the rule before implementing it
 
@@ -70,32 +57,32 @@ For example, check whether [Microsoft Entra ID](https://learn.microsoft.com/entr
 acts as the client or service provider. Record the configuration and source
 date. Test the default behavior separately from any opt-in accommodation.
 
+## Challenge the decision
+
+Search open and closed issues and pull requests for an earlier decision on the
+same question. Before you implement a behavior change, state the decision, the
+RFC text behind it, and the strongest objection to it. Ask an independent
+agent, on a different model when one is available, to challenge it. Wait for the
+response before you edit the implementation. Resolve each objection with
+evidence or change the decision. Skip the challenge for trivial fixes.
+
 ## Policy by requirement level
 
 ### Mandatory requirements
 
-For an applicable `must`, `must-not`, or `unkeyed-normative` obligation:
+For an applicable `MUST`, `MUST NOT`, `REQUIRED`, `SHALL`, `SHALL NOT`, or
+binding rule without a keyword:
 
-- implement or enforce it at the boundary that owns it;
-- do not add a switch that disables a mandatory guarantee in an API claiming
-  that behavior;
-- make invalid crate-owned states unrepresentable or return an explicit crate
+- enforce it at the boundary that owns it, with no switch that disables it;
+- make invalid crate-owned states unrepresentable, or return an explicit crate
   error when the RFC requires failure;
-- preserve adapter- or deployment-owned requirements as explicit contracts
-  instead of pretending the crate enforces them;
-- test the narrowest positive and negative cases that prove the implemented
-  boundary; and
-- do not broaden the rule beyond its actor, condition, owner, or scope.
-
-A mandatory end-to-end requirement is still mandatory when part of it lies
-outside this crate. The correct response is to expose the necessary data,
-contract, or control; assign the remaining responsibility to the adapter or
-deployment; and avoid claiming complete enforcement until all required
-evidence exists.
+- expose the data or control that the adapter or deployment needs for its part,
+  and do not claim complete enforcement; and
+- test the narrowest accepted and rejected cases that prove the boundary.
 
 ### Recommendations
 
-For an applicable `should` or `should-not`:
+For an applicable `SHOULD`, `SHOULD NOT`, `RECOMMENDED`, or `NOT RECOMMENDED`:
 
 - make the recommendation the default for crate-owned behavior;
 - allow deviation only through an explicit, typed, and narrowly named policy,
@@ -106,35 +93,21 @@ For an applicable `should` or `should-not`:
 - record the deviation in the guide for that operation; and
 - test both the conforming default and any supported exception.
 
-A recommendation is not synonymous with a feature flag. Requirement strength
-and activation mechanism are separate decisions.
-
 ### Optional capabilities
 
-For an applicable `may`:
+The project does not have to implement every `MAY` or `OPTIONAL` capability.
+For one that it supports:
 
-- do not infer that the project must implement every optional SCIM capability;
-- expose supported optional behavior through an intentional API,
-  configuration, builder, compatibility profile, or feature flag;
-- keep unsupported and partial capabilities explicit;
-- preserve optional wire data when an applicable processing rule requires it;
-  and
-- enforce every mandatory rule activated when the capability is selected or
-  the optional data is present.
+- expose it through an intentional API, configuration, or feature flag;
+- say which parts are unsupported or partial; and
+- preserve optional wire data when a processing rule requires it.
 
 ### Unspecified and application policy
 
-Terms such as `implementation-defined`, `application-specific`, and
-`out of scope` identify a decision left to another boundary; they do not create
-a new RFC requirement level.
-
-For those decisions:
-
-- do not invent an RFC validation or rejection rule;
-- expose a typed policy or adapter hook when callers must decide;
-- document crate defaults as project policy, not standards conformance; and
-- distinguish protocol behavior from authorization, tenancy, storage,
-  transport, key management, privacy operations, and other deployment policy.
+`Implementation-defined`, `application-specific`, and `out of scope` leave a
+decision to another boundary. Do not invent an RFC rule or a rejection for it.
+Expose a typed policy or adapter hook when callers must decide. Document crate
+defaults as project policy, not as standards conformance.
 
 ## Feature-scoped conformance
 
@@ -145,10 +118,8 @@ claims require their own evidence.
 
 ## Record support with the change
 
-Cite the RFC section in the PR and add a test. When a capability or a gap
-changes, update its page in [RFC support](support-matrix.md) in the same PR. Track
-each gap you plan to fix in an issue. Do not claim full conformance or publish
-a coverage percentage.
+[Contributing](../CONTRIBUTING.md) says how to record a capability or a gap. Do
+not claim full conformance or publish a coverage percentage.
 
 ## Existing behavior and compatibility
 
