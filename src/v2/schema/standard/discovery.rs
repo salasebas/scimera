@@ -16,80 +16,79 @@ pub(in crate::v2::schema) fn schema_schema() -> Schema {
             read_only_attribute("name", AttributeType::String).build(),
             read_only_attribute("description", AttributeType::String).build(),
             meta_attribute(),
-            read_only_attribute("attributes", AttributeType::Complex)
-                .multi_valued(true)
+            attribute_definitions("attributes", &["complex"])
                 .required(true)
-                .sub_attribute(
-                    read_only_attribute("name", AttributeType::String)
-                        .required(true)
-                        .case_exact(true)
-                        .build(),
-                )
-                .sub_attribute(
-                    read_only_attribute("type", AttributeType::String)
-                        .required(true)
-                        .canonical_values([
-                            "string",
-                            "complex",
-                            "boolean",
-                            "decimal",
-                            "integer",
-                            "dateTime",
-                            "reference",
-                            "binary",
-                        ])
-                        .build(),
-                )
-                .sub_attribute(
-                    read_only_attribute("multiValued", AttributeType::Boolean)
-                        .required(true)
-                        .build(),
-                )
-                .sub_attribute(
-                    read_only_attribute("description", AttributeType::String)
-                        .case_exact(true)
-                        .build(),
-                )
-                .sub_attribute(read_only_attribute("required", AttributeType::Boolean).build())
-                .sub_attribute(
-                    read_only_attribute("canonicalValues", AttributeType::String)
-                        .multi_valued(true)
-                        .case_exact(true)
-                        .build(),
-                )
-                .sub_attribute(read_only_attribute("caseExact", AttributeType::Boolean).build())
-                .sub_attribute(
-                    read_only_attribute("mutability", AttributeType::String)
-                        .case_exact(true)
-                        .canonical_values(["readOnly", "readWrite", "immutable", "writeOnly"])
-                        .build(),
-                )
-                .sub_attribute(
-                    read_only_attribute("returned", AttributeType::String)
-                        .case_exact(true)
-                        .canonical_values(["always", "never", "default", "request"])
-                        .build(),
-                )
-                .sub_attribute(
-                    read_only_attribute("uniqueness", AttributeType::String)
-                        .case_exact(true)
-                        .canonical_values(["none", "server", "global"])
-                        .build(),
-                )
-                .sub_attribute(
-                    read_only_attribute("referenceTypes", AttributeType::String)
-                        .multi_valued(true)
-                        .case_exact(true)
-                        .build(),
-                )
-                .sub_attribute(
-                    read_only_attribute("subAttributes", AttributeType::Complex)
-                        .multi_valued(true)
-                        .build(),
-                )
+                .sub_attribute(attribute_definitions("subAttributes", &[]).build())
                 .build(),
         ],
     }
+}
+
+fn attribute_definitions(name: &str, extra_types: &[&str]) -> SchemaAttributeBuilder {
+    let types = ["string"].iter().chain(extra_types).chain(&[
+        "boolean",
+        "decimal",
+        "integer",
+        "dateTime",
+        "reference",
+        "binary",
+    ]);
+    read_only_attribute(name, AttributeType::Complex)
+        .multi_valued(true)
+        .sub_attribute(
+            read_only_attribute("name", AttributeType::String)
+                .required(true)
+                .case_exact(true)
+                .build(),
+        )
+        .sub_attribute(
+            read_only_attribute("type", AttributeType::String)
+                .required(true)
+                .canonical_values(types.copied())
+                .build(),
+        )
+        .sub_attribute(
+            read_only_attribute("multiValued", AttributeType::Boolean)
+                .required(true)
+                .build(),
+        )
+        .sub_attribute(
+            read_only_attribute("description", AttributeType::String)
+                .case_exact(true)
+                .build(),
+        )
+        .sub_attribute(read_only_attribute("required", AttributeType::Boolean).build())
+        .sub_attribute(
+            read_only_attribute("canonicalValues", AttributeType::String)
+                .multi_valued(true)
+                .case_exact(true)
+                .build(),
+        )
+        .sub_attribute(read_only_attribute("caseExact", AttributeType::Boolean).build())
+        .sub_attribute(
+            read_only_attribute("mutability", AttributeType::String)
+                .case_exact(true)
+                .canonical_values(["readOnly", "readWrite", "immutable", "writeOnly"])
+                .build(),
+        )
+        .sub_attribute(
+            read_only_attribute("returned", AttributeType::String)
+                .case_exact(true)
+                .canonical_values(["always", "never", "default", "request"])
+                .build(),
+        )
+        .sub_attribute(
+            read_only_attribute("uniqueness", AttributeType::String)
+                .case_exact(true)
+                .canonical_values(["none", "server", "global"])
+                .build(),
+        )
+        .sub_attribute(
+            read_only_attribute("referenceTypes", AttributeType::String)
+                .multi_valued(true)
+                .case_exact(true)
+                .build(),
+        )
 }
 
 pub(in crate::v2::schema) fn resource_type_schema() -> Schema {

@@ -10,6 +10,7 @@ use crate::v2::{
     resource::typed::sealed::Resource as _,
     schema::{protected::protected_values, AttributeType, Mutability, Schema, SchemaAttribute},
     user, ETag, Group, SchemaRegistry, ScimError, User, CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA,
+    SCHEMA_SCHEMA,
 };
 
 fn schema_error(reason: impl Into<SchemaError>) -> ScimError {
@@ -216,7 +217,12 @@ impl<'a> Validator<'a> {
                 })
             })?;
             if self.registry.is_top_level_resource_schema(schema_id) {
-                validate_schema_object(schema, value, schema_id, self.strict, false)?;
+                if *schema_id == SCHEMA_SCHEMA && value["id"] == SCHEMA_SCHEMA {
+                    let schema = without_nested_definitions(schema);
+                    validate_schema_object(&schema, value, schema_id, self.strict, false)?;
+                } else {
+                    validate_schema_object(schema, value, schema_id, self.strict, false)?;
+                }
                 validate_meta_version(value, schema_id)?;
                 if *schema_id == crate::v2::SERVICE_PROVIDER_CONFIG_SCHEMA {
                     validate_pagination_numbers(value, schema_id)?;
@@ -672,6 +678,18 @@ fn validate_schema_object(
     }
 
     Ok(())
+}
+
+/// RFC 7643 section 7 lets the Schema resource nest a complex sub-attribute.
+/// Its own definition is the only document that the nested rules do not fit.
+fn without_nested_definitions(schema: &Schema) -> Schema {
+    let mut schema = schema.clone();
+    for attribute in &mut schema.attributes {
+        for sub_attribute in &mut attribute.sub_attributes {
+            sub_attribute.sub_attributes.clear();
+        }
+    }
+    schema
 }
 
 fn validate_meta_version(value: &serde_json::Value, schema_id: &str) -> Result<(), ScimError> {

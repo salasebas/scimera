@@ -350,7 +350,12 @@ fn the_schema_schema_describes_nested_attributes() -> TestResult {
             ]);
         }
         let mut actual = child(&nested["subAttributes"], name)?;
-        actual["description"] = expected["description"].clone();
+        for definition in [&mut actual, &mut expected] {
+            definition
+                .as_object_mut()
+                .ok_or("expected an object")?
+                .remove("description");
+        }
         assert_eq!(actual, expected, "{name}");
     }
     assert_eq!(items(&nested["subAttributes"])?.len(), 11);
