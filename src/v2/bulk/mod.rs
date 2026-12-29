@@ -1,7 +1,9 @@
 //! SCIM Bulk requests, execution, and responses.
 
+mod base_url;
 mod operation;
 mod planner;
+mod received;
 mod references;
 mod request;
 mod response;

@@ -465,3 +465,47 @@ fn security_event_output_failure_is_internal() -> Result<(), Box<dyn std::error:
     assert_eq!(error.scim_type(), None);
     Ok(())
 }
+
+#[test]
+fn async_responses_need_an_error_body_only_for_failures() -> Result<(), Box<dyn std::error::Error>>
+{
+    let error = |status: &str| json!({"schemas": ["urn:ietf:params:scim:api:messages:2.0:Error"], "status": status});
+    // RFC 9967 figures 14 to 19 omit location. A request outside Bulk has no bulkId.
+    for (payload, valid) in [
+        (
+            json!({"method": "PUT", "version": "W/\"a\"", "status": "200"}),
+            true,
+        ),
+        (json!({"method": "POST", "status": "201"}), true),
+        (json!({"method": "DELETE", "status": "204"}), true),
+        // Section 2.5.1.3: the statuses "typically" match.
+        (
+            json!({"method": "PUT", "status": "409", "response": error("400")}),
+            true,
+        ),
+        (json!({"method": "PUT", "status": "400"}), false),
+        (
+            json!({"method": "PUT", "status": "400", "response": {"hello": 1}}),
+            false,
+        ),
+        (
+            json!({"method": "PUT", "status": "400", "response": error("200")}),
+            false,
+        ),
+        (
+            json!({"method": "PUT", "status": "400", "response": error("text")}),
+            false,
+        ),
+        (
+            json!({"method": "PUT", "status": "400", "response": error("+400")}),
+            false,
+        ),
+    ] {
+        let result = SecurityEventPayload::from_uri_value(
+            SCIM_EVENT_URI_MISC_ASYNC_RESPONSE,
+            payload.clone(),
+        );
+        assert_eq!(result.is_ok(), valid, "{payload}");
+    }
+    Ok(())
+}

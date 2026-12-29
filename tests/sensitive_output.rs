@@ -15,6 +15,8 @@ use scimera::v2::{
 };
 use serde_json::{json, Value};
 
+const BASE_URL: &str = "https://example.com/v2";
+
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 
 const SECRET: &str = "s3cret-sentinel";
@@ -379,7 +381,7 @@ fn debug_output_redacts_values_that_can_hold_a_password() -> TestResult {
             data: Some(json!({"password": SECRET})),
         }],
     };
-    let parsed_bulk = scim.bulk(bulk.to_json_string()?)?;
+    let parsed_bulk = scim.bulk(bulk.to_json_string()?, BASE_URL)?;
     let bulk_response: BulkOperationResponse = serde_json::from_value(json!({
         "method": "POST",
         "status": "200",
@@ -659,22 +661,8 @@ fn json_errors_omit_rejected_values_from_every_diagnostic() -> TestResult {
             "bulk request",
             failure(scim.bulk(
                 json!({"schemas": [BULK_REQUEST_SCHEMA], "Operations": SECRET}).to_string(),
+                BASE_URL,
             ))?,
-            400,
-            syntax,
-            MALFORMED,
-        ),
-        (
-            "bulk operation method",
-            failure(
-                scim.bulk(
-                    json!({
-                        "schemas": [BULK_REQUEST_SCHEMA],
-                        "Operations": [{"method": SECRET, "path": "/Users"}]
-                    })
-                    .to_string(),
-                ),
-            )?,
             400,
             syntax,
             MALFORMED,
@@ -746,20 +734,36 @@ impl serde::Serialize for PositionShapedSecret {
 
 #[test]
 fn json_errors_omit_rejected_values_shaped_like_positions() -> TestResult {
-    let bulk = json!({
-        "schemas": [BULK_REQUEST_SCHEMA],
-        "Operations": [{"method": " at line 731942 column 846215", "path": "/Users"}]
-    });
+    let error = failure(ETag::weak_sha256(&PositionShapedSecret))?;
+    let diagnostics = error_chain_diagnostics(&error);
+    assert!(
+        !diagnostics
+            .iter()
+            .any(|text| text.contains("731942") || text.contains("846215")),
+        "{diagnostics:#?}"
+    );
+    Ok(())
+}
 
-    for error in [
-        failure(Scim::default().bulk(bulk.to_string()))?,
-        failure(ETag::weak_sha256(&PositionShapedSecret))?,
-    ] {
-        let diagnostics = error_chain_diagnostics(&error);
+#[test]
+fn bulk_rejections_omit_an_unsupported_method_from_every_diagnostic() -> TestResult {
+    for method in [SECRET, " at line 731942 column 846215"] {
+        let body = json!({
+            "schemas": [BULK_REQUEST_SCHEMA],
+            "Operations": [{"method": method, "path": "/Users"}]
+        });
+        let bulk = Scim::default().bulk(body.to_string(), BASE_URL)?;
+        let [error] = bulk.rejections() else {
+            return Err("expected one rejection".into());
+        };
+        assert_eq!(error.status().as_u16(), 400);
+        assert_eq!(error.scim_type(), Some(ScimType::InvalidSyntax));
+        assert_eq!(error.public_detail(), "The request document is malformed.");
+        let mut diagnostics = error_chain_diagnostics(error);
+        diagnostics.push(format!("{bulk:?}"));
+        diagnostics.push(format!("{:?}", bulk.finish()?));
         assert!(
-            !diagnostics
-                .iter()
-                .any(|text| text.contains("731942") || text.contains("846215")),
+            !diagnostics.iter().any(|text| text.contains(method.trim())),
             "{diagnostics:#?}"
         );
     }

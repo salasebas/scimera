@@ -3,6 +3,7 @@
 mod any_resource;
 mod bulk;
 mod bulk_planning;
+mod bulk_results;
 mod conformance_corpus;
 mod error_responses;
 mod etag;

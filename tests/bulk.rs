@@ -6,6 +6,9 @@ use scimera::v2::{
 };
 use serde_json::{json, Value};
 
+const BASE_URL: &str = "https://example.com/v2";
+const LOCATION: &str = "https://example.com/v2/Users/1";
+
 #[test]
 fn plans_bulk_dependencies() -> Result<(), Box<dyn std::error::Error>> {
     let mut bulk = Scim::default().bulk(
@@ -27,6 +30,7 @@ fn plans_bulk_dependencies() -> Result<(), Box<dyn std::error::Error>> {
             ]
         })
         .to_string(),
+        BASE_URL,
     )?;
 
     let mut ids = Vec::new();
@@ -34,7 +38,7 @@ fn plans_bulk_dependencies() -> Result<(), Box<dyn std::error::Error>> {
     while let Some(step) = bulk.next_step() {
         ids.push(step.operation().bulk_id.clone());
         references += step.references().len();
-        step.record(Ok(BulkSuccess::new(201)));
+        step.record(Ok(BulkSuccess::created(LOCATION)));
     }
     assert_eq!(ids, [Some("user1".to_owned()), Some("group1".to_owned())]);
     assert_eq!(references, 1);
@@ -43,7 +47,7 @@ fn plans_bulk_dependencies() -> Result<(), Box<dyn std::error::Error>> {
 
 #[test]
 fn bulk_request_validation_accepts_valid_message() -> Result<(), Box<dyn std::error::Error>> {
-    Scim::default().bulk(
+    let bulk = Scim::default().bulk(
         json!({
         "schemas": ["urn:ietf:params:scim:api:messages:2.0:BulkRequest"],
         "Operations": [
@@ -53,14 +57,14 @@ fn bulk_request_validation_accepts_valid_message() -> Result<(), Box<dyn std::er
             {"method": "DELETE", "path": "/Users/2", "version": "W/\"def\""}
         ]
     })
-        .to_string(),
-    )?;
+        .to_string(), BASE_URL)?;
+    assert!(bulk.rejections().is_empty());
     Ok(())
 }
 
 #[test]
 fn bulk_request_strict_helpers_reject_missing_schemas() {
-    let result = Scim::default().bulk(json!({"Operations": []}).to_string());
+    let result = Scim::default().bulk(json!({"Operations": []}).to_string(), BASE_URL);
 
     assert!(result.is_err());
 }
@@ -70,8 +74,9 @@ fn bulk_request_tolerant_helpers_fill_only_absent_schemas() -> Result<(), Box<dy
 {
     let body = r#"{"Operations":[{"method":"POST","bulkId":"user1","path":"/Users","data":{"userName":"a@example.com"}}]}"#;
 
-    assert!(Scim::default().bulk(body).is_err());
-    Scim::default().bulk_tolerant(body)?;
+    assert!(Scim::default().bulk(body, BASE_URL).is_err());
+    let bulk = Scim::default().bulk_tolerant(body, BASE_URL)?;
+    assert!(bulk.rejections().is_empty());
     Ok(())
 }
 
@@ -92,7 +97,8 @@ fn bulk_request_json_helpers_roundtrip() -> Result<(), Box<dyn std::error::Error
 
     assert_eq!(value["schemas"][0], BULK_REQUEST_SCHEMA);
     assert!(request.to_json_string()?.contains(BULK_REQUEST_SCHEMA));
-    Scim::default().bulk(request.to_json_string()?)?;
+    let bulk = Scim::default().bulk(request.to_json_string()?, BASE_URL)?;
+    assert!(bulk.rejections().is_empty());
     Ok(())
 }
 
@@ -106,7 +112,7 @@ fn bulk_request_tolerant_with_limits_rejects_payload_size_before_deserialize(
 
     let error = Scim::default()
         .with_limits(limits)
-        .bulk_tolerant(br#"{"Operations":[]}"#)
+        .bulk_tolerant(br#"{"Operations":[]}"#, BASE_URL)
         .err()
         .ok_or("expected size limit error")?;
 
@@ -124,7 +130,7 @@ fn bulk_request_tolerant_helpers_do_not_hide_wrong_schemas(
         ]
     });
     let error = Scim::default()
-        .bulk_tolerant(body.to_string())
+        .bulk_tolerant(body.to_string(), BASE_URL)
         .err()
         .ok_or("expected wrong schema error")?;
 
@@ -196,12 +202,7 @@ fn rejects_non_exact_bulk_operation_paths() -> Result<(), Box<dyn std::error::Er
             ]
         }),
     ] {
-        let error = Scim::default()
-            .bulk_tolerant(body.to_string())
-            .err()
-            .ok_or("expected invalid BulkRequest path error")?;
-
-        assert_eq!(error.scim_type(), Some(ScimType::InvalidPath));
+        assert_eq!(rejected_type(&body)?, Some(ScimType::InvalidPath));
     }
     Ok(())
 }
@@ -225,12 +226,7 @@ fn bulk_request_validation_rejects_invalid_versions() -> Result<(), Box<dyn std:
             ]
         }),
     ] {
-        let error = Scim::default()
-            .bulk_tolerant(body.to_string())
-            .err()
-            .ok_or("expected invalid BulkRequest version error")?;
-
-        assert_eq!(error.scim_type(), Some(ScimType::InvalidValue));
+        assert_eq!(rejected_type(&body)?, Some(ScimType::InvalidValue));
     }
     Ok(())
 }
@@ -246,7 +242,7 @@ fn bulk_request_validation_rejects_wrong_schema_empty_operations_and_empty_path(
     });
     assert_eq!(
         Scim::default()
-            .bulk(wrong_schema.to_string())
+            .bulk(wrong_schema.to_string(), BASE_URL)
             .err()
             .ok_or("expected invalid schema error")?
             .scim_type(),
@@ -261,7 +257,7 @@ fn bulk_request_validation_rejects_wrong_schema_empty_operations_and_empty_path(
     });
     assert_eq!(
         Scim::default()
-            .bulk(extra_schema.to_string())
+            .bulk(extra_schema.to_string(), BASE_URL)
             .err()
             .ok_or("expected extra schema error")?
             .scim_type(),
@@ -276,7 +272,7 @@ fn bulk_request_validation_rejects_wrong_schema_empty_operations_and_empty_path(
     });
     assert_eq!(
         Scim::default()
-            .bulk(duplicate_schema.to_string())
+            .bulk(duplicate_schema.to_string(), BASE_URL)
             .err()
             .ok_or("expected duplicate schema error")?
             .scim_type(),
@@ -288,7 +284,7 @@ fn bulk_request_validation_rejects_wrong_schema_empty_operations_and_empty_path(
     });
     assert_eq!(
         Scim::default()
-            .bulk_tolerant(empty.to_string())
+            .bulk_tolerant(empty.to_string(), BASE_URL)
             .err()
             .ok_or("expected empty operations error")?
             .scim_type(),
@@ -300,14 +296,7 @@ fn bulk_request_validation_rejects_wrong_schema_empty_operations_and_empty_path(
             {"method": "POST", "path": "", "data": {"userName": "sebas@example.com"}}
         ]
     });
-    assert_eq!(
-        Scim::default()
-            .bulk_tolerant(empty_path.to_string())
-            .err()
-            .ok_or("expected invalid path error")?
-            .scim_type(),
-        Some(ScimType::InvalidPath)
-    );
+    assert_eq!(rejected_type(&empty_path)?, Some(ScimType::InvalidPath));
     Ok(())
 }
 
@@ -352,36 +341,17 @@ fn bulk_request_validation_rejects_invalid_operation_shapes(
         }),
         json!({
             "Operations": [
-                {"method": "DELETE", "path": "/Users/1", "data": {"ignored": true}}
-            ]
-        }),
-        json!({
-            "Operations": [
                 {"method": "DELETE", "bulkId": "", "path": "/Users/1"}
             ]
         }),
-        json!({
-            "Operations": [
-                {"method": "POST", "bulkId": "user1", "path": "/Users", "version": "W/\"abc\"", "data": {"userName": "sebas@example.com"}}
-            ]
-        }),
-        json!({
-            "Operations": [
-                {"method": "POST", "bulkId": "duplicate", "path": "/Users", "data": {"userName": "a@example.com"}},
-                {"method": "POST", "bulkId": "duplicate", "path": "/Users", "data": {"userName": "b@example.com"}}
-            ]
-        }),
     ] {
-        let error = Scim::default()
-            .bulk_tolerant(body.to_string())
-            .err()
-            .ok_or("expected invalid BulkRequest error")?;
+        let scim_type = rejected_type(&body)?;
         assert!(
             matches!(
-                error.scim_type(),
+                scim_type,
                 Some(ScimType::InvalidValue | ScimType::InvalidPath)
             ),
-            "unexpected error: {error:?}"
+            "unexpected type {scim_type:?} for {body}"
         );
     }
     Ok(())
@@ -417,14 +387,7 @@ fn bulk_request_validation_rejects_non_standard_operation_paths(
             ]
         }),
     ] {
-        assert_eq!(
-            Scim::default()
-                .bulk_tolerant(body.to_string())
-                .err()
-                .ok_or("expected invalid BulkRequest path")?
-                .scim_type(),
-            Some(ScimType::InvalidPath)
-        );
+        assert_eq!(rejected_type(&body)?, Some(ScimType::InvalidPath));
     }
     Ok(())
 }
@@ -444,7 +407,7 @@ fn bulk_request_validation_enforces_operation_limit() -> Result<(), Box<dyn std:
 
     let error = Scim::default()
         .with_limits(limits)
-        .bulk_tolerant(body.to_string())
+        .bulk_tolerant(body.to_string(), BASE_URL)
         .err()
         .ok_or("expected tooMany error")?;
 
@@ -485,11 +448,13 @@ fn plans_long_dependency_chain_on_a_small_stack() -> Result<(), Box<dyn std::err
     let planned = std::thread::Builder::new()
         .stack_size(STACK_BYTES)
         .spawn(move || {
-            let mut bulk = Scim::default().with_limits(limits).bulk_tolerant(body)?;
+            let mut bulk = Scim::default()
+                .with_limits(limits)
+                .bulk_tolerant(body, BASE_URL)?;
             let mut planned = Vec::new();
             while let Some(step) = bulk.next_step() {
                 planned.push(step.operation().bulk_id.clone());
-                step.record(Ok(BulkSuccess::new(201)));
+                step.record(Ok(BulkSuccess::created(LOCATION)));
             }
             Ok::<_, scimera::v2::ScimError>(planned)
         })?
@@ -514,11 +479,11 @@ fn planner_accepts_bulk_id_reference_in_standard_resource_path(
         ]
     });
 
-    let mut bulk = Scim::default().bulk_tolerant(body.to_string())?;
+    let mut bulk = Scim::default().bulk_tolerant(body.to_string(), BASE_URL)?;
     let mut references = Vec::new();
     while let Some(step) = bulk.next_step() {
         references.extend_from_slice(step.references());
-        step.record(Ok(BulkSuccess::new(200)));
+        step.record(Ok(BulkSuccess::ok(LOCATION)));
     }
 
     assert_eq!(references, ["user1"]);
@@ -541,22 +506,15 @@ fn planner_rejects_unknown_bulk_id_references() -> Result<(), Box<dyn std::error
         ]
     });
 
-    let error = Scim::default()
-        .bulk_tolerant(body.to_string())
-        .err()
-        .ok_or("expected unknown bulkId reference error")?;
-
+    let bulk = Scim::default().bulk_tolerant(body.to_string(), BASE_URL)?;
     assert!(matches!(
-        error,
-        scimera::v2::ScimError::Bulk(BulkError::UnknownBulkId { ref context })
+        bulk.rejections(),
+        [scimera::v2::ScimError::Bulk(BulkError::UnknownBulkId { context })]
             if context.index == 0 && context.phase == OperationPhase::Planning
     ));
-    assert!(!error
-        .to_error_response()
-        .detail
-        .as_deref()
-        .unwrap_or_default()
-        .contains("missing"));
+    let result = &bulk.finish()?.to_json_value()?["Operations"][0];
+    assert_eq!(result["bulkId"], "group1");
+    assert!(!result["response"].to_string().contains("missing"));
     Ok(())
 }
 
@@ -569,7 +527,7 @@ fn rejects_bulk_payload_size_before_deserialize() -> Result<(), Box<dyn std::err
 
     let error = Scim::default()
         .with_limits(limits)
-        .bulk(br#"{"Operations":[]}"#)
+        .bulk(br#"{"Operations":[]}"#, BASE_URL)
         .err()
         .ok_or("expected size limit error")?;
 
@@ -581,9 +539,9 @@ fn rejects_bulk_payload_size_before_deserialize() -> Result<(), Box<dyn std::err
 fn build_response_honors_fail_on_errors_limit() -> Result<(), Box<dyn std::error::Error>> {
     let mut bulk = users(Some(1), 3)?;
     let mut outcomes = [
-        Ok(BulkSuccess::new(201)),
+        Ok(BulkSuccess::created(LOCATION)),
         Err(failure("400")),
-        Ok(BulkSuccess::new(201)),
+        Ok(BulkSuccess::created(LOCATION)),
     ]
     .into_iter();
     while let Some(step) = bulk.next_step() {
@@ -592,8 +550,8 @@ fn build_response_honors_fail_on_errors_limit() -> Result<(), Box<dyn std::error
     assert_eq!(outcomes.len(), 1);
     let bulk_response = bulk.finish()?;
 
-    assert_eq!(bulk_response.operations.len(), 2);
-    assert_eq!(bulk_response.operations[1].status, "400");
+    let statuses: Vec<_> = bulk_response.operations.iter().map(|o| &o.status).collect();
+    assert_eq!(statuses, ["201", "400"]);
     Ok(())
 }
 
@@ -602,7 +560,7 @@ fn build_response_without_fail_on_errors_keeps_all_responses(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let mut bulk = users(None, 2)?;
     record(&mut bulk, Err(failure("400")))?;
-    record(&mut bulk, Ok(BulkSuccess::new(201)))?;
+    record(&mut bulk, Ok(BulkSuccess::created(LOCATION)))?;
     let bulk_response = bulk.finish()?;
 
     assert_eq!(bulk_response.operations.len(), 2);
@@ -640,7 +598,12 @@ fn fail_on_errors_counts_standard_failure_statuses() -> Result<(), Box<dyn std::
 fn fail_on_errors_ignores_standard_success_statuses() -> Result<(), Box<dyn std::error::Error>> {
     for status in [200, 201, 204, 304] {
         let mut bulk = users(Some(1), 2)?;
-        record(&mut bulk, Ok(BulkSuccess::new(status)))?;
+        record(
+            &mut bulk,
+            Ok(BulkSuccess::new(status)
+                .location(LOCATION)
+                .response(json!({}))),
+        )?;
         assert!(
             bulk.next_step().is_some(),
             "{status} should not count as failure"
@@ -679,8 +642,8 @@ fn bulk_raw_parsers_apply_default_payload_limits() -> Result<(), Box<dyn std::er
     let body = oversized_bulk_body(ScimLimits::default().max_bulk_payload_size);
 
     for error in [
-        Scim::default().bulk(&body).err(),
-        Scim::default().bulk_tolerant(&body).err(),
+        Scim::default().bulk(&body, BASE_URL).err(),
+        Scim::default().bulk_tolerant(&body, BASE_URL).err(),
     ] {
         let error = error.ok_or("expected default payload limit")?;
         assert_bulk_payload_limit(
@@ -702,7 +665,10 @@ fn bulk_raw_parsers_apply_explicit_payload_limits() -> Result<(), Box<dyn std::e
 
     let scim = Scim::default().with_limits(limits);
 
-    for error in [scim.bulk(body).err(), scim.bulk_tolerant(body).err()] {
+    for error in [
+        scim.bulk(body, BASE_URL).err(),
+        scim.bulk_tolerant(body, BASE_URL).err(),
+    ] {
         let error = error.ok_or("expected explicit payload limit")?;
         assert_bulk_payload_limit(&error, body.len(), body.len() - 1);
     }
@@ -721,7 +687,7 @@ fn duplicate_bulk_ids_preserve_origin_and_current_indices() -> Result<(), Box<dy
     });
 
     let error = Scim::default()
-        .bulk_tolerant(body.to_string())
+        .bulk_tolerant(body.to_string(), BASE_URL)
         .err()
         .ok_or("expected duplicate bulkId")?;
     assert!(matches!(
@@ -746,22 +712,17 @@ fn operation_validation_preserves_zero_based_index_and_source(
     let body = json!({
         "Operations": [
             {"method": "POST", "bulkId": "user1", "path": "/Users", "data": {"userName": "a@example.com"}},
-            {"method": "DELETE", "path": "/Users/1", "data": {"unexpected": true}}
+            {"method": "PUT", "path": "/Users/1"}
         ]
     });
 
-    let error = Scim::default()
-        .bulk_tolerant(body.to_string())
-        .err()
-        .ok_or("expected operation validation error")?;
+    let bulk = Scim::default().bulk_tolerant(body.to_string(), BASE_URL)?;
     assert!(matches!(
-        error,
-        scimera::v2::ScimError::Bulk(BulkError::DataRule {
-            ref context,
-            ref source,
-        }) if context.index == 1
-            && context.phase == OperationPhase::RequestValidation
-            && matches!(source.as_ref(), scimera::v2::ScimError::Schema(_))
+        bulk.rejections(),
+        [scimera::v2::ScimError::Bulk(BulkError::DataRule { context, source })]
+            if context.index == 1
+                && context.phase == OperationPhase::RequestValidation
+                && matches!(source.as_ref(), scimera::v2::ScimError::Schema(_))
     ));
     Ok(())
 }
@@ -792,7 +753,7 @@ fn malformed_response_fields_preserve_index_and_map_to_internal(
 #[test]
 fn finish_rejects_missing_outcome_as_internal() -> Result<(), Box<dyn std::error::Error>> {
     let mut bulk = user_and_delete()?;
-    record(&mut bulk, Ok(BulkSuccess::new(201)))?;
+    record(&mut bulk, Ok(BulkSuccess::created(LOCATION)))?;
     assert!(bulk.next_step().is_some());
     assert!(bulk.next_step().is_none());
 
@@ -804,8 +765,8 @@ fn finish_rejects_missing_outcome_as_internal() -> Result<(), Box<dyn std::error
 #[test]
 fn finish_preserves_successful_order() -> Result<(), Box<dyn std::error::Error>> {
     let mut bulk = user_and_delete()?;
-    record(&mut bulk, Ok(BulkSuccess::new(201)))?;
-    record(&mut bulk, Ok(BulkSuccess::new(204)))?;
+    record(&mut bulk, Ok(BulkSuccess::created(LOCATION)))?;
+    record(&mut bulk, Ok(BulkSuccess::no_content(LOCATION)))?;
     let response = bulk.finish()?;
 
     assert_eq!(response.operations.len(), 2);
@@ -868,7 +829,7 @@ fn users(fail_on_errors: Option<usize>, count: usize) -> Result<Bulk, scimera::v
     if let Some(limit) = fail_on_errors {
         body["failOnErrors"] = limit.into();
     }
-    Scim::default().bulk_tolerant(body.to_string())
+    Scim::default().bulk_tolerant(body.to_string(), BASE_URL)
 }
 
 fn user_and_delete() -> Result<Bulk, scimera::v2::ScimError> {
@@ -879,8 +840,7 @@ fn user_and_delete() -> Result<Bulk, scimera::v2::ScimError> {
                 {"method": "DELETE", "path": "/Users/1"}
             ]
         })
-        .to_string(),
-    )
+        .to_string(), BASE_URL)
 }
 
 fn record(
@@ -897,12 +857,21 @@ fn failure(status: &str) -> BulkFailure {
     error.into()
 }
 
+fn rejected_type(body: &Value) -> Result<Option<ScimType>, Box<dyn std::error::Error>> {
+    let mut bulk = Scim::default().bulk_tolerant(body.to_string(), BASE_URL)?;
+    assert!(bulk.next_step().is_none(), "planned {body}");
+    let [error] = bulk.rejections() else {
+        return Err(format!("expected one rejection for {body}").into());
+    };
+    Ok(error.scim_type())
+}
+
 fn response(method: &str, status: &str) -> BulkOperationResponse {
     BulkOperationResponse {
         method: method.to_owned(),
-        bulk_id: None,
+        bulk_id: Some("user1".to_owned()),
         version: None,
-        location: None,
+        location: Some(LOCATION.to_owned()),
         status: status.to_owned(),
         response: None,
     }

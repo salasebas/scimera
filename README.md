@@ -52,7 +52,7 @@ checks.
 | `PATCH /Users/{id}` | `scim.patch(body)?.apply(&mut user)` |
 | `GET /Users` | `scim.query(pairs)` |
 | `POST /.search` | `scim.search(body)` |
-| `POST /Bulk` | `scim.bulk(body)` |
+| `POST /Bulk` | `scim.bulk(body, base_url)` |
 
 To see every type and signature, open [the public API on one page](docs/reference/public-api/overview.md).
 If you use an earlier revision, follow the [migration guide](docs/guides/migration.md).

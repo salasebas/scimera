@@ -45,9 +45,9 @@ impl Scim {
     /// Replaces the protocol limits.
     const fn with_limits(self, limits: ScimLimits) -> Self;
     /// Parses a Bulk request body and orders its operations.
-    fn bulk(&self, body: impl AsRef<[u8]>) -> Result<Bulk, ScimError>;
+    fn bulk(&self, body: impl AsRef<[u8]>, base_url: impl AsRef<str>) -> Result<Bulk, ScimError>;
     /// Parses a Bulk request like `Self::bulk` and accepts a body without `schemas`.
-    fn bulk_tolerant(&self, body: impl AsRef<[u8]>) -> Result<Bulk, ScimError>;
+    fn bulk_tolerant(&self, body: impl AsRef<[u8]>, base_url: impl AsRef<str>) -> Result<Bulk, ScimError>;
     /// Parses and validates the body of a create request. Stores nothing.
     fn create<T: Resource>(&self, body: impl AsRef<[u8]>) -> Result<T, ScimError>;
     /// Parses a filter from request text.
@@ -120,10 +120,12 @@ struct Bulk {
 }
 
 impl Bulk {
-    /// Builds the response, with one entry for each recorded step.
+    /// Builds the response, with one entry for each processed operation.
     fn finish(self) -> Result<BulkResponse, ScimError>;
     /// Returns the next operation to execute.
     fn next_step(&mut self) -> Option<BulkStep<'_>>;
+    /// Returns why each rejected operation cannot run, for example for a log.
+    fn rejections(&self) -> &[ScimError];
 }
 ```
 
@@ -197,7 +199,7 @@ SCIM Bulk operation response.
 
 ```rust
 struct BulkOperationResponse {
-    /// Method.
+    /// Method. A failed operation echoes an unsupported request method.
     method: String,
     /// Optional bulk id.
     bulk_id: Option<String>,
@@ -212,7 +214,7 @@ struct BulkOperationResponse {
 }
 
 impl BulkOperationResponse {
-    /// Validates protocol-level Bulk operation response shape.
+    /// Validates the result against RFC 7644 sections 3.7 and 3.7.3.
     fn validate(&self) -> Result<(), ScimError>;
 }
 ```
@@ -262,7 +264,7 @@ impl BulkResponse {
     fn to_json_string(&self) -> Result<String, ScimError>;
     /// Serializes this BulkResponse to a JSON value.
     fn to_json_value(&self) -> Result<serde_json::Value, ScimError>;
-    /// Validates protocol-level BulkResponse shape.
+    /// Validates the message and each operation response.
     fn validate(&self) -> Result<(), ScimError>;
 }
 ```
@@ -290,7 +292,7 @@ impl BulkStep {
     /// Returns the operation method.
     fn method(&self) -> BulkMethod;
     /// Returns the operation.
-    fn operation(&self) -> &BulkOperation;
+    const fn operation(&self) -> &BulkOperation;
     /// Reads the data of a PATCH operation like `Scim::patch`.
     fn patch(&self) -> Result<Patch, ScimError>;
     /// Records the outcome and ends the step.
@@ -324,7 +326,7 @@ impl BulkSuccess {
     fn ok(location: impl Into<String>) -> Self;
     /// Sets the resource location.
     fn location(self, location: impl Into<String>) -> Self;
-    /// Sets the response body. SCIM needs one only for failures.
+    /// Sets the response body. Required for a status outside 200 to 299.
     fn response(self, response: Value) -> Self;
     /// Sets the resource version.
     fn version(self, version: ETag) -> Self;

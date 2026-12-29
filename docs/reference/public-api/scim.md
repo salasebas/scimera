@@ -53,8 +53,8 @@ _None._
 
 | Owner | Kind | Name | Parameters | Returns | Role |
 |---|---|---|---|---|---|
-| scimera::v2::Scim | method | bulk | self: &Self, body: impl AsRef<[u8]> | Result<Bulk, ScimError> | Parses a Bulk request body and orders its operations. |
-| scimera::v2::Scim | method | bulk_tolerant | self: &Self, body: impl AsRef<[u8]> | Result<Bulk, ScimError> | Parses a Bulk request like [`Self::bulk`] and accepts a body without `schemas`. |
+| scimera::v2::Scim | method | bulk | self: &Self, body: impl AsRef<[u8]>, base_url: impl AsRef<str> | Result<Bulk, ScimError> | Parses a Bulk request body and orders its operations. |
+| scimera::v2::Scim | method | bulk_tolerant | self: &Self, body: impl AsRef<[u8]>, base_url: impl AsRef<str> | Result<Bulk, ScimError> | Parses a Bulk request like [`Self::bulk`] and accepts a body without `schemas`. |
 | scimera::v2::Scim | method | create | self: &Self, body: impl AsRef<[u8]> | Result<T, ScimError> | Parses and validates the body of a create request. Stores nothing. |
 | scimera::v2::Scim | method | filter | self: &Self, input: &str | Result<Filter, ScimError> | Parses a filter from request text. |
 | scimera::v2::Scim | method | http_request | self: &Self, method: ScimHttpMethod, path: &str, query: Option<&str> | Result<ScimHttpRequest, ScimError> | Classifies a request and parses the query of a collection `GET`. |

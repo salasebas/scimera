@@ -31,7 +31,7 @@ Domain key: `bulk`. See the [global index](README.md) for scope and regeneration
 <summary><code>scimera::v2::Bulk</code> — struct</summary>
 
 - Summary: A checked Bulk request, bound to the [`Scim`] that parsed it.
-- Source: `src/v2/bulk/session.rs:55`
+- Source: `src/v2/bulk/session.rs:59`
 - Feature: `core`
 
 ```rust
@@ -46,7 +46,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `From<T>`, `
 <summary><code>scimera::v2::BulkFailure</code> — struct</summary>
 
 - Summary: A failed Bulk operation.
-- Source: `src/v2/bulk/session.rs:397`
+- Source: `src/v2/bulk/session.rs:463`
 - Feature: `core`
 
 ```rust
@@ -76,7 +76,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::BulkOperation</code> — struct</summary>
 
 - Summary: SCIM Bulk operation.
-- Source: `src/v2/bulk/operation.rs:63`
+- Source: `src/v2/bulk/operation.rs:62`
 - Feature: `core`
 
 ```rust
@@ -91,7 +91,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::BulkOperationResponse</code> — struct</summary>
 
 - Summary: SCIM Bulk operation response.
-- Source: `src/v2/bulk/response.rs:64`
+- Source: `src/v2/bulk/response.rs:72`
 - Feature: `core`
 
 ```rust
@@ -106,7 +106,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::BulkRequest</code> — struct</summary>
 
 - Summary: Bulk request message for clients to send.
-- Source: `src/v2/bulk/request.rs:17`
+- Source: `src/v2/bulk/request.rs:20`
 - Feature: `core`
 
 ```rust
@@ -121,7 +121,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::BulkResponse</code> — struct</summary>
 
 - Summary: Standard SCIM BulkResponse body.
-- Source: `src/v2/bulk/response.rs:17`
+- Source: `src/v2/bulk/response.rs:19`
 - Feature: `core`
 
 ```rust
@@ -136,7 +136,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::BulkStep</code> — struct</summary>
 
 - Summary: One operation of a [`Bulk`] request.
-- Source: `src/v2/bulk/session.rs:133`
+- Source: `src/v2/bulk/session.rs:187`
 - Feature: `core`
 
 ```rust
@@ -151,7 +151,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `From<T>`, `
 <summary><code>scimera::v2::BulkSuccess</code> — struct</summary>
 
 - Summary: A completed Bulk operation.
-- Source: `src/v2/bulk/session.rs:312`
+- Source: `src/v2/bulk/session.rs:376`
 - Feature: `core`
 
 ```rust
@@ -175,7 +175,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 | scimera::v2::BulkOperation | field | version | Option<String> | Optional ETag version. |
 | scimera::v2::BulkOperation | field | path | String | Operation path. |
 | scimera::v2::BulkOperation | field | data | Option<serde_json::Value> | Operation data. |
-| scimera::v2::BulkOperationResponse | field | method | String | Method. |
+| scimera::v2::BulkOperationResponse | field | method | String | Method. A failed operation echoes an unsupported request method. |
 | scimera::v2::BulkOperationResponse | field | bulk_id | Option<String> | Optional bulk id. |
 | scimera::v2::BulkOperationResponse | field | version | Option<String> | Optional version. |
 | scimera::v2::BulkOperationResponse | field | location | Option<String> | Optional location. |
@@ -204,22 +204,23 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 | scimera::v2::BulkFailure | chainable builder method | location | self: Self, location: impl Into<String> | Self | Sets the location of an existing resource. A failed create has none. |
 | scimera::v2::BulkFailure | chainable builder method | version | self: Self, version: ETag | Self | Sets the current version of an existing resource, for example after a failed precondition. |
 | scimera::v2::BulkSuccess | chainable builder method | location | self: Self, location: impl Into<String> | Self | Sets the resource location. |
-| scimera::v2::BulkSuccess | chainable builder method | response | self: Self, response: Value | Self | Sets the response body. SCIM needs one only for failures. |
+| scimera::v2::BulkSuccess | chainable builder method | response | self: Self, response: Value | Self | Sets the response body. Required for a status outside 200 to 299. |
 | scimera::v2::BulkSuccess | chainable builder method | version | self: Self, version: ETag | Self | Sets the resource version. |
 
 ## Methods, trait members, and re-exports
 
 | Owner | Kind | Name | Parameters | Returns | Role |
 |---|---|---|---|---|---|
-| scimera::v2::Bulk | method | finish | self: Self | Result<BulkResponse, ScimError> | Builds the response, with one entry for each recorded step. |
+| scimera::v2::Bulk | method | finish | self: Self | Result<BulkResponse, ScimError> | Builds the response, with one entry for each processed operation. |
 | scimera::v2::Bulk | method | next_step | self: &mut Self | Option<BulkStep<'_>> | Returns the next operation to execute. |
+| scimera::v2::Bulk | method | rejections | self: &Self | &[ScimError] | Returns why each rejected operation cannot run, for example for a log. |
 | scimera::v2::BulkMethod | method | as_str | self: Self | &'static str | Returns the method string. |
-| scimera::v2::BulkOperationResponse | method | validate | self: &Self | Result<(), ScimError> | Validates protocol-level Bulk operation response shape. |
+| scimera::v2::BulkOperationResponse | method | validate | self: &Self | Result<(), ScimError> | Validates the result against RFC 7644 sections 3.7 and 3.7.3. |
 | scimera::v2::BulkRequest | method | to_json_string | self: &Self | Result<String, ScimError> | Serializes this BulkRequest to a JSON string. |
 | scimera::v2::BulkRequest | method | to_json_value | self: &Self | Result<serde_json::Value, ScimError> | Serializes this BulkRequest to a JSON value. |
 | scimera::v2::BulkResponse | method | to_json_string | self: &Self | Result<String, ScimError> | Serializes this BulkResponse to a JSON string. |
 | scimera::v2::BulkResponse | method | to_json_value | self: &Self | Result<serde_json::Value, ScimError> | Serializes this BulkResponse to a JSON value. |
-| scimera::v2::BulkResponse | method | validate | self: &Self | Result<(), ScimError> | Validates protocol-level BulkResponse shape. |
+| scimera::v2::BulkResponse | method | validate | self: &Self | Result<(), ScimError> | Validates the message and each operation response. |
 | scimera::v2::BulkStep | method | create | self: &Self | Result<T, ScimError> | Reads the data of a POST operation like [`Scim::create`]. |
 | scimera::v2::BulkStep | method | data_mut | self: &mut Self | Option<&mut Value> | Returns the operation data for adapter-specific edits after substitution. |
 | scimera::v2::BulkStep | method | deferred_references | self: &Self | &[String] | Returns the ids of pending POST operations, including self-references. |
