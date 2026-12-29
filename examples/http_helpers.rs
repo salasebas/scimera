@@ -12,9 +12,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let request = Scim::default().http_request(
         ScimHttpMethod::Get,
         "/Users",
-        Some("attributes=userName&startIndex=1&count=10"),
+        Some("filter=userName%20eq%20%22a%26b%22&startIndex=1&count=10"),
     )?;
-    assert!(request.list_query.is_some());
+    let query = request.list_query.ok_or("missing list query")?;
+    assert!(query.filter().is_some());
 
     validate_request_content_type(BodyPresence::Absent, Some("text/plain"))?;
     let selected = negotiate_scim_media_type(Some("application/scim+json;q=0, */*"))?;

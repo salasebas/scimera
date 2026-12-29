@@ -44,8 +44,8 @@ impl Scim {
     ///
     /// # Errors
     ///
-    /// Returns an error when a selector has an invalid path or too many paths,
-    /// or when both selectors have values.
+    /// Returns an error when a selector appears twice, has an invalid path or
+    /// too many paths, or when both selectors have values.
     pub fn projection<K, V>(
         &self,
         pairs: impl IntoIterator<Item = (K, V)>,
@@ -54,26 +54,25 @@ impl Scim {
         K: AsRef<str>,
         V: AsRef<str>,
     {
-        let mut projection = Projection::default();
+        let (mut attributes, mut excluded_attributes) = (None, None);
         for (key, value) in pairs {
-            match key.as_ref() {
-                "attributes" => {
-                    projection.attributes = parser::parse_list(
-                        value.as_ref(),
-                        ProjectionSelector::Attributes,
-                        self.limits(),
-                    )?;
-                }
-                "excludedAttributes" => {
-                    projection.excluded_attributes = parser::parse_list(
-                        value.as_ref(),
-                        ProjectionSelector::ExcludedAttributes,
-                        self.limits(),
-                    )?;
-                }
-                _ => {}
-            }
+            let (key, value) = (key.as_ref(), value.as_ref());
+            let (slot, selector) = match key {
+                "attributes" => (&mut attributes, ProjectionSelector::Attributes),
+                "excludedAttributes" => (
+                    &mut excluded_attributes,
+                    ProjectionSelector::ExcludedAttributes,
+                ),
+                _ => continue,
+            };
+            parser::set_once(slot, key, || {
+                parser::parse_list(value, selector, self.limits())
+            })?;
         }
+        let projection = Projection::new(
+            attributes.unwrap_or_default(),
+            excluded_attributes.unwrap_or_default(),
+        );
         parser::reject_conflicting_selectors(
             &projection.attributes,
             &projection.excluded_attributes,

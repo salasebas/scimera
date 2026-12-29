@@ -61,6 +61,7 @@ The RFCs leave these cases to the provider. GET and POST use the same defaults.
 | `cursor` sent to a provider without cursor support | `index_page` ignores it and keeps `count` and `startIndex` | Check `Query::cursor` and return an error |
 | `attributes` with `excludedAttributes` | `invalidValue`. An empty list does not conflict | None |
 | POST body without `schemas` | Accepted as a SearchRequest. A wrong, extra, empty, or `null` value is rejected | None |
+| Known GET parameter sent twice | `invalidValue`, because a gateway might read the other value. Repeated unknown parameters are ignored | Join the values before you call `Scim::query` |
 | `null` selector list in JSON | Same as `[]` and as an absent list | None |
 
 Choose rejection for `count` if your clients treat a page shorter than `count`

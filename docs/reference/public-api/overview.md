@@ -52,7 +52,7 @@ impl Scim {
     fn create<T: Resource>(&self, body: impl AsRef<[u8]>) -> Result<T, ScimError>;
     /// Parses a filter from request text.
     fn filter(&self, input: &str) -> Result<Filter, ScimError>;
-    /// Classifies a request and parses the query of a collection `GET`.
+    /// Classifies a request and parses its query.
     fn http_request(&self, method: ScimHttpMethod, path: &str, query: Option<&str>) -> Result<ScimHttpRequest, ScimError>; // feature: http
     /// Returns the protocol limits.
     const fn limits(&self) -> ScimLimits;
@@ -976,14 +976,16 @@ Normalized SCIM HTTP request data. Needs the feature `http`.
 struct ScimHttpRequest {
     /// Request method.
     method: ScimHttpMethod,
-    /// Request path without query or fragment.
+    /// Request path relative to the service root.
     path: String,
-    /// Query string without `?`.
+    /// Raw query string without `?`, as the client sent it.
     query: Option<String>,
     /// Parsed request target.
     target: ScimRequestTarget,
-    /// Parsed list query for GET collection requests.
+    /// Parsed query of a GET on the root or a collection.
     list_query: Option<Query>,
+    /// Parsed `attributes` and `excludedAttributes` of a request that returns one resource.
+    projection: Option<Projection>,
 }
 ```
 
@@ -993,6 +995,10 @@ Parsed SCIM request target. Needs the feature `http`.
 
 ```rust
 enum ScimRequestTarget {
+    /// The service root. A query against it covers every resource type.
+    Root,
+    /// `/Me`, an alias for the one resource of the authenticated subject.
+    Me,
     /// Collection endpoint such as `/Users`.
     Collection(ScimResourceEndpoint),
     /// Resource endpoint such as `/Users/{id}`.
@@ -1022,9 +1028,7 @@ enum ScimResourceEndpoint {
     Schemas,
     /// `/ServiceProviderConfig`.
     ServiceProviderConfig,
-    /// `/Me`.
-    Me,
-    /// Adapter-owned extension endpoint.
+    /// Endpoint of another resource type in the registry, without the leading `/`.
     Custom(String),
 }
 ```
