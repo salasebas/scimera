@@ -92,7 +92,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::Resource</code> — trait</summary>
 
 - Summary: A resource that [`Scim`] can validate, patch, match, sort, and project.
-- Source: `src/v2/resource/typed.rs:17`
+- Source: `src/v2/resource/typed.rs:20`
 - Feature: `core`
 
 ```rust

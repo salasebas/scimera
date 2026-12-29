@@ -52,10 +52,11 @@ pub enum SchemaError {
         #[source]
         source: RedactedJsonError,
     },
-    /// Server-owned schema or registry state is inconsistent.
+    /// Server-owned schema or registry state is inconsistent, or it declares an
+    /// attribute that the requested Rust type cannot hold.
     #[error("schema registry fault for {subject}")]
     RegistryFault {
-        /// Stable schema or resource-type identifier.
+        /// Stable schema or resource-type identifier, or attribute path.
         subject: String,
     },
     /// A server-generated resource failed ordinary schema validation.

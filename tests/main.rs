@@ -40,6 +40,7 @@ mod security_event;
 mod sensitive_output;
 mod serde_roundtrip;
 mod sorting;
+mod typed_input;
 mod validation;
 mod vendor_fixtures;
 mod write_response;

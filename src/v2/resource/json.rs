@@ -1,6 +1,11 @@
 //! Shared JSON helpers for SCIM model DTOs.
 
-use serde::{de::DeserializeOwned, Serialize};
+use std::{collections::HashSet, fmt};
+
+use serde::{
+    de::{DeserializeOwned, Error, MapAccess, SeqAccess, Visitor},
+    Deserialize, Deserializer, Serialize,
+};
 
 use crate::v2::{error::JsonError, ScimError};
 
@@ -61,4 +66,70 @@ where
         }
         .into()
     })
+}
+
+/// [`serde_json::Value`] keeps only the last copy of a repeated name. RFC 8259
+/// §4 calls the behavior for repeated names unpredictable.
+pub(crate) fn from_slice_with_unique_names(
+    input: &[u8],
+    target: &str,
+) -> Result<serde_json::Value, ScimError> {
+    from_json_slice_with_target::<UniqueNames>(input, target)?;
+    from_json_slice_with_target(input, target)
+}
+
+struct UniqueNames;
+
+impl<'de> Deserialize<'de> for UniqueNames {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        deserializer.deserialize_any(Self)
+    }
+}
+
+impl<'de> Visitor<'de> for UniqueNames {
+    type Value = Self;
+
+    fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str("JSON without repeated names")
+    }
+
+    fn visit_unit<E>(self) -> Result<Self, E> {
+        Ok(self)
+    }
+
+    fn visit_bool<E>(self, _: bool) -> Result<Self, E> {
+        Ok(self)
+    }
+
+    fn visit_i64<E>(self, _: i64) -> Result<Self, E> {
+        Ok(self)
+    }
+
+    fn visit_u64<E>(self, _: u64) -> Result<Self, E> {
+        Ok(self)
+    }
+
+    fn visit_f64<E>(self, _: f64) -> Result<Self, E> {
+        Ok(self)
+    }
+
+    fn visit_str<E>(self, _: &str) -> Result<Self, E> {
+        Ok(self)
+    }
+
+    fn visit_seq<A: SeqAccess<'de>>(self, mut items: A) -> Result<Self, A::Error> {
+        while items.next_element::<Self>()?.is_some() {}
+        Ok(self)
+    }
+
+    fn visit_map<A: MapAccess<'de>>(self, mut members: A) -> Result<Self, A::Error> {
+        let mut names = HashSet::new();
+        while let Some(name) = members.next_key::<String>()? {
+            if !names.insert(name) {
+                return Err(A::Error::custom("repeated name"));
+            }
+            members.next_value::<Self>()?;
+        }
+        Ok(self)
+    }
 }

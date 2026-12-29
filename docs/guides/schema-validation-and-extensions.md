@@ -156,6 +156,8 @@ cargo run --example extension_registry
 | Condition | Crate behavior |
 |---|---|
 | Unknown or inapplicable extension URN | Fails closed |
+| Unknown attribute or sub-attribute on create or replace | `invalidValue`, for `User`, `Group`, and `Value` alike |
+| Registered attribute that `User` or `Group` has no field for | Server error when a request sets it. Read the resource as a `Value` |
 | Required/canonical/type/primary rule violation | Structured schema error |
 | No top-level resource schema | Fails closed, also in `validate_tolerant` |
 | `writeOnly` response or forbidden `readOnly` request value | Operation-aware rejection |

@@ -140,7 +140,7 @@ pub mod error
 <summary><code>scimera::v2::error::AttributeError</code> — enum</summary>
 
 - Summary: A schema-owned attribute value is invalid.
-- Source: `src/v2/error/reasons/validation.rs:210`
+- Source: `src/v2/error/reasons/validation.rs:211`
 - Feature: `core`
 
 ```rust
@@ -200,7 +200,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `
 <summary><code>scimera::v2::error::ExtensionError</code> — enum</summary>
 
 - Summary: A SCIM extension declaration or container is invalid.
-- Source: `src/v2/error/reasons/validation.rs:139`
+- Source: `src/v2/error/reasons/validation.rs:140`
 - Feature: `core`
 
 ```rust
@@ -380,7 +380,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::error::MutabilityError</code> — enum</summary>
 
 - Summary: An attribute mutability rule rejected an operation.
-- Source: `src/v2/error/reasons/validation.rs:312`
+- Source: `src/v2/error/reasons/validation.rs:313`
 - Feature: `core`
 
 ```rust
@@ -395,7 +395,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `
 <summary><code>scimera::v2::error::MutabilityRule</code> — enum</summary>
 
 - Summary: Attribute mutability rule represented in an operation failure.
-- Source: `src/v2/error/reasons/validation.rs:302`
+- Source: `src/v2/error/reasons/validation.rs:303`
 - Feature: `core`
 
 ```rust
@@ -575,7 +575,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::error::ResourceError</code> — enum</summary>
 
 - Summary: A SCIM resource failed request or server-state validation.
-- Source: `src/v2/error/reasons/validation.rs:378`
+- Source: `src/v2/error/reasons/validation.rs:379`
 - Feature: `core`
 
 ```rust
@@ -605,7 +605,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `
 <summary><code>scimera::v2::error::SchemaSetError</code> — enum</summary>
 
 - Summary: A resource's `schemas` set is invalid.
-- Source: `src/v2/error/reasons/validation.rs:81`
+- Source: `src/v2/error/reasons/validation.rs:82`
 - Feature: `core`
 
 ```rust
@@ -665,7 +665,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::error::SensitiveError</code> — enum</summary>
 
 - Summary: A sensitive-attribute output policy rejected an operation.
-- Source: `src/v2/error/reasons/validation.rs:356`
+- Source: `src/v2/error/reasons/validation.rs:357`
 - Feature: `core`
 
 ```rust
@@ -680,7 +680,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Debug`, `Display`, `
 <summary><code>scimera::v2::error::SensitiveRule</code> — enum</summary>
 
 - Summary: Sensitive output rule represented in an operation failure.
-- Source: `src/v2/error/reasons/validation.rs:346`
+- Source: `src/v2/error/reasons/validation.rs:347`
 - Feature: `core`
 
 ```rust
@@ -947,7 +947,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 | scimera::v2::error::SchemaError | variant | Mutability | (MutabilityError) | An operation violates an attribute mutability rule. |
 | scimera::v2::error::SchemaError | variant | Sensitive | (SensitiveError) | Output would disclose an attribute forbidden by policy. |
 | scimera::v2::error::SchemaError | variant | Serialization | { target: String, source: super::RedactedJsonError } | A typed resource could not be serialized for validation. |
-| scimera::v2::error::SchemaError | variant | RegistryFault | { subject: String } | Server-owned schema or registry state is inconsistent. |
+| scimera::v2::error::SchemaError | variant | RegistryFault | { subject: String } | Server-owned schema or registry state is inconsistent, or it declares an attribute that the requested Rust type cannot hold. |
 | scimera::v2::error::SchemaError | variant | ServerResource | { operation: crate::v2::schema::ResourceOperation, source: Box<crate::v2::ScimError> } | A server-generated resource failed ordinary schema validation. |
 | scimera::v2::error::SchemaError | variant | Invariant | { diagnostic: String } | The validator reached an impossible internal state. |
 | scimera::v2::error::SchemaSetError | variant | Missing | — | The required `schemas` member is absent or empty. |

@@ -6,7 +6,10 @@ use serde::de::DeserializeOwned;
 use serde_json::Value;
 
 use crate::v2::{
-    resource::json, schema::validation::Validator, Group, ResourceOperation, Scim, ScimError, User,
+    error::{SchemaError, SchemaSetError},
+    resource::json,
+    schema::validation::{is_unassigned, Validator},
+    Group, ResourceOperation, Scim, ScimError, User, CORE_GROUP_SCHEMA, CORE_USER_SCHEMA,
 };
 
 /// A resource that [`Scim`] can validate, patch, match, sort, and project.
@@ -21,10 +24,14 @@ impl Resource for Group {}
 impl Resource for Value {}
 
 pub(crate) mod sealed {
-    use super::{Cow, DeserializeOwned, ResourceOperation, ScimError, Validator, Value};
+    use super::{
+        first_lost_path, json, require_schema, Cow, DeserializeOwned, ResourceOperation,
+        SchemaError, ScimError, Validator, Value,
+    };
 
     pub trait Resource: DeserializeOwned {
         const NAME: &'static str;
+        const CORE_SCHEMA: Option<&'static str> = None;
 
         fn document(&self) -> Result<Cow<'_, Value>, serde_json::Error>;
 
@@ -43,11 +50,64 @@ pub(crate) mod sealed {
             validator: &Validator<'_>,
             operation: ResourceOperation,
         ) -> Result<(), ScimError>;
+
+        fn from_checked(
+            document: Value,
+            validator: &Validator<'_>,
+            operation: ResourceOperation,
+        ) -> Result<Self, ScimError> {
+            if let Some(expected) = Self::CORE_SCHEMA {
+                require_schema(&document, expected)?;
+            }
+            let resource = json::from_json_value::<Self>(document.clone())?;
+            let kept =
+                resource
+                    .complete_document()
+                    .map_err(|source| SchemaError::Serialization {
+                        target: Self::NAME.to_owned(),
+                        source: source.into(),
+                    })?;
+            if let Some(subject) = first_lost_path(Self::NAME, &document, Some(&kept)) {
+                return Err(SchemaError::RegistryFault { subject }.into());
+            }
+            resource.validate(validator, operation)?;
+            Ok(resource)
+        }
+    }
+}
+
+fn require_schema(document: &Value, expected: &str) -> Result<(), SchemaError> {
+    let declared = document["schemas"].as_array();
+    if declared.is_some_and(|schemas| schemas.iter().any(|schema| schema == expected)) {
+        return Ok(());
+    }
+    Err(SchemaSetError::MissingRequired {
+        expected: expected.to_owned(),
+    }
+    .into())
+}
+
+fn first_lost_path(path: &str, input: &Value, kept: Option<&Value>) -> Option<String> {
+    match (input, kept) {
+        (Value::Object(input), Some(Value::Object(kept))) => {
+            input.iter().find_map(|(name, value)| {
+                first_lost_path(&format!("{path}.{name}"), value, kept.get(name))
+            })
+        }
+        (Value::Array(input), Some(Value::Array(kept))) if input.len() == kept.len() => input
+            .iter()
+            .zip(kept)
+            .find_map(|(input, kept)| first_lost_path(path, input, Some(kept))),
+        (Value::Object(_) | Value::Array(_), Some(_)) | (_, None) if !is_unassigned(input) => {
+            Some(path.to_owned())
+        }
+        _ => None,
     }
 }
 
 impl sealed::Resource for User {
     const NAME: &'static str = "User";
+    const CORE_SCHEMA: Option<&'static str> = Some(CORE_USER_SCHEMA);
 
     fn document(&self) -> Result<Cow<'_, Value>, serde_json::Error> {
         serde_json::to_value(self).map(Cow::Owned)
@@ -78,6 +138,7 @@ impl sealed::Resource for User {
 
 impl sealed::Resource for Group {
     const NAME: &'static str = "Group";
+    const CORE_SCHEMA: Option<&'static str> = Some(CORE_GROUP_SCHEMA);
 
     fn document(&self) -> Result<Cow<'_, Value>, serde_json::Error> {
         serde_json::to_value(self).map(Cow::Owned)
@@ -110,22 +171,35 @@ impl sealed::Resource for Value {
     ) -> Result<(), ScimError> {
         validator.validate_resource_for_operation(self, operation)
     }
+
+    fn from_checked(
+        document: Value,
+        _validator: &Validator<'_>,
+        _operation: ResourceOperation,
+    ) -> Result<Self, ScimError> {
+        Ok(document)
+    }
 }
 
 impl Scim {
     /// Parses and validates the body of a create request. Stores nothing.
     ///
-    /// Validation is strict: required attributes must be present and every
-    /// schema must be registered. A [`serde_json::Value`] is checked attribute
-    /// by attribute. [`User`] and [`Group`] drop unknown sub-attributes while
-    /// decoding, before validation can see them.
+    /// Validation is strict: required attributes must be present, and every
+    /// schema, attribute, and sub-attribute must be registered. The complete
+    /// body is checked before it becomes a `T`, so [`User`], [`Group`], and
+    /// [`serde_json::Value`] reject the same unknown attributes. Use
+    /// [`decode_unvalidated`](crate::v2::decode_unvalidated) for a document
+    /// from a peer.
     ///
     /// The body has no byte limit here. Bound it in the transport.
     ///
     /// # Errors
     ///
-    /// Returns an error when the body is not valid JSON for `T` or breaks a
-    /// schema or create-request rule.
+    /// Returns an error when the body is not valid JSON for `T`, repeats a name
+    /// in an object, or breaks a schema or create-request rule. Returns a
+    /// server error when the body sets an attribute that the registry declares
+    /// and [`User`] or [`Group`] has no field for. Read such a resource as a
+    /// [`serde_json::Value`].
     pub fn create<T: Resource>(&self, body: impl AsRef<[u8]>) -> Result<T, ScimError> {
         self.receive(body.as_ref(), ResourceOperation::CreateRequest)
     }
@@ -136,8 +210,9 @@ impl Scim {
     ///
     /// # Errors
     ///
-    /// Returns an error when the body is not valid JSON for `T` or breaks a
-    /// schema or replace-request rule.
+    /// Returns an error when the body is not valid JSON for `T`, repeats a name
+    /// in an object, or breaks a schema or replace-request rule, and the same
+    /// server error as [`Self::create`].
     pub fn replace<T: Resource>(&self, body: impl AsRef<[u8]>) -> Result<T, ScimError> {
         self.receive(body.as_ref(), ResourceOperation::ReplaceRequest)
     }
@@ -181,8 +256,17 @@ impl Scim {
         body: &[u8],
         operation: ResourceOperation,
     ) -> Result<T, ScimError> {
-        let resource = json::from_json_slice(body)?;
-        self.validate(&resource, operation)?;
-        Ok(resource)
+        let document = json::from_slice_with_unique_names(body, std::any::type_name::<T>())?;
+        self.receive_document(document, operation)
+    }
+
+    pub(crate) fn receive_document<T: Resource>(
+        &self,
+        document: Value,
+        operation: ResourceOperation,
+    ) -> Result<T, ScimError> {
+        self.validate(&document, operation)?;
+        let validator = Validator::strict(self.registry());
+        T::from_checked(document, &validator, operation)
     }
 }
