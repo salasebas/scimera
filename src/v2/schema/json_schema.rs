@@ -151,9 +151,10 @@ fn add_scim_annotations(schema: &mut Value, attribute: &SchemaAttribute) {
     );
 
     if !attribute.canonical_values.is_empty() {
-        let values = string_array(&attribute.canonical_values);
-        object.insert("enum".to_owned(), Value::Array(values.clone()));
-        object.insert("x-scim-canonicalValues".to_owned(), Value::Array(values));
+        object.insert(
+            "x-scim-canonicalValues".to_owned(),
+            Value::Array(string_array(&attribute.canonical_values)),
+        );
     }
     if !attribute.reference_types.is_empty() {
         object.insert(

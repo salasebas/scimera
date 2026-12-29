@@ -47,7 +47,7 @@ Domain key: `schema`. See the [global index](README.md) for scope and regenerati
 <summary><code>scimera::v2::AttributeType</code> — enum</summary>
 
 - Summary: SCIM schema attribute type.
-- Source: `src/v2/schema/attribute.rs:10`
+- Source: `src/v2/schema/attribute.rs:14`
 - Feature: `core`
 
 ```rust
@@ -150,7 +150,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::ResourceOperation</code> — enum</summary>
 
 - Summary: Boundary-specific resource validation context.
-- Source: `src/v2/schema/validation.rs:36`
+- Source: `src/v2/schema/validation.rs:38`
 - Feature: `core`
 
 ```rust
@@ -225,7 +225,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::SchemaAttribute</code> — struct</summary>
 
 - Summary: SCIM schema attribute definition.
-- Source: `src/v2/schema/attribute.rs:65`
+- Source: `src/v2/schema/attribute.rs:70`
 - Feature: `core`
 
 ```rust
@@ -240,7 +240,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::SchemaAttributeBuilder</code> — struct</summary>
 
 - Summary: Builder for [`SchemaAttribute`].
-- Source: `src/v2/schema/attribute.rs:200`
+- Source: `src/v2/schema/attribute.rs:266`
 - Feature: `core`
 
 ```rust
