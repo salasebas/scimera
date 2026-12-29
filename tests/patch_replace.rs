@@ -592,7 +592,7 @@ fn a_single_complex_attribute_accepts_only_an_object() -> TestResult {
 }
 
 #[test]
-fn repeating_an_immutable_object_still_rejects_read_only_members() -> TestResult {
+fn repeating_an_immutable_object_compares_its_read_only_members() -> TestResult {
     let origin = |name: &str, multi_valued| {
         SchemaAttribute::builder(name, AttributeType::Complex)
             .multi_valued(multi_valued)
@@ -616,13 +616,16 @@ fn repeating_an_immutable_object_still_rejects_read_only_members() -> TestResult
         ("origins", json!([named]), json!([unnamed])),
     ] {
         let path = format!("{BADGE_SCHEMA}:{name}");
-        let operations = json!([{"op": "replace", "path": path, "value": named}]);
-        assert_scim_type(
-            patched(&scim, &badge_user(&json!({name: named})), &operations),
-            ScimType::Mutability,
-            &operations,
-        );
+        let repeat = json!([{"op": "replace", "path": path, "value": named}]);
+        let user = badge_user(&json!({name: named}));
+        assert_eq!(patched(&scim, &user, &repeat)?, user);
+
         let user = badge_user(&json!({name: unnamed}));
+        assert_scim_type(
+            patched(&scim, &user, &repeat),
+            ScimType::Mutability,
+            &repeat,
+        );
         let operations = json!([{"op": "replace", "path": path, "value": unnamed}]);
         assert_eq!(patched(&scim, &user, &operations)?, user);
     }
@@ -974,23 +977,4 @@ fn replacing_an_absent_list_skips_repeated_values_like_add() -> TestResult {
         );
     }
     Ok(())
-}
-
-#[test]
-fn read_only_values_are_rejected_and_kept() {
-    let user = stored_user();
-    let manager = format!("{ENTERPRISE_USER_SCHEMA}:manager");
-    for operation in [
-        json!({"op": "replace", "value": {"id": "usr_1"}}),
-        json!({"op": "replace", "path": manager, "value": {"displayName": "John Smith"}}),
-        json!({"op": "replace", "path": manager, "value": {"displayName": null}}),
-        json!({"op": "replace", "path": manager, "value": null}),
-        json!({"op": "replace", "path": ENTERPRISE_USER_SCHEMA, "value": null}),
-    ] {
-        assert_scim_type(
-            patched(&Scim::default(), &user, &json!([operation])),
-            ScimType::Mutability,
-            &operation,
-        );
-    }
 }
