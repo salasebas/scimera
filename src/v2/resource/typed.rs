@@ -25,7 +25,7 @@ impl Resource for Value {}
 
 pub(crate) mod sealed {
     use super::{
-        json, lost_value, Cow, DeserializeOwned, ResourceOperation, SchemaError, ScimError,
+        first_lost_path, json, Cow, DeserializeOwned, ResourceOperation, SchemaError, ScimError,
         Validator, Value,
     };
 
@@ -50,10 +50,6 @@ pub(crate) mod sealed {
             operation: ResourceOperation,
         ) -> Result<(), ScimError>;
 
-        /// Converts a `document` that already passed the checks of `operation`.
-        ///
-        /// A typed resource has rules of its own, and it cannot hold every
-        /// attribute that a registry can declare. Losing one is an error.
         fn from_checked(
             document: Value,
             validator: &Validator<'_>,
@@ -67,7 +63,7 @@ pub(crate) mod sealed {
                         target: Self::NAME.to_owned(),
                         source: source.into(),
                     })?;
-            if let Some(subject) = lost_value(Self::NAME, &document, Some(&kept)) {
+            if let Some(subject) = first_lost_path(Self::NAME, &document, Some(&kept)) {
                 return Err(SchemaError::RegistryFault { subject }.into());
             }
             resource.validate(validator, operation)?;
@@ -76,16 +72,17 @@ pub(crate) mod sealed {
     }
 }
 
-/// Returns the path of the first assigned value of `input` that `kept` lacks.
-fn lost_value(path: &str, input: &Value, kept: Option<&Value>) -> Option<String> {
+fn first_lost_path(path: &str, input: &Value, kept: Option<&Value>) -> Option<String> {
     match (input, kept) {
-        (Value::Object(input), Some(Value::Object(kept))) => input
-            .iter()
-            .find_map(|(name, value)| lost_value(&format!("{path}.{name}"), value, kept.get(name))),
+        (Value::Object(input), Some(Value::Object(kept))) => {
+            input.iter().find_map(|(name, value)| {
+                first_lost_path(&format!("{path}.{name}"), value, kept.get(name))
+            })
+        }
         (Value::Array(input), Some(Value::Array(kept))) if input.len() == kept.len() => input
             .iter()
             .zip(kept)
-            .find_map(|(input, kept)| lost_value(path, input, Some(kept))),
+            .find_map(|(input, kept)| first_lost_path(path, input, Some(kept))),
         (Value::Object(_) | Value::Array(_), Some(_)) | (_, None) if !is_unassigned(input) => {
             Some(path.to_owned())
         }
@@ -242,11 +239,10 @@ impl Scim {
         body: &[u8],
         operation: ResourceOperation,
     ) -> Result<T, ScimError> {
-        let document = json::from_request_slice(body, std::any::type_name::<T>())?;
+        let document = json::from_slice_with_unique_names(body, std::any::type_name::<T>())?;
         self.receive_document(document, operation)
     }
 
-    /// Checks the complete `document` before a typed conversion can drop part of it.
     pub(crate) fn receive_document<T: Resource>(
         &self,
         document: Value,

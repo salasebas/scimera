@@ -20,8 +20,7 @@ fn user(attribute: &str, value: Value) -> Value {
     user
 }
 
-/// Reads `resource` through every call that accepts a create or replace body.
-fn read<T: Resource>(
+fn read_every_way<T: Resource>(
     scim: &Scim,
     endpoint: &str,
     resource: &Value,
@@ -46,7 +45,7 @@ fn read<T: Resource>(
 }
 
 fn assert_unknown<T: Resource>(endpoint: &str, resource: &Value, expected: &str) -> TestResult {
-    for (call, result) in read::<T>(&Scim::default(), endpoint, resource)?
+    for (call, result) in read_every_way::<T>(&Scim::default(), endpoint, resource)?
         .into_iter()
         .enumerate()
     {
@@ -109,24 +108,16 @@ fn unknown_sub_attributes_fail_alike_for_typed_and_generic_targets() -> TestResu
 #[test]
 fn name_components_of_the_schema_survive_typed_and_generic_input() -> TestResult {
     let resource = user("name", json!({"givenName": "Ada", "middleName": "M"}));
-    for result in read::<User>(&Scim::default(), "/Users", &resource)? {
+    for result in read_every_way::<User>(&Scim::default(), "/Users", &resource)? {
         assert_eq!(result?.to_json_value()?, resource);
     }
-    for result in read::<Value>(&Scim::default(), "/Users", &resource)? {
+    for result in read_every_way::<Value>(&Scim::default(), "/Users", &resource)? {
         assert_eq!(result?, resource);
     }
     Ok(())
 }
 
-#[test]
-fn typed_input_never_drops_an_attribute_that_a_custom_registry_declares() -> TestResult {
-    for required in [false, true] {
-        assert_middle_initial_is_not_dropped(required)?;
-    }
-    Ok(())
-}
-
-fn assert_middle_initial_is_not_dropped(required: bool) -> TestResult {
+fn scim_with_middle_initial(required: bool) -> Result<Scim, Box<dyn std::error::Error>> {
     let mut registry = SchemaRegistry::scim_v2();
     let mut schema = registry.get(CORE_USER_SCHEMA).ok_or("User schema")?.clone();
     schema
@@ -141,34 +132,42 @@ fn assert_middle_initial_is_not_dropped(required: bool) -> TestResult {
                 .build(),
         );
     registry.register_schema(schema)?;
-    let scim = Scim::new(registry);
+    Ok(Scim::new(registry))
+}
 
+#[test]
+fn a_registered_attribute_without_a_typed_field_is_a_server_error() -> TestResult {
     let resource = user("name", json!({"middleInitial": SECRET}));
-    for result in read::<Value>(&scim, "/Users", &resource)? {
-        assert_eq!(result?, resource);
+    for required in [false, true] {
+        let scim = scim_with_middle_initial(required)?;
+        for result in read_every_way::<Value>(&scim, "/Users", &resource)? {
+            assert_eq!(result?, resource);
+        }
+        for result in read_every_way::<User>(&scim, "/Users", &resource)? {
+            let error = result.err().ok_or("User has no middleInitial field")?;
+            assert!(
+                matches!(
+                    &error,
+                    ScimError::Schema(SchemaError::RegistryFault { subject })
+                        if subject == "User.name.middleInitial"
+                ),
+                "{error:?}"
+            );
+            assert_eq!(error.status().as_u16(), 500);
+            assert!(!format!("{error:?} {error}").contains(SECRET));
+        }
     }
-    for result in read::<User>(&scim, "/Users", &resource)? {
-        let error = result.err().ok_or("User cannot hold middleInitial")?;
-        assert!(
-            matches!(
-                &error,
-                ScimError::Schema(SchemaError::RegistryFault { subject })
-                    if subject == "User.name.middleInitial"
-            ),
-            "{error:?}"
-        );
-        assert_eq!(error.status().as_u16(), 500);
-        assert!(!format!("{error:?} {error}").contains(SECRET));
-    }
+    Ok(())
+}
 
-    if required {
-        return Ok(());
-    }
-    let unassigned = user("name", json!({"givenName": "Ada", "middleInitial": null}));
-    for result in read::<User>(&scim, "/Users", &unassigned)? {
+#[test]
+fn a_null_attribute_without_a_typed_field_is_unassigned() -> TestResult {
+    let scim = scim_with_middle_initial(false)?;
+    let resource = user("name", json!({"givenName": "Ada", "middleInitial": null}));
+    for result in read_every_way::<User>(&scim, "/Users", &resource)? {
         assert_eq!(
-            result?.name.and_then(|name| name.given_name),
-            Some("Ada".into())
+            result?.to_json_value()?,
+            user("name", json!({"givenName": "Ada"}))
         );
     }
     Ok(())
@@ -177,30 +176,29 @@ fn assert_middle_initial_is_not_dropped(required: bool) -> TestResult {
 #[test]
 fn an_empty_read_only_list_is_unassigned() -> TestResult {
     let resource = user("groups", json!([]));
-    for result in read::<Value>(&Scim::default(), "/Users", &resource)? {
+    for result in read_every_way::<Value>(&Scim::default(), "/Users", &resource)? {
         result?;
     }
-    for result in read::<User>(&Scim::default(), "/Users", &resource)? {
+    for result in read_every_way::<User>(&Scim::default(), "/Users", &resource)? {
         result?;
     }
 
     let resource = user("groups", json!([{"value": "1"}]));
-    for result in read::<User>(&Scim::default(), "/Users", &resource)? {
+    for result in read_every_way::<User>(&Scim::default(), "/Users", &resource)? {
         let error = result.err().ok_or("groups are read-only")?;
         assert_eq!(error.scim_type(), Some(ScimType::Mutability));
     }
     Ok(())
 }
 
-/// A writable example of every attribute that `attributes` declares.
-fn example(attributes: &[SchemaAttribute]) -> Value {
+fn writable_example(attributes: &[SchemaAttribute]) -> Value {
     let writable = attributes
         .iter()
         .filter(|attribute| attribute.mutability != Mutability::ReadOnly);
     writable
         .map(|attribute| {
             let value = match attribute.attribute_type {
-                AttributeType::Complex => example(&attribute.sub_attributes),
+                AttributeType::Complex => writable_example(&attribute.sub_attributes),
                 AttributeType::Boolean => json!(true),
                 AttributeType::Integer | AttributeType::Decimal => json!(1),
                 AttributeType::DateTime => json!("2026-01-01T00:00:00Z"),
@@ -227,20 +225,23 @@ fn example(attributes: &[SchemaAttribute]) -> Value {
 fn typed_resources_hold_every_writable_attribute_of_the_standard_schemas() -> TestResult {
     let scim = Scim::default();
     let writable = |schema: &str| -> Result<Value, Box<dyn std::error::Error>> {
-        Ok(example(
+        Ok(writable_example(
             &scim.registry().get(schema).ok_or("schema")?.attributes,
         ))
     };
     let mut resource = writable(CORE_USER_SCHEMA)?;
     resource["schemas"] = json!([CORE_USER_SCHEMA, ENTERPRISE_USER_SCHEMA]);
     resource[ENTERPRISE_USER_SCHEMA] = writable(ENTERPRISE_USER_SCHEMA)?;
-    for result in read::<User>(&scim, "/Users", &resource)? {
-        result?;
+    for result in read_every_way::<User>(&scim, "/Users", &resource)? {
+        let user = result?;
+        let mut document = user.to_json_value()?;
+        document["password"] = json!(user.password);
+        assert_eq!(document, resource);
     }
 
     let mut resource = writable(CORE_GROUP_SCHEMA)?;
     resource["schemas"] = json!([CORE_GROUP_SCHEMA]);
-    for result in read::<Group>(&scim, "/Groups", &resource)? {
+    for result in read_every_way::<Group>(&scim, "/Groups", &resource)? {
         assert_eq!(result?.to_json_value()?, resource);
     }
     Ok(())
@@ -248,8 +249,9 @@ fn typed_resources_hold_every_writable_attribute_of_the_standard_schemas() -> Te
 
 #[test]
 fn repeated_names_fail_before_one_copy_is_lost() -> TestResult {
-    fn assert_repeated<T: Resource>(body: &str) -> TestResult {
-        let scim = Scim::default();
+    const TENANT: &str = "urn:example:params:scim:schemas:extension:tenant:2.0:User";
+
+    fn assert_repeated<T: Resource>(scim: &Scim, body: &str) -> TestResult {
         for result in [scim.create::<T>(body), scim.replace::<T>(body)] {
             let error = result.err().ok_or(format!("accepted {body}"))?;
             assert!(
@@ -262,32 +264,6 @@ fn repeated_names_fail_before_one_copy_is_lost() -> TestResult {
         Ok(())
     }
 
-    let user = |members: &str| {
-        format!(
-            r#"{{"schemas":["{CORE_USER_SCHEMA}","{ENTERPRISE_USER_SCHEMA}"],"userName":"ada","{ENTERPRISE_USER_SCHEMA}":{{}},{members}}}"#
-        )
-    };
-    for body in [
-        user(&format!(
-            r#""name":{{"givenName":"{SECRET}","givenName":"b"}}"#
-        )),
-        user(&format!(
-            r#""name":{{"givenName":"{SECRET}","given\u004eame":"b"}}"#
-        )),
-        user(&format!(r#""emails":[{{"value":"{SECRET}","value":"b"}}]"#)),
-        user(&format!(
-            r#""urn:example:tenant":{{"unknown":"{SECRET}"}},"urn:example:tenant":{{}}"#
-        )),
-    ] {
-        assert_repeated::<Value>(&body)?;
-        assert_repeated::<User>(&body)?;
-    }
-    Ok(())
-}
-
-#[test]
-fn a_repeated_extension_cannot_hide_an_unknown_attribute() -> TestResult {
-    const TENANT: &str = "urn:example:params:scim:schemas:extension:tenant:2.0:User";
     let mut registry = SchemaRegistry::scim_v2();
     registry.register_optional_extension(
         CORE_USER_SCHEMA,
@@ -296,11 +272,22 @@ fn a_repeated_extension_cannot_hide_an_unknown_attribute() -> TestResult {
             .build()?,
     )?;
     let scim = Scim::new(registry);
-    let body = format!(
-        r#"{{"schemas":["{CORE_USER_SCHEMA}","{TENANT}"],"userName":"ada","{TENANT}":{{"unknown":1}},"{TENANT}":{{"code":"a"}}}}"#
-    );
-    assert!(scim.create::<User>(&body).is_err());
-    assert!(scim.create::<Value>(&body).is_err());
+
+    let user = |members: &str| {
+        format!(r#"{{"schemas":["{CORE_USER_SCHEMA}","{TENANT}"],"userName":"ada",{members}}}"#)
+    };
+    let tenant = format!(r#""{TENANT}":{{"code":"a"}}"#);
+    assert!(scim.create::<User>(user(&tenant)).is_ok());
+    for repeated in [
+        format!(r#"{tenant},"name":{{"givenName":"{SECRET}","givenName":"b"}}"#),
+        format!(r#"{tenant},"name":{{"givenName":"{SECRET}","given\u004eame":"b"}}"#),
+        format!(r#"{tenant},"emails":[{{"value":"{SECRET}","value":"b"}}]"#),
+        format!(r#""{TENANT}":{{"unknown":"{SECRET}"}},{tenant}"#),
+    ] {
+        let body = user(&repeated);
+        assert_repeated::<Value>(&scim, &body)?;
+        assert_repeated::<User>(&scim, &body)?;
+    }
     Ok(())
 }
 
@@ -319,10 +306,10 @@ fn peer_decoding_still_accepts_unknown_sub_attributes() -> TestResult {
 fn a_wrong_json_type_fails_alike_for_typed_and_generic_targets() -> TestResult {
     let resource = user("active", json!(SECRET));
     let mut errors = Vec::new();
-    for result in read::<Value>(&Scim::default(), "/Users", &resource)? {
+    for result in read_every_way::<Value>(&Scim::default(), "/Users", &resource)? {
         errors.push(result.err().ok_or("generic")?);
     }
-    for result in read::<User>(&Scim::default(), "/Users", &resource)? {
+    for result in read_every_way::<User>(&Scim::default(), "/Users", &resource)? {
         errors.push(result.err().ok_or("typed")?);
     }
     for error in errors {

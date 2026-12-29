@@ -68,12 +68,9 @@ where
     })
 }
 
-/// Reads a request document, and fails when an object repeats a name.
-///
-/// [`serde_json::Value`] keeps only the last copy, so a later check could not
-/// see the others. RFC 8259 §4 calls the behavior for repeated names
-/// unpredictable.
-pub(crate) fn from_request_slice(
+/// [`serde_json::Value`] keeps only the last copy of a repeated name. RFC 8259
+/// §4 calls the behavior for repeated names unpredictable.
+pub(crate) fn from_slice_with_unique_names(
     input: &[u8],
     target: &str,
 ) -> Result<serde_json::Value, ScimError> {
