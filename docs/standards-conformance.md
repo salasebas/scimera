@@ -81,8 +81,9 @@ binding rule without a keyword:
   separate API that skips a check says so in its name;
 - make invalid crate-owned states unrepresentable, or return an explicit crate
   error when the RFC requires failure;
-- expose the data or control that the adapter or deployment needs for its part,
-  and do not claim complete enforcement; and
+- keep a rule mandatory when part of it lies outside the crate. Expose the
+  data or control that part needs, say whether the adapter or the deployment
+  owns it, and do not claim complete enforcement; and
 - test the narrowest positive and negative cases that prove the boundary.
   Expect a rejection only when the rule or a documented local policy requires
   it.
@@ -113,9 +114,9 @@ For one that it supports:
 
 `Implementation-defined`, `application-specific`, and `out of scope` leave a
 decision to another boundary. Do not present a local validation or rejection
-policy as an RFC requirement.
-Expose a typed policy or adapter hook when callers must decide. Document crate
-defaults as project policy, not as standards conformance.
+policy as an RFC requirement. Expose a typed policy or adapter hook when
+callers must decide. Document crate defaults as project policy, not as
+standards conformance.
 
 ## Feature-scoped conformance
 
