@@ -120,7 +120,7 @@ Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUnin
 <summary><code>scimera::v2::ScimPath</code> — struct</summary>
 
 - Summary: Parsed SCIM path.
-- Source: `src/v2/filter/path.rs:11`
+- Source: `src/v2/filter/path.rs:18`
 - Feature: `core`
 
 ```rust

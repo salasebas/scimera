@@ -286,7 +286,7 @@ fn enforces_operator_and_not_spacing() -> Result<(), Box<dyn std::error::Error>>
 fn rejects_non_rfc_attribute_names() -> Result<(), Box<dyn std::error::Error>> {
     for input in [
         r#"1userName eq "bjensen""#,
-        r#"user$Name eq "bjensen""#,
+        r#"$userName eq "bjensen""#,
         r#"name..familyName eq "Jensen""#,
     ] {
         let error = filter(input)

@@ -1,6 +1,7 @@
 //! One binary for every integration test, so the library links once.
 
 mod any_resource;
+mod attribute_names;
 mod bulk;
 mod bulk_planning;
 mod conformance_corpus;

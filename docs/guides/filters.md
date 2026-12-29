@@ -72,6 +72,14 @@ forbids complex sub-attributes, so it could never match.
 [EID 4690](https://www.rfc-editor.org/errata/eid4690), Held for Document Update,
 calls this nesting unintentional.
 
+Filter, sort, projection, and PATCH paths accept `$` after the first letter of a name,
+as in `cost$center`, and the name `$ref`, as in `members.$ref pr`. The parser rejects
+any other name that starts with `$`. The published path grammar has no `$`, but
+[RFC 7643 §2.1](https://www.rfc-editor.org/rfc/rfc7643.html#section-2.1) allows it in
+names, and the standard schemas define `$ref`.
+[EID 8924](https://www.rfc-editor.org/errata/eid8924), Held for Document Update,
+proposes a leading `$` for every name.
+
 `Scim::matches` compares references and identifiers such as `groups.value`,
 `members.value`, and `manager.value` with exact case.
 

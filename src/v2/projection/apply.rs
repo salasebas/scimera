@@ -7,7 +7,7 @@ use crate::v2::{
     error::{JsonValueKind, PathBoundary, ProjectionError, ProjectionSelector},
     schema::{
         protected::{is_password, protected_values},
-        AttributeType, Returned, SchemaAttribute,
+        AttributeType, Returned, Schema, SchemaAttribute,
     },
     Projection, SchemaRegistry, ScimError, ScimPath,
 };
@@ -66,15 +66,14 @@ pub(super) fn select(selection: &Selection<'_>, value: &Value) -> Result<Value, 
     restore_always_returned(&mut projected, &value, selection)?;
     for exclusion in &selection.excluded {
         remove_components(&mut projected, &exclusion.location);
-        let path = match exclusion.location.split_first() {
-            Some((schema, names)) if selection.registry.contains(schema) => {
-                format!("{schema}:{}", names.join("."))
-            }
-            _ => exclusion.location.join("."),
-        };
-        restore_always_attribute(&mut projected, &value, &path, exclusion.attribute)?;
+        restore_always_attribute(
+            &mut projected,
+            &value,
+            &exclusion.location,
+            exclusion.attribute,
+        )?;
     }
-    prune_returned_metadata(&mut projected, selection)?;
+    prune_returned_metadata(&mut projected, selection);
     Ok(projected)
 }
 
@@ -280,18 +279,26 @@ fn resource_schemas(value: &Value, registry: &SchemaRegistry) -> Result<Vec<Stri
         }
         .into());
     }
-    reject_inactive_extension_objects(value, &schemas)?;
+    reject_inactive_extension_objects(value, &schemas, registry)?;
     Ok(schemas)
 }
 
-fn reject_inactive_extension_objects(value: &Value, schemas: &[String]) -> Result<(), ScimError> {
+fn reject_inactive_extension_objects(
+    value: &Value,
+    schemas: &[String],
+    registry: &SchemaRegistry,
+) -> Result<(), ScimError> {
     let Some(object) = value.as_object() else {
         return Ok(());
     };
-    for urn in object.keys().filter(|key| key.starts_with("urn:")) {
-        if !schemas.iter().any(|schema| schema == urn) {
+    for (name, value) in object {
+        let names_extension = name.contains(':') || (value.is_object() && registry.contains(name));
+        if names_extension
+            && !schemas.contains(name)
+            && base_attribute(name, schemas, registry).is_none()
+        {
             return Err(ProjectionError::ResourceFault {
-                diagnostic: format!("extension data is inactive for schema {urn}"),
+                diagnostic: format!("extension data is inactive for schema {name}"),
             }
             .into());
         }
@@ -299,142 +306,121 @@ fn reject_inactive_extension_objects(value: &Value, schemas: &[String]) -> Resul
     Ok(())
 }
 
-fn prune_returned_metadata(value: &mut Value, selection: &Selection<'_>) -> Result<(), ScimError> {
+fn prune_returned_metadata(value: &mut Value, selection: &Selection<'_>) {
     let Some(object) = value.as_object_mut() else {
-        return Ok(());
+        return;
     };
-    let keys = object.keys().cloned().collect::<Vec<_>>();
-    for key in keys {
+    let registry = selection.registry;
+    let active = || selection.schemas.iter().filter_map(|id| registry.get(id));
+    object.retain(|key, value| {
         if key == "schemas" {
-            continue;
+            return true;
         }
-        if key.starts_with("urn:") {
-            prune_extension_object(object, &key, selection)?;
-            continue;
+        let location = std::slice::from_ref(key);
+        let base = base_attribute(key, &selection.schemas, registry);
+        if base.is_some_and(|base| prune_attribute_value(value, base, location, selection)) {
+            return false;
         }
-
-        let path = parse_projection_path(&key)?;
-        if let Some(attribute) = selection
-            .registry
-            .attribute_for_path(&selection.schemas, &path)
-        {
-            if prune_attribute_value(object.get_mut(&key), attribute, &key, selection)? {
-                object.remove(&key);
-                continue;
-            }
+        let container = active().find(|schema| {
+            schema.id == *key
+                && (base.is_none() || !registry.is_top_level_resource_schema(&schema.id))
+        });
+        if let (Some(schema), Value::Object(extension)) = (container, &mut *value) {
+            prune_attributes(extension, &schema.attributes, location, selection);
+            return !extension.is_empty();
         }
-    }
-    Ok(())
+        base.is_some()
+            || !active()
+                .find_map(|schema| attribute_named(schema, key))
+                .is_some_and(|attribute| {
+                    prune_attribute_value(value, attribute, location, selection)
+                })
+    });
 }
 
-fn prune_extension_object(
+fn base_attribute<'a>(
+    name: &str,
+    schemas: &[String],
+    registry: &'a SchemaRegistry,
+) -> Option<&'a SchemaAttribute> {
+    schemas
+        .iter()
+        .filter(|id| registry.is_top_level_resource_schema(id))
+        .filter_map(|id| registry.get(id))
+        .find_map(|schema| attribute_named(schema, name))
+}
+
+fn attribute_named<'a>(schema: &'a Schema, name: &str) -> Option<&'a SchemaAttribute> {
+    schema
+        .attributes
+        .iter()
+        .find(|attribute| attribute.name == name)
+}
+
+fn prune_attributes(
     object: &mut Map<String, Value>,
-    urn: &str,
+    attributes: &[SchemaAttribute],
+    location: &[String],
     selection: &Selection<'_>,
-) -> Result<(), ScimError> {
-    let Some(extension) = object.get_mut(urn).and_then(Value::as_object_mut) else {
-        return Ok(());
-    };
-    let keys = extension.keys().cloned().collect::<Vec<_>>();
-    for key in keys {
-        let path = format!("{urn}:{key}");
-        let parsed = parse_projection_path(&path)?;
-        if let Some(attribute) = selection
-            .registry
-            .attribute_for_path(&selection.schemas, &parsed)
-        {
-            if prune_attribute_value(extension.get_mut(&key), attribute, &path, selection)? {
-                extension.remove(&key);
-                continue;
-            }
+) {
+    for attribute in attributes {
+        let Some(value) = object.get_mut(&attribute.name) else {
+            continue;
+        };
+        let child = child_location(location, &attribute.name);
+        if prune_attribute_value(value, attribute, &child, selection) {
+            object.remove(&attribute.name);
         }
     }
-    if extension.is_empty() {
-        object.remove(urn);
-    }
-    Ok(())
+}
+
+fn child_location(parent: &[String], name: &str) -> Vec<String> {
+    parent.iter().cloned().chain([name.to_owned()]).collect()
 }
 
 fn prune_nested_attribute(
     value: &mut Value,
     attribute: &SchemaAttribute,
-    path: &str,
+    location: &[String],
     selection: &Selection<'_>,
-) -> Result<(), ScimError> {
+) {
     if attribute.attribute_type != AttributeType::Complex || attribute.sub_attributes.is_empty() {
-        return Ok(());
+        return;
     }
 
     match value {
-        Value::Object(object) => prune_complex_object(object, attribute, path, selection),
+        Value::Object(object) => {
+            prune_attributes(object, &attribute.sub_attributes, location, selection)
+        }
         Value::Array(values) => {
             for value in values {
                 if let Value::Object(object) = value {
-                    prune_complex_object(object, attribute, path, selection)?;
+                    prune_attributes(object, &attribute.sub_attributes, location, selection);
                 }
             }
-            Ok(())
         }
-        Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => Ok(()),
+        Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => {}
     }
-}
-
-fn prune_complex_object(
-    object: &mut Map<String, Value>,
-    attribute: &SchemaAttribute,
-    path: &str,
-    selection: &Selection<'_>,
-) -> Result<(), ScimError> {
-    let keys = object.keys().cloned().collect::<Vec<_>>();
-    for key in keys {
-        let Some(sub_attribute) = attribute
-            .sub_attributes
-            .iter()
-            .find(|candidate| candidate.name == key)
-        else {
-            continue;
-        };
-        let child_path = format!("{path}.{key}");
-        if prune_attribute_value(object.get_mut(&key), sub_attribute, &child_path, selection)? {
-            object.remove(&key);
-        }
-    }
-    Ok(())
 }
 
 fn prune_attribute_value(
-    value: Option<&mut Value>,
+    value: &mut Value,
     attribute: &SchemaAttribute,
-    path: &str,
+    location: &[String],
     selection: &Selection<'_>,
-) -> Result<bool, ScimError> {
-    let Some(value) = value else {
-        return Ok(false);
-    };
-    if attribute.returned == Returned::Request && !is_explicitly_requested(selection, path)? {
+) -> bool {
+    if attribute.returned == Returned::Request && !selection.requests(location) {
         if has_returned_always_descendant(attribute) {
-            prune_to_returned_always_descendants(value, attribute, path, selection)?;
-            return Ok(is_empty_container(value));
+            prune_to_returned_always_descendants(value, attribute, location, selection);
+            return is_empty_container(value);
         }
-        return Ok(true);
+        return true;
     }
-    if should_remove_attribute(attribute, path, selection)? {
-        return Ok(true);
+    if attribute.returned == Returned::Never {
+        return true;
     }
-    prune_nested_attribute(value, attribute, path, selection)?;
-    Ok(is_empty_container(value))
-}
-
-fn should_remove_attribute(
-    attribute: &SchemaAttribute,
-    path: &str,
-    selection: &Selection<'_>,
-) -> Result<bool, ScimError> {
-    match attribute.returned {
-        Returned::Never => Ok(true),
-        Returned::Request => Ok(!is_explicitly_requested(selection, path)?),
-        Returned::Always | Returned::Default => Ok(false),
-    }
+    prune_nested_attribute(value, attribute, location, selection);
+    is_empty_container(value)
 }
 
 fn has_returned_always_descendant(attribute: &SchemaAttribute) -> bool {
@@ -446,37 +432,36 @@ fn has_returned_always_descendant(attribute: &SchemaAttribute) -> bool {
 fn prune_to_returned_always_descendants(
     value: &mut Value,
     attribute: &SchemaAttribute,
-    path: &str,
+    location: &[String],
     selection: &Selection<'_>,
-) -> Result<(), ScimError> {
+) {
     if attribute.attribute_type != AttributeType::Complex || attribute.sub_attributes.is_empty() {
-        return Ok(());
+        return;
     }
 
     match value {
         Value::Object(object) => {
-            prune_object_to_returned_always_descendants(object, attribute, path, selection)
+            prune_object_to_returned_always_descendants(object, attribute, location, selection)
         }
         Value::Array(values) => {
             for value in values {
                 if let Value::Object(object) = value {
                     prune_object_to_returned_always_descendants(
-                        object, attribute, path, selection,
-                    )?;
+                        object, attribute, location, selection,
+                    );
                 }
             }
-            Ok(())
         }
-        Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => Ok(()),
+        Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => {}
     }
 }
 
 fn prune_object_to_returned_always_descendants(
     object: &mut Map<String, Value>,
     attribute: &SchemaAttribute,
-    path: &str,
+    location: &[String],
     selection: &Selection<'_>,
-) -> Result<(), ScimError> {
+) {
     let keys = object.keys().cloned().collect::<Vec<_>>();
     for key in keys {
         let Some(sub_attribute) = attribute
@@ -487,10 +472,10 @@ fn prune_object_to_returned_always_descendants(
             object.remove(&key);
             continue;
         };
-        let child_path = format!("{path}.{key}");
+        let child = child_location(location, &key);
         if sub_attribute.returned == Returned::Always {
             if let Some(value) = object.get_mut(&key) {
-                prune_nested_attribute(value, sub_attribute, &child_path, selection)?;
+                prune_nested_attribute(value, sub_attribute, &child, selection);
                 if is_empty_container(value) {
                     object.remove(&key);
                 }
@@ -499,7 +484,7 @@ fn prune_object_to_returned_always_descendants(
         }
         if has_returned_always_descendant(sub_attribute) {
             if let Some(value) = object.get_mut(&key) {
-                prune_to_returned_always_descendants(value, sub_attribute, &child_path, selection)?;
+                prune_to_returned_always_descendants(value, sub_attribute, &child, selection);
                 if is_empty_container(value) {
                     object.remove(&key);
                 }
@@ -508,7 +493,6 @@ fn prune_object_to_returned_always_descendants(
             object.remove(&key);
         }
     }
-    Ok(())
 }
 
 fn restore_always_returned(
@@ -525,12 +509,12 @@ fn restore_always_returned(
         };
         let is_extension = !selection.registry.is_top_level_resource_schema(schema_id);
         for attribute in &schema.attributes {
-            let path = if is_extension {
-                format!("{schema_id}:{}", attribute.name)
+            let location = if is_extension {
+                vec![schema_id.clone(), attribute.name.clone()]
             } else {
-                attribute.name.clone()
+                vec![attribute.name.clone()]
             };
-            restore_always_attribute(target, source, &path, attribute)?;
+            restore_always_attribute(target, source, &location, attribute)?;
         }
     }
     Ok(())
@@ -539,11 +523,11 @@ fn restore_always_returned(
 fn restore_always_attribute(
     target: &mut Value,
     source: &Value,
-    path: &str,
+    location: &[String],
     attribute: &SchemaAttribute,
 ) -> Result<(), ScimError> {
     if attribute.returned == Returned::Always {
-        return restore_always_path(target, source, path);
+        return include_projected_components(target, source, location);
     }
     if attribute.returned == Returned::Never
         || attribute.attribute_type != AttributeType::Complex
@@ -553,19 +537,10 @@ fn restore_always_attribute(
     }
 
     for sub_attribute in &attribute.sub_attributes {
-        let path = format!("{path}.{}", sub_attribute.name);
-        restore_always_attribute(target, source, &path, sub_attribute)?;
+        let child = child_location(location, &sub_attribute.name);
+        restore_always_attribute(target, source, &child, sub_attribute)?;
     }
     Ok(())
-}
-
-fn restore_always_path(target: &mut Value, source: &Value, path: &str) -> Result<(), ScimError> {
-    let components = parse_projection_path(path)?.json_components();
-    include_projected_components(target, source, &components)
-}
-
-fn is_explicitly_requested(selection: &Selection<'_>, path: &str) -> Result<bool, ScimError> {
-    Ok(selection.requests(&parse_projection_path(path)?.json_components()))
 }
 
 pub(super) fn parse_projection_path(path: &str) -> Result<ScimPath, ScimError> {
