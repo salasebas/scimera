@@ -29,7 +29,7 @@ Domain key: `compat`. See the [global index](README.md) for scope and regenerati
 pub enum CompatibilityProfile
 ```
 
-Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `Default`, `Eq`, `Equivalent<K>`, `From<T>`, `Into<U>`, `PartialEq`, `Same`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
+Trait implementations: `Any`, `Borrow<T>`, `BorrowMut<T>`, `Clone`, `CloneToUninit`, `Debug`, `Default`, `Eq`, `Equivalent<K>`, `ErasedDestructor`, `From<T>`, `Into<U>`, `PartialEq`, `Same`, `StructuralPartialEq`, `ToOwned`, `TryFrom<U>`, `TryInto<U>`
 
 </details>
 

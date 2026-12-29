@@ -23,6 +23,7 @@ Routine traits such as `Debug` and `Clone` are left out.
 - [schema](#schema): [`AttributeType`](#scimera-v2-attributetype), [`AuthenticationScheme`](#scimera-v2-authenticationscheme), [`BulkConfig`](#scimera-v2-bulkconfig), [`FilterConfig`](#scimera-v2-filterconfig), [`Mutability`](#scimera-v2-mutability), [`PaginationConfig`](#scimera-v2-paginationconfig), [`ResourceOperation`](#scimera-v2-resourceoperation), [`ResourceType`](#scimera-v2-resourcetype), [`ResourceTypeExtension`](#scimera-v2-resourcetypeextension), [`Returned`](#scimera-v2-returned), [`Schema`](#scimera-v2-schema), [`SchemaAttribute`](#scimera-v2-schemaattribute), [`SchemaAttributeBuilder`](#scimera-v2-schemaattributebuilder), [`SchemaBuilder`](#scimera-v2-schemabuilder), [`SchemaRegistry`](#scimera-v2-schemaregistry), [`SecurityEventsAsyncRequest`](#scimera-v2-securityeventsasyncrequest), [`SecurityEventsConfig`](#scimera-v2-securityeventsconfig), [`ServiceProviderConfig`](#scimera-v2-serviceproviderconfig), [`ServiceProviderConfigBuilder`](#scimera-v2-serviceproviderconfigbuilder), [`Supported`](#scimera-v2-supported), [`Uniqueness`](#scimera-v2-uniqueness)
 - [search](#search): [`ListResponse`](#scimera-v2-listresponse), [`PageCursors`](#scimera-v2-pagecursors), [`PageRequest`](#scimera-v2-pagerequest), [`Pagination`](#scimera-v2-pagination), [`PaginationMethod`](#scimera-v2-paginationmethod), [`Query`](#scimera-v2-query), [`SearchRequest`](#scimera-v2-searchrequest), [`SortOrder`](#scimera-v2-sortorder), [`SortSpec`](#scimera-v2-sortspec), [`TolerantQuery`](#scimera-v2-tolerantquery)
 - [security_event](#security_event): [`EmptyEventPayload`](#scimera-v2-security_event-emptyeventpayload), [`ProvisioningEventPayload`](#scimera-v2-security_event-provisioningeventpayload), [`ScimSubjectId`](#scimera-v2-security_event-scimsubjectid), [`SecurityEventAudience`](#scimera-v2-security_event-securityeventaudience), [`SecurityEventClaims`](#scimera-v2-security_event-securityeventclaims), [`SecurityEventMap`](#scimera-v2-security_event-securityeventmap), [`SecurityEventPayload`](#scimera-v2-security_event-securityeventpayload)
+- [string_preparation](#string_preparation): [`PreparedPassword`](#scimera-v2-preparedpassword), [`PreparedUserName`](#scimera-v2-preparedusername)
 - [user](#user): [`Address`](#scimera-v2-address), [`Email`](#scimera-v2-email), [`Entitlement`](#scimera-v2-entitlement), [`GroupMembership`](#scimera-v2-groupmembership), [`Im`](#scimera-v2-im), [`Name`](#scimera-v2-name), [`PhoneNumber`](#scimera-v2-phonenumber), [`Photo`](#scimera-v2-photo), [`Role`](#scimera-v2-role), [`User`](#scimera-v2-user), [`UserBuilder`](#scimera-v2-userbuilder), [`X509Certificate`](#scimera-v2-x509certificate)
 - [error](#error): [`ErrorResponse`](#scimera-v2-errorresponse), [`ScimError`](#scimera-v2-scimerror), [`ScimStatus`](#scimera-v2-scimstatus), [`ScimType`](#scimera-v2-scimtype), [`AttributeError`](#scimera-v2-error-attributeerror), [`BulkError`](#scimera-v2-error-bulkerror), [`BulkOperationMethod`](#scimera-v2-error-bulkoperationmethod), [`ETagError`](#scimera-v2-error-etagerror), [`ExtensionError`](#scimera-v2-error-extensionerror), [`FilterError`](#scimera-v2-error-filtererror), [`HttpError`](#scimera-v2-error-httperror), [`HttpField`](#scimera-v2-error-httpfield), [`HttpHeader`](#scimera-v2-error-httpheader), [`HttpOrigin`](#scimera-v2-error-httporigin), [`HttpPhase`](#scimera-v2-error-httpphase), [`InternalError`](#scimera-v2-error-internalerror), [`JsonBoundary`](#scimera-v2-error-jsonboundary), [`JsonError`](#scimera-v2-error-jsonerror), [`JsonOperation`](#scimera-v2-error-jsonoperation), [`JsonValueKind`](#scimera-v2-error-jsonvaluekind), [`MutabilityError`](#scimera-v2-error-mutabilityerror), [`MutabilityRule`](#scimera-v2-error-mutabilityrule), [`OperationContext`](#scimera-v2-error-operationcontext), [`OperationKind`](#scimera-v2-error-operationkind), [`OperationPhase`](#scimera-v2-error-operationphase), [`PatchError`](#scimera-v2-error-patcherror), [`PatchOperationKind`](#scimera-v2-error-patchoperationkind), [`PathBoundary`](#scimera-v2-error-pathboundary), [`PathError`](#scimera-v2-error-patherror), [`ProjectionError`](#scimera-v2-error-projectionerror), [`ProjectionSelector`](#scimera-v2-error-projectionselector), [`ProtocolError`](#scimera-v2-error-protocolerror), [`RedactedJsonError`](#scimera-v2-error-redactedjsonerror), [`ResourceError`](#scimera-v2-error-resourceerror), [`SchemaError`](#scimera-v2-error-schemaerror), [`SchemaSetError`](#scimera-v2-error-schemaseterror), [`SearchError`](#scimera-v2-error-searcherror), [`SecurityEventError`](#scimera-v2-error-securityeventerror), [`SecurityEventPayloadKind`](#scimera-v2-error-securityeventpayloadkind), [`SensitiveError`](#scimera-v2-error-sensitiveerror), [`SensitiveRule`](#scimera-v2-error-sensitiverule), [`ServiceError`](#scimera-v2-error-serviceerror), [`UniquenessScope`](#scimera-v2-error-uniquenessscope)
 - [constants](#constants)
@@ -48,6 +49,8 @@ impl Scim {
     fn bulk(&self, body: impl AsRef<[u8]>) -> Result<Bulk, ScimError>;
     /// Parses a Bulk request like `Self::bulk` and accepts a body without `schemas`.
     fn bulk_tolerant(&self, body: impl AsRef<[u8]>) -> Result<Bulk, ScimError>;
+    /// Returns the text to compare for one `value` of the attribute at `path`.
+    fn comparison_key<'a>(&self, schema: &str, path: &ScimPath, value: &'a str) -> Result<Cow<'a, str>, ScimError>;
     /// Parses and validates the body of a create request. Stores nothing.
     fn create<T: Resource>(&self, body: impl AsRef<[u8]>) -> Result<T, ScimError>;
     /// Parses a filter from request text.
@@ -2379,6 +2382,44 @@ impl SecurityEventPayload {
 ```
 
 Implements `Serialize`.
+
+## string_preparation
+
+### <a id="scimera-v2-preparedpassword"></a>`v2::PreparedPassword`
+
+A clear-text `password` prepared for hashing or for a password check.
+
+```rust
+struct PreparedPassword {
+    // private fields
+}
+
+impl PreparedPassword {
+    /// Prepares `password`.
+    fn new(password: &str) -> Result<Self, ScimError>;
+    /// Returns the prepared password in clear text.
+    fn as_str(&self) -> &str;
+}
+```
+
+### <a id="scimera-v2-preparedusername"></a>`v2::PreparedUserName`
+
+A `userName` prepared for lookup and uniqueness checks.
+
+```rust
+struct PreparedUserName {
+    // private fields
+}
+
+impl PreparedUserName {
+    /// Prepares `user_name`.
+    fn new(user_name: &str) -> Result<Self, ScimError>;
+    /// Returns the prepared name.
+    fn as_str(&self) -> &str;
+    /// Returns the prepared name as an owned string.
+    fn into_string(self) -> String;
+}
+```
 
 ## user
 

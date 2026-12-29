@@ -21,8 +21,8 @@ The generator follows reachable public crate paths, re-exports, fields, variants
 | enum | 67 |
 | function | 12 |
 | module | 7 |
-| re-export | 172 |
-| struct | 78 |
+| re-export | 174 |
+| struct | 80 |
 | trait | 2 |
 | type alias | 1 |
 
@@ -46,5 +46,6 @@ The generator follows reachable public crate paths, re-exports, fields, variants
 - [scim](scim.md): 1 public definitions/types
 - [search](search.md): 10 public definitions/types
 - [security_event](security-event.md): 8 public definitions/types
+- [string_preparation](string-preparation.md): 2 public definitions/types
 - [testkit](testkit.md): 3 public definitions/types
 - [user](user.md): 15 public definitions/types
