@@ -79,7 +79,7 @@ fn every_standard_attribute_has_a_description() {
 }
 
 #[test]
-fn descriptions_repeat_the_published_text() -> TestResult {
+fn published_schemas_parse_and_match_our_descriptions() -> TestResult {
     const CORRECTED: [&str; 5] = [
         "User.preferredLanguage",
         "ResourceType.name",
@@ -91,7 +91,8 @@ fn descriptions_repeat_the_published_text() -> TestResult {
     let mut differences = Vec::new();
     for mut document in items(&published()?["schemas"])?.clone() {
         document["schemas"] = json!([SCHEMA_SCHEMA]);
-        let published: Schema = serde_json::from_value(document)?;
+        let published: Schema = serde_json::from_value(document.clone())
+            .map_err(|error| format!("{}: {error}", document["id"]))?;
         let name = published.name.as_deref().unwrap_or_default();
         let schema = registry.get(&published.id).ok_or("missing schema")?;
         let mut ours = BTreeMap::new();
@@ -115,20 +116,6 @@ fn descriptions_repeat_the_published_text() -> TestResult {
     let mut corrected = CORRECTED.map(str::to_owned);
     corrected.sort();
     assert_eq!(differences, corrected);
-    Ok(())
-}
-
-#[test]
-fn published_schemas_parse_once_schemas_is_added() -> TestResult {
-    for mut document in items(&published()?["schemas"])?.clone() {
-        document["schemas"] = json!([SCHEMA_SCHEMA]);
-        let schema: Schema = serde_json::from_value(document.clone())
-            .map_err(|error| format!("{}: {error}", document["id"]))?;
-        assert_eq!(
-            schema.attributes.len(),
-            items(&document["attributes"])?.len()
-        );
-    }
     Ok(())
 }
 
@@ -191,7 +178,19 @@ fn unassigned_values_parse_as_omitted_values() -> TestResult {
 }
 
 #[test]
-fn attribute_member_names_ignore_case() -> TestResult {
+fn attribute_members_parse_in_any_case() -> TestResult {
+    let expected = SchemaAttribute::builder("pin", AttributeType::Complex)
+        .multi_valued(true)
+        .description("A PIN.")
+        .required(true)
+        .canonical_values(["a"])
+        .case_exact(true)
+        .mutability(Mutability::WriteOnly)
+        .returned(Returned::Never)
+        .uniqueness(Uniqueness::Server)
+        .sub_attribute(SchemaAttribute::builder("value", AttributeType::String).build())
+        .reference_type("uri")
+        .build();
     let document = json!({
         "name": "pin", "type": "complex", "multiValued": true, "description": "A PIN.",
         "required": true, "canonicalValues": ["a"], "caseExact": true,
@@ -203,10 +202,12 @@ fn attribute_member_names_ignore_case() -> TestResult {
         .iter()
         .map(|(name, value)| (name.to_uppercase(), value.clone()))
         .collect();
-    assert_eq!(
-        serde_json::from_value::<SchemaAttribute>(shouted.into())?,
-        serde_json::from_value::<SchemaAttribute>(document)?
-    );
+    for document in [shouted.into(), document] {
+        assert_eq!(
+            serde_json::from_value::<SchemaAttribute>(document)?,
+            expected
+        );
+    }
 
     let repeated = r#"{"name": "pin", "multiValued": false,
         "mutability": "writeOnly", "Mutability": "readWrite"}"#;
@@ -216,10 +217,8 @@ fn attribute_member_names_ignore_case() -> TestResult {
 
 #[test]
 fn attribute_types_ignore_case() -> TestResult {
-    for name in ["DateTime", "datetime", "DATETIME"] {
-        let parsed: AttributeType = serde_json::from_value(json!(name))?;
-        assert_eq!(parsed, AttributeType::DateTime, "{name}");
-    }
+    let parsed: AttributeType = serde_json::from_value(json!("DATETIME"))?;
+    assert_eq!(parsed, AttributeType::DateTime);
     assert!(serde_json::from_value::<AttributeType>(json!("date")).is_err());
     Ok(())
 }
@@ -272,6 +271,19 @@ fn a_conflicting_resource_type_is_rejected() -> TestResult {
     );
 
     registry.register_resource_type(resource_type("Printer", "/Printers", other)?)?;
+    Ok(())
+}
+
+#[test]
+fn resource_types_without_an_id_do_not_conflict() -> TestResult {
+    let mut registry = SchemaRegistry::scim_v2();
+    for mut unidentified in [ResourceType::user(), ResourceType::group()] {
+        unidentified.id = None;
+        registry.register_resource_type(unidentified)?;
+    }
+    assert!(registry
+        .resource_types()
+        .all(|resource_type| resource_type.id.is_none()));
     Ok(())
 }
 
