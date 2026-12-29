@@ -8,6 +8,7 @@ use scimera::v2::{
 use serde_json::{json, Value};
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
+type ParsePath<'a> = &'a dyn Fn(&str) -> Result<(), ScimError>;
 
 const COST: &str = "urn:example:params:scim:schemas:extension:cost:2.0:User";
 const COST_URL: &str = "https://example.com/schemas/cost";
@@ -127,7 +128,10 @@ fn a_request_only_attribute_stays_hidden_whatever_its_name() -> TestResult {
         let scim = extension_scim(
             urn,
             vec![
-                attribute(name, Returned::Request),
+                SchemaAttribute::builder(name, AttributeType::String)
+                    .returned(Returned::Request)
+                    .required(true)
+                    .build(),
                 attribute("site", Returned::Default),
             ],
         )?;
@@ -135,6 +139,7 @@ fn a_request_only_attribute_stays_hidden_whatever_its_name() -> TestResult {
 
         let body = scim.project(&user, &Projection::default())?;
         assert_eq!(body, user_with(urn, json!({"site": "MAD"})), "{urn} {name}");
+        scim.validate_response(&body, &Projection::default())?;
 
         let written = Projection::default().for_write(&user)?;
         assert_eq!(scim.project(&user, &written)?, user, "{urn} {name}");
@@ -255,7 +260,7 @@ fn patch_writes_ref_and_keeps_its_mutability() -> TestResult {
 #[test]
 fn paths_share_one_rule_for_dollar_signs() -> TestResult {
     let scim = Scim::default();
-    let parsers: [(&str, &dyn Fn(&str) -> Result<(), ScimError>); 6] = [
+    let parsers: [(&str, ParsePath); 6] = [
         ("path", &|path| path.parse::<ScimPath>().map(drop)),
         ("filter", &|path| {
             format!("{path} pr").parse::<Filter>().map(drop)
